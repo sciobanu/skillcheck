@@ -23,5 +23,8 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Pull Postgres image for Testcontainers
+        run: docker pull postgres:16
+
       - name: Test
         run: pnpm test

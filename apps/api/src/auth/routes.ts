@@ -9,6 +9,7 @@ import {
   checkCredentials,
   confirmPasswordReset,
   requestPasswordReset,
+  resendVerification,
   sendVerificationEmail,
   signUp,
   verifyEmailToken,
@@ -55,6 +56,11 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   r.post("/api/auth/verify", { schema: { body: z.object({ token }) } }, async (req, reply) => {
     await verifyEmailToken(deps(), req.body.token);
     return reply.code(200).send({ ok: true });
+  });
+
+  r.post("/api/auth/verify/resend", { preHandler: requireUser }, async (req, reply) => {
+    const sent = await resendVerification(deps(), req.user!.id);
+    return reply.code(sent ? 202 : 200).send({ ok: true });
   });
 
   r.post(

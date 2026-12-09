@@ -10,7 +10,11 @@ const fixtures = new URL('./fixtures/', import.meta.url);
 const files = ['valid', 'invalid'].flatMap(d => readdirSync(new URL(`${d}/`, fixtures)).map(f => `${d}/${f}`));
 
 const hasPython = spawnSync('python3', ['-I', '--version']).status === 0;
-if (!hasPython) console.warn('python3 not found on PATH: skipping the checker conformance tests');
+if (!hasPython) {
+  // A green CI run must mean the checker really ran, so a missing interpreter is a failure there.
+  if (process.env.CI) throw new Error('python3 not found on PATH: the checker conformance tests cannot run in CI');
+  console.warn('python3 not found on PATH: skipping the checker conformance tests');
+}
 
 const tmp = mkdtempSync(join(tmpdir(), 'skillcheck-checker-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

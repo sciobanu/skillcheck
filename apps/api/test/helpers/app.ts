@@ -5,7 +5,6 @@ import { startTestDb } from "./db.js";
 
 export const testConfig: Config = {
   databaseUrl: "postgres://skillcheck_app:test-only@localhost:5432/skillcheck",
-  databaseAdminUrl: "postgres://postgres:test-only@localhost:5432/skillcheck",
   port: 3000,
   sessionSecret: "test-secret-test-secret-test-secret-00",
   appUrl: "http://localhost:5173",

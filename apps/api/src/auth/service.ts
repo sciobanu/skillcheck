@@ -84,6 +84,14 @@ export async function sendVerificationEmail(deps: AuthDeps, userId: string, emai
   await deps.mailer.send({ to: email, ...verifyEmail(link(deps, "/verify", token)) });
 }
 
+/** Sends a fresh verification link, unless the address is already verified. Returns whether a mail was sent. */
+export async function resendVerification(deps: AuthDeps, userId: string): Promise<boolean> {
+  const [user] = await deps.db.select().from(users).where(eq(users.id, userId));
+  if (!user || user.emailVerifiedAt) return false;
+  await sendVerificationEmail(deps, user.id, user.email);
+  return true;
+}
+
 export async function verifyEmailToken(deps: AuthDeps, token: string): Promise<void> {
   const row = await consumeEmailToken(deps.db, "verify", token, deps.now());
   if (!row.userId) throw new HttpError(400, "This link has expired or was already used.");
@@ -122,7 +130,12 @@ export async function confirmPasswordReset(
   const userId = await deps.db.transaction(async (tx) => {
     const row = await consumeEmailToken(tx, "reset", token, deps.now());
     if (!row.userId) throw new HttpError(400, "This link has expired or was already used.");
-    await tx.update(users).set({ passwordHash }).where(eq(users.id, row.userId));
+    const [user] = await tx.select().from(users).where(eq(users.id, row.userId));
+    // Following the emailed reset link proves the owner reads this mailbox.
+    await tx
+      .update(users)
+      .set({ passwordHash, emailVerifiedAt: user?.emailVerifiedAt ?? new Date(deps.now()) })
+      .where(eq(users.id, row.userId));
     await tx.delete(sessions).where(eq(sessions.userId, row.userId));
     return row.userId;
   });

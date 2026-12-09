@@ -104,6 +104,32 @@ describe("auth", () => {
     expect(again.json().error).toBe("This link has expired or was already used.");
   });
 
+  it("resend sends a fresh verification link that works; requires sign-in; no-op once verified", async () => {
+    expect((await post("/api/auth/verify/resend", {})).statusCode).toBe(401);
+    const su = await signup("resend@example.com");
+    const first = tokenIn(lastMailTo("resend@example.com").text);
+    const sent = t.mailer.sent.length;
+    const res = await post("/api/auth/verify/resend", {}, cookieOf(su));
+    expect(res.statusCode).toBe(202);
+    expect(t.mailer.sent.length).toBe(sent + 1);
+    const second = tokenIn(lastMailTo("resend@example.com").text);
+    expect(second).not.toBe(first);
+    expect((await post("/api/auth/verify", { token: second })).statusCode).toBe(200);
+    const again = await post("/api/auth/verify/resend", {}, cookieOf(su));
+    expect(again.statusCode).toBe(200);
+    expect(t.mailer.sent.length).toBe(sent + 1);
+  });
+
+  it("a completed password reset marks the email as verified", async () => {
+    const su = await signup("resetver@example.com");
+    expect((await get("/api/me", cookieOf(su))).json().user.emailVerified).toBe(false);
+    await post("/api/auth/password-reset/request", { email: "resetver@example.com" });
+    const token = tokenIn(lastMailTo("resetver@example.com").text);
+    const ok = await post("/api/auth/password-reset/confirm", { token, password: "a brand new password" });
+    expect(ok.statusCode).toBe(200);
+    expect((await get("/api/me", cookieOf(ok))).json().user.emailVerified).toBe(true);
+  });
+
   it("signin wrong password gives the same message as unknown email", async () => {
     await signup("sign@example.com");
     const wrong = await post("/api/auth/signin", { email: "sign@example.com", password: "nope nope nope" });

@@ -6,7 +6,7 @@ import { clearSession, issueSession, requireMember, requireUser } from "../src/h
 import { memberships, sessions, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 
-const WEEK_MS = 7 * 24 * 3600 * 1000;
+const SESSION_MS = 30 * 24 * 3600 * 1000;
 
 describe("sessions and guards", () => {
   let t: Awaited<ReturnType<typeof testApp>>;
@@ -75,13 +75,13 @@ describe("sessions and guards", () => {
     expect(me.json()).toEqual({ id: userId, workspaceId: wsA });
   });
 
-  it("stores the SHA-256 of the token, not the token, with a 7 day expiry", async () => {
+  it("stores the SHA-256 of the token, not the token, with a 30 day expiry", async () => {
     const res = await login();
     const rows = await t.adminDb.select().from(sessions).where(eq(sessions.userId, userId));
     const row = rows[rows.length - 1]!;
     expect(row.id).toMatch(/^[0-9a-f]{64}$/);
     expect(cookieOf(res)).not.toContain(row.id);
-    expect(row.expiresAt.getTime()).toBe(t.clock.now + WEEK_MS);
+    expect(row.expiresAt.getTime()).toBe(t.clock.now + SESSION_MS);
   });
 
   it("treats a tampered cookie as signed out", async () => {
@@ -97,7 +97,7 @@ describe("sessions and guards", () => {
   it("treats an expired session as signed out", async () => {
     const res = await login();
     const real = t.clock.now;
-    t.clock.now = real + WEEK_MS + 1;
+    t.clock.now = real + SESSION_MS + 1;
     const me = await t.app.inject({ method: "GET", url: "/api/test/me", headers: { cookie: cookieOf(res) } });
     t.clock.now = real;
     expect(me.statusCode).toBe(401);

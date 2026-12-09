@@ -7,7 +7,7 @@ import { memberships, sessions, users } from "../db/schema.js";
 import { HttpError } from "./errors.js";
 
 export const SESSION_COOKIE = "sc_session";
-const SESSION_MS = 7 * 24 * 3600 * 1000;
+const SESSION_MS = 30 * 24 * 3600 * 1000;
 
 export interface SessionUser {
   id: string;

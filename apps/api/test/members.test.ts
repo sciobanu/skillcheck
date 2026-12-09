@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emailTokens, memberships, users } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
+import { rejectionText } from "./helpers/db.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
 type Res = { cookies: Array<{ name: string; value: string }> };
@@ -156,6 +157,13 @@ describe("members and workspaces", () => {
     expect(res.json().error).toBe("This person is already a member.");
   });
 
+  it("GET /api/me lists only the caller's workspaces", async () => {
+    const a = await signup("a5b@example.com", { companyName: "Alpha5b" });
+    const b = await signup("b5b@example.com", { companyName: "Bravo5b" });
+    expect((await me(a.cookie)).workspaces).toEqual([{ id: a.workspaceId, name: "Alpha5b", isOwner: true }]);
+    expect((await me(b.cookie)).workspaces).toEqual([{ id: b.workspaceId, name: "Bravo5b", isOwner: true }]);
+  });
+
   it("cannot switch to or read a workspace you are not a member of", async () => {
     const a = await signup("a5@example.com", { companyName: "Alpha" });
     const b = await signup("b5@example.com", { companyName: "Bravo" });
@@ -271,12 +279,14 @@ describe("members and workspaces", () => {
       password: PASSWORD,
     });
     const memberId = (await me(cookieOf(acc))).user.id as string;
-    await expect(
-      t.adminDb
-        .update(memberships)
-        .set({ isOwner: true })
-        .where(and(eq(memberships.workspaceId, owner.workspaceId), eq(memberships.userId, memberId))),
-    ).rejects.toThrow();
+    expect(
+      await rejectionText(
+        t.adminDb
+          .update(memberships)
+          .set({ isOwner: true })
+          .where(and(eq(memberships.workspaceId, owner.workspaceId), eq(memberships.userId, memberId))),
+      ),
+    ).toMatch(/unique|duplicate/i);
   });
 
   it("a handover to a member removed in the meantime fails and keeps exactly one owner", async () => {

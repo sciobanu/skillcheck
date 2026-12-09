@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { memberships, users, workspaces } from "../src/db/schema.js";
 import { withContext, withUser, withWorkspace } from "../src/db/client.js";
-import { startTestDb } from "./helpers/db.js";
+import { rejectionText, startTestDb } from "./helpers/db.js";
 
 type TestDb = Awaited<ReturnType<typeof startTestDb>>;
+
+const RLS = /row-level security/;
 
 describe("workspace isolation (RLS)", () => {
   let t: TestDb;
@@ -28,11 +30,21 @@ describe("workspace isolation (RLS)", () => {
       { workspaceId: wsA, userId: userA, isOwner: true },
       { workspaceId: wsB, userId: userB, isOwner: true },
     ]);
-  }, 120_000);
+  });
 
   afterAll(async () => {
     await t?.stop();
   });
+
+  async function expectBUnchanged() {
+    const ms = await t.adminDb
+      .select()
+      .from(memberships)
+      .where(and(eq(memberships.workspaceId, wsB), eq(memberships.userId, userB)));
+    expect(ms).toEqual([expect.objectContaining({ isOwner: true })]);
+    const ws = await t.adminDb.select().from(workspaces).where(eq(workspaces.id, wsB));
+    expect(ws).toEqual([expect.objectContaining({ name: "B" })]);
+  }
 
   it("RLS hides other workspaces' rows", async () => {
     await withWorkspace(t.appDb, wsA, async (tx) => {
@@ -41,11 +53,13 @@ describe("workspace isolation (RLS)", () => {
       const ws = await tx.select().from(workspaces);
       expect(ws.map((w) => w.id)).toEqual([wsA]);
     });
-    await expect(
-      withWorkspace(t.appDb, wsA, (tx) =>
-        tx.insert(memberships).values({ workspaceId: wsB, userId: userA, isOwner: false }),
+    expect(
+      await rejectionText(
+        withWorkspace(t.appDb, wsA, (tx) =>
+          tx.insert(memberships).values({ workspaceId: wsB, userId: userA, isOwner: false }),
+        ),
       ),
-    ).rejects.toThrow();
+    ).toMatch(RLS);
     const outside = await t.appDb.select().from(memberships);
     expect(outside).toHaveLength(0);
   });
@@ -60,11 +74,50 @@ describe("workspace isolation (RLS)", () => {
   });
 
   it("a user context cannot write memberships", async () => {
-    await expect(
-      withUser(t.appDb, userA, (tx) =>
-        tx.insert(memberships).values({ workspaceId: wsA, userId: userB, isOwner: false }),
+    expect(
+      await rejectionText(
+        withUser(t.appDb, userA, (tx) =>
+          tx.insert(memberships).values({ workspaceId: wsA, userId: userB, isOwner: false }),
+        ),
       ),
-    ).rejects.toThrow();
+    ).toMatch(RLS);
+  });
+
+  it("workspace A's context cannot update or delete workspace B's rows", async () => {
+    await withWorkspace(t.appDb, wsA, async (tx) => {
+      const upd = await tx
+        .update(memberships)
+        .set({ isOwner: false })
+        .where(eq(memberships.workspaceId, wsB))
+        .returning();
+      expect(upd).toHaveLength(0);
+      const del = await tx.delete(memberships).where(eq(memberships.workspaceId, wsB)).returning();
+      expect(del).toHaveLength(0);
+      const updWs = await tx.update(workspaces).set({ name: "Hacked" }).where(eq(workspaces.id, wsB)).returning();
+      expect(updWs).toHaveLength(0);
+      const delWs = await tx.delete(workspaces).where(eq(workspaces.id, wsB)).returning();
+      expect(delWs).toHaveLength(0);
+    });
+    await expectBUnchanged();
+  });
+
+  it("a user-only context cannot update or delete memberships or workspaces, even its own", async () => {
+    for (const [uid, wid] of [
+      [userA, wsB],
+      [userB, wsB],
+    ] as const) {
+      await withUser(t.appDb, uid, async (tx) => {
+        const upd = await tx.update(memberships).set({ isOwner: false }).where(eq(memberships.workspaceId, wid)).returning();
+        expect(upd).toHaveLength(0);
+        const del = await tx.delete(memberships).where(eq(memberships.workspaceId, wid)).returning();
+        expect(del).toHaveLength(0);
+        const updWs = await tx.update(workspaces).set({ name: "Hacked" }).where(eq(workspaces.id, wid)).returning();
+        expect(updWs).toHaveLength(0);
+        const delWs = await tx.delete(workspaces).where(eq(workspaces.id, wid)).returning();
+        expect(delWs).toHaveLength(0);
+      });
+    }
+    await expectBUnchanged();
   });
 
   it("withContext sets both the workspace and the user", async () => {
@@ -84,10 +137,10 @@ describe("workspace isolation (RLS)", () => {
       await tx.insert(workspaces).values({ id, name: "New" });
       await tx.insert(memberships).values({ workspaceId: id, userId: userA, isOwner: true });
     });
-    await expect(
-      withWorkspace(t.appDb, wsA, (tx) =>
-        tx.insert(workspaces).values({ id: randomUUID(), name: "Bad" }),
+    expect(
+      await rejectionText(
+        withWorkspace(t.appDb, wsA, (tx) => tx.insert(workspaces).values({ id: randomUUID(), name: "Bad" })),
       ),
-    ).rejects.toThrow();
+    ).toMatch(RLS);
   });
 });

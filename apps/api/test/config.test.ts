@@ -3,7 +3,6 @@ import { parseConfig } from "../src/config.js";
 
 const env = {
   DATABASE_URL: "postgres://skillcheck_app:pw@localhost:5432/skillcheck",
-  DATABASE_ADMIN_URL: "postgres://postgres:pw@localhost:5432/skillcheck",
   SESSION_SECRET: "x".repeat(32),
   APP_URL: "http://localhost:5173",
   SMTP_URL: "smtp://localhost:1025",
@@ -19,6 +18,16 @@ describe("parseConfig", () => {
 
   it("rejects a short session secret", () => {
     expect(() => parseConfig({ ...env, SESSION_SECRET: "short" })).toThrow(/SESSION_SECRET/);
+  });
+
+  it("rejects the placeholder from .env.example", () => {
+    expect(() =>
+      parseConfig({ ...env, SESSION_SECRET: "change-me-to-32-or-more-random-characters" }),
+    ).toThrow(/SESSION_SECRET/);
+  });
+
+  it("does not require the superuser URL", () => {
+    expect(parseConfig(env)).not.toHaveProperty("databaseAdminUrl");
   });
 
   it("rejects a missing variable", () => {
