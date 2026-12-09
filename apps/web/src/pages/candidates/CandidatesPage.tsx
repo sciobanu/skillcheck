@@ -14,6 +14,7 @@ import {
 } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { CandidateDialog } from "./CandidateDialog";
+import { ImportDialog } from "./ImportDialog";
 import { InvitationChip } from "./InvitationChip";
 
 const monthName = (year: number, monthIndex: number) =>
@@ -39,6 +40,7 @@ export function CandidatesPage() {
   const workspaceId = useMe().data?.currentWorkspaceId;
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<{ candidate?: CandidateView } | null>(null);
+  const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState<string>();
 
@@ -100,7 +102,7 @@ export function CandidatesPage() {
           <p className="muted">Add the people you want to assess and invite them to projects. Each invitation emails a personal link.</p>
         </div>
         <div className="row">
-          <button className="btn outlined" type="button" disabled>Import CSV</button>
+          <button className="btn outlined" type="button" onClick={() => setImporting(true)}>Import CSV</button>
           <button className="fab" type="button" onClick={() => setDialog({})}>
             <span className="ms" aria-hidden="true">add</span>New candidate
           </button>
@@ -181,6 +183,15 @@ export function CandidatesPage() {
             </tbody>
           </table>
         </>
+      )}
+      {importing && (
+        <ImportDialog
+          onClose={() => setImporting(false)}
+          onImported={() => {
+            void refresh();
+            void qc.invalidateQueries({ queryKey: ["usage"] });
+          }}
+        />
       )}
       {dialog && (
         <CandidateDialog

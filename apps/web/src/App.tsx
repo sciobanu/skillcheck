@@ -5,6 +5,7 @@ import { ResetConfirm } from "./pages/ResetConfirm";
 import { ResetRequest } from "./pages/ResetRequest";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
+import { TakePage } from "./pages/TakePage";
 import { Verify } from "./pages/Verify";
 import { CandidatesPage } from "./pages/candidates/CandidatesPage";
 import { ProjectPage } from "./pages/projects/ProjectPage";
@@ -20,6 +21,7 @@ export function App() {
       <Route path="/reset" element={<ResetRequest />} />
       <Route path="/reset/confirm" element={<ResetConfirm />} />
       <Route path="/join" element={<Join />} />
+      <Route path="/a/:token" element={<TakePage />} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />

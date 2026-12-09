@@ -110,7 +110,7 @@ it("lists candidates with their invitations and the usage line", async () => {
   expect(within(row).getByRole("button", { name: "Sales round · Not sent" })).toBeVisible();
   expect(within(row).getByRole("button", { name: "Old round · Expired" })).toBeVisible();
   expect(within(screen.getByText("Bob Ionescu").closest("tr")!).getByText("—")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Import CSV" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Import CSV" })).toBeEnabled();
   expect(screen.queryByText(/free limit/)).toBeNull();
 });
 
