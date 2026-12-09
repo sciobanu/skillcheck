@@ -144,7 +144,7 @@ function Test({ driver, done }: { driver: AttemptDriver; done: (view: AttemptVie
 
   const goTo = (i: number) => {
     const q = document.getElementById(`q-${i}`);
-    q?.scrollIntoView?.({ block: "start", behavior: matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    q?.scrollIntoView?.({ block: "start", behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     q?.querySelector("input")?.focus({ preventScroll: true });
   };
 

@@ -122,6 +122,12 @@ it("shows the section, timers and navigator", async () => {
   expect(screen.getByRole("timer", { name: "Time left" })).toHaveTextContent("38:59");
 });
 
+it("the navigator moves to a question", async () => {
+  open(attempt());
+  await user().click(await screen.findByRole("button", { name: "Question 2" }));
+  expect(screen.getByRole("checkbox", { name: /1/ })).toHaveFocus();
+});
+
 it("hides the section timer when the section has no limit", async () => {
   open(attempt({ sectionIndex: 1, section: section(1) }));
   expect(await screen.findByText("Section 2 of 2")).toBeVisible();
