@@ -1,10 +1,12 @@
-# SkillCheck
+# Vettora
 
-SkillCheck runs timed, auto-scored assessments for job candidates, in a Material Design style. Admins create projects, upload a question file, assign candidates and review the results. Candidates take a timed quiz with a visible countdown.
+Vettora runs timed, auto-scored assessments for job candidates, in a Material Design style. Admins create projects, upload a question file, assign candidates and review the results. Candidates take a timed quiz with a visible countdown.
+
+Vettora was called SkillCheck while it was a prototype. The repository, the code packages (`@skillcheck/*`) and the cloud resources keep that name; only what users see is called Vettora.
 
 This repository holds two things:
 
-1. **[The prototype](#the-prototype)** (`index.html`). The complete experience in a single page that runs in the browser, with no server. Use it to try SkillCheck today.
+1. **[The prototype](#the-prototype)** (`index.html`). The complete experience in a single page that runs in the browser, with no server. Use it to try Vettora today.
 2. **[The hosted version](#the-hosted-version-in-development)** (`apps/`, `packages/`). A web app with a server and a database, for many companies at once. It is being built in stages: accounts, teams and projects with question files work now; candidates and the assessment flow come next.
 
 ---
@@ -240,7 +242,7 @@ Choose an SMTP email provider (Brevo, for example), verify the sending address o
 export SKILLCHECK_PROJECT=my-project
 export SKILLCHECK_BILLING_ACCOUNT=000000-000000-000000
 export SKILLCHECK_STATE_BUCKET=my-project-skillcheck-state
-export SKILLCHECK_MAIL_FROM='SkillCheck <no-reply@example.com>'
+export SKILLCHECK_MAIL_FROM='Vettora <no-reply@example.com>'
 # optional: SKILLCHECK_REGION (default europe-west1), SKILLCHECK_DOMAIN
 
 scripts/deploy.sh
@@ -383,4 +385,4 @@ The same checks run on GitHub for every push.
 
 ## License
 
-SkillCheck is released under the [MIT License](LICENSE). The fonts in `fonts/` keep their own license, the SIL Open Font License 1.1 (`fonts/OFL.txt`).
+Vettora is released under the [MIT License](LICENSE). The fonts in `fonts/` keep their own license, the SIL Open Font License 1.1 (`fonts/OFL.txt`).

@@ -9,7 +9,7 @@ variable "billing_account" {
 }
 
 variable "mail_from" {
-  description = "Sender of the emails, e.g. \"SkillCheck <no-reply@example.com>\"; the address must be verified with the email provider."
+  description = "Sender of the emails, e.g. \"Vettora <no-reply@example.com>\"; the address must be verified with the email provider."
   type        = string
 }
 

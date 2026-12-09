@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SkillCheck</title><link rel="icon" href="data:,">
+<title>Vettora</title><link rel="icon" href="data:,">
 <meta name="claude:search" content="A Material Design prototype of a candidate assessment app with an admin side and a candidate side. Admins brand it with a logo and colour, create projects, upload or edit question sets, import candidates, preview the quiz, and review, compare and decide on scored evaluations with time spent, activity and question statistics. Candidates sign in and take a timed quiz with countdowns, a question navigator and flags. Similar to an online hiring test or quiz platform.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=block" rel="stylesheet">
@@ -375,10 +375,10 @@ const decChip=r=>r&&r.decision&&DEC[r.decision]?`<span class="chip ${DEC[r.decis
 const CHK={ok:'check_circle',warn:'warning',fail:'cancel',info:'info'};
 const checkList=cs=>`<ul class="checks">${cs.map(c=>`<li class="c-${c.lvl}">${I(CHK[c.lvl])}<span>${esc(c.t)}</span></li>`).join('')}</ul>`;
 const extraChip=f=>f&&f>1?`<span class="chip ter s">+${Math.round((f-1)*100)}% time</span>`:'';
-const brandMark=(cls='')=>{const s=S.settings,b=ui.nav==='settings'&&ui.draft?ui.draft:s;return`<span class="brandmark ${cls}">${b.logo?`<img src="${b.logo.data}" alt="">`:I('fact_check')}<span>${esc(b.orgName||'SkillCheck')}</span></span>`};
+const brandMark=(cls='')=>{const s=S.settings,b=ui.nav==='settings'&&ui.draft?ui.draft:s;return`<span class="brandmark ${cls}">${b.logo?`<img src="${b.logo.data}" alt="">`:I('fact_check')}<span>${esc(b.orgName||'Vettora')}</span></span>`};
 const alias=(p,u)=>{const i=p?p.members.indexOf(u):-1;return`Candidate ${i>=0?i+1:'?'}`};
 const nameOf=(p,u)=>ui.blind?alias(p,u?u.id:''):(u?u.name:'Deleted user');
-const topBar=(u,r)=>`<header class="top"><div class="tb-title">SkillCheck</div><div class="me"><span class="me-n"><b>${esc(u.name)}</b><small>${r}</small></span><span class="av">${esc(initials(u.name))}</span><button class="icon-btn" data-act="logout" title="Sign out" aria-label="Sign out">${I('logout')}</button></div></header>`;
+const topBar=(u,r)=>`<header class="top"><div class="tb-title">Vettora</div><div class="me"><span class="me-n"><b>${esc(u.name)}</b><small>${r}</small></span><span class="av">${esc(initials(u.name))}</span><button class="icon-btn" data-act="logout" title="Sign out" aria-label="Sign out">${I('logout')}</button></div></header>`;
 const candTop=u=>`<header class="top">${brandMark()}<button class="icon-btn" data-act="textSize" aria-pressed="${large}" title="Larger text" aria-label="Larger text">${I('format_size')}</button><div class="me"><span class="me-n"><b>${esc(u.name)}</b><small>Candidate</small></span><span class="av">${esc(initials(u.name))}</span>${u.role==='candidate'?`<button class="icon-btn" data-act="logout" title="Sign out" aria-label="Sign out">${I('logout')}</button>`:''}</div></header>`;
 const hero=(inner,cls='',extra='')=>`<section class="hero ${cls}">${extra}<div class="hero-in">${inner}</div><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></section>`;
 const NOTE=`<p class="note">Prototype: accounts, assessments and results are saved in this browser only.</p>`;

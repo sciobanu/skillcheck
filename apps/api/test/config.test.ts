@@ -6,7 +6,7 @@ const env = {
   SESSION_SECRET: "x".repeat(32),
   APP_URL: "http://localhost:5173",
   SMTP_URL: "smtp://localhost:1025",
-  MAIL_FROM: "SkillCheck <no-reply@example.com>",
+  MAIL_FROM: "Vettora <no-reply@example.com>",
 };
 
 describe("parseConfig", () => {

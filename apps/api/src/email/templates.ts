@@ -23,8 +23,8 @@ function build(subject: string, intro: string, action: string, link: string, out
 
 export const verifyEmail = (link: string): EmailContent =>
   build(
-    "Confirm your SkillCheck email",
-    "Welcome to SkillCheck. Please confirm your email address.",
+    "Confirm your Vettora email",
+    "Welcome to Vettora. Please confirm your email address.",
     "Confirm email",
     link,
     "This link works for 48 hours. If you did not sign up, you can ignore this email.",
@@ -32,8 +32,8 @@ export const verifyEmail = (link: string): EmailContent =>
 
 export const resetPassword = (link: string): EmailContent =>
   build(
-    "Reset your SkillCheck password",
-    "We received a request to reset your SkillCheck password.",
+    "Reset your Vettora password",
+    "We received a request to reset your Vettora password.",
     "Choose a new password",
     link,
     "This link works for 1 hour and only once. If you did not ask for this, you can ignore this email.",
@@ -41,8 +41,8 @@ export const resetPassword = (link: string): EmailContent =>
 
 export const memberInvite = (workspaceName: string, inviterName: string, link: string): EmailContent =>
   build(
-    `${inviterName} invited you to ${workspaceName} on SkillCheck`,
-    `${inviterName} invited you to join ${workspaceName} on SkillCheck.`,
+    `${inviterName} invited you to ${workspaceName} on Vettora`,
+    `${inviterName} invited you to join ${workspaceName} on Vettora.`,
     "Join the workspace",
     link,
     "This invitation works for 7 days.",

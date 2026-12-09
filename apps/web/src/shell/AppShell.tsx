@@ -101,7 +101,7 @@ export function AppShell() {
                 </select>
               </label>
             ) : (
-              (current?.name ?? "SkillCheck")
+              (current?.name ?? "Vettora")
             )}
           </div>
           <div className="me">

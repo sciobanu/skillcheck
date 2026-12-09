@@ -9,7 +9,7 @@ export const testConfig: Config = {
   sessionSecret: "test-secret-test-secret-test-secret-00",
   appUrl: "http://localhost:5173",
   smtpUrl: "smtp://localhost:1025",
-  mailFrom: "SkillCheck <no-reply@example.com>",
+  mailFrom: "Vettora <no-reply@example.com>",
   authRateLimitPerMin: 1000,
   inviteRateLimitPerHour: 1000,
   trustProxy: 0,

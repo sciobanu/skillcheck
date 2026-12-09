@@ -6,7 +6,7 @@ export function AuthCard({ title, intro, children }: { title: string; intro?: st
       <div className="lcard">
         <div className="brandmark">
           <span className="ms" aria-hidden="true">fact_check</span>
-          <span>SkillCheck</span>
+          <span>Vettora</span>
         </div>
         <h1>{title}</h1>
         {intro && <p className="muted">{intro}</p>}
