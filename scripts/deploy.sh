@@ -57,15 +57,25 @@ echo "==> Terraform init"
 # The server cannot be created until the SMTP secret has a value, so the APIs
 # and the secrets come first.
 echo "==> Terraform apply, part 1: project APIs and secrets"
-"${TF[@]}" apply "${TF_VARS[@]}" "${APPLY_ARGS[@]}" \
+"${TF[@]}" apply "${TF_VARS[@]}" ${APPLY_ARGS[@]+"${APPLY_ARGS[@]}"} \
   -target=google_project_service.this \
   -target=google_secret_manager_secret.this \
   -target=google_secret_manager_secret_version.db_admin_password \
   -target=google_secret_manager_secret_version.db_app_password \
   -target=google_secret_manager_secret_version.session_secret
 
-smtp_version="$(gcloud secrets versions list skillcheck-smtp-url --project "$PROJECT" \
-  --filter=state:enabled --limit=1 --format='value(name)')"
+# Right after the APIs are enabled, Secret Manager can take a moment to answer.
+smtp_version=""
+listed=0
+for _ in 1 2 3 4 5 6; do
+  if smtp_version="$(gcloud secrets versions list skillcheck-smtp-url --project "$PROJECT" \
+    --filter=state:enabled --limit=1 --format='value(name)')"; then
+    listed=1
+    break
+  fi
+  sleep 10
+done
+[ "$listed" = 1 ] || fail "could not list the versions of skillcheck-smtp-url; check that you are signed in (gcloud auth login) and that project $PROJECT exists, then run again"
 if [ -z "$smtp_version" ]; then
   cat >&2 <<EOF
 
@@ -73,10 +83,11 @@ The secret skillcheck-smtp-url has no value yet. Add it in your own terminal
 (it reads the value without showing it, so it stays out of the screen and the
 shell history):
 
-  read -rsp 'SMTP URL: ' u && printf %s "\$u" | gcloud secrets versions add skillcheck-smtp-url --project $PROJECT --data-file=- && unset u
+  bash -c 'read -rsp "SMTP URL: " u && printf %s "\$u" | gcloud secrets versions add skillcheck-smtp-url --project $PROJECT --data-file=-'
 
-The SMTP URL looks like  smtps://<user>:<password>@<host>:465  where an @ in
-the user name is written as %40. Examples:
+The SMTP URL looks like  smtps://<user>:<password>@<host>:465  where every
+special character in the user and the password (such as @ as %40) is
+percent-encoded. Examples:
   Gmail (testing only):  smtps://you%40gmail.com:<16-letter app password, no spaces>@smtp.gmail.com:465
   Brevo or another provider: use the SMTP host, login and key from its dashboard.
 
@@ -86,7 +97,7 @@ EOF
 fi
 
 echo "==> Terraform apply, part 2: everything else"
-"${TF[@]}" apply "${TF_VARS[@]}" "${APPLY_ARGS[@]}"
+"${TF[@]}" apply "${TF_VARS[@]}" ${APPLY_ARGS[@]+"${APPLY_ARGS[@]}"}
 
 repository="$("${TF[@]}" output -raw image_repository)"
 service="$("${TF[@]}" output -raw service_name)"
@@ -113,7 +124,7 @@ gcloud run deploy "$service" --image "$IMAGE" --region "$REGION" --project "$PRO
 echo "==> Health check"
 healthy=0
 for _ in $(seq 1 12); do
-  if curl -fsS "$url/api/health" >/dev/null 2>&1; then healthy=1; break; fi
+  if curl -fsS "$url/api/health" >/dev/null; then healthy=1; break; fi
   sleep 5
 done
 [ "$healthy" = 1 ] || fail "GET $url/api/health did not answer 200"

@@ -94,6 +94,8 @@ rm "$REPO/dirty-file"
 
 run "missing SMTP secret version" 1 "gcloud secrets versions add skillcheck-smtp-url" STUB_SMTP_EMPTY=1
 check "first apply was limited to targets" called "-target=google_secret_manager_secret.this"
+check "exactly one apply, limited to targets" \
+  bash -c '[ "$(grep -c "^terraform .* apply" "$STUB_LOG")" = 1 ] && grep "^terraform .* apply" "$STUB_LOG" | grep -q -- -target'
 check "no build without the SMTP URL" not_called "docker build"
 check "no rollout without the SMTP URL" not_called "run deploy"
 
@@ -103,6 +105,20 @@ check "server was not redeployed" not_called "run deploy"
 
 run "full run" 0 "https://example.test"
 check "server was deployed" called "run deploy skillcheck"
+line() { grep -nF -- "$1" "$STUB_LOG" | head -n1 | cut -d: -f1; }
+in_order() { # in_order PATTERN... : first matches appear in increasing line order
+  local prev=0 n
+  for pat in "$@"; do
+    n="$(line "$pat")"
+    [ -n "$n" ] && [ "$n" -gt "$prev" ] || return 1
+    prev="$n"
+  done
+}
+check "steps run in order" in_order " init " "-target=google_project_service" "secrets versions list" \
+  "docker build" "docker push" "run jobs update" "run jobs execute" "run deploy"
+# Bash before 4.4 fails on an empty array under set -u unless guarded.
+check "no bare array expansion of APPLY_ARGS" \
+  bash -c '! grep -n "[^+]\"\${APPLY_ARGS\[@\]}\"" "$1"' _ "$SRC/scripts/deploy.sh"
 
 [ "$FAILED" -eq 0 ] || exit 1
 echo "Deploy script tests passed."

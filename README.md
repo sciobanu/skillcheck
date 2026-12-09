@@ -242,14 +242,14 @@ scripts/deploy.sh
 
 The script refuses to run with a missing variable or with uncommitted changes (the image is tagged with the commit). Then:
 
-1. It turns on the Google APIs and creates the secrets. Terraform shows a plan and asks you to approve it (`SKILLCHECK_AUTO_APPROVE=1` skips the question).
+1. It turns on the Google APIs and creates the secrets. Terraform shows a plan and asks you to approve it (`SKILLCHECK_AUTO_APPROVE=1` skips the questions; without it there are two, one for each part of the apply).
 2. It stops and asks for the SMTP URL, because the site cannot start without it. Run the printed command in your own terminal; it reads the value without showing it, so it stays out of the screen and the shell history:
 
    ```bash
-   read -rsp 'SMTP URL: ' u && printf %s "$u" | gcloud secrets versions add skillcheck-smtp-url --project my-project --data-file=- && unset u
+   bash -c 'read -rsp "SMTP URL: " u && printf %s "$u" | gcloud secrets versions add skillcheck-smtp-url --project my-project --data-file=-'
    ```
 
-   The SMTP URL is `smtps://<user>:<password>@<host>:465`, with an `@` in the user name written as `%40`. For a Gmail test: `smtps://you%40gmail.com:<16-letter app password without spaces>@smtp.gmail.com:465`. For Brevo or another provider, use the SMTP host, login and key from its dashboard.
+   The SMTP URL is `smtps://<user>:<password>@<host>:465`, where every special character in the user and the password is percent-encoded (an `@` becomes `%40`). For a Gmail test: `smtps://you%40gmail.com:<16-letter app password without spaces>@smtp.gmail.com:465`. For Brevo or another provider, use the SMTP host, login and key from its dashboard.
 3. Run `scripts/deploy.sh` again. It creates the database (about 10 minutes the first time), the server and the migration job, builds and pushes the image, runs the migrations, rolls out the server and checks `/api/health`. It prints the site URL.
 
 After a deploy, `terraform plan` (run in `infra/` with the same variables) should show no changes. If `gcloud` has changed a field that Terraform tracks, it will show up there; please report that as a known issue.
@@ -270,18 +270,20 @@ Commit, then run `scripts/deploy.sh`. Migrations must stay compatible with the r
 
 ### 7. Logs
 
+The commands below use the deploy variables; set `SKILLCHECK_REGION=europe-west1` too if you left it at the default.
+
 ```bash
-gcloud run services logs read skillcheck --region europe-west1 --project my-project
-gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=skillcheck-migrate' --project my-project --limit 50
+gcloud run services logs read skillcheck --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"
+gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=skillcheck-migrate' --project "$SKILLCHECK_PROJECT" --limit 50
 ```
 
 ### 8. Rollback
 
 ```bash
-gcloud run services update-traffic skillcheck --to-revisions <earlier revision>=100 --region europe-west1 --project my-project
+gcloud run services update-traffic skillcheck --to-revisions <earlier revision>=100 --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"
 ```
 
-List the revisions with `gcloud run revisions list --service skillcheck --region europe-west1 --project my-project`. Or check out an earlier commit and run `scripts/deploy.sh`. A migration that already ran is not undone.
+List the revisions with `gcloud run revisions list --service skillcheck --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"`. Or check out an earlier commit and run `scripts/deploy.sh`. A migration that already ran is not undone.
 
 ### 9. Costs
 
@@ -310,7 +312,18 @@ A budget alert is created at $30 a month (`budget_amount`). Left out on purpose,
 
 ### 10. Tearing down
 
-In `infra/database.tf` set `deletion_protection = false` and `deletion_protection_enabled = false` for the database, run `terraform apply`, then `terraform destroy` (both with the same `-var` values the script passes, or `TF_VAR_` variables), then delete the state bucket. Backups go with the instance.
+In `infra/database.tf` set `deletion_protection = false` and `deletion_protection_enabled = false` for the database. Then, in `infra/`, with the deploy variables exported:
+
+```bash
+terraform init -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
+terraform apply \
+  -var "project_id=$SKILLCHECK_PROJECT" -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT" \
+  -var "mail_from=$SKILLCHECK_MAIL_FROM" -var "region=${SKILLCHECK_REGION:-europe-west1}" \
+  -var "domain=${SKILLCHECK_DOMAIN:-}"
+terraform destroy   # the same -var options as above
+```
+
+Then delete the state bucket (`gcloud storage rm -r gs://$SKILLCHECK_STATE_BUCKET`). Backups go with the instance. Undo the edit in `infra/database.tf` afterwards.
 
 ## Tests
 
