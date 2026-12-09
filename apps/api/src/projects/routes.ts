@@ -82,6 +82,7 @@ export function registerProjectRoutes(app: FastifyInstance): void {
           description: description.optional(),
           welcome: welcome.optional(),
           archived: z.boolean().optional(),
+          linkDays: z.number().int().min(1).max(90).optional(),
         }),
       },
     },

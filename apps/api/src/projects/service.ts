@@ -31,6 +31,7 @@ export type ProjectDetail = {
   fileName: string | null;
   uploadedAt: number | null;
   assessment: AssessmentFile | null;
+  linkDays: number;
 };
 
 type Row = typeof projects.$inferSelect;
@@ -52,6 +53,7 @@ export function toDetail(row: Row): ProjectDetail {
     fileName: row.fileName,
     uploadedAt: row.uploadedAt ? row.uploadedAt.getTime() : null,
     assessment: (row.assessment as AssessmentFile | null) ?? null,
+    linkDays: row.linkDays,
   };
 }
 
@@ -123,7 +125,7 @@ export async function createFromTemplate(
 export async function updateProject(
   tx: Tx,
   id: string,
-  patch: { name?: string; description?: string; welcome?: string; archived?: boolean },
+  patch: { name?: string; description?: string; welcome?: string; archived?: boolean; linkDays?: number },
 ): Promise<ProjectDetail> {
   const current = await findRow(tx, id);
   const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
@@ -150,6 +152,7 @@ export async function duplicateProject(tx: Tx, id: string, now: number): Promise
       description: src.description,
       welcome: src.welcome,
       archived: false,
+      linkDays: src.linkDays,
       assessment: src.assessment,
       fileName: src.fileName,
       uploadedAt: src.uploadedAt,

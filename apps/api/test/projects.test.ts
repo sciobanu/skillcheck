@@ -57,6 +57,7 @@ describe("projects", () => {
       fileName: null,
       uploadedAt: null,
       assessment: null,
+      linkDays: 14,
     });
   });
 
@@ -150,6 +151,22 @@ describe("projects", () => {
     expect(kept).toBe("n".repeat(72) + "😀 (copy)");
     const dropped = await dup("n".repeat(73) + "😀" + "m".repeat(5));
     expect(dropped).toBe("n".repeat(73) + " (copy)");
+  });
+
+  it("link days default to 14, can be set from 1 to 90 and are copied by duplicate", async () => {
+    const { cookie } = await signup("p-link@example.com");
+    const p = (await create(cookie, { name: "Links" })).json();
+    expect(p.linkDays).toBe(14);
+    for (const linkDays of [0, 91, 1.5]) {
+      expect((await call("PATCH", `/api/projects/${p.id}`, cookie, { linkDays })).statusCode).toBe(400);
+    }
+    for (const linkDays of [1, 90]) {
+      const res = await call("PATCH", `/api/projects/${p.id}`, cookie, { linkDays });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().linkDays).toBe(linkDays);
+    }
+    const copy = (await call("POST", `/api/projects/${p.id}/duplicate`, cookie)).json();
+    expect(copy.linkDays).toBe(90);
   });
 
   it("deletes a project", async () => {
