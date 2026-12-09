@@ -33,7 +33,21 @@ export function FormError({ message }: { message?: string | undefined }) {
   ) : null;
 }
 
-/** Only same-origin paths are allowed as a post-sign-in target. */
+const FORBIDDEN = /[\x00-\x20\\]/;
+
+/** Only same-origin paths are allowed as a post-sign-in target; anything else becomes /app. */
 export function safeNext(next: string | null): string {
-  return next && /^\/(?![/\\])/.test(next) ? next : "/app";
+  const fallback = "/app";
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return fallback;
+  try {
+    // Control characters and backslashes are stripped or rewritten by browsers, which can turn
+    // "/<TAB>/host" into "//host", so reject them raw and percent-decoded.
+    if (FORBIDDEN.test(next) || FORBIDDEN.test(decodeURIComponent(next))) return fallback;
+    const u = new URL(next, window.location.origin);
+    if (u.origin !== window.location.origin) return fallback;
+    const path = u.pathname + u.search + u.hash;
+    return /^\/(?![/\\])/.test(path) ? path : fallback;
+  } catch {
+    return fallback;
+  }
 }
