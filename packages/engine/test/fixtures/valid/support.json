@@ -1,0 +1,144 @@
+{
+  "schemaVersion": "1.0",
+  "title": "Customer Support Associate – Screening",
+  "description": "6 minutes. Work alone, without outside help. Each section has its own time and you cannot return to a previous section.",
+  "isQuiz": true,
+  "releaseGrades": "MANUAL_AFTER_REVIEW",
+  "shuffleQuestions": false,
+  "totalTimeMinutes": 6,
+  "totalPoints": 18,
+  "candidateFields": [
+    {
+      "title": "Candidate name",
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "title": "Assessment date",
+      "type": "TEXT",
+      "required": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "A",
+      "title": "Attention to detail",
+      "timeLimitMinutes": 2,
+      "questions": [
+        {
+          "id": "A1",
+          "title": "Compare the records.\nReference: ORD-55120\nRecorded: ORD-55210",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Same",
+            "Different"
+          ],
+          "correctAnswers": [
+            "Different"
+          ],
+          "points": 2,
+          "answerExplanation": "Different – digits swapped in the order number"
+        },
+        {
+          "id": "A2",
+          "title": "Compare the records.\nReference: help@example.com\nRecorded: help@example.com",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Same",
+            "Different"
+          ],
+          "correctAnswers": [
+            "Same"
+          ],
+          "points": 2,
+          "answerExplanation": "Same"
+        },
+        {
+          "id": "A3",
+          "title": "Compare the records.\nReference: 10:15 / 11:40 / Room 4\nRecorded: 10:15 / 11:04 / Room 4",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Same",
+            "Different - first field",
+            "Different - second field",
+            "Different - third field"
+          ],
+          "correctAnswers": [
+            "Different - second field"
+          ],
+          "points": 2,
+          "answerExplanation": "Different – second time"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Judgement",
+      "timeLimitMinutes": 4,
+      "questions": [
+        {
+          "id": "B1",
+          "title": "A customer reports being charged twice for one order. What do you do first?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Refund both charges",
+            "Check the account's payment history to confirm the duplicate",
+            "Ask the customer to contact their bank",
+            "Escalate to a manager"
+          ],
+          "correctAnswers": [
+            "Check the account's payment history to confirm the duplicate"
+          ],
+          "points": 4
+        },
+        {
+          "id": "B2",
+          "title": "Which of these must you escalate? Select all that apply.",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "A threat of legal action",
+            "A request to change the delivery address",
+            "A report of a possible data breach",
+            "A question about opening hours"
+          ],
+          "correctAnswers": [
+            "A threat of legal action",
+            "A report of a possible data breach"
+          ],
+          "points": 4
+        },
+        {
+          "id": "B3",
+          "title": "You promised a call-back by 3 PM but you won't make it. What is the best action?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Call after 3 PM without notice",
+            "Send a short update before 3 PM with a new time",
+            "Ask a colleague to call instead without telling the customer",
+            "Close the ticket"
+          ],
+          "correctAnswers": [
+            "Send a short update before 3 PM with a new time"
+          ],
+          "points": 4
+        }
+      ]
+    }
+  ],
+  "hrOnly": {
+    "provisionalMinimumTotal": 14,
+    "minimumSectionPoints": {
+      "B": 8
+    },
+    "requiredCorrectQuestionIds": [
+      "B2"
+    ],
+    "limitations": "Sample screening for demonstration only. Pilot before using thresholds for hiring decisions."
+  }
+}
