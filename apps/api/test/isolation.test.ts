@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { memberships, users, workspaces } from "../src/db/schema.js";
+import { memberships, projects, users, workspaces } from "../src/db/schema.js";
 import { withContext, withUser, withWorkspace } from "../src/db/client.js";
 import { rejectionText, startTestDb } from "./helpers/db.js";
 
@@ -142,5 +142,44 @@ describe("workspace isolation (RLS)", () => {
         withWorkspace(t.appDb, wsA, (tx) => tx.insert(workspaces).values({ id: randomUUID(), name: "Bad" })),
       ),
     ).toMatch(RLS);
+  });
+
+  describe("projects", () => {
+    const projA = randomUUID();
+    const projB = randomUUID();
+
+    beforeAll(async () => {
+      await t.adminDb.insert(projects).values([
+        { id: projA, workspaceId: wsA, name: "PA" },
+        { id: projB, workspaceId: wsB, name: "PB" },
+      ]);
+    });
+
+    it("projects: a workspace context sees and writes only its own projects", async () => {
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx.select().from(projects);
+        expect(rows.map((r) => r.id)).toEqual([projA]);
+        const upd = await tx.update(projects).set({ name: "Hacked" }).where(eq(projects.id, projB)).returning();
+        expect(upd).toHaveLength(0);
+        const del = await tx.delete(projects).where(eq(projects.id, projB)).returning();
+        expect(del).toHaveLength(0);
+      });
+      const b = await t.adminDb.select().from(projects).where(eq(projects.id, projB));
+      expect(b).toEqual([expect.objectContaining({ name: "PB", workspaceId: wsB })]);
+    });
+
+    it("projects: inserting a row for another workspace is refused", async () => {
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) => tx.insert(projects).values({ workspaceId: wsB, name: "Bad" })),
+        ),
+      ).toMatch(RLS);
+    });
+
+    it("projects: a user-only context sees no projects", async () => {
+      await withUser(t.appDb, userA, async (tx) => {
+        expect(await tx.select().from(projects)).toHaveLength(0);
+      });
+    });
   });
 });
