@@ -350,7 +350,7 @@ The same checks run on GitHub for every push.
 ## Plans
 
 - [Release 1, plan 1: foundation](docs/superpowers/plans/2026-12-09-skillcheck-r1-p1-foundation.md): done (accounts, teams, engine). Open items from its reviews are in [the follow-ups](docs/superpowers/plans/2026-12-09-skillcheck-r1-p1-followups.md).
-- [Release 1, plan 2: projects and question files](docs/superpowers/plans/2026-12-09-skillcheck-r1-p2-projects.md): built. Projects, uploading and checking question files, editing a question, downloading, and two template question sets.
+- [Release 1, plan 2: projects and question files](docs/superpowers/plans/2026-12-09-skillcheck-r1-p2-projects.md): built. Projects, uploading and checking question files, editing a question, downloading, and two template question sets. Open items from its reviews are in [the follow-ups](docs/superpowers/plans/2026-12-09-skillcheck-r1-p2-followups.md).
 - [Deploy to Google Cloud](docs/superpowers/plans/2026-12-09-skillcheck-gcp-deploy.md): built (see [Deploy to Google Cloud](#deploy-to-google-cloud)). One Docker image on Cloud Run, PostgreSQL on Cloud SQL and email through any SMTP provider, in one EU region for about $15 a month at low traffic.
 - [Deploy to AWS](docs/superpowers/plans/2026-12-09-skillcheck-aws-deploy.md): planned, not built yet. The same app on ECS Fargate behind an HTTPS load balancer, PostgreSQL on RDS and email through Amazon SES, in one EU region for about $45-60 a month. Google Cloud is the cheaper start; the two plans share their first tasks.
 - Candidates and the timed quiz, and the review pages come in the next plans.
