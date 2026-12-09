@@ -87,15 +87,13 @@ export function Members() {
           </tbody>
         </table>
       </div>
-      {isOwner && (
-        <form className="card" onSubmit={submit}>
-          <h2>Invite a colleague</h2>
-          <FormError message={invite.error?.message} />
-          {sent && <p role="status">Invitation sent to {sent}.</p>}
-          <Field label="Email" type="email" autoComplete="off" required value={email} onChange={(e) => setEmail(e.target.value)} />
-          <button className="btn filled" type="submit" disabled={invite.isPending}>Send invitation</button>
-        </form>
-      )}
+      <form className="card" onSubmit={submit}>
+        <h2>Invite a colleague</h2>
+        <FormError message={invite.error?.message} />
+        {sent && <p role="status">Invitation sent to {sent}.</p>}
+        <Field label="Email" type="email" autoComplete="off" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <button className="btn filled" type="submit" disabled={invite.isPending}>Send invitation</button>
+      </form>
     </>
   );
 }

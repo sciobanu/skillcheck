@@ -1,16 +1,32 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
-import { Navigate, NavLink, Outlet, useNavigate } from "react-router-dom";
-import { ApiError, signOut, switchWorkspace } from "../api";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ApiError, resendVerification, signOut, switchWorkspace } from "../api";
 import { applyBrand, DEFAULT_BRAND } from "../theme/palette";
 import { useMe } from "./useMe";
 
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
+function VerifyBanner({ email }: { email: string }) {
+  const resend = useMutation({ mutationFn: resendVerification });
+  return (
+    <div className="banner" role="status">
+      <span className="ms" aria-hidden="true">mail</span>
+      <span><b>Verify your email.</b> We sent a link to {email}.</span>
+      <button className="btn text" type="button" disabled={resend.isPending} onClick={() => resend.mutate()}>
+        Resend link
+      </button>
+      {resend.isSuccess && <span>A new link is on its way.</span>}
+      {resend.error && <span role="alert">{resend.error.message}</span>}
+    </div>
+  );
+}
+
 export function AppShell() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const location = useLocation();
   const me = useMe();
   const data = me.data;
   const current = data?.workspaces.find((w) => w.id === data.currentWorkspaceId);
@@ -41,7 +57,7 @@ export function AppShell() {
     }
   }, [data, current, first, switchTo]);
 
-  if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to="/signin" replace />;
+  if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   if (me.isError) return <p className="alert" role="alert">{me.error.message}</p>;
   if (!data) return <p role="status" className="page">Loading…</p>;
 
@@ -99,12 +115,7 @@ export function AppShell() {
         </header>
         <div className="page">
           {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}
-          {!data.user.emailVerified && (
-            <div className="banner" role="status">
-              <span className="ms" aria-hidden="true">mail</span>
-              <span><b>Verify your email.</b> We sent a link to {data.user.email}.</span>
-            </div>
-          )}
+          {!data.user.emailVerified && <VerifyBanner email={data.user.email} />}
           {body}
         </div>
       </div>

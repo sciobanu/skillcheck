@@ -47,6 +47,7 @@ export const signUp = (b: { companyName: string; name: string; email: string; pa
 export const signIn = (b: { email: string; password: string }) => request<{ ok: true }>("POST", "/api/auth/signin", b);
 export const signOut = () => request<void>("POST", "/api/auth/signout");
 export const verifyEmail = (token: string) => request<{ ok: true }>("POST", "/api/auth/verify", { token });
+export const resendVerification = () => request<{ ok: true }>("POST", "/api/auth/verify/resend");
 export const requestPasswordReset = (email: string) =>
   request<{ ok: true }>("POST", "/api/auth/password-reset/request", { email });
 export const confirmPasswordReset = (b: { token: string; password: string }) =>
