@@ -71,9 +71,16 @@ export function ProjectPage() {
           {p.archived && <span className="chip">Archived</span>}
           {p.description && <p className="muted pre">{p.description}</p>}
         </div>
-        <button className="btn tonal" type="button" onClick={() => setEditing(true)}>
-          <span className="ms" aria-hidden="true">edit</span>Edit project
-        </button>
+        <div className="row">
+          {file && (
+            <Link className="btn outlined" to={`/app/projects/${encodeURIComponent(p.id)}/preview`}>
+              <span className="ms" aria-hidden="true">visibility</span>Preview as candidate
+            </Link>
+          )}
+          <button className="btn tonal" type="button" onClick={() => setEditing(true)}>
+            <span className="ms" aria-hidden="true">edit</span>Edit project
+          </button>
+        </div>
       </div>
       <p role="status" className="notice">{message}</p>
 
@@ -98,7 +105,7 @@ export function ProjectPage() {
           error={(archive.error ?? duplicate.error ?? remove.error)?.message}
           actions={
             <>
-              <button className="btn text danger" type="button" disabled={busy} onClick={() => window.confirm(`Delete “${p.name}”? The project and its assessment will be deleted.`) && remove.mutate(p)}>
+              <button className="btn text danger" type="button" disabled={busy} onClick={() => window.confirm(`Delete “${p.name}”? The project and its assessment will be deleted. Its invitations and results are deleted too.`) && remove.mutate(p)}>
                 Delete
               </button>
               <button className="btn text" type="button" disabled={busy} onClick={() => archive.mutate(p)}>

@@ -318,7 +318,7 @@ it("asks before deleting, then returns to the project list", async () => {
   const del = () => within(screen.getByRole("dialog", { name: "Edit project" })).getByRole("button", { name: "Delete" });
 
   await userEvent.click(del());
-  expect(confirm).toHaveBeenCalledWith("Delete “Backend round”? The project and its assessment will be deleted.");
+  expect(confirm).toHaveBeenCalledWith("Delete “Backend round”? The project and its assessment will be deleted. Its invitations and results are deleted too.");
   expect(calls).toEqual([]);
 
   await userEvent.click(del());
@@ -356,4 +356,16 @@ it("a missing project shows the error and a way back", async () => {
   expect(back).toHaveTextContent("Projects");
   await userEvent.click(back);
   await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app$/));
+});
+
+it("preview is offered when a file exists", async () => {
+  setup(detail());
+  const link = await screen.findByRole("link", { name: "Preview as candidate" });
+  expect(link).toHaveAttribute("href", "/app/projects/p1/preview");
+});
+
+it("preview is not offered without a file", async () => {
+  setup(detail({ assessment: null, fileName: null, uploadedAt: null }));
+  await screen.findByText("Upload the assessment");
+  expect(screen.queryByRole("link", { name: "Preview as candidate" })).toBeNull();
 });

@@ -7,7 +7,7 @@ Vettora was called SkillCheck while it was a prototype. The repository, the code
 This repository holds two things:
 
 1. **[The prototype](#the-prototype)** (`index.html`). The complete experience in a single page that runs in the browser, with no server. Use it to try Vettora today.
-2. **[The hosted version](#the-hosted-version-in-development)** (`apps/`, `packages/`). A web app with a server and a database, for many companies at once. It is being built in stages: accounts, teams, projects with question files, candidates and invitations work now; the assessment flow comes next.
+2. **[The hosted version](#the-hosted-version-in-development)** (`apps/`, `packages/`). A web app with a server and a database, for many companies at once. It is being built in stages: accounts, teams, projects with question files, candidates and invitations, taking an assessment and previewing it as a candidate work now.
 
 ---
 
@@ -168,11 +168,11 @@ The hosted version turns the prototype into a web app that many companies can us
 - **Accounts:** sign up (this creates your company's workspace), verify your email, sign in, sign out, reset a forgotten password.
 - **Teams:** invite colleagues by email; they join your workspace. Members can belong to several workspaces and switch between them. The owner can remove members and hand over ownership.
 - **Projects:** create, edit, duplicate, archive and delete projects, or start from one of two templates. Upload a question file (it is checked before it is saved, and every problem is listed), read the questions and answers, edit a question, and download the file again.
-- **Candidates:** add candidates with optional extra time, import them from a CSV file (up to 500 rows), and invite them to projects by email with a personal link. The monthly free cap is counted. The link opens a page that shows the project and its state; starting the assessment comes next.
+- **Candidates:** add candidates with optional extra time, import them from a CSV file (up to 500 rows), and invite them to projects by email with a personal link. The monthly free cap is counted. The link opens the assessment.
+- **Taking an assessment:** candidates open their link, read the rules, try a practice question, agree to the privacy notice and begin. The server owns the timer: answers are saved as they are given, kept on the device while offline and sent when the connection is back, sections and the whole test close on time, and the candidate sees a thank-you page at the end. Admins see "In progress" and the score on the Candidates page and can allow a retake.
+- **Preview as candidate:** from a project with a question file, admins walk through the same intro and test in memory, with a skip button and a result at the end. Nothing is saved and no candidate is counted.
 - **Privacy:** each company's data is kept apart twice, by the server and by the database itself (PostgreSQL row-level security). Passwords are stored as argon2 hashes.
-- **The assessment engine:** reading and checking question files, random question draws, the server-side timer and scoring all exist as a tested library (`packages/engine`), with the same rules as the prototype. The pages that use them come next.
-
-Previewing an assessment and the assessment flow are not in the hosted version yet; they come in the next plans. Use the prototype for those.
+- **The assessment engine:** reading and checking question files, random question draws, the server-side timer and scoring all exist as a tested library (`packages/engine`), with the same rules as the prototype. The candidate pages and the server use them.
 
 ## Run locally
 
@@ -366,10 +366,10 @@ The same checks run on GitHub for every push.
 - [Release 1, plan 1: foundation](docs/superpowers/plans/2026-12-09-skillcheck-r1-p1-foundation.md): done (accounts, teams, engine). Open items from its reviews are in [the follow-ups](docs/superpowers/plans/2026-12-09-skillcheck-r1-p1-followups.md).
 - [Release 1, plan 2: projects and question files](docs/superpowers/plans/2026-12-09-skillcheck-r1-p2-projects.md): built. Projects, uploading and checking question files, editing a question, downloading, and two template question sets. Open items from its reviews are in [the follow-ups](docs/superpowers/plans/2026-12-09-skillcheck-r1-p2-followups.md).
 - [Release 1, plan 3: candidates and invitations](docs/superpowers/plans/2026-12-09-skillcheck-r1-p3-candidates.md): built. Candidates with extra time, CSV import, email invitations with personal links, the monthly free cap, the candidate link page and the platform admin dashboard. Open items from its reviews are in [the follow-ups](docs/superpowers/plans/2026-12-09-skillcheck-r1-p3-followups.md).
-- [Release 1, plan 4: taking an assessment](docs/superpowers/plans/2026-12-09-skillcheck-r1-p4-taking.md): planned, not built yet. The server-owned test flow with autosave, offline handling and time-outs, preview as candidate, progress and scores for admins, and retakes.
+- [Release 1, plan 4: taking an assessment](docs/superpowers/plans/2026-12-09-skillcheck-r1-p4-taking.md): built. The server-owned test flow with autosave, offline handling and time-outs, preview as candidate, progress and scores for admins, and retakes.
 - [Deploy to Google Cloud](docs/superpowers/plans/2026-12-09-skillcheck-gcp-deploy.md): built (see [Deploy to Google Cloud](#deploy-to-google-cloud)). One Docker image on Cloud Run, PostgreSQL on Cloud SQL and email through any SMTP provider, in one EU region for about $15 a month at low traffic.
 - [Deploy to AWS](docs/superpowers/plans/2026-12-09-skillcheck-aws-deploy.md): planned, not built yet. The same app on ECS Fargate behind an HTTPS load balancer, PostgreSQL on RDS and email through Amazon SES, in one EU region for about $45-60 a month. Google Cloud is the cheaper start; the two plans share their first tasks.
-- Candidates and invitations work now; the timed quiz and the review pages come in the next plans.
+- Candidates, invitations and taking an assessment work now; the review pages come in the next plans.
 
 ---
 

@@ -175,6 +175,8 @@ export const resendInvitation = (id: string) =>
   request<InvitationView>("POST", `/api/invitations/${encodeURIComponent(id)}/resend`);
 export const getInvitationLink = (id: string) =>
   request<{ url: string }>("GET", `/api/invitations/${encodeURIComponent(id)}/link`);
+export const allowRetake = (id: string) =>
+  request<InvitationView>("POST", `/api/invitations/${encodeURIComponent(id)}/retake`);
 export const cancelInvitation = (id: string) => request<void>("DELETE", `/api/invitations/${encodeURIComponent(id)}`);
 export const importCandidates = (rows: ImportRow[]) => request<ImportResult>("POST", "/api/candidates/import", { rows });
 export type AttemptView = {

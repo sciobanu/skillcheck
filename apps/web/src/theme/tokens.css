@@ -162,3 +162,6 @@ html.lg .q legend{font-size:19px}html.lg .opt{font-size:18px;min-height:54px}htm
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;visibility:hidden;background:var(--inv);color:var(--oninv);border-radius:4px;padding:14px 16px;font-size:14px;max-width:calc(100% - 32px);z-index:50;transition:transform .25s,opacity .25s,visibility .25s;box-shadow:0 4px 12px rgb(0 0 0/.25)}
 .toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 @media(max-width:700px){.tm{padding:4px 10px}.tm b{font-size:20px}.qt b{font-size:15px}.qlogo{display:none}}
+/* admin preview bar */
+.pvbar{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 max(2vw,12px);background:var(--terc);color:var(--onterc);box-shadow:0 1px 4px rgb(0 0 0/.15)}
+.pvbar .pvtext{flex:1;font-weight:500;font-size:14px}.pv .qbar{top:48px}.pv-score{font:500 40px/1.2 Roboto,sans-serif;margin:0 0 8px}

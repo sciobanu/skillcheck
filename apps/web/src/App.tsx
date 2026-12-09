@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { Join } from "./pages/Join";
 import { Members } from "./pages/Members";
+import { PreviewPage } from "./pages/projects/PreviewPage";
 import { ResetConfirm } from "./pages/ResetConfirm";
 import { ResetRequest } from "./pages/ResetRequest";
 import { SignIn } from "./pages/SignIn";
@@ -25,6 +26,7 @@ export function App() {
       <Route path="/join" element={<Join />} />
       <Route path="/a/:token" element={<TakePage />} />
       <Route path="/a/:token/test" element={<TestPage />} />
+      <Route path="/app/projects/:projectId/preview" element={<PreviewPage />} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />

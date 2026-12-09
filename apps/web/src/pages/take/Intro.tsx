@@ -18,9 +18,10 @@ const Icon = ({ name }: { name: string }) => (
   </span>
 );
 
-type Props = { token: string; take: TakeView & { intro: NonNullable<TakeView["intro"]> } };
+/** `preview` runs the intro for an admin: Begin needs no consent and calls this instead of the server. */
+type Props = { token: string; take: TakeView & { intro: NonNullable<TakeView["intro"]> }; preview?: (fields: string[]) => void };
 
-export function Intro({ token, take }: Props) {
+export function Intro({ token, take, preview }: Props) {
   const { intro, workspaceName, candidateName, welcome, privacyNotice, timeFactor } = take;
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -45,6 +46,7 @@ export function Intro({ token, take }: Props) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (preview) return preview(values);
     if (!consent) {
       setConsentError("Tick the box to agree before you begin.");
       return;

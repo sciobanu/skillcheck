@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
+  allowRetake,
   cancelInvitation,
   deleteCandidate,
   getCandidates,
@@ -87,7 +88,16 @@ export function CandidatesPage() {
     },
     onError: failed,
   });
-  const busy = remove.isPending || copy.isPending || resend.isPending || cancel.isPending;
+  const retake = useMutation({
+    mutationFn: ({ invitation }: { invitation: InvitationView; candidate: CandidateView }) => allowRetake(invitation.id),
+    onSuccess: (_, { invitation, candidate }) => {
+      done(`${candidate.name} can take ${invitation.projectName} again.`);
+      void refresh();
+      void qc.invalidateQueries({ queryKey: ["usage"] });
+    },
+    onError: failed,
+  });
+  const busy = remove.isPending || copy.isPending || resend.isPending || cancel.isPending || retake.isPending;
 
   const needle = search.trim().toLowerCase();
   const all = candidates.data ?? [];
@@ -157,6 +167,11 @@ export function CandidatesPage() {
                           disabled={busy}
                           onCopy={() => copy.mutate(i)}
                           onResend={() => resend.mutate({ invitation: i, candidate: c })}
+                          onRetake={() =>
+                            window.confirm(
+                              `Allow ${c.name} to take ${i.projectName} again? The earlier attempt is kept and the new one counts as a candidate this month.`,
+                            ) && retake.mutate({ invitation: i, candidate: c })
+                          }
                           onCancel={() =>
                             window.confirm(`Cancel ${i.projectName} for ${c.name}? The link stops working.`) && cancel.mutate(i)
                           }
@@ -171,7 +186,7 @@ export function CandidatesPage() {
                       type="button"
                       disabled={busy}
                       onClick={() =>
-                        window.confirm(`Delete ${c.name}? Their invitations are cancelled and their links stop working.`) &&
+                        window.confirm(`Delete ${c.name}? Their invitations and results are deleted, and their links stop working.`) &&
                         remove.mutate(c)
                       }
                     >

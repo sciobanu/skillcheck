@@ -255,7 +255,7 @@ it("resends an email and cancels an invitation after confirming", async () => {
 it("deletes a candidate after confirming", async () => {
   const calls = setup({ candidates: [bob], respond: () => new Response(null, { status: 204 }) });
   await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
-  expect(confirm).toHaveBeenCalledWith("Delete Bob Ionescu? Their invitations are cancelled and their links stop working.");
+  expect(confirm).toHaveBeenCalledWith("Delete Bob Ionescu? Their invitations and results are deleted, and their links stop working.");
   await vi.waitFor(() => expect(calls).toEqual([{ method: "DELETE", url: "/api/candidates/c2" }]));
 });
 
@@ -310,4 +310,84 @@ it("a failed cancel after editing closes the dialog and reports it", async () =>
   expect(await screen.findByText("Ana Popescu was saved, but an invitation failed: Invitation not found.")).toBeVisible();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(calls.map((c) => c.method)).toEqual(["PATCH", "DELETE"]);
+});
+
+it("shows in progress and submitted with the score", async () => {
+  const dan = candidate({
+    id: "c3",
+    name: "Dan Radu",
+    email: "dan@example.test",
+    invitations: [
+      invitation({ id: "i1", projectId: "p1", projectName: "Backend round", state: "in_progress", attempts: 1 }),
+      invitation({
+        id: "i2",
+        projectId: "p2",
+        projectName: "Sales round",
+        state: "submitted",
+        attempts: 2,
+        retakesLeft: 0,
+        score: { total: 14, max: 20, result: "ok" },
+        submittedAt: 5,
+      }),
+      invitation({
+        id: "i3",
+        projectId: "p3",
+        projectName: "Old round",
+        state: "invited",
+        attempts: 1,
+        retakesLeft: 1,
+        score: { total: 9, max: 20, result: "fail" },
+      }),
+    ],
+  });
+  setup({ candidates: [dan] });
+
+  expect(await screen.findByRole("button", { name: "Backend round · In progress" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Sales round · Submitted · 14/20 · 2 attempts" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Old round · last score 9/20" })).toBeVisible();
+});
+
+it("allow retake asks, calls the API and shows the status", async () => {
+  const done = invitation({
+    id: "i1",
+    projectId: "p1",
+    projectName: "Backend round",
+    state: "submitted",
+    attempts: 1,
+    retakesLeft: 0,
+    score: { total: 14, max: 20, result: "ok" },
+    submittedAt: 5,
+  });
+  const calls = setup({
+    candidates: [candidate({ id: "c1", name: "Ana Popescu", email: "ana@example.test", invitations: [done] })],
+    respond: (c) => (c.url === "/api/invitations/i1/retake" ? json({ ...done, state: "invited", retakesLeft: 1 }) : undefined),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: /Backend round/ }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Allow retake" }));
+
+  expect(confirm).toHaveBeenCalledWith(
+    "Allow Ana Popescu to take Backend round again? The earlier attempt is kept and the new one counts as a candidate this month.",
+  );
+  expect(await screen.findByText("Ana Popescu can take Backend round again.")).toBeVisible();
+  expect(calls).toEqual([{ method: "POST", url: "/api/invitations/i1/retake", body: undefined }]);
+});
+
+it("offers no retake while one is waiting or the attempt is not finished", async () => {
+  setup({
+    candidates: [
+      candidate({
+        id: "c1",
+        name: "Ana Popescu",
+        email: "ana@example.test",
+        invitations: [
+          invitation({ id: "i1", projectId: "p1", projectName: "Backend round", state: "submitted", attempts: 1, retakesLeft: 1 }),
+          invitation({ id: "i2", projectId: "p2", projectName: "Sales round", state: "in_progress", attempts: 1 }),
+        ],
+      }),
+    ],
+  });
+  await userEvent.click(await screen.findByRole("button", { name: /Backend round/ }));
+  expect(screen.queryByRole("menuitem", { name: "Allow retake" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: /Sales round/ }));
+  expect(screen.queryByRole("menuitem", { name: "Allow retake" })).toBeNull();
 });
