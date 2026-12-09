@@ -276,6 +276,8 @@ A domain first needs its ownership verified in Google Search Console for the Goo
 
 Commit, then run `scripts/deploy.sh`. Migrations must stay compatible with the running version: the old version keeps serving while the new one is prepared, and if a migration fails the server is left unchanged.
 
+Changing `SESSION_SECRET` signs everyone out and breaks every open candidate link.
+
 The migrations run as Cloud SQL's `postgres` user, which is not a superuser and does not bypass row-level security. The `workspaces` and `memberships` tables force row-level security, so a migration that changes *data* in them must first set the row-level security context (`app.workspace_id` / `app.user_id`, see `apps/api/src/db/rls.sql`); otherwise it silently changes no rows.
 
 ### 7. Logs

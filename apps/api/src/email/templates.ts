@@ -63,4 +63,21 @@ export const capReached = (
     `The count starts again on 1 ${nextMonthName}.`,
   );
 
-export const templates = { verifyEmail, resetPassword, memberInvite, capReached };
+const inviteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+export const candidateInvite = (
+  workspaceName: string,
+  candidateName: string,
+  projectName: string,
+  link: string,
+  expiresAt: number,
+): EmailContent =>
+  build(
+    `${workspaceName} invited you to an assessment`,
+    `Hello ${candidateName}, ${workspaceName} invited you to take the ${projectName} assessment on Vettora.`,
+    "Open the assessment",
+    link,
+    `This link is personal, so please don't share it. It works until ${inviteDate.format(expiresAt)} (UTC).`,
+  );
+
+export const templates = { verifyEmail, resetPassword, memberInvite, capReached, candidateInvite };

@@ -1,0 +1,259 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { signLink } from "../src/candidates/links.js";
+import { invitations, projects, usage, users } from "../src/db/schema.js";
+import { monthOf } from "../src/usage/service.js";
+import { testApp } from "./helpers/app.js";
+
+type T = Awaited<ReturnType<typeof testApp>>;
+
+const PASSWORD = "correct horse battery";
+const DAY = 24 * 3600 * 1000;
+const BAD_LINK = {
+  error: "This link isn't valid. Check that you copied all of it, or ask the hiring team for a new one.",
+};
+
+describe("invitations", () => {
+  let t: T;
+  beforeAll(async () => {
+    t = await testApp();
+  });
+  afterAll(() => t.close());
+
+  const call = (method: "GET" | "POST" | "DELETE", url: string, cookie?: string, payload?: object) =>
+    t.app.inject({ method, url, payload, headers: cookie ? { cookie } : {} });
+
+  let n = 0;
+  /** A signed-in admin (email verified unless told otherwise), a candidate and a project with a file. */
+  async function setup(verified = true) {
+    const email = `inv${++n}@example.com`;
+    const res = await call("POST", "/api/auth/signup", undefined, {
+      companyName: "Acme Hiring",
+      name: "Ana",
+      email,
+      password: PASSWORD,
+    });
+    expect(res.statusCode).toBe(201);
+    const c = res.cookies.find((x) => x.name === "sc_session");
+    const cookie = `sc_session=${c!.value}`;
+    const { workspaceId, userId } = res.json() as { workspaceId: string; userId: string };
+    if (verified) {
+      await t.adminDb.update(users).set({ emailVerifiedAt: new Date(t.clock.now) }).where(eq(users.id, userId));
+    }
+    const candidate = (
+      await call("POST", "/api/candidates", cookie, { name: "Bea Lane", email: `bea${n}@example.test` })
+    ).json() as { id: string };
+    const projectId = await mkProject(workspaceId, "Backend screening");
+    return { cookie, workspaceId, userId, candidateId: candidate.id, projectId };
+  }
+  async function mkProject(workspaceId: string, name: string, extra: Partial<typeof projects.$inferInsert> = {}) {
+    const [p] = await t.adminDb
+      .insert(projects)
+      .values({ workspaceId, name, assessment: { title: name }, fileName: "q.json", ...extra })
+      .returning();
+    return p!.id;
+  }
+  const invite = (cookie: string, candidateId: string, projectId: string) =>
+    call("POST", `/api/candidates/${candidateId}/invitations`, cookie, { projectId });
+  const tokenOf = (text: string) => /\/a\/([A-Za-z0-9_-]{86})/.exec(text)![1]!;
+  const take = (token: string) => call("GET", `/api/take/${token}`);
+
+  it("inviting emails the candidate a working link", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    const res = await invite(cookie, candidateId, projectId);
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toEqual({
+      id: expect.any(String),
+      projectId,
+      projectName: "Backend screening",
+      state: "invited",
+      sentAt: t.clock.now,
+      expiresAt: t.clock.now + 14 * DAY,
+    });
+    expect(t.mailer.sent).toHaveLength(1);
+    const mail = t.mailer.sent[0]!;
+    expect(mail.to).toMatch(/^bea\d+@example\.test$/);
+    expect(mail.subject).toBe("Acme Hiring invited you to an assessment");
+    expect(mail.text).toContain(
+      "Hello Bea Lane, Acme Hiring invited you to take the Backend screening assessment on Vettora.",
+    );
+    expect(mail.text).toContain("Open the assessment: http://localhost:5173/a/");
+    expect(mail.text).toMatch(/It works until \d{1,2} \w+ \d{4} \(UTC\)\./);
+
+    const page = await take(tokenOf(mail.text));
+    expect(page.statusCode).toBe(200);
+    expect(page.json()).toEqual({
+      workspaceName: "Acme Hiring",
+      projectName: "Backend screening",
+      candidateName: "Bea Lane",
+      state: "available",
+    });
+    const list = (await call("GET", "/api/candidates", cookie)).json();
+    expect(list[0].invitations[0].state).toBe("invited");
+  });
+
+  it("copy link returns the same link without an email, even for an unconfirmed email", async () => {
+    const a = await setup();
+    t.mailer.sent.length = 0;
+    const view = (await invite(a.cookie, a.candidateId, a.projectId)).json();
+    const res = await call("GET", `/api/invitations/${view.id}/link`, a.cookie);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().url).toBe(`http://localhost:5173/a/${tokenOf(t.mailer.sent[0]!.text)}`);
+    expect(t.mailer.sent).toHaveLength(1);
+
+    await t.adminDb.update(users).set({ emailVerifiedAt: null }).where(eq(users.id, a.userId));
+    expect((await call("GET", `/api/invitations/${view.id}/link`, a.cookie)).statusCode).toBe(200);
+    const resend = await call("POST", `/api/invitations/${view.id}/resend`, a.cookie);
+    expect(resend.statusCode).toBe(403);
+    expect(t.mailer.sent).toHaveLength(1);
+  });
+
+  it("resend sends the same link again and restarts the expiry", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    const view = (await invite(cookie, candidateId, projectId)).json();
+    t.clock.now += 10 * DAY;
+    const res = await call("POST", `/api/invitations/${view.id}/resend`, cookie);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      id: view.id,
+      state: "invited",
+      sentAt: t.clock.now,
+      expiresAt: t.clock.now + 14 * DAY,
+    });
+    expect(t.mailer.sent).toHaveLength(2);
+    expect(tokenOf(t.mailer.sent[1]!.text)).toBe(tokenOf(t.mailer.sent[0]!.text));
+    t.clock.now += 10 * DAY;
+    expect((await take(tokenOf(t.mailer.sent[1]!.text))).json().state).toBe("available");
+  });
+
+  it("expired links say so", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    await invite(cookie, candidateId, projectId);
+    t.clock.now += 14 * DAY + 1;
+    expect((await take(tokenOf(t.mailer.sent[0]!.text))).json().state).toBe("expired");
+    const list = (await call("GET", "/api/candidates", cookie)).json();
+    expect(list[0].invitations[0].state).toBe("expired");
+  });
+
+  it("a cancelled invitation's link stops working", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    const view = (await invite(cookie, candidateId, projectId)).json();
+    expect((await call("DELETE", `/api/invitations/${view.id}`, cookie)).statusCode).toBe(204);
+    const res = await take(tokenOf(t.mailer.sent[0]!.text));
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual(BAD_LINK);
+    expect((await call("DELETE", `/api/invitations/${view.id}`, cookie)).statusCode).toBe(404);
+  });
+
+  it("an invalid token is a 404", async () => {
+    const res = await take("nonsense");
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual(BAD_LINK);
+  });
+
+  it("archived projects and projects without a file take no invitations", async () => {
+    const { cookie, workspaceId, candidateId } = await setup();
+    const archived = await mkProject(workspaceId, "Old", { archived: true });
+    const res = await invite(cookie, candidateId, archived);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: "This project is archived. Restore it to invite candidates." });
+    const empty = await mkProject(workspaceId, "Empty", { assessment: null, fileName: null });
+    const res2 = await invite(cookie, candidateId, empty);
+    expect(res2.statusCode).toBe(409);
+    expect(res2.json()).toEqual({ error: "Upload the assessment first." });
+    expect((await invite(cookie, candidateId, "not-a-uuid")).json()).toEqual({ error: "Project not found." });
+    expect((await invite(cookie, "not-a-uuid", empty)).json()).toEqual({ error: "Candidate not found." });
+  });
+
+  it("a closed project's link says closed", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    await invite(cookie, candidateId, projectId);
+    await t.adminDb.update(projects).set({ archived: true }).where(eq(projects.id, projectId));
+    expect((await take(tokenOf(t.mailer.sent[0]!.text))).json().state).toBe("closed");
+  });
+
+  it("the link page says unavailable when the cap is reached", async () => {
+    const { cookie, workspaceId, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    await invite(cookie, candidateId, projectId);
+    await t.adminDb
+      .insert(usage)
+      .values({ workspaceId, month: monthOf(t.clock.now), started: 25 })
+      .onConflictDoUpdate({ target: [usage.workspaceId, usage.month], set: { started: 25 } });
+    expect((await take(tokenOf(t.mailer.sent[0]!.text))).json().state).toBe("unavailable");
+  });
+
+  it("inviting twice to the same project is refused", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    expect((await invite(cookie, candidateId, projectId)).statusCode).toBe(201);
+    t.mailer.sent.length = 0;
+    const res = await invite(cookie, candidateId, projectId);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: "This candidate is already invited to this project." });
+    expect(t.mailer.sent).toHaveLength(0);
+  });
+
+  it("an admin with an unconfirmed email can't invite", async () => {
+    const { cookie, workspaceId, candidateId, projectId } = await setup(false);
+    t.mailer.sent.length = 0;
+    const res = await invite(cookie, candidateId, projectId);
+    expect(res.statusCode).toBe(403);
+    expect(res.json()).toEqual({ error: "Confirm your email address before inviting candidates." });
+    expect(t.mailer.sent).toHaveLength(0);
+    expect(await t.adminDb.select().from(invitations).where(eq(invitations.workspaceId, workspaceId))).toHaveLength(0);
+  });
+
+  it("a failed email keeps the invitation as not sent", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    const original = t.mailer.send;
+    t.mailer.send = () => Promise.reject(new Error("smtp down"));
+    let view;
+    try {
+      const res = await invite(cookie, candidateId, projectId);
+      expect(res.statusCode).toBe(201);
+      view = res.json();
+      expect(view).toMatchObject({ state: "not_sent", sentAt: null });
+    } finally {
+      t.mailer.send = original;
+    }
+    expect(t.mailer.sent).toHaveLength(0);
+    const list = (await call("GET", "/api/candidates", cookie)).json();
+    expect(list[0].invitations[0].state).toBe("not_sent");
+
+    const res = await call("POST", `/api/invitations/${view.id}/resend`, cookie);
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ state: "invited", sentAt: t.clock.now });
+    expect(t.mailer.sent).toHaveLength(1);
+  });
+
+  it("another workspace's invitation is invisible and untouchable", async () => {
+    const a = await setup();
+    const b = await setup();
+    t.mailer.sent.length = 0;
+    const view = (await invite(a.cookie, a.candidateId, a.projectId)).json();
+    const tokenA = tokenOf(t.mailer.sent[0]!.text);
+    for (const [method, url] of [
+      ["POST", `/api/invitations/${view.id}/resend`],
+      ["GET", `/api/invitations/${view.id}/link`],
+      ["DELETE", `/api/invitations/${view.id}`],
+    ] as const) {
+      const res = await call(method, url, b.cookie);
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toEqual({ error: "Invitation not found." });
+    }
+    expect((await invite(b.cookie, a.candidateId, b.projectId)).json()).toEqual({ error: "Candidate not found." });
+    expect((await invite(b.cookie, b.candidateId, a.projectId)).json()).toEqual({ error: "Project not found." });
+    expect(await t.adminDb.select().from(invitations).where(eq(invitations.id, view.id))).toHaveLength(1);
+
+    // A token signed for workspace B with A's invitation id finds nothing.
+    const forged = signLink(t.app.config.sessionSecret, b.workspaceId, view.id);
+    expect((await take(forged)).statusCode).toBe(404);
+    expect((await take(tokenA)).statusCode).toBe(200);
+  });
+});

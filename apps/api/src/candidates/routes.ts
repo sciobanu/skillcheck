@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
+import { cancel, copyLink, invite, linkPage, resend } from "./invitations.js";
 import { createCandidate, deleteCandidate, listCandidates, MAX_EMAIL, MAX_NAME, updateCandidate } from "./service.js";
 
 const nameField = z.string().trim().min(1).max(MAX_NAME);
@@ -10,6 +11,7 @@ const emailField = z.string().trim().max(MAX_EMAIL).pipe(z.email());
 const extraTime = z.union([z.literal(0), z.literal(25), z.literal(50), z.literal(100)]);
 // Any string: a malformed id is answered 404 by the service, like a missing candidate.
 const params = z.object({ candidateId: z.string() });
+const invitationParams = z.object({ invitationId: z.string() });
 
 export function registerCandidateRoutes(app: FastifyInstance): void {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -52,4 +54,31 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
     await inWorkspace(req.workspaceId, (tx) => deleteCandidate(tx, req.params.candidateId));
     return reply.code(204).send();
   });
+
+  r.post(
+    "/api/candidates/:candidateId/invitations",
+    { ...member, schema: { params, body: z.object({ projectId: z.string() }) } },
+    async (req, reply) => {
+      const view = await invite(app, req.user!.id, req.workspaceId!, req.params.candidateId, req.body.projectId);
+      return reply.code(201).send(view);
+    },
+  );
+
+  r.post("/api/invitations/:invitationId/resend", { ...member, schema: { params: invitationParams } }, async (req) =>
+    resend(app, req.user!.id, req.workspaceId!, req.params.invitationId),
+  );
+
+  r.get("/api/invitations/:invitationId/link", { ...member, schema: { params: invitationParams } }, async (req) =>
+    copyLink(app, req.workspaceId!, req.params.invitationId),
+  );
+
+  r.delete("/api/invitations/:invitationId", { ...member, schema: { params: invitationParams } }, async (req, reply) => {
+    await cancel(app, req.workspaceId!, req.params.invitationId);
+    return reply.code(204).send();
+  });
+
+  // Public: the personal link is the credential, so there is no session check here.
+  r.get("/api/take/:token", { schema: { params: z.object({ token: z.string() }) } }, async (req) =>
+    linkPage(app, req.params.token),
+  );
 }

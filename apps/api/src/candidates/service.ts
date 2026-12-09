@@ -34,7 +34,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notFound = () => new HttpError(404, "Candidate not found.");
 const emailTaken = () => new HttpError(409, "A candidate with this email already exists.");
 
-function toInvitationView(row: InvitationRow, now: number): InvitationView {
+export function toInvitationView(row: InvitationRow, now: number): InvitationView {
   const expiresAt = row.expiresAt.getTime();
   const state = expiresAt <= now ? "expired" : row.sentAt === null ? "not_sent" : "invited";
   return {
@@ -58,19 +58,27 @@ function toView(row: Row, invites: InvitationRow[], now: number): CandidateView 
   };
 }
 
-async function invitationsOf(tx: Tx, candidateId: string): Promise<InvitationRow[]> {
+/** Invitations with their project's name; the one select shared by every view that lists them. */
+export function selectInvitations(tx: Tx) {
   return tx
     .select({
       id: invitations.id,
+      candidateId: invitations.candidateId,
       projectId: invitations.projectId,
       projectName: projects.name,
       sentAt: invitations.sentAt,
       expiresAt: invitations.expiresAt,
     })
     .from(invitations)
-    .innerJoin(projects, eq(projects.id, invitations.projectId))
+    .innerJoin(projects, eq(projects.id, invitations.projectId));
+}
+
+const byProject = [asc(projects.name), asc(invitations.id)] as const;
+
+async function invitationsOf(tx: Tx, candidateId: string): Promise<InvitationRow[]> {
+  return selectInvitations(tx)
     .where(eq(invitations.candidateId, candidateId))
-    .orderBy(asc(projects.name), asc(invitations.id));
+    .orderBy(...byProject);
 }
 
 async function findRow(tx: Tx, id: string): Promise<Row> {
@@ -83,18 +91,7 @@ async function findRow(tx: Tx, id: string): Promise<Row> {
 
 export async function listCandidates(tx: Tx, now: number): Promise<CandidateView[]> {
   const rows = await tx.select().from(candidates).orderBy(asc(candidates.name), asc(candidates.id));
-  const invites = await tx
-    .select({
-      id: invitations.id,
-      candidateId: invitations.candidateId,
-      projectId: invitations.projectId,
-      projectName: projects.name,
-      sentAt: invitations.sentAt,
-      expiresAt: invitations.expiresAt,
-    })
-    .from(invitations)
-    .innerJoin(projects, eq(projects.id, invitations.projectId))
-    .orderBy(asc(projects.name), asc(invitations.id));
+  const invites = await selectInvitations(tx).orderBy(...byProject);
   return rows.map((row) =>
     toView(
       row,
