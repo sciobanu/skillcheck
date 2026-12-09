@@ -4,6 +4,7 @@ import { z } from "zod";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
 import {
+  createFromTemplate,
   createProject,
   deleteProject,
   duplicateProject,
@@ -14,6 +15,7 @@ import {
   updateProject,
   uploadAssessment,
 } from "./service.js";
+import { templateSummaries } from "./templates.js";
 
 const nameField = z.string().trim().min(1).max(MAX_NAME);
 const description = z.string().trim().max(300);
@@ -47,6 +49,19 @@ export function registerProjectRoutes(app: FastifyInstance): void {
     async (req, reply) => {
       const project = await inWorkspace(req.workspaceId, (tx) =>
         createProject(tx, req.workspaceId!, app.now(), req.body),
+      );
+      return reply.code(201).send(project);
+    },
+  );
+
+  r.get("/api/templates", member, async () => templateSummaries());
+
+  r.post(
+    "/api/projects/from-template",
+    { ...member, schema: { body: z.object({ templateId: z.string() }) } },
+    async (req, reply) => {
+      const project = await inWorkspace(req.workspaceId, (tx) =>
+        createFromTemplate(tx, req.workspaceId!, app.now(), req.body.templateId),
       );
       return reply.code(201).send(project);
     },

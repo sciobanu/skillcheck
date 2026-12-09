@@ -1,0 +1,449 @@
+{
+  "schemaVersion": "1.0",
+  "title": "Backend Developer – Screening",
+  "description": "This assessment covers reading short pieces of Python, JavaScript and SQL, HTTP, data and APIs, and engineering judgement. It takes 25 minutes, in three timed sections. Work alone, without an IDE, AI tools or outside help; blank paper is allowed. When a section’s time runs out, the next section starts, and you cannot return to a finished section.",
+  "isQuiz": true,
+  "releaseGrades": "MANUAL_AFTER_REVIEW",
+  "shuffleQuestions": true,
+  "shuffleOptions": true,
+  "totalTimeMinutes": 25,
+  "totalPoints": 36,
+  "candidateFields": [
+    {
+      "title": "Candidate name",
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "title": "Assessment date",
+      "type": "TEXT",
+      "required": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "A",
+      "title": "Reading code",
+      "timeLimitMinutes": 9,
+      "description": "Each question shows a short piece of Python, JavaScript or SQL. Read it and choose what it does. You cannot run the code.",
+      "questions": [
+        {
+          "id": "A1",
+          "title": "What does this Python code print?",
+          "code": "def f(items):\n    seen = set()\n    out = []\n    for x in items:\n        if x not in seen:\n            seen.add(x)\n            out.append(x)\n    return out\n\nprint(f([3, 1, 3, 2, 1]))",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "[1, 2, 3]",
+            "[3, 1, 3, 2, 1]",
+            "[3, 1, 2]",
+            "[3, 2, 1]"
+          ],
+          "correctAnswers": [
+            "[3, 1, 2]"
+          ],
+          "points": 2,
+          "answerExplanation": "It keeps the first occurrence of each value in the original order: 3, 1, 2."
+        },
+        {
+          "id": "A2",
+          "title": "In which order does this JavaScript code print the letters?",
+          "code": "console.log(\"A\");\nsetTimeout(() => console.log(\"B\"), 0);\nPromise.resolve().then(() => console.log(\"C\"));\nconsole.log(\"D\");",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "A, B, C, D",
+            "A, D, C, B",
+            "A, D, B, C",
+            "A, C, D, B"
+          ],
+          "correctAnswers": [
+            "A, D, C, B"
+          ],
+          "points": 2,
+          "answerExplanation": "Synchronous code runs first (A, D), then promise callbacks (C), then timers (B)."
+        },
+        {
+          "id": "A3",
+          "title": "What does this SQL query return for the data shown?",
+          "code": "customers           orders\nid | name           id | customer_id\n 1 | Ana           10 | 1\n 2 | Ben           11 | 1\n 3 | Cleo          12 | 3\n\nSELECT c.name, COUNT(o.id) AS n\nFROM customers c\nLEFT JOIN orders o ON o.customer_id = c.id\nGROUP BY c.name\nORDER BY c.name;",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Ana 2, Ben 0, Cleo 1",
+            "Ana 2, Cleo 1",
+            "Ana 2, Ben 1, Cleo 1",
+            "Ana 1, Ben 0, Cleo 1"
+          ],
+          "correctAnswers": [
+            "Ana 2, Ben 0, Cleo 1"
+          ],
+          "points": 2,
+          "answerExplanation": "The LEFT JOIN keeps Ben with a NULL order id, and COUNT(o.id) does not count NULLs, so Ben gets 0."
+        },
+        {
+          "id": "A4",
+          "title": "What does this Python code print?",
+          "code": "def add(item, bucket=[]):\n    bucket.append(item)\n    return bucket\n\nadd(1)\nadd(2)\nprint(add(3))",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "[3]",
+            "[1, 3]",
+            "An error, because bucket is shared",
+            "[1, 2, 3]"
+          ],
+          "correctAnswers": [
+            "[1, 2, 3]"
+          ],
+          "points": 2,
+          "answerExplanation": "The default list is created once and shared by every call, so it collects 1, 2 and 3."
+        },
+        {
+          "id": "A5",
+          "title": "Which of these calls return true? Select all that apply.",
+          "code": "function isValidPort(value) {\n  const n = Number(value);\n  return Number.isInteger(n) && n >= 1 && n <= 65535;\n}",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "isValidPort(\"8080\")",
+            "isValidPort(\"80.5\")",
+            "isValidPort(443)",
+            "isValidPort(65536)",
+            "isValidPort(\"\")"
+          ],
+          "correctAnswers": [
+            "isValidPort(\"8080\")",
+            "isValidPort(443)"
+          ],
+          "points": 2,
+          "answerExplanation": "\"8080\" and 443 are whole numbers from 1 to 65535; 80.5 is not whole, 65536 is too large and \"\" becomes 0."
+        },
+        {
+          "id": "A6",
+          "title": "What does this Python code print?",
+          "code": "def page(items, number, size):\n    start = (number - 1) * size\n    return items[start:start + size]\n\nletters = [\"a\", \"b\", \"c\", \"d\", \"e\", \"f\", \"g\"]\nprint(page(letters, 3, 3))",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "['d', 'e', 'f']",
+            "['g']",
+            "[]",
+            "An IndexError"
+          ],
+          "correctAnswers": [
+            "['g']"
+          ],
+          "points": 2,
+          "answerExplanation": "Page 3 starts at index 6, and slicing past the end just stops, so only 'g' is returned."
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "HTTP, data and APIs",
+      "timeLimitMinutes": 8,
+      "pickQuestions": 6,
+      "questions": [
+        {
+          "id": "B01",
+          "title": "A client sends a POST request, and the server creates the resource and returns its URL in the Location header. Which status code does HTTP define for this?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "200 OK",
+            "202 Accepted",
+            "204 No Content",
+            "201 Created"
+          ],
+          "correctAnswers": [
+            "201 Created"
+          ],
+          "points": 2,
+          "answerExplanation": "201 Created means a new resource was created, identified by the Location header."
+        },
+        {
+          "id": "B02",
+          "title": "Which of these HTTP methods are idempotent by definition? Select all that apply.",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "correctAnswers": [
+            "GET",
+            "PUT",
+            "DELETE"
+          ],
+          "points": 2,
+          "answerExplanation": "HTTP defines GET, PUT and DELETE as idempotent; POST and PATCH are not guaranteed to be."
+        },
+        {
+          "id": "B03",
+          "title": "A request to an endpoint that needs sign-in arrives without any credentials. Which status code fits?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "400 Bad Request",
+            "401 Unauthorized",
+            "403 Forbidden",
+            "404 Not Found"
+          ],
+          "correctAnswers": [
+            "401 Unauthorized"
+          ],
+          "points": 2,
+          "answerExplanation": "401 means authentication is missing or invalid; 403 is for an authenticated caller who lacks permission."
+        },
+        {
+          "id": "B04",
+          "title": "The orders table has 50 million rows, and this query is slow. Which single index helps it most?",
+          "code": "SELECT *\nFROM orders\nWHERE customer_id = 42\nORDER BY created_at DESC\nLIMIT 20;",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "An index on (created_at, customer_id)",
+            "An index on (created_at)",
+            "An index on (customer_id, created_at)",
+            "An index on (id, customer_id)"
+          ],
+          "correctAnswers": [
+            "An index on (customer_id, created_at)"
+          ],
+          "points": 2,
+          "answerExplanation": "Equality column first, then the sort column: the database finds the customer’s rows already in date order and stops after 20."
+        },
+        {
+          "id": "B05",
+          "title": "Two requests withdraw money from the same account at the same moment. Each reads the balance, subtracts its amount and writes the new balance, with no locking. What can go wrong?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "A deadlock that always stops both requests",
+            "A duplicate primary key error on the account",
+            "A lost update: one write overwrites the other",
+            "The database rejects the second request"
+          ],
+          "correctAnswers": [
+            "A lost update: one write overwrites the other"
+          ],
+          "points": 2,
+          "answerExplanation": "Both read the same starting balance, so the second write overwrites the first and one withdrawal is lost."
+        },
+        {
+          "id": "B06",
+          "title": "Which of these is valid JSON?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "{'id': 7, 'tags': ['a', 'b'], 'active': true}",
+            "{\"id\": 7, \"tags\": [\"a\", \"b\"], \"active\": true}",
+            "{\"id\": 7, \"tags\": [\"a\", \"b\"], \"active\": True}",
+            "{\"id\": 7, \"tags\": [\"a\", \"b\",], \"active\": true}"
+          ],
+          "correctAnswers": [
+            "{\"id\": 7, \"tags\": [\"a\", \"b\"], \"active\": true}"
+          ],
+          "points": 2,
+          "answerExplanation": "JSON needs double quotes, lower-case true and no trailing commas."
+        },
+        {
+          "id": "B07",
+          "title": "An API lists events, and new events are added all the time. Clients page through the list with ?offset=N, newest first. What problem does this cause, and what fixes it?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Responses become too large; compress them with gzip",
+            "Offsets above 100 are rejected; raise the server limit",
+            "Items can be skipped or repeated as new ones arrive; use cursor-based pagination",
+            "Clients cannot change the order; add a sort parameter"
+          ],
+          "correctAnswers": [
+            "Items can be skipped or repeated as new ones arrive; use cursor-based pagination"
+          ],
+          "points": 2,
+          "answerExplanation": "New rows shift the offsets between requests; a cursor based on the last item seen keeps pages stable."
+        },
+        {
+          "id": "B08",
+          "title": "A response contains personal data and must never be stored by any cache. Which header does that?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Cache-Control: no-store",
+            "Cache-Control: no-cache",
+            "Cache-Control: private",
+            "Cache-Control: max-age=60"
+          ],
+          "correctAnswers": [
+            "Cache-Control: no-store"
+          ],
+          "points": 2,
+          "answerExplanation": "no-store forbids storing the response; no-cache allows storing but requires revalidation, and private still allows the browser cache."
+        },
+        {
+          "id": "B09",
+          "title": "A client’s call to a payment API times out, and the client doesn’t know whether the payment went through. What makes a retry safe?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Retrying at once with a new request ID",
+            "Sending the same idempotency key, so the server returns the first result",
+            "Using GET instead of POST for the retry",
+            "Waiting one minute, then retrying without changes"
+          ],
+          "correctAnswers": [
+            "Sending the same idempotency key, so the server returns the first result"
+          ],
+          "points": 2,
+          "answerExplanation": "With the same idempotency key the server recognises the repeat and does not charge twice."
+        },
+        {
+          "id": "B10",
+          "title": "The users table has 10 rows, and 3 of them have a NULL email. What does this query return?",
+          "code": "SELECT COUNT(*) FROM users WHERE email = NULL;",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "7",
+            "3",
+            "0",
+            "10"
+          ],
+          "correctAnswers": [
+            "0"
+          ],
+          "points": 2,
+          "answerExplanation": "Comparing with = NULL is never true, so no rows match; the right test is IS NULL."
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Engineering judgement",
+      "timeLimitMinutes": 8,
+      "questions": [
+        {
+          "id": "C1",
+          "title": "What is the main problem with this function, and the right fix?",
+          "code": "def find_user(db, email):\n    sql = \"SELECT id, name FROM users WHERE email = '\" + email + \"'\"\n    return db.execute(sql).fetchone()",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "It is slow; add an index on the email column",
+            "It may return several rows; add LIMIT 1 to the query",
+            "Email addresses differ in case; convert email to lower case first",
+            "It allows SQL injection; pass email as a query parameter"
+          ],
+          "correctAnswers": [
+            "It allows SQL injection; pass email as a query parameter"
+          ],
+          "points": 2,
+          "answerExplanation": "Joining user input into SQL allows injection; a parameterised query keeps the input as data."
+        },
+        {
+          "id": "C2",
+          "title": "A service stores the times of events from users in many countries. How should it store them?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "In the server’s local time zone",
+            "In UTC, converting to local time only for display",
+            "As text in each user’s local date format",
+            "In each user’s local time, without the time zone"
+          ],
+          "correctAnswers": [
+            "In UTC, converting to local time only for display"
+          ],
+          "points": 2,
+          "answerExplanation": "UTC is unambiguous and comparable; converting at display time handles every user’s zone and daylight saving."
+        },
+        {
+          "id": "C3",
+          "title": "Just after a release, the error rate jumps from 0.1 % to 8 % and customers can’t check out. The cause is not clear yet. What do you do first?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Roll back to the previous release, then investigate",
+            "Debug directly in production until you find the cause",
+            "Wait 30 minutes to see whether the errors settle",
+            "Write a fix and ship it as fast as possible"
+          ],
+          "correctAnswers": [
+            "Roll back to the previous release, then investigate"
+          ],
+          "points": 2,
+          "answerExplanation": "Restore service first with a known-good version; investigate once customers are no longer affected."
+        },
+        {
+          "id": "C4",
+          "title": "You review this new endpoint in a pull request. Which of these are real problems to raise? Select all that apply.",
+          "code": "@app.post(\"/accounts/<account_id>/close\")\ndef close_account(account_id):\n    account = Account.get(account_id)\n    account.closed = True\n    account.save()\n    log.info(\"closed %s, owner password %s\", account_id, account.password)\n    return {\"ok\": True}",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "Any caller can close any account, because there is no permission check",
+            "It should use GET instead of POST",
+            "The account owner’s password is written to the log",
+            "The function name should use camelCase"
+          ],
+          "correctAnswers": [
+            "Any caller can close any account, because there is no permission check",
+            "The account owner’s password is written to the log"
+          ],
+          "points": 2,
+          "answerExplanation": "Missing authorisation and logging a secret are real defects; POST is right for a change, and naming style is not a problem."
+        },
+        {
+          "id": "C5",
+          "title": "Halfway through a two-week iteration, you realise a task estimated at 2 days will take about 5. What do you do?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Work late so that the original estimate still holds",
+            "Say nothing and mention it at the end of the iteration",
+            "Tell the team and the lead now, with the reason and a new estimate",
+            "Leave out the tests so that you finish sooner"
+          ],
+          "correctAnswers": [
+            "Tell the team and the lead now, with the reason and a new estimate"
+          ],
+          "points": 2,
+          "answerExplanation": "Raising it early with a reason lets the team re-plan; the others hide the problem or lower quality."
+        },
+        {
+          "id": "C6",
+          "title": "This code works but is slow. How many database queries does it run, and what is the usual fix?",
+          "code": "orders = db.query(\"SELECT id, customer_id FROM orders LIMIT 100\")\nfor o in orders:\n    customer = db.query(\"SELECT name FROM customers WHERE id = ?\", o.customer_id)\n    print(o.id, customer.name)",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "1 query; add an index on orders.id",
+            "100 queries; cache each customer name for a day",
+            "2 queries; make the connection pool larger",
+            "101 queries; load the customers with one join or one IN query"
+          ],
+          "correctAnswers": [
+            "101 queries; load the customers with one join or one IN query"
+          ],
+          "points": 2,
+          "answerExplanation": "One query for the orders plus one per order (the N+1 problem); a join or a single IN query loads them together."
+        }
+      ]
+    }
+  ],
+  "hrOnly": {
+    "provisionalMinimumTotal": 25,
+    "minimumSectionPoints": {
+      "A": 6
+    },
+    "requiredCorrectQuestionIds": [
+      "C1"
+    ],
+    "limitations": "Template content, not a validated psychometric test. Pilot it with current developers before relying on the thresholds for hiring decisions."
+  }
+}

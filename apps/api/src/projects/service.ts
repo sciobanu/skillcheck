@@ -10,6 +10,7 @@ import { desc, eq } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
 import { projects } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
+import { TEMPLATES } from "./templates.js";
 
 export type ProjectSummary = {
   id: string;
@@ -87,7 +88,7 @@ export async function createProject(
   tx: Tx,
   workspaceId: string,
   now: number,
-  input: { name: string; description?: string; welcome?: string },
+  input: { name: string; description?: string; welcome?: string; file?: { assessment: AssessmentFile; fileName: string } },
 ): Promise<ProjectDetail> {
   const [row] = await tx
     .insert(projects)
@@ -97,9 +98,24 @@ export async function createProject(
       description: input.description ?? "",
       welcome: input.welcome ?? "",
       createdAt: new Date(now),
+      ...(input.file && { assessment: input.file.assessment, fileName: input.file.fileName, uploadedAt: new Date(now) }),
     })
     .returning();
   return toDetail(row!);
+}
+
+export async function createFromTemplate(
+  tx: Tx,
+  workspaceId: string,
+  now: number,
+  templateId: string,
+): Promise<ProjectDetail> {
+  const template = TEMPLATES.find((t) => t.id === templateId);
+  if (!template) throw new HttpError(404, "Template not found.");
+  return createProject(tx, workspaceId, now, {
+    name: template.file.title.slice(0, MAX_NAME),
+    file: { assessment: structuredClone(template.file), fileName: `${template.id}.json` },
+  });
 }
 
 export async function updateProject(
