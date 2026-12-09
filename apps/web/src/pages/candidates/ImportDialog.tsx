@@ -60,7 +60,12 @@ export function ImportDialog({ onClose, onImported }: { onClose: () => void; onI
         accept=".csv,text/csv"
         aria-label="CSV file"
         disabled={send.isPending}
-        onChange={(e) => void pick(e.target.files?.[0])}
+        onChange={(e) => {
+          const input = e.target;
+          const file = input.files?.[0];
+          input.value = ""; // so picking the same file again fires onChange
+          void pick(file);
+        }}
       />
       <p className="hint">
         A header row with name and email, and optionally projects (names separated by |) and extra time (25, 50 or 100).

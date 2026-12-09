@@ -223,6 +223,15 @@ it("copy link puts the link on the clipboard", async () => {
   expect(writeText).toHaveBeenCalledWith("https://app.example.test/take/abc");
 });
 
+it("an expired invitation offers no link to copy", async () => {
+  setup({ candidates: [ana] });
+
+  await userEvent.click(await screen.findByRole("button", { name: /Old round/ }));
+
+  expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
+  expect(screen.getByRole("menuitem", { name: "Resend email" })).toBeVisible();
+});
+
 it("resends an email and cancels an invitation after confirming", async () => {
   const calls = setup({
     candidates: [ana],

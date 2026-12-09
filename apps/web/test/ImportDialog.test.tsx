@@ -88,3 +88,34 @@ it("previews, imports and shows each row's result", async () => {
   await vi.waitFor(() => expect(listCalls).toBeGreaterThan(lists));
   await vi.waitFor(() => expect(usageCalls).toBeGreaterThan(usages));
 });
+
+it("picking the same file again works after reading it", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/me")
+        return json({
+          user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+          currentWorkspaceId: "w1",
+        });
+      if (url === "/api/usage")
+        return json({ month: "2026-12", started: 0, cap: 25, reached: false, invitesSent: 0, inviteLimit: 100 });
+      return json([]);
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/app/candidates"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Import CSV" }));
+  const input = within(await screen.findByRole("dialog", { name: "Import candidates" })).getByLabelText("CSV file") as HTMLInputElement;
+
+  await userEvent.upload(input, new File(["name,email\nAna,ana@example.test\n"], "people.csv", { type: "text/csv" }));
+
+  await screen.findByRole("button", { name: "Import 1 candidate" });
+  expect(input.value).toBe("");
+});

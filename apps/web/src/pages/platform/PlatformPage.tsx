@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Navigate } from "react-router-dom";
+import { useMe } from "../../shell/useMe";
 import { getPlatformCompanies, resetCompanyUsage, type PlatformCompany } from "../../api";
 
 /** `2026-12` → `December 2026`. */
@@ -12,6 +14,7 @@ const day = (t: number) => new Date(t).toLocaleDateString([], { day: "numeric", 
 /** The Vettora operator's dashboard: every company and its usage this month, with a reset. */
 export function PlatformPage() {
   const qc = useQueryClient();
+  const me = useMe();
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState<string>();
@@ -29,6 +32,8 @@ export function PlatformPage() {
       setActionError(e.message);
     },
   });
+
+  if (me.data && !me.data.platformAdmin) return <Navigate to="/app" replace />;
 
   const needle = search.trim().toLowerCase();
   const shown = (companies.data ?? []).filter(

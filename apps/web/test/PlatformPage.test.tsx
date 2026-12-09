@@ -29,7 +29,7 @@ const globex = company({ id: "w2", name: "Globex", ownerEmail: "gina@example.tes
 
 type Call = { method: string; url: string };
 
-function setup(companies: PlatformCompany[]) {
+function setup(companies: PlatformCompany[], platformAdmin = true) {
   const calls: Call[] = [];
   let list = companies;
   vi.stubGlobal(
@@ -41,9 +41,12 @@ function setup(companies: PlatformCompany[]) {
           user: { id: "u1", name: "Ops", email: "ops@example.test", emailVerified: true },
           workspaces: [{ id: "w0", name: "Vettora Ops", isOwner: true }],
           currentWorkspaceId: "w0",
-          platformAdmin: true,
+          platformAdmin,
         });
-      if (method === "GET" && url === "/api/platform/companies") return json(list);
+      if (url === "/api/projects") return json([]);
+      if (url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 25, reached: false, invitesSent: 0, inviteLimit: 250 });
+      if (method === "GET" && url === "/api/platform/companies")
+        return platformAdmin ? json(list) : json({ error: "Not allowed." }, 403);
       calls.push({ method, url });
       if (method === "POST" && url === "/api/platform/companies/w2/reset") {
         const reset = { ...globex, started: 0, invitesSent: 0 };
@@ -116,4 +119,12 @@ it("reset does nothing when not confirmed", async () => {
   await userEvent.click(within(row).getByRole("button", { name: "Reset" }));
 
   expect(calls).toEqual([]);
+});
+
+it("a company admin who opens the page by URL is sent to the app", async () => {
+  setup([acme], false);
+
+  expect(await screen.findByRole("heading", { name: "Projects" })).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Platform" })).toBeNull();
+  expect(screen.queryByText("Not allowed.")).toBeNull();
 });

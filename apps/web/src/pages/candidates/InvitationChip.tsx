@@ -35,7 +35,9 @@ export function InvitationChip({
       </button>
       {open && (
         <span role="menu" className="inv-menu">
-          <button type="button" role="menuitem" className="btn text" disabled={disabled} onClick={pick(onCopy)}>Copy link</button>
+          {invitation.state !== "expired" && (
+            <button type="button" role="menuitem" className="btn text" disabled={disabled} onClick={pick(onCopy)}>Copy link</button>
+          )}
           <button type="button" role="menuitem" className="btn text" disabled={disabled} onClick={pick(onResend)}>Resend email</button>
           <button type="button" role="menuitem" className="btn text danger" disabled={disabled} onClick={pick(onCancel)}>Cancel invitation</button>
         </span>
