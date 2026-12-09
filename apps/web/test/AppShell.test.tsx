@@ -164,3 +164,24 @@ it("the Platform link shows only for platform admins", async () => {
   const link = await screen.findByRole("link", { name: /Platform/ });
   expect(link).toHaveAttribute("href", "/app/platform");
 });
+
+it("a user with no organization left, e.g. a blocked one, is told to contact Vettora support", async () => {
+  const onSwitch = vi.fn();
+  setup(
+    "/app",
+    () => ({
+      user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
+      workspaces: [],
+      currentWorkspaceId: null,
+      platformAdmin: false,
+    }),
+    onSwitch,
+  );
+
+  expect(
+    await screen.findByText(
+      "You don't have access to any organization. If your organization's access was blocked, contact Vettora support.",
+    ),
+  ).toBeVisible();
+  expect(onSwitch).not.toHaveBeenCalled();
+});

@@ -66,7 +66,7 @@ export function AppShell() {
   ) : first ? (
     <p role="status">Switching workspace…</p>
   ) : (
-    <p>You're not a member of any workspace yet.</p>
+    <p>You don't have access to any organization. If your organization's access was blocked, contact Vettora support.</p>
   );
 
   return (
