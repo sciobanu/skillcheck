@@ -52,12 +52,14 @@ fi
 exit 0
 STUB
 # docker login: the password arrives on stdin; note only whether it was the
-# token, never the token itself.
+# token, never the token itself. Reading stdin before logging keeps the log in
+# pipeline order: gcloud has logged its call by the time its output ends.
 cat > "$WORK/bin/docker" <<'STUB'
 #!/usr/bin/env bash
+[ "$1" != login ] || stdin="$(cat)"
 echo "docker $*" >> "$STUB_LOG"
 if [ "$1" = login ]; then
-  [ "$(cat)" = STUB-SECRET-TOKEN ] && echo "docker login got the token on stdin" >> "$STUB_LOG"
+  [ "$stdin" = STUB-SECRET-TOKEN ] && echo "docker login got the token on stdin" >> "$STUB_LOG"
 fi
 exit 0
 STUB
@@ -75,8 +77,9 @@ STUB
 # node scripts/deploy-site.mjs: the token arrives on stdin, like docker login.
 cat > "$WORK/bin/node" <<'STUB'
 #!/usr/bin/env bash
+stdin="$(cat)"
 echo "node $*" >> "$STUB_LOG"
-[ "$(cat)" = STUB-SECRET-TOKEN ] && echo "node got the token on stdin" >> "$STUB_LOG"
+[ "$stdin" = STUB-SECRET-TOKEN ] && echo "node got the token on stdin" >> "$STUB_LOG"
 [ -z "${STUB_NODE_FAIL:-}" ] || exit 1
 exit 0
 STUB
