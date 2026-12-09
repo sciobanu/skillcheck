@@ -6,3 +6,4 @@ export * from './rng.js';
 export * from './draw.js';
 export * from './constants.js';
 export * from './clock.js';
+export * from './grade.js';
