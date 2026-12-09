@@ -22,6 +22,7 @@ const company = (over: Partial<PlatformCompany> & { id: string; name: string }):
   cap: 25,
   invitesSent: 0,
   inviteLimit: 250,
+  blocked: false,
   ...over,
 });
 const acme = company({ id: "w1", name: "Acme", ownerEmail: "ada@example.test", started: 12, invitesSent: 40 });
@@ -52,6 +53,12 @@ function setup(companies: PlatformCompany[], platformAdmin = true) {
         const reset = { ...globex, started: 0, invitesSent: 0 };
         list = list.map((c) => (c.id === "w2" ? reset : c));
         return json(reset);
+      }
+      const action = /^\/api\/platform\/companies\/(\w+)\/(block|unblock)$/.exec(url);
+      if (method === "POST" && action) {
+        const changed = { ...list.find((c) => c.id === action[1])!, blocked: action[2] === "block" };
+        list = list.map((c) => (c.id === changed.id ? changed : c));
+        return json(changed);
       }
       return json({ error: "unexpected " + method + " " + url }, 500);
     }),
@@ -127,4 +134,49 @@ it("a company admin who opens the page by URL is sent to the app", async () => {
   expect(await screen.findByRole("heading", { name: "Projects" })).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Platform" })).toBeNull();
   expect(screen.queryByText("Not allowed.")).toBeNull();
+});
+
+it("a blocked company shows a Blocked chip and an Unblock button", async () => {
+  setup([acme, { ...globex, blocked: true }]);
+  const blocked = (await screen.findByText("Globex")).closest("tr")!;
+  expect(within(blocked).getByText("Blocked")).toBeVisible();
+  expect(within(blocked).getByRole("button", { name: "Unblock" })).toBeEnabled();
+  expect(within(blocked).queryByRole("button", { name: "Block" })).toBeNull();
+  const active = screen.getByText("Acme").closest("tr")!;
+  expect(within(active).queryByText("Blocked")).toBeNull();
+  expect(within(active).getByRole("button", { name: "Block" })).toBeEnabled();
+});
+
+it("block asks for confirmation in a dialog, then blocks", async () => {
+  const calls = setup([acme, globex]);
+  const row = (await screen.findByText("Globex")).closest("tr")!;
+
+  await userEvent.click(within(row).getByRole("button", { name: "Block" }));
+  const dlg = screen.getByRole("dialog", { name: "Block Globex?" });
+  expect(within(dlg).getByText(/No member of Globex can use it while it is blocked/)).toBeVisible();
+  expect(calls).toEqual([]);
+
+  // Cancel changes nothing.
+  await userEvent.click(within(dlg).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(calls).toEqual([]);
+
+  await userEvent.click(within(row).getByRole("button", { name: "Block" }));
+  await userEvent.click(within(screen.getByRole("dialog", { name: "Block Globex?" })).getByRole("button", { name: "Block" }));
+
+  expect(await screen.findByText("Globex is blocked.")).toBeVisible();
+  expect(calls).toEqual([{ method: "POST", url: "/api/platform/companies/w2/block" }]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await within(screen.getByText("Globex").closest("tr")!).findByText("Blocked")).toBeVisible();
+});
+
+it("unblock calls the API right away", async () => {
+  const calls = setup([acme, { ...globex, blocked: true }]);
+  const row = (await screen.findByText("Globex")).closest("tr")!;
+
+  await userEvent.click(within(row).getByRole("button", { name: "Unblock" }));
+
+  expect(await screen.findByText("Globex is unblocked.")).toBeVisible();
+  expect(calls).toEqual([{ method: "POST", url: "/api/platform/companies/w2/unblock" }]);
+  expect(await within(screen.getByText("Globex").closest("tr")!).findByRole("button", { name: "Block" })).toBeVisible();
 });

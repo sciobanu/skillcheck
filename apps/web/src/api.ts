@@ -226,7 +226,14 @@ export type PlatformCompany = {
   cap: number;
   invitesSent: number;
   inviteLimit: number;
+  /** No member can use the company; its candidates are unaffected. */
+  blocked: boolean;
 };
 export const getPlatformCompanies = () => request<PlatformCompany[]>("GET", "/api/platform/companies");
 export const resetCompanyUsage = (workspaceId: string) =>
   request<PlatformCompany>("POST", `/api/platform/companies/${encodeURIComponent(workspaceId)}/reset`);
+export const setCompanyBlocked = (workspaceId: string, blocked: boolean) =>
+  request<PlatformCompany>(
+    "POST",
+    `/api/platform/companies/${encodeURIComponent(workspaceId)}/${blocked ? "block" : "unblock"}`,
+  );

@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useMe } from "../../shell/useMe";
-import { getPlatformCompanies, resetCompanyUsage, type PlatformCompany } from "../../api";
+import { getPlatformCompanies, resetCompanyUsage, setCompanyBlocked, type PlatformCompany } from "../../api";
+import { Dialog } from "../../ui/Dialog";
 
 /** `2026-12` → `December 2026`. */
 const monthLabel = (month: string) => {
@@ -11,7 +12,7 @@ const monthLabel = (month: string) => {
 };
 const day = (t: number) => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 
-/** The Vettora operator's dashboard: every company and its usage this month, with a reset. */
+/** The Vettora operator's dashboard: every company and its usage this month, with a reset and a block. */
 export function PlatformPage() {
   const qc = useQueryClient();
   const me = useMe();
@@ -28,6 +29,21 @@ export function PlatformPage() {
       void qc.invalidateQueries({ queryKey: ["platform-companies"] });
     },
     onError: (e: Error) => {
+      setMessage("");
+      setActionError(e.message);
+    },
+  });
+  const [toBlock, setToBlock] = useState<PlatformCompany | null>(null);
+  const blocking = useMutation({
+    mutationFn: ({ c, blocked }: { c: PlatformCompany; blocked: boolean }) => setCompanyBlocked(c.id, blocked),
+    onSuccess: (_, { c, blocked }) => {
+      setToBlock(null);
+      setActionError(undefined);
+      setMessage(`${c.name} is ${blocked ? "blocked" : "unblocked"}.`);
+      void qc.invalidateQueries({ queryKey: ["platform-companies"] });
+    },
+    onError: (e: Error) => {
+      setToBlock(null);
       setMessage("");
       setActionError(e.message);
     },
@@ -79,7 +95,9 @@ export function PlatformPage() {
               <tbody>
                 {shown.map((c) => (
                   <tr key={c.id}>
-                    <td>{c.name}</td>
+                    <td>
+                      {c.name} {c.blocked && <span className="chip fail s">Blocked</span>}
+                    </td>
                     <td>{c.ownerEmail ?? "—"}</td>
                     <td>{day(c.createdAt)}</td>
                     <td>{c.started} / {c.cap}</td>
@@ -97,6 +115,25 @@ export function PlatformPage() {
                       >
                         Reset
                       </button>
+                      {c.blocked ? (
+                        <button
+                          className="btn text"
+                          type="button"
+                          disabled={blocking.isPending}
+                          onClick={() => blocking.mutate({ c, blocked: false })}
+                        >
+                          Unblock
+                        </button>
+                      ) : (
+                        <button
+                          className="btn text danger"
+                          type="button"
+                          disabled={blocking.isPending}
+                          onClick={() => setToBlock(c)}
+                        >
+                          Block
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -105,6 +142,25 @@ export function PlatformPage() {
           </>
         )
       )}
+      <Dialog open={toBlock !== null} title={`Block ${toBlock?.name ?? ""}?`} onClose={() => setToBlock(null)}>
+        <p>
+          No member of {toBlock?.name} can use it while it is blocked. Candidates can still take their
+          assessments. Nothing is deleted: unblock it to restore access.
+        </p>
+        <div className="dlg-act">
+          <button type="button" className="btn text" onClick={() => setToBlock(null)}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            className="btn filled danger"
+            disabled={blocking.isPending}
+            onClick={() => toBlock && blocking.mutate({ c: toBlock, blocked: true })}
+          >
+            Block
+          </button>
+        </div>
+      </Dialog>
     </>
   );
 }
