@@ -9,6 +9,17 @@ type T = Awaited<ReturnType<typeof testApp>>;
 
 const PASSWORD = "correct horse battery";
 const DAY = 24 * 3600 * 1000;
+const FILE = {
+  title: "Screening",
+  totalTimeMinutes: 10,
+  sections: [
+    {
+      id: "A",
+      title: "Basics",
+      questions: [{ id: "A1", title: "Pick one", type: "RADIO", options: ["x", "y"], correctAnswers: ["x"], points: 1 }],
+    },
+  ],
+};
 const BAD_LINK = {
   error: "This link isn't valid. Check that you copied all of it, or ask the hiring team for a new one.",
 };
@@ -49,7 +60,7 @@ describe("invitations", () => {
   async function mkProject(workspaceId: string, name: string, extra: Partial<typeof projects.$inferInsert> = {}) {
     const [p] = await t.adminDb
       .insert(projects)
-      .values({ workspaceId, name, assessment: { title: name }, fileName: "q.json", ...extra })
+      .values({ workspaceId, name, assessment: FILE, fileName: "q.json", ...extra })
       .returning();
     return p!.id;
   }
@@ -83,11 +94,13 @@ describe("invitations", () => {
 
     const page = await take(tokenOf(mail.text));
     expect(page.statusCode).toBe(200);
-    expect(page.json()).toEqual({
+    expect(page.json()).toMatchObject({
       workspaceName: "Acme Hiring",
       projectName: "Backend screening",
       candidateName: "Bea Lane",
       state: "available",
+      timeFactor: 1,
+      intro: { title: "Screening", totalTimeMinutes: 10 },
     });
     const list = (await call("GET", "/api/candidates", cookie)).json();
     expect(list[0].invitations[0].state).toBe("invited");

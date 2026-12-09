@@ -28,6 +28,12 @@ const view = (state: TakeView["state"]): TakeView => ({
   projectName: "Backend round",
   candidateName: "Ana Popescu",
   state,
+  welcome: "",
+  privacyNotice: "",
+  timeFactor: 1,
+  intro: null,
+  submittedAt: null,
+  autoSubmitted: false,
 });
 
 it("greets the candidate when the assessment is available", async () => {

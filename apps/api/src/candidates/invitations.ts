@@ -5,8 +5,8 @@ import { withWorkspace, type Tx } from "../db/client.js";
 import { candidates, invitations, projects, users, workspaces } from "../db/schema.js";
 import { candidateInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
-import { countInviteEmail, getUsage } from "../usage/service.js";
-import { linkUrl, readLink, signLink } from "./links.js";
+import { countInviteEmail } from "../usage/service.js";
+import { linkUrl, signLink } from "./links.js";
 import { selectInvitations, toInvitationView, type InvitationView } from "./service.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -182,47 +182,4 @@ export async function cancel(app: FastifyInstance, workspaceId: string, invitati
     const rows = await tx.delete(invitations).where(eq(invitations.id, invitationId)).returning({ id: invitations.id });
     if (rows.length === 0) throw noInvitation();
   });
-}
-
-export type LinkPage = {
-  workspaceName: string;
-  projectName: string;
-  candidateName: string;
-  state: "available" | "expired" | "closed" | "unavailable";
-};
-
-/** The public link page: verify the MAC first, then read only inside the workspace the token names. */
-export async function linkPage(app: FastifyInstance, token: string): Promise<LinkPage> {
-  const link = readLink(app.config.sessionSecret, token);
-  const invalid = () =>
-    new HttpError(404, "This link isn't valid. Check that you copied all of it, or ask the hiring team for a new one.");
-  if (!link) throw invalid();
-  const now = app.now();
-  const page = await withWorkspace(app.db, link.workspaceId, async (tx) => {
-    const [row] = await tx
-      .select({
-        candidateName: candidates.name,
-        projectName: projects.name,
-        archived: projects.archived,
-        assessment: projects.assessment,
-        expiresAt: invitations.expiresAt,
-      })
-      .from(invitations)
-      .innerJoin(candidates, eq(candidates.id, invitations.candidateId))
-      .innerJoin(projects, eq(projects.id, invitations.projectId))
-      .where(eq(invitations.id, link.invitationId));
-    if (!row) return null;
-    const name = await workspaceName(tx, link.workspaceId);
-    const state =
-      row.archived || !row.assessment
-        ? "closed"
-        : row.expiresAt.getTime() <= now
-          ? "expired"
-          : (await getUsage(tx, link.workspaceId, now)).reached
-            ? "unavailable"
-            : "available";
-    return { workspaceName: name, projectName: row.projectName, candidateName: row.candidateName, state } as const;
-  });
-  if (!page) throw invalid();
-  return page;
 }

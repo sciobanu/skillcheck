@@ -149,7 +149,13 @@ export type TakeView = {
   workspaceName: string;
   projectName: string;
   candidateName: string;
-  state: "available" | "expired" | "closed" | "unavailable";
+  state: "available" | "in_progress" | "submitted" | "expired" | "closed" | "unavailable";
+  welcome: string;
+  privacyNotice: string;
+  timeFactor: 1 | 1.25 | 1.5 | 2;
+  intro: unknown;
+  submittedAt: number | null;
+  autoSubmitted: boolean;
 };
 
 export const getUsage = () => request<Usage>("GET", "/api/usage");

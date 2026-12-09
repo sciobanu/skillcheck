@@ -4,7 +4,7 @@ import { z } from "zod";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
 import { importBody, importCandidates } from "./import.js";
-import { cancel, copyLink, invite, linkPage, resend } from "./invitations.js";
+import { cancel, copyLink, invite, resend } from "./invitations.js";
 import { createCandidate, deleteCandidate, listCandidates, MAX_EMAIL, MAX_NAME, updateCandidate } from "./service.js";
 
 const nameField = z.string().trim().min(1).max(MAX_NAME);
@@ -82,8 +82,4 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
     return reply.code(204).send();
   });
 
-  // Public: the personal link is the credential, so there is no session check here.
-  r.get("/api/take/:token", { schema: { params: z.object({ token: z.string() }) } }, async (req) =>
-    linkPage(app, req.params.token),
-  );
 }

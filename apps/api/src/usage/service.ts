@@ -126,5 +126,13 @@ export async function notifyCapReached(app: FastifyInstance, workspaceId: string
   if (!info) return;
 
   const mail = capReached(info.name, info.cap, monthName, nextMonthName, `${app.config.appUrl}/app/candidates`);
-  for (const to of info.emails) await app.mailer.send({ to, ...mail });
+  // One failed send must not stop the others; only the error code is logged, never the address.
+  for (const to of info.emails) {
+    try {
+      await app.mailer.send({ to, ...mail });
+    } catch (err) {
+      const { code, responseCode } = err as { code?: unknown; responseCode?: unknown };
+      app.log.error({ code, responseCode, workspaceId }, "cap-reached email failed");
+    }
+  }
 }

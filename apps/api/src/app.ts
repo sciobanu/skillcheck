@@ -6,6 +6,7 @@ import type { Config } from "./config.js";
 import type { Db } from "./db/client.js";
 import type { Mailer } from "./email/mailer.js";
 import { registerErrorHandling } from "./http/errors.js";
+import { registerAttemptRoutes } from "./attempts/routes.js";
 import { registerAuthRoutes } from "./auth/routes.js";
 import { registerWeb } from "./http/web.js";
 import { registerSession } from "./http/session.js";
@@ -74,6 +75,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerWorkspaceRoutes(app);
   registerProjectRoutes(app);
   registerCandidateRoutes(app);
+  registerAttemptRoutes(app);
   registerUsageRoutes(app);
   registerPlatformRoutes(app);
   app.get("/api/health", async () => ({ ok: true }));

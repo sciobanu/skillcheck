@@ -101,6 +101,28 @@ describe("usage", () => {
     }
   });
 
+  it("one failed cap email doesn't stop the others", async () => {
+    const { workspaceId } = await signup("u5c@example.test", "Partial Co");
+    const [other] = await t.adminDb
+      .insert(users)
+      .values({ name: "Cy", email: "u5d@example.test", passwordHash: "x" })
+      .returning({ id: users.id });
+    await t.adminDb.insert(memberships).values({ workspaceId, userId: other!.id });
+    await setCap(workspaceId, 25);
+    t.mailer.sent.length = 0;
+    const real = t.mailer.send.bind(t.mailer);
+    t.mailer.send = async (m) => {
+      if (m.to === "u5c@example.test") throw Object.assign(new Error(`cannot reach ${m.to}`), { code: "ECONNECTION" });
+      return real(m);
+    };
+    try {
+      await notifyCapReached(t.app, workspaceId, DEC);
+    } finally {
+      t.mailer.send = real;
+    }
+    expect(t.mailer.sent.map((m) => m.to)).toEqual(["u5d@example.test"]);
+  });
+
   it("invitation emails are limited to ten times the cap", async () => {
     const { workspaceId } = await signup("u6@example.test");
     await setCap(workspaceId, 1);

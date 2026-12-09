@@ -24,6 +24,8 @@ export function TakePage() {
   const { projectName, workspaceName, candidateName, state } = take.data;
   const text = {
     available: `Hello ${candidateName}. Your assessment is ready, and you'll be able to start it from this page soon.`,
+    in_progress: "You have already started this assessment. Continuing it from this page comes soon.",
+    submitted: "You have already submitted this assessment.",
     expired: `This link has expired. Ask ${workspaceName} for a new one.`,
     closed: "This assessment is closed.",
     unavailable: "This assessment isn't available right now. The hiring team has been told.",
