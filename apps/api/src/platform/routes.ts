@@ -3,7 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { withPlatform } from "../db/client.js";
 import { requirePlatformAdmin } from "../http/session.js";
-import { getCompany, listCompanies, resetUsage } from "./service.js";
+import { getCompany, listCompanies, resetUsage, setBlocked } from "./service.js";
 
 // Any string: a malformed id is answered 404 by the service, like a missing company.
 const params = z.object({ workspaceId: z.string() });
@@ -34,4 +34,13 @@ export function registerPlatformRoutes(app: FastifyInstance): void {
       return after;
     });
   });
+
+  for (const [action, blocked] of [["block", true], ["unblock", false]] as const) {
+    r.post(`/api/platform/companies/:workspaceId/${action}`, { ...platform, schema: { params } }, async (req) => {
+      const { workspaceId } = req.params;
+      const company = await withPlatform(app.db, (tx) => setBlocked(tx, workspaceId, blocked, app.now()));
+      req.log.info({ platformAdminId: req.user!.id, workspaceId }, `platform admin ${action}ed a company`);
+      return company;
+    });
+  }
 }

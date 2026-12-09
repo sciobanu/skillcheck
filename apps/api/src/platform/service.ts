@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
 import { memberships, usage, users, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
@@ -15,6 +15,7 @@ export type PlatformCompany = {
   cap: number;
   invitesSent: number;
   inviteLimit: number;
+  blocked: boolean;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,6 +30,7 @@ async function companies(tx: Tx, month: string, workspaceId?: string): Promise<P
       ownerEmail: users.email,
       createdAt: workspaces.createdAt,
       cap: workspaces.monthlyCap,
+      status: workspaces.status,
       started: usage.started,
       invitesSent: usage.invitesSent,
     })
@@ -48,6 +50,7 @@ async function companies(tx: Tx, month: string, workspaceId?: string): Promise<P
     cap: r.cap,
     invitesSent: r.invitesSent ?? 0,
     inviteLimit: r.cap * INVITES_PER_CANDIDATE,
+    blocked: r.status === "blocked",
   }));
 }
 
@@ -70,4 +73,18 @@ export async function resetUsage(tx: Tx, workspaceId: string, now: number): Prom
     .set({ started: 0, invitesSent: 0, capNotifiedAt: null })
     .where(and(eq(usage.workspaceId, workspaceId), eq(usage.month, company.month)));
   return { ...company, started: 0, invitesSent: 0 };
+}
+
+/**
+ * Blocks or unblocks a company; nothing else changes. The platform policy only reads workspaces,
+ * so the write runs with this company as the transaction's workspace (its own write policy).
+ */
+export async function setBlocked(tx: Tx, workspaceId: string, blocked: boolean, now: number): Promise<PlatformCompany> {
+  const company = await getCompany(tx, workspaceId, now);
+  await tx.execute(sql`select set_config('app.workspace_id', ${workspaceId}, true)`);
+  await tx
+    .update(workspaces)
+    .set({ status: blocked ? "blocked" : "active" })
+    .where(eq(workspaces.id, workspaceId));
+  return { ...company, blocked };
 }

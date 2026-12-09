@@ -2,9 +2,19 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Config } from "../config.js";
-import { withContext, type Db } from "../db/client.js";
-import { memberships, sessions, users } from "../db/schema.js";
+import { withContext, withWorkspace, type Db } from "../db/client.js";
+import { memberships, sessions, users, workspaces } from "../db/schema.js";
 import { HttpError } from "./errors.js";
+
+export const WORKSPACE_BLOCKED = "This organization's access is blocked.";
+
+/** False for a company the platform admin blocked (or one that does not exist). */
+export async function isWorkspaceActive(db: Db, workspaceId: string): Promise<boolean> {
+  const [row] = await withWorkspace(db, workspaceId, (tx) =>
+    tx.select({ status: workspaces.status }).from(workspaces).where(eq(workspaces.id, workspaceId)),
+  );
+  return row?.status === "active";
+}
 
 export const SESSION_COOKIE = "sc_session";
 const SESSION_MS = 30 * 24 * 3600 * 1000;
@@ -51,7 +61,8 @@ export function registerSession(app: FastifyInstance): void {
       .where(and(eq(sessions.id, hashToken(unsigned.value)), gt(sessions.expiresAt, new Date(app.now()))));
     if (!row) return;
     req.user = { id: row.id, name: row.name, email: row.email };
-    req.workspaceId = row.workspaceId;
+    // A blocked company counts as no current workspace, like one the user was removed from.
+    req.workspaceId = row.workspaceId && (await isWorkspaceActive(app.db, row.workspaceId)) ? row.workspaceId : null;
   });
 }
 

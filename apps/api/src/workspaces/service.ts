@@ -7,6 +7,7 @@ import { withContext, withUser, withWorkspace } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
 import { memberInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
+import { isWorkspaceActive, WORKSPACE_BLOCKED } from "../http/session.js";
 
 const NOT_OWNER = "Only the owner can do this.";
 const NOT_FOUND = "Member not found.";
@@ -72,6 +73,7 @@ export async function acceptInvite(
   const invite = await peekEmailToken(db, "member_invite", input.token, deps.now());
   const workspaceId = invite.workspaceId;
   if (!workspaceId) throw new HttpError(400, "This link has expired or was already used.");
+  if (!(await isWorkspaceActive(db, workspaceId))) throw new HttpError(403, WORKSPACE_BLOCKED);
 
   const existing = await findUserByEmail(db, invite.email);
   let userId: string;

@@ -4,7 +4,14 @@ import { z } from "zod";
 import { email, name, password, token } from "../auth/routes.js";
 import type { AuthDeps } from "../auth/service.js";
 import { HttpError } from "../http/errors.js";
-import { issueSession, requireMember, requireUser, setCurrentWorkspace } from "../http/session.js";
+import {
+  isWorkspaceActive,
+  issueSession,
+  requireMember,
+  requireUser,
+  setCurrentWorkspace,
+  WORKSPACE_BLOCKED,
+} from "../http/session.js";
 import {
   acceptInvite,
   inviteMember,
@@ -72,6 +79,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
       if (!(await isMemberOf(deps(), req.user!.id, req.body.workspaceId))) {
         throw new HttpError(403, "You are not a member of this workspace.");
       }
+      if (!(await isWorkspaceActive(app.db, req.body.workspaceId))) throw new HttpError(403, WORKSPACE_BLOCKED);
       await setCurrentWorkspace(req, req.body.workspaceId);
       return reply.code(200).send({ ok: true });
     },

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { withContext, withUser } from "../db/client.js";
 import { memberships, sessions, users, workspaces } from "../db/schema.js";
@@ -43,13 +43,14 @@ export async function findUserByEmail(db: Db, email: string) {
   return row;
 }
 
-/** The workspace of the user's oldest membership, or null. */
+/** The workspace of the user's oldest membership in a company that is not blocked, or null. */
 export async function oldestWorkspaceId(db: Db, userId: string): Promise<string | null> {
   const [row] = await withUser(db, userId, (tx) =>
     tx
       .select({ workspaceId: memberships.workspaceId })
       .from(memberships)
-      .where(eq(memberships.userId, userId))
+      .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
+      .where(and(eq(memberships.userId, userId), eq(workspaces.status, "active")))
       .orderBy(asc(memberships.createdAt))
       .limit(1),
   );

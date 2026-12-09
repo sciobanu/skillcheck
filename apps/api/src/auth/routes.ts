@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -108,7 +108,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         })
         .from(memberships)
         .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
-        .where(eq(memberships.userId, user.id))
+        .where(and(eq(memberships.userId, user.id), eq(workspaces.status, "active")))
         .orderBy(asc(memberships.createdAt)),
     );
     return {

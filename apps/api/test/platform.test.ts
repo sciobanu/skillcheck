@@ -81,6 +81,7 @@ describe("platform admin", () => {
       cap: 25,
       invitesSent: 7,
       inviteLimit: 250,
+      blocked: false,
     });
     expect(list.find((c) => c.id === b.workspaceId)).toMatchObject({
       name: "Beta Co",
@@ -90,7 +91,7 @@ describe("platform admin", () => {
     });
     // Nothing beyond the company and its counts.
     expect(Object.keys(list[0]!).sort()).toEqual(
-      ["cap", "createdAt", "id", "inviteLimit", "invitesSent", "month", "name", "ownerEmail", "started"].sort(),
+      ["blocked", "cap", "createdAt", "id", "inviteLimit", "invitesSent", "month", "name", "ownerEmail", "started"].sort(),
     );
   });
 
