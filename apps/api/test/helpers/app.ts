@@ -13,6 +13,7 @@ export const testConfig: Config = {
   authRateLimitPerMin: 1000,
   inviteRateLimitPerHour: 1000,
   trustProxy: 0,
+  platformAdminEmails: [],
 };
 
 /**

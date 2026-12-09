@@ -49,6 +49,7 @@ export type Me = {
   user: { id: string; name: string; email: string; emailVerified: boolean };
   workspaces: Workspace[];
   currentWorkspaceId: string | null;
+  platformAdmin: boolean;
 };
 export type Member = { userId: string; name: string; email: string; isOwner: boolean };
 
@@ -167,3 +168,18 @@ export const getInvitationLink = (id: string) =>
 export const cancelInvitation = (id: string) => request<void>("DELETE", `/api/invitations/${encodeURIComponent(id)}`);
 export const importCandidates = (rows: ImportRow[]) => request<ImportResult>("POST", "/api/candidates/import", { rows });
 export const getTake = (token: string) => request<TakeView>("GET", `/api/take/${encodeURIComponent(token)}`);
+
+export type PlatformCompany = {
+  id: string;
+  name: string;
+  ownerEmail: string | null;
+  createdAt: number;
+  month: string;
+  started: number;
+  cap: number;
+  invitesSent: number;
+  inviteLimit: number;
+};
+export const getPlatformCompanies = () => request<PlatformCompany[]>("GET", "/api/platform/companies");
+export const resetCompanyUsage = (workspaceId: string) =>
+  request<PlatformCompany>("POST", `/api/platform/companies/${encodeURIComponent(workspaceId)}/reset`);

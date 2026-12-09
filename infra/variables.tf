@@ -13,6 +13,12 @@ variable "mail_from" {
   type        = string
 }
 
+variable "platform_admin_emails" {
+  description = "Comma-separated emails of the platform admins (Vettora operators); each must also be verified in the app. Empty means none."
+  type        = string
+  default     = ""
+}
+
 variable "region" {
   description = "Region of the server, the database and the image repository."
   type        = string

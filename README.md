@@ -202,6 +202,14 @@ To stop: press Ctrl+C in both terminals, then run `docker compose down` (add `-v
 
 The prototype's demo accounts don't exist here; create your own by signing up.
 
+## Platform admin
+
+A platform admin is the Vettora operator. In the app they get a **Platform** page that lists every company with this month's usage (candidates started and invitation emails) and can reset one company's counts for the current month to zero. It shows no candidates, projects or answers. Company admins never see it.
+
+A signed-in user is a platform admin when their email is listed in the server setting `PLATFORM_ADMIN_EMAILS` (comma-separated, case does not matter) and they have verified it. The list is set only in the deploy settings, never in the app: `PLATFORM_ADMIN_EMAILS` in `.env` locally, `SKILLCHECK_PLATFORM_ADMINS` for `scripts/deploy.sh` (for example `SKILLCHECK_PLATFORM_ADMINS=ops@example.test`). Adding or removing one needs a redeploy. Every reset is written to the server log with the platform admin, the company, the month and the counts before the reset.
+
+Two-step sign-in is not there yet, so give this account a strong password that you use nowhere else.
+
 ## Deploy to Google Cloud
 
 One command puts the hosted version on Google Cloud: one Docker image on Cloud Run, PostgreSQL on Cloud SQL, and email through any SMTP provider, all in one EU region. The infrastructure is Terraform in `infra/`; `scripts/deploy.sh` ties it together.
@@ -244,7 +252,8 @@ export SKILLCHECK_PROJECT=my-project
 export SKILLCHECK_BILLING_ACCOUNT=000000-000000-000000
 export SKILLCHECK_STATE_BUCKET=my-project-skillcheck-state
 export SKILLCHECK_MAIL_FROM='Vettora <no-reply@example.com>'
-# optional: SKILLCHECK_REGION (default europe-west1), SKILLCHECK_DOMAIN
+# optional: SKILLCHECK_REGION (default europe-west1), SKILLCHECK_DOMAIN,
+#           SKILLCHECK_PLATFORM_ADMINS (see Platform admin above)
 
 scripts/deploy.sh
 ```
@@ -340,7 +349,7 @@ terraform init -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
 terraform apply \
   -var "project_id=$SKILLCHECK_PROJECT" -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT" \
   -var "mail_from=$SKILLCHECK_MAIL_FROM" -var "region=${SKILLCHECK_REGION:-europe-west1}" \
-  -var "domain=${SKILLCHECK_DOMAIN:-}"
+  -var "domain=${SKILLCHECK_DOMAIN:-}" -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
 terraform destroy   # the same -var options as above
 ```
 

@@ -42,6 +42,7 @@ describe("auth", () => {
       user: { id: body.userId, name: "Ana", email: "ana@example.com", emailVerified: false },
       workspaces: [{ id: body.workspaceId, name: "Acme", isOwner: true }],
       currentWorkspaceId: body.workspaceId,
+      platformAdmin: false,
     });
     expect(lastMailTo("ana@example.com").text).toContain("http://localhost:5173/verify?token=");
   });

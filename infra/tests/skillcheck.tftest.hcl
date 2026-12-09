@@ -165,6 +165,21 @@ run "server_account_cannot_read_the_admin_password" {
   }
 }
 
+run "platform_admins_reach_the_server" {
+  command = plan
+
+  variables {
+    platform_admin_emails = "ops@example.test"
+  }
+
+  assert {
+    condition = one([
+      for e in google_cloud_run_v2_service.server.template[0].containers[0].env : e.value if e.name == "PLATFORM_ADMIN_EMAILS"
+    ]) == "ops@example.test"
+    error_message = "PLATFORM_ADMIN_EMAILS must carry the platform_admin_emails variable."
+  }
+}
+
 run "app_url_uses_the_domain_when_set" {
   command = plan
 

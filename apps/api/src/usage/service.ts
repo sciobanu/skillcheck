@@ -14,7 +14,7 @@ export type Usage = {
   inviteLimit: number;
 };
 
-const INVITES_PER_CANDIDATE = 10;
+export const INVITES_PER_CANDIDATE = 10;
 const MONTH_NAMES = [
   "January",
   "February",

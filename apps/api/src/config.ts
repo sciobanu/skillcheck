@@ -23,6 +23,8 @@ const envSchema = z.object({
   // Number of trusted proxy hops in front of the app; 0 trusts none.
   TRUST_PROXY: z.coerce.number().int().nonnegative().default(0),
   WEB_DIST: z.string().min(1).optional(),
+  // Comma-separated emails of the Vettora operators (platform admins); empty means none.
+  PLATFORM_ADMIN_EMAILS: z.string().default(""),
 });
 
 export interface DatabaseUrlParts {
@@ -55,6 +57,8 @@ export interface Config {
   inviteRateLimitPerHour: number;
   trustProxy: number;
   webDist?: string;
+  /** Lower-cased. */
+  platformAdminEmails: string[];
 }
 
 export function parseConfig(env: Record<string, string | undefined>): Config {
@@ -91,6 +95,9 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     inviteRateLimitPerHour: e.INVITE_RATE_LIMIT_PER_HOUR,
     trustProxy: e.TRUST_PROXY,
     webDist: e.WEB_DIST,
+    platformAdminEmails: e.PLATFORM_ADMIN_EMAILS.split(",")
+      .map((v) => v.trim().toLowerCase())
+      .filter((v) => v !== ""),
   };
 }
 

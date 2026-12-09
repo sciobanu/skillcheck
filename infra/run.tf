@@ -149,6 +149,10 @@ resource "google_cloud_run_v2_service" "server" {
         value = var.mail_from
       }
       env {
+        name  = "PLATFORM_ADMIN_EMAILS"
+        value = var.platform_admin_emails
+      }
+      env {
         name = "DB_PASSWORD"
         value_source {
           secret_key_ref {

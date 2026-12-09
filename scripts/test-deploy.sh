@@ -145,6 +145,11 @@ check "the token is never logged or printed" \
 check "health check hits the run.app URL" \
   called "curl -fsS https://skillcheck-abc123-ew.a.run.app/api/health"
 check "no DNS records without a domain" bash -c '! grep -qF STUB-DNS-RECORD "$OUT_LOG"'
+check "no platform admins by default" called "-var platform_admin_emails= -var"
+
+run "platform admins" 0 "https://example.test" SKILLCHECK_PLATFORM_ADMINS=ops@example.test,second@example.test
+check "platform admins reach both applies" \
+  bash -c '[ "$(grep -c -- "-var platform_admin_emails=ops@example.test,second@example.test " "$STUB_LOG")" = 2 ]'
 
 run "custom domain: DNS records printed even when the health check fails" 1 "STUB-DNS-RECORD" \
   SKILLCHECK_DOMAIN=skillcheck.example.com STUB_CURL_FAIL=1

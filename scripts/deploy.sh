@@ -11,6 +11,8 @@
 # Optional:
 #   SKILLCHECK_REGION           default europe-west1
 #   SKILLCHECK_DOMAIN           custom domain, default none
+#   SKILLCHECK_PLATFORM_ADMINS  comma-separated emails of the platform admins
+#                               (Vettora operators), default none
 #   SKILLCHECK_AUTO_APPROVE=1   apply Terraform without asking for approval
 #
 # Usage: scripts/deploy.sh
@@ -47,6 +49,7 @@ TF_VARS=(
   -var "project_id=$PROJECT"
   -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT"
   -var "mail_from=$SKILLCHECK_MAIL_FROM"
+  -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
   -var "region=$REGION"
   -var "domain=$DOMAIN"
 )

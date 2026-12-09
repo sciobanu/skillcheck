@@ -65,5 +65,13 @@ describe("parseConfig", () => {
     });
   });
 
+  describe("PLATFORM_ADMIN_EMAILS", () => {
+    it("defaults to none", () => expect(parseConfig(env).platformAdminEmails).toEqual([]));
+    it("is split, trimmed and lower-cased", () =>
+      expect(
+        parseConfig({ ...env, PLATFORM_ADMIN_EMAILS: " Ops@Example.test, ,second@example.test " }).platformAdminEmails,
+      ).toEqual(["ops@example.test", "second@example.test"]));
+  });
+
   it("passes WEB_DIST through", () => expect(parseConfig({ ...env, WEB_DIST: "/srv/web" }).webDist).toBe("/srv/web"));
 });

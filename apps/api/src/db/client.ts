@@ -42,3 +42,15 @@ export function withWorkspace<T>(db: Db, workspaceId: string, fn: (tx: Tx) => Pr
 export function withUser<T>(db: Db, userId: string, fn: (tx: Tx) => Promise<T>): Promise<T> {
   return withContext(db, { userId }, fn);
 }
+
+/**
+ * Runs `fn` in a transaction with `app.platform_admin` on (transaction-local), which
+ * opens read access to workspaces and memberships and full access to usage, nothing else.
+ * Call only after `requirePlatformAdmin`.
+ */
+export function withPlatform<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('app.platform_admin', 'on', true)`);
+    return fn(tx);
+  });
+}

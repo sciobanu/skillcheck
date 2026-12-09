@@ -73,6 +73,21 @@ export async function requireMember(req: FastifyRequest): Promise<void> {
   if (rows.length === 0) throw new HttpError(403, "Not a member of this workspace");
 }
 
+/** The Vettora operator: a verified user whose email is in PLATFORM_ADMIN_EMAILS. */
+export async function isPlatformAdmin(app: FastifyInstance, user: SessionUser): Promise<boolean> {
+  if (!app.config.platformAdminEmails.includes(user.email.toLowerCase())) return false;
+  const [row] = await app.db
+    .select({ verifiedAt: users.emailVerifiedAt })
+    .from(users)
+    .where(eq(users.id, user.id));
+  return !!row?.verifiedAt;
+}
+
+export async function requirePlatformAdmin(req: FastifyRequest): Promise<void> {
+  if (!req.user) throw new HttpError(401, "Sign in required");
+  if (!(await isPlatformAdmin(req.server, req.user))) throw new HttpError(403, "Not allowed.");
+}
+
 export async function issueSession(
   reply: FastifyReply,
   userId: string,

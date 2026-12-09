@@ -4,7 +4,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { withUser } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
-import { clearSession, issueSession, requireUser } from "../http/session.js";
+import { clearSession, isPlatformAdmin, issueSession, requireUser } from "../http/session.js";
 import {
   checkCredentials,
   confirmPasswordReset,
@@ -109,6 +109,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       user: { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt },
       workspaces: list,
       currentWorkspaceId: req.workspaceId,
+      platformAdmin: await isPlatformAdmin(app, user),
     };
   });
 }

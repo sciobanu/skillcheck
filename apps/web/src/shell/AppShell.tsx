@@ -85,6 +85,12 @@ export function AppShell() {
           <span className="ind"><span className="ms" aria-hidden="true">group</span></span>
           <span>Members</span>
         </NavLink>
+        {data.platformAdmin && (
+          <NavLink to="/app/platform" className="rail-i">
+            <span className="ind"><span className="ms" aria-hidden="true">admin_panel_settings</span></span>
+            <span>Platform</span>
+          </NavLink>
+        )}
       </nav>
       <div className="main">
         <header className="top">

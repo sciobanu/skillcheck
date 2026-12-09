@@ -39,6 +39,9 @@ DROP POLICY IF EXISTS pr_all ON projects;
 DROP POLICY IF EXISTS ca_all ON candidates;
 DROP POLICY IF EXISTS in_all ON invitations;
 DROP POLICY IF EXISTS us_all ON usage;
+DROP POLICY IF EXISTS pa_ws_read ON workspaces;
+DROP POLICY IF EXISTS pa_ms_read ON memberships;
+DROP POLICY IF EXISTS pa_us_all ON usage;
 
 -- app.workspace_id / app.user_id are transaction-local settings; NULLIF turns the
 -- empty string left by an unset setting into NULL, which matches no row.
@@ -81,3 +84,15 @@ CREATE POLICY in_all ON invitations FOR ALL
 CREATE POLICY us_all ON usage FOR ALL
   USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
   WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+-- Platform admin (the Vettora operator): app.platform_admin = 'on' is set only by
+-- the platform routes after the role check (withPlatform). It opens the company
+-- list and the usage counts; no other table gets a platform policy, so candidates,
+-- invitations and projects stay closed.
+CREATE POLICY pa_ws_read ON workspaces FOR SELECT
+  USING (current_setting('app.platform_admin', true) = 'on');
+CREATE POLICY pa_ms_read ON memberships FOR SELECT
+  USING (current_setting('app.platform_admin', true) = 'on');
+CREATE POLICY pa_us_all ON usage FOR ALL
+  USING (current_setting('app.platform_admin', true) = 'on')
+  WITH CHECK (current_setting('app.platform_admin', true) = 'on');

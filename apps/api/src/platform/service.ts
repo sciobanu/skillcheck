@@ -1,0 +1,73 @@
+import { and, asc, eq } from "drizzle-orm";
+import type { Tx } from "../db/client.js";
+import { memberships, usage, users, workspaces } from "../db/schema.js";
+import { HttpError } from "../http/errors.js";
+import { INVITES_PER_CANDIDATE, monthOf } from "../usage/service.js";
+
+/** One company as the platform admin sees it: no candidate, project or answer data. */
+export type PlatformCompany = {
+  id: string;
+  name: string;
+  ownerEmail: string | null;
+  createdAt: number;
+  month: string;
+  started: number;
+  cap: number;
+  invitesSent: number;
+  inviteLimit: number;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const notFound = () => new HttpError(404, "Company not found.");
+
+// users has no RLS; memberships, workspaces and usage are opened by withPlatform.
+async function companies(tx: Tx, month: string, workspaceId?: string): Promise<PlatformCompany[]> {
+  const rows = await tx
+    .select({
+      id: workspaces.id,
+      name: workspaces.name,
+      ownerEmail: users.email,
+      createdAt: workspaces.createdAt,
+      cap: workspaces.monthlyCap,
+      started: usage.started,
+      invitesSent: usage.invitesSent,
+    })
+    .from(workspaces)
+    .leftJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.isOwner, true)))
+    .leftJoin(users, eq(users.id, memberships.userId))
+    .leftJoin(usage, and(eq(usage.workspaceId, workspaces.id), eq(usage.month, month)))
+    .where(workspaceId === undefined ? undefined : eq(workspaces.id, workspaceId))
+    .orderBy(asc(workspaces.name), asc(workspaces.createdAt));
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    ownerEmail: r.ownerEmail,
+    createdAt: r.createdAt.getTime(),
+    month,
+    started: r.started ?? 0,
+    cap: r.cap,
+    invitesSent: r.invitesSent ?? 0,
+    inviteLimit: r.cap * INVITES_PER_CANDIDATE,
+  }));
+}
+
+export function listCompanies(tx: Tx, now: number): Promise<PlatformCompany[]> {
+  return companies(tx, monthOf(now));
+}
+
+export async function getCompany(tx: Tx, workspaceId: string, now: number): Promise<PlatformCompany> {
+  if (!UUID.test(workspaceId)) throw notFound();
+  const [company] = await companies(tx, monthOf(now), workspaceId);
+  if (!company) throw notFound();
+  return company;
+}
+
+/** Zeroes the company's counts for the current month; with no usage row there is nothing to change. */
+export async function resetUsage(tx: Tx, workspaceId: string, now: number): Promise<PlatformCompany> {
+  const company = await getCompany(tx, workspaceId, now);
+  await tx
+    .update(usage)
+    .set({ started: 0, invitesSent: 0, capNotifiedAt: null })
+    .where(and(eq(usage.workspaceId, workspaceId), eq(usage.month, company.month)));
+  return { ...company, started: 0, invitesSent: 0 };
+}

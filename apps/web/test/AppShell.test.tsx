@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -59,6 +59,7 @@ it("owner sees members with owner actions, the invite form and the unverified ba
     user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: false },
     workspaces: [ws("w1", "Acme", true)],
     currentWorkspaceId: "w1",
+    platformAdmin: false,
   }));
 
   expect(await screen.findByText("Bob Member")).toBeVisible();
@@ -73,6 +74,7 @@ it("a non-owner can invite but has no owner actions and can leave", async () => 
     user: { id: "u2", name: "Bob Member", email: "bob@example.com", emailVerified: true },
     workspaces: [ws("w1", "Acme", false)],
     currentWorkspaceId: "w1",
+    platformAdmin: false,
   }));
 
   expect(await screen.findByText("Ada Owner")).toBeVisible();
@@ -86,6 +88,7 @@ const unverified = (): Me => ({
   user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: false },
   workspaces: [ws("w1", "Acme", true)],
   currentWorkspaceId: "w1",
+  platformAdmin: false,
 });
 
 it("resends the verification link and shows a confirmation", async () => {
@@ -120,6 +123,7 @@ it("switches to the first workspace when the current one is not the user's", asy
       user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
       workspaces: [ws("w1", "Acme", true), ws("w2", "Globex", false)],
       currentWorkspaceId: current,
+      platformAdmin: false,
     }),
     (id) => (current = id),
   );
@@ -138,7 +142,25 @@ it("the rail has a Candidates link to /app/candidates", async () => {
     user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
     workspaces: [ws("w1", "Acme", true)],
     currentWorkspaceId: "w1",
+    platformAdmin: false,
   }));
   const link = await screen.findByRole("link", { name: /Candidates/ });
   expect(link).toHaveAttribute("href", "/app/candidates");
+});
+
+it("the Platform link shows only for platform admins", async () => {
+  const me = (platformAdmin: boolean) => (): Me => ({
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
+    workspaces: [ws("w1", "Acme", true)],
+    currentWorkspaceId: "w1",
+    platformAdmin,
+  });
+  setup("/app", me(false));
+  await screen.findByRole("link", { name: /Candidates/ });
+  expect(screen.queryByRole("link", { name: /Platform/ })).toBeNull();
+  cleanup();
+
+  setup("/app", me(true));
+  const link = await screen.findByRole("link", { name: /Platform/ });
+  expect(link).toHaveAttribute("href", "/app/platform");
 });
