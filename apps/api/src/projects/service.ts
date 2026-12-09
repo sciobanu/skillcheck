@@ -1,0 +1,133 @@
+import { assessmentSummary, type AssessmentFile, type AssessmentSummary } from "@skillcheck/engine";
+import { desc, eq } from "drizzle-orm";
+import type { Tx } from "../db/client.js";
+import { projects } from "../db/schema.js";
+import { HttpError } from "../http/errors.js";
+
+export type ProjectSummary = {
+  id: string;
+  name: string;
+  description: string;
+  archived: boolean;
+  createdAt: number;
+  assessment: AssessmentSummary | null;
+};
+
+export type ProjectDetail = {
+  id: string;
+  name: string;
+  description: string;
+  welcome: string;
+  archived: boolean;
+  createdAt: number;
+  fileName: string | null;
+  uploadedAt: number | null;
+  assessment: AssessmentFile | null;
+};
+
+type Row = typeof projects.$inferSelect;
+
+export const MAX_NAME = 80;
+const COPY_SUFFIX = " (copy)";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const notFound = () => new HttpError(404, "Project not found.");
+
+export function toDetail(row: Row): ProjectDetail {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    welcome: row.welcome,
+    archived: row.archived,
+    createdAt: row.createdAt.getTime(),
+    fileName: row.fileName,
+    uploadedAt: row.uploadedAt ? row.uploadedAt.getTime() : null,
+    assessment: (row.assessment as AssessmentFile | null) ?? null,
+  };
+}
+
+function toSummary(row: Row): ProjectSummary {
+  const assessment = row.assessment as AssessmentFile | null;
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    archived: row.archived,
+    createdAt: row.createdAt.getTime(),
+    assessment: assessment ? assessmentSummary(assessment) : null,
+  };
+}
+
+async function findRow(tx: Tx, id: string): Promise<Row> {
+  // A malformed id is simply "not found"; keep it away from Postgres' uuid parser.
+  if (!UUID.test(id)) throw notFound();
+  const [row] = await tx.select().from(projects).where(eq(projects.id, id));
+  if (!row) throw notFound();
+  return row;
+}
+
+export async function getProject(tx: Tx, id: string): Promise<ProjectDetail> {
+  return toDetail(await findRow(tx, id));
+}
+
+export async function listProjects(tx: Tx): Promise<ProjectSummary[]> {
+  const rows = await tx.select().from(projects).orderBy(desc(projects.createdAt), desc(projects.id));
+  return rows.map(toSummary);
+}
+
+export async function createProject(
+  tx: Tx,
+  workspaceId: string,
+  now: number,
+  input: { name: string; description?: string; welcome?: string },
+): Promise<ProjectDetail> {
+  const [row] = await tx
+    .insert(projects)
+    .values({
+      workspaceId,
+      name: input.name,
+      description: input.description ?? "",
+      welcome: input.welcome ?? "",
+      createdAt: new Date(now),
+    })
+    .returning();
+  return toDetail(row!);
+}
+
+export async function updateProject(
+  tx: Tx,
+  id: string,
+  patch: { name?: string; description?: string; welcome?: string; archived?: boolean },
+): Promise<ProjectDetail> {
+  const current = await findRow(tx, id);
+  const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+  if (Object.keys(set).length === 0) return toDetail(current);
+  const [row] = await tx.update(projects).set(set).where(eq(projects.id, id)).returning();
+  return toDetail(row!);
+}
+
+export async function duplicateProject(tx: Tx, id: string, now: number): Promise<ProjectDetail> {
+  const src = await findRow(tx, id);
+  const name = src.name.length + COPY_SUFFIX.length <= MAX_NAME ? src.name : src.name.slice(0, MAX_NAME - COPY_SUFFIX.length);
+  const [row] = await tx
+    .insert(projects)
+    .values({
+      workspaceId: src.workspaceId,
+      name: name + COPY_SUFFIX,
+      description: src.description,
+      welcome: src.welcome,
+      archived: false,
+      assessment: src.assessment,
+      fileName: src.fileName,
+      uploadedAt: src.uploadedAt,
+      createdAt: new Date(now),
+    })
+    .returning();
+  return toDetail(row!);
+}
+
+export async function deleteProject(tx: Tx, id: string): Promise<void> {
+  await findRow(tx, id);
+  await tx.delete(projects).where(eq(projects.id, id));
+}
