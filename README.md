@@ -198,6 +198,148 @@ To stop: press Ctrl+C in both terminals, then run `docker compose down` (add `-v
 
 The prototype's demo accounts don't exist here; create your own by signing up.
 
+## Deploy to Google Cloud
+
+One command puts the hosted version on Google Cloud: one Docker image on Cloud Run, PostgreSQL on Cloud SQL, and email through any SMTP provider, all in one EU region. The infrastructure is Terraform in `infra/`; `scripts/deploy.sh` ties it together.
+
+### 1. Prerequisites
+
+- A Google Cloud account with billing enabled (a personal one, not an employer's).
+- The `gcloud` CLI, Terraform 1.9 or newer, Docker, and Node 22 with corepack.
+- Optional: a domain name.
+
+### 2. One-time setup
+
+Replace the example values (`my-project`, `000000-000000-000000`, the bucket name) with your own.
+
+```bash
+gcloud auth login
+gcloud auth application-default login
+
+gcloud projects create my-project
+gcloud billing projects link my-project --billing-account=000000-000000-000000
+
+# The application-default login above ran before the project existed, so point
+# it (and gcloud) at the project now.
+gcloud config set project my-project
+gcloud auth application-default set-quota-project my-project
+
+gcloud storage buckets create gs://my-project-skillcheck-state \
+  --project=my-project --location=EU --uniform-bucket-level-access
+gcloud storage buckets update gs://my-project-skillcheck-state --versioning
+```
+
+The bucket holds the Terraform state; it stays private and versioned.
+
+Choose an SMTP email provider (Brevo, for example), verify the sending address or domain there, and note its SMTP URL and the sender address. The sender address becomes `SKILLCHECK_MAIL_FROM`. For a first test you can use a Gmail account with an app password instead; that is for testing only, until you have a real provider and your own domain.
+
+### 3. First deploy
+
+```bash
+export SKILLCHECK_PROJECT=my-project
+export SKILLCHECK_BILLING_ACCOUNT=000000-000000-000000
+export SKILLCHECK_STATE_BUCKET=my-project-skillcheck-state
+export SKILLCHECK_MAIL_FROM='SkillCheck <no-reply@example.com>'
+# optional: SKILLCHECK_REGION (default europe-west1), SKILLCHECK_DOMAIN
+
+scripts/deploy.sh
+```
+
+The script refuses to run with a missing variable or with uncommitted changes (the image is tagged with the commit). Then:
+
+1. It turns on the Google APIs and creates the secrets. Terraform shows a plan and asks you to approve it (`SKILLCHECK_AUTO_APPROVE=1` skips the questions; without it there are two, one for each part of the apply).
+2. It stops and asks for the SMTP URL, because the site cannot start without it. Run the printed command in your own terminal; it reads the value without showing it, so it stays out of the screen and the shell history:
+
+   ```bash
+   bash -c 'read -rsp "SMTP URL: " u && printf %s "$u" | gcloud secrets versions add skillcheck-smtp-url --project my-project --data-file=-'
+   ```
+
+   The SMTP URL is `smtps://<user>:<password>@<host>:465`, where every special character in the user and the password is percent-encoded (an `@` becomes `%40`). For a Gmail test: `smtps://you%40gmail.com:<16-letter app password without spaces>@smtp.gmail.com:465`. For Brevo or another provider, use the SMTP host, login and key from its dashboard.
+3. Run `scripts/deploy.sh` again. It creates the database (about 10 minutes the first time), the server and the migration job, builds and pushes the image, runs the migrations, rolls out the server and checks `/api/health`. It prints the site URL.
+
+After a deploy, `terraform plan` (run in `infra/` with the same variables) should show no changes. If `gcloud` has changed a field that Terraform tracks, it will show up there; please report that as a known issue.
+
+If `terraform init` on macOS complains about the lock file, run `terraform providers lock -platform=darwin_arm64 -platform=linux_amd64` in `infra/`.
+
+### 4. Check it works
+
+Open `<url>/signup`, sign up, and wait for the verification email.
+
+### 5. Custom domain (optional)
+
+A domain first needs its ownership verified in Google Search Console for the Google account you deploy with. Then set `SKILLCHECK_DOMAIN=skillcheck.example.com`, run `scripts/deploy.sh`, and add the DNS records it prints at your registrar (`terraform output dns_records` in `infra/` shows them again). The certificate follows within about an hour.
+
+### 6. Every later deploy
+
+Commit, then run `scripts/deploy.sh`. Migrations must stay compatible with the running version: the old version keeps serving while the new one is prepared, and if a migration fails the server is left unchanged.
+
+The migrations run as Cloud SQL's `postgres` user, which is not a superuser and does not bypass row-level security. The `workspaces` and `memberships` tables force row-level security, so a migration that changes *data* in them must first set the row-level security context (`app.workspace_id` / `app.user_id`, see `apps/api/src/db/rls.sql`); otherwise it silently changes no rows.
+
+### 7. Logs
+
+The commands below use the deploy variables; set `SKILLCHECK_REGION=europe-west1` too if you left it at the default.
+
+```bash
+gcloud run services logs read skillcheck --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"
+gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=skillcheck-migrate' --project "$SKILLCHECK_PROJECT" --limit 50
+```
+
+### 8. Rollback
+
+```bash
+gcloud run services update-traffic skillcheck --to-revisions <earlier revision>=100 --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"
+```
+
+List the revisions with `gcloud run revisions list --service skillcheck --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"`. Or check out an earlier commit and run `scripts/deploy.sh`. A migration that already ran is not undone.
+
+The traffic stays pinned to that revision until you send it back to the newest one:
+
+```bash
+gcloud run services update-traffic skillcheck --to-latest --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"
+```
+
+`scripts/deploy.sh` does this itself after each rollout.
+
+### 9. Costs
+
+Rough monthly estimate at low traffic and the default sizes (prices change; check the Google Cloud pricing pages):
+
+| Part | About |
+|---|---|
+| Cloud SQL `db-f1-micro`, 10 GB disk, backups | $10-13 |
+| Cloud Run (scales to zero) | $0, within the free allowance |
+| Artifact Registry, Secret Manager, logs | $0-1 |
+| Total | about $15 |
+
+A budget alert is created at 30 a month in your billing account's currency (`budget_amount`). Left out on purpose, with when to add each:
+
+- **High availability** for the database: when downtime of a few minutes during a Google maintenance window is no longer acceptable.
+- **A dedicated-core database** (instead of the shared core): when the database is slow under steady use.
+- **A second server instance**: not possible yet, see the limits below.
+- **An always-warm instance** (`min_instances = 1`, about $5-10 more): when the pause on the first visit after a quiet period bothers real users.
+
+### Limits
+
+- One server instance only: the rate-limit store is in memory.
+- The database is single-zone on a shared core.
+- The first visit after a quiet period takes a few seconds.
+- There is no error monitoring yet.
+
+### 10. Tearing down
+
+In `infra/database.tf` set `deletion_protection = false` and `deletion_protection_enabled = false` for the database. Then, in `infra/`, with the deploy variables exported:
+
+```bash
+terraform init -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
+terraform apply \
+  -var "project_id=$SKILLCHECK_PROJECT" -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT" \
+  -var "mail_from=$SKILLCHECK_MAIL_FROM" -var "region=${SKILLCHECK_REGION:-europe-west1}" \
+  -var "domain=${SKILLCHECK_DOMAIN:-}"
+terraform destroy   # the same -var options as above
+```
+
+Then delete the state bucket (`gcloud storage rm -r gs://$SKILLCHECK_STATE_BUCKET`). Backups go with the instance. Undo the edit in `infra/database.tf` afterwards.
+
 ## Tests
 
 `pnpm typecheck` checks the types and `pnpm test` runs the tests of all packages. The API tests start PostgreSQL in Docker, so Docker must be running. Docker Desktop users may need to point to its socket first, for example `export DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`. The engine tests also compare the engine with the Python checker in `assessment-generator-prompt.md`, which needs `python3`.
@@ -207,7 +349,8 @@ The same checks run on GitHub for every push.
 ## Plans
 
 - [Release 1, plan 1: foundation](docs/superpowers/plans/2026-12-09-skillcheck-r1-p1-foundation.md): done (accounts, teams, engine). Open items from its reviews are in [the follow-ups](docs/superpowers/plans/2026-12-09-skillcheck-r1-p1-followups.md).
-- [Deploy to AWS](docs/superpowers/plans/2026-12-09-skillcheck-aws-deploy.md): planned, not built yet. A Docker image, an HTTPS load balancer, PostgreSQL on RDS and email through Amazon SES, in one EU region for about $45-60 a month.
+- [Deploy to Google Cloud](docs/superpowers/plans/2026-12-09-skillcheck-gcp-deploy.md): built (see [Deploy to Google Cloud](#deploy-to-google-cloud)). One Docker image on Cloud Run, PostgreSQL on Cloud SQL and email through any SMTP provider, in one EU region for about $15 a month at low traffic.
+- [Deploy to AWS](docs/superpowers/plans/2026-12-09-skillcheck-aws-deploy.md): planned, not built yet. The same app on ECS Fargate behind an HTTPS load balancer, PostgreSQL on RDS and email through Amazon SES, in one EU region for about $45-60 a month. Google Cloud is the cheaper start; the two plans share their first tasks.
 - Projects and question files, candidates and the timed quiz, and the review pages come in the next plans.
 
 ---

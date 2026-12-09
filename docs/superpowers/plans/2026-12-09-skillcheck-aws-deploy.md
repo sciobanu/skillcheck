@@ -20,6 +20,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-09-skillcheck-saas-design.md`. Hosting and region are builder's calls (section 9, default EU). Data must be encrypted in transit and at rest, and backups may hold deleted data for up to 30 days (section 5.8). Plan 1 (`2026-12-09-skillcheck-r1-p1-foundation.md`) is done; its follow-ups are in `2026-12-09-skillcheck-r1-p1-followups.md`. This plan takes the deployment items from that list.
 
+**Sister plan:** `2026-12-09-skillcheck-gcp-deploy.md` deploys the same app to Google Cloud. Tasks 1, 3, 4 and 5 here (configuration, web serving, build, image) match its Tasks 1–4, apart from platform details: here TLS to RDS, SES and `linux/arm64`; there Unix-socket connections and `linux/amd64`. Whichever plan runs second keeps what the first built and adds only its own platform's parts, so that both deployments work from the same code.
+
 **Decisions made for this plan:**
 
 | Question | Decision | Why |
@@ -46,7 +48,7 @@
 
 ## Review Focus
 
-1. **Behind the load balancer, the server must see the client's real IP and HTTPS.** Otherwise every user shares one sign-in rate limit, and secure cookies break. Pinned by a test in Task 1 (`TRUST_PROXY` makes `req.ip` the `X-Forwarded-For` client) and by the image smoke test in Task 5.
+1. **Behind the load balancer, the server must see the client's real IP, and a client must not be able to fake it.** Otherwise every user shares one sign-in rate limit, or an attacker sends a made-up `X-Forwarded-For` to dodge it. `TRUST_PROXY` is a hop count, not `true`: with `true`, Fastify takes the leftmost address, which the client controls. The load balancer appends the address it saw, so 1 hop is right. Pinned by tests in Task 1 (with 1 hop, a client-supplied `X-Forwarded-For: 6.6.6.6, 203.0.113.7` gives `req.ip` = `203.0.113.7`) and by the image smoke test in Task 5.
 2. **Refreshing a deep link must show the page, not a 404 or JSON.** This covers `/app/members`, and `/join?token=…` opened from an email. Unknown `/api/*` paths must still return a JSON 404. Pinned in Task 3.
 3. **The security headers must not break the app.** The brand palette is written into a `<style>` element at runtime, and the prototype loads Google Fonts and Material Symbols. The CSP must allow exactly these and nothing else. Pinned in Task 3 (header test) and Task 5 (smoke test loads the page and checks the headers).
 4. **No secret ever appears in plain text.** That covers the task definition's environment, the image, logs and the repo. Pinned in Task 6 (template assertions: passwords only as `Secrets`, owner credentials only on the migrate container) and Task 5 (`docker history` and image grep in the smoke test).
@@ -64,7 +66,7 @@
 - **Database connection settings.** Config accepts either `DATABASE_URL`, or the parts `DB_HOST`, `DB_PORT` (default 5432), `DB_NAME`, `DB_USER` and `DB_PASSWORD`. It builds the URL, URL-encoding the user and password. If both forms are present, `DATABASE_URL` wins. If neither is complete, it fails with a message naming the missing keys.
 - **New settings:**
   - `DB_SSL`: `disable | require`, default `disable`. With `require`, `createDb(url, { ssl: 'require' })` connects over TLS.
-  - `TRUST_PROXY`: boolean, default `false`. It is passed to Fastify's `trustProxy`.
+  - `TRUST_PROXY`: a whole number of trusted proxy hops, default `0`. It is passed to Fastify's `trustProxy` as that number (0 means off). Never `true`.
   - `MAIL_TRANSPORT`: `smtp | ses`, default `smtp`. `SMTP_URL` is required only when it is `smtp`.
   - `AWS_REGION`: required when `MAIL_TRANSPORT=ses`.
   - `WEB_DIST`: optional; used by Task 3.
@@ -83,8 +85,9 @@
   });
   it('names the missing DB_* keys', () => expect(() => parseConfig({ ...base, DATABASE_URL: undefined, DB_HOST: 'h' })).toThrow(/DB_NAME.*DB_USER.*DB_PASSWORD/));
   it('requires SMTP_URL only for smtp, AWS_REGION only for ses', () => { /* ses without SMTP_URL ok; ses without AWS_REGION throws */ });
-  it('with TRUST_PROXY the client IP comes from X-Forwarded-For', async () => {
-    /* build an app with trustProxy: true and a test route returning req.ip; inject with headers { 'x-forwarded-for': '203.0.113.7' } and remoteAddress '10.0.0.5' → '203.0.113.7' */
+  it('rejects TRUST_PROXY values that are not a whole number', () => expect(() => parseConfig({ ...base, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/));
+  it('with 1 trusted hop, req.ip is the address the proxy added, not one the client supplied', async () => {
+    /* app with trustProxy 1 and a test route returning req.ip; inject with remoteAddress '10.0.0.5' and header x-forwarded-for '6.6.6.6, 203.0.113.7' → '203.0.113.7' */
   });
   it('without TRUST_PROXY X-Forwarded-For is ignored', async () => { /* → '10.0.0.5' */ });
   ```
@@ -201,7 +204,7 @@
 - **`scripts/smoke-image.sh`** builds the image (local platform) and checks it end to end:
   1. Starts Postgres 16 in a container on a private Docker network.
   2. Runs the image with the migrate command (the `DB_*` and `DB_ADMIN_*` values).
-  3. Runs the image as the server, with `MAIL_TRANSPORT=smtp` pointed at a throwaway Mailpit container and `TRUST_PROXY=true`.
+  3. Runs the image as the server, with `MAIL_TRANSPORT=smtp` pointed at a throwaway Mailpit container and `TRUST_PROXY=1`.
   4. Then checks:
      - `GET /api/health` returns 200;
      - `GET /app/members` returns HTML with a `content-security-policy` header;
@@ -254,7 +257,7 @@
       - Secrets: `DB_PASSWORD` and `SESSION_SECRET`.
       - Environment:
         - database: `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER=skillcheck_app`, `DB_SSL=require`;
-        - app: `APP_URL=https://<domainName>`, `TRUST_PROXY=true`, `WEB_DIST=/app/web`;
+        - app: `APP_URL=https://<domainName>`, `TRUST_PROXY=1`, `WEB_DIST=/app/web`;
         - email: `MAIL_TRANSPORT=ses`, `MAIL_FROM=SkillCheck <no-reply@<domainName>>`, `AWS_REGION`.
   - **Permissions:** the task role gets `ses:SendEmail` on the domain identity only.
   - **Logs:** both containers log to CloudWatch with 30-day retention.
@@ -321,4 +324,4 @@
 - `scripts/smoke-image.sh` passes in CI. The image starts, migrates a fresh database, serves the web app and the API with security headers, and signs a user up.
 - `cdk synth` succeeds with test context and no AWS credentials.
 - The README lets the owner deploy from a clean machine to their own AWS account.
-- **First real deploy.** Done by the owner, because it needs their AWS account and domain; the controller cannot do it. `scripts/deploy.sh` succeeds. `https://<domain>/signup` works over HTTPS. The verification email arrives from SES (after production access). Inviting a colleague works.
+- **First real deploy.** Done by the owner, because it needs their AWS account and domain; the controller cannot do it. `scripts/deploy.sh` succeeds. `https://<domain>/signup` works over HTTPS. The verification email arrives from SES (after production access). Inviting a colleague works. A request with a made-up `X-Forwarded-For` is still rate-limited by its real address (Review Focus 1).

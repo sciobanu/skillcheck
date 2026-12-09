@@ -1,0 +1,149 @@
+#!/usr/bin/env bash
+# Deploys SkillCheck to Google Cloud: infrastructure, image, migrations, server.
+# Needs bash, git, terraform, gcloud, docker and curl, and a signed-in gcloud
+# (gcloud auth login, gcloud auth application-default login).
+#
+# Required environment:
+#   SKILLCHECK_PROJECT          Google Cloud project ID
+#   SKILLCHECK_BILLING_ACCOUNT  billing account ID, e.g. 000000-000000-000000
+#   SKILLCHECK_STATE_BUCKET     Cloud Storage bucket holding the Terraform state
+#   SKILLCHECK_MAIL_FROM        sender of the emails, e.g. "SkillCheck <no-reply@example.com>"
+# Optional:
+#   SKILLCHECK_REGION           default europe-west1
+#   SKILLCHECK_DOMAIN           custom domain, default none
+#   SKILLCHECK_AUTO_APPROVE=1   apply Terraform without asking for approval
+#
+# Usage: scripts/deploy.sh
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+missing=""
+for v in SKILLCHECK_PROJECT SKILLCHECK_BILLING_ACCOUNT SKILLCHECK_STATE_BUCKET SKILLCHECK_MAIL_FROM; do
+  [ -n "${!v:-}" ] || missing="$missing $v"
+done
+if [ -n "$missing" ]; then
+  echo "Missing environment variables:$missing" >&2
+  exit 1
+fi
+
+PROJECT="$SKILLCHECK_PROJECT"
+REGION="${SKILLCHECK_REGION:-europe-west1}"
+DOMAIN="${SKILLCHECK_DOMAIN:-}"
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "The working tree has uncommitted changes. Commit them first: the image is tagged with the commit." >&2
+  exit 1
+fi
+TAG="$(git rev-parse --short HEAD)"
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+APPLY_ARGS=()
+[ "${SKILLCHECK_AUTO_APPROVE:-}" != "1" ] || APPLY_ARGS+=(-auto-approve)
+
+TF=(terraform -chdir=infra)
+TF_VARS=(
+  -var "project_id=$PROJECT"
+  -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT"
+  -var "mail_from=$SKILLCHECK_MAIL_FROM"
+  -var "region=$REGION"
+  -var "domain=$DOMAIN"
+)
+
+echo "==> Terraform init"
+"${TF[@]}" init -input=false -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
+
+# The server cannot be created until the SMTP secret has a value, so the APIs
+# and the secrets come first.
+echo "==> Terraform apply, part 1: project APIs and secrets"
+"${TF[@]}" apply "${TF_VARS[@]}" ${APPLY_ARGS[@]+"${APPLY_ARGS[@]}"} \
+  -target=google_project_service.this \
+  -target=google_secret_manager_secret.this \
+  -target=google_secret_manager_secret_version.db_admin_password \
+  -target=google_secret_manager_secret_version.db_app_password \
+  -target=google_secret_manager_secret_version.session_secret
+
+# Right after the APIs are enabled, Secret Manager can take a moment to answer.
+smtp_version=""
+listed=0
+for _ in 1 2 3 4 5 6; do
+  if smtp_version="$(gcloud secrets versions list skillcheck-smtp-url --project "$PROJECT" \
+    --filter=state:enabled --limit=1 --format='value(name)')"; then
+    listed=1
+    break
+  fi
+  sleep 10
+done
+[ "$listed" = 1 ] || fail "could not list the versions of skillcheck-smtp-url; check that you are signed in (gcloud auth login) and that project $PROJECT exists, then run again"
+if [ -z "$smtp_version" ]; then
+  cat >&2 <<EOF
+
+The secret skillcheck-smtp-url has no value yet. Add it in your own terminal
+(it reads the value without showing it, so it stays out of the screen and the
+shell history):
+
+  bash -c 'read -rsp "SMTP URL: " u && printf %s "\$u" | gcloud secrets versions add skillcheck-smtp-url --project $PROJECT --data-file=-'
+
+The SMTP URL looks like  smtps://<user>:<password>@<host>:465  where every
+special character in the user and the password (such as @ as %40) is
+percent-encoded. Examples:
+  Gmail (testing only):  smtps://you%40gmail.com:<16-letter app password, no spaces>@smtp.gmail.com:465
+  Brevo or another provider: use the SMTP host, login and key from its dashboard.
+
+Then run scripts/deploy.sh again.
+EOF
+  exit 1
+fi
+
+echo "==> Terraform apply, part 2: everything else"
+"${TF[@]}" apply "${TF_VARS[@]}" ${APPLY_ARGS[@]+"${APPLY_ARGS[@]}"}
+
+repository="$("${TF[@]}" output -raw image_repository)"
+service="$("${TF[@]}" output -raw service_name)"
+job="$("${TF[@]}" output -raw migrate_job)"
+url="$("${TF[@]}" output -raw url)"
+IMAGE="$repository/skillcheck:$TAG"
+
+echo "==> Building and pushing $IMAGE"
+# A token login needs no docker-credential-gcloud helper on PATH.
+gcloud auth print-access-token |
+  docker login -u oauth2accesstoken --password-stdin "https://$REGION-docker.pkg.dev"
+docker build --platform linux/amd64 -t "$IMAGE" .
+docker push "$IMAGE"
+
+echo "==> Running the database migrations"
+gcloud run jobs update "$job" --image "$IMAGE" --region "$REGION" --project "$PROJECT"
+if ! gcloud run jobs execute "$job" --region "$REGION" --project "$PROJECT" --wait; then
+  echo "Migration failed. The server was not changed and keeps serving its current version." >&2
+  echo "Read the job's logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$job' --project $PROJECT --limit 50" >&2
+  exit 1
+fi
+
+echo "==> Rolling out the server"
+gcloud run deploy "$service" --image "$IMAGE" --region "$REGION" --project "$PROJECT"
+# After a rollback with update-traffic --to-revisions, traffic stays pinned to
+# the old revision; send it back to the one just deployed.
+gcloud run services update-traffic "$service" --to-latest --region "$REGION" --project "$PROJECT"
+
+# Before the health check: on the first deploy with a domain, the domain does
+# not answer until these records exist.
+if [ -n "$DOMAIN" ]; then
+  echo
+  echo "DNS records to add at the registrar (the certificate follows within about an hour):"
+  "${TF[@]}" output dns_records
+fi
+
+echo "==> Health check"
+run_url="$(gcloud run services describe "$service" --region "$REGION" --project "$PROJECT" --format='value(status.url)')"
+healthy=0
+for _ in $(seq 1 12); do
+  if curl -fsS "$run_url/api/health" >/dev/null; then healthy=1; break; fi
+  sleep 5
+done
+[ "$healthy" = 1 ] || fail "GET $run_url/api/health did not answer 200"
+
+echo
+echo "Deployed $TAG: $url"
+echo "Server logs: gcloud run services logs read $service --region $REGION --project $PROJECT"
+echo "Migration logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$job' --project $PROJECT --limit 50"

@@ -7,6 +7,7 @@ import type { Db } from "./db/client.js";
 import type { Mailer } from "./email/mailer.js";
 import { registerErrorHandling } from "./http/errors.js";
 import { registerAuthRoutes } from "./auth/routes.js";
+import { registerWeb } from "./http/web.js";
 import { registerSession } from "./http/session.js";
 import { registerWorkspaceRoutes } from "./workspaces/routes.js";
 
@@ -27,7 +28,13 @@ declare module "fastify" {
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const { db, mailer, config } = deps;
-  const app = Fastify({ logger: deps.logger ?? false });
+  // Fastify 5 treats a numeric trustProxy as "trust nothing", so express the hop
+  // count as a function: trust the first `trustProxy` addresses from the socket.
+  const hops = config.trustProxy;
+  const app = Fastify({
+    logger: deps.logger ?? false,
+    trustProxy: hops > 0 ? (_addr: string, i: number) => i < hops : false,
+  });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
@@ -62,6 +69,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerAuthRoutes(app);
   registerWorkspaceRoutes(app);
   app.get("/api/health", async () => ({ ok: true }));
+  if (config.webDist) registerWeb(app, config.webDist);
 
   return app;
 }

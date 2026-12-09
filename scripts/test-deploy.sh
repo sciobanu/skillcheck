@@ -1,0 +1,158 @@
+#!/usr/bin/env bash
+# Checks the refusal paths of scripts/deploy.sh with fake gcloud, terraform,
+# docker and curl commands on PATH. Never touches Google Cloud.
+# Usage: scripts/test-deploy.sh
+set -euo pipefail
+
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# A throwaway repository holding a copy of the script, so the dirty-tree
+# check never looks at the real one.
+REPO="$WORK/repo"
+mkdir -p "$REPO/scripts" "$REPO/infra" "$WORK/bin"
+cp "$SRC/scripts/deploy.sh" "$REPO/scripts/deploy.sh"
+(
+  cd "$REPO"
+  git init -q
+  git add -A
+  git -c user.name=test -c user.email=test@example.test commit -q -m init
+)
+
+# Fakes: record every call; behaviour is switched by STUB_* variables.
+cat > "$WORK/bin/gcloud" <<'STUB'
+#!/usr/bin/env bash
+echo "gcloud $*" >> "$STUB_LOG"
+case "$*" in
+  *"secrets versions list"*) [ -n "${STUB_SMTP_EMPTY:-}" ] || echo 1 ;;
+  *"run jobs execute"*) [ -z "${STUB_JOB_FAIL:-}" ] || exit 1 ;;
+  *"auth print-access-token"*) echo STUB-SECRET-TOKEN ;;
+  *"run services describe"*) echo https://skillcheck-abc123-ew.a.run.app ;;
+esac
+exit 0
+STUB
+cat > "$WORK/bin/terraform" <<'STUB'
+#!/usr/bin/env bash
+echo "terraform $*" >> "$STUB_LOG"
+shift # -chdir=infra
+if [ "$1" = output ]; then
+  case "$3" in
+    url) echo https://example.test ;;
+    region) echo europe-west1 ;;
+    image_repository) echo europe-west1-docker.pkg.dev/my-project/skillcheck ;;
+    service_name) echo skillcheck ;;
+    migrate_job) echo skillcheck-migrate ;;
+  esac
+  [ "$2" != dns_records ] || echo 'STUB-DNS-RECORD CNAME ghs.googlehosted.com.'
+fi
+exit 0
+STUB
+# docker login: the password arrives on stdin; note only whether it was the
+# token, never the token itself.
+cat > "$WORK/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+echo "docker $*" >> "$STUB_LOG"
+if [ "$1" = login ]; then
+  [ "$(cat)" = STUB-SECRET-TOKEN ] && echo "docker login got the token on stdin" >> "$STUB_LOG"
+fi
+exit 0
+STUB
+cat > "$WORK/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+echo "curl $*" >> "$STUB_LOG"
+[ -z "${STUB_CURL_FAIL:-}" ] || exit 22
+exit 0
+STUB
+printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/sleep"
+chmod +x "$WORK"/bin/*
+
+export STUB_LOG="$WORK/calls.log"
+export OUT_LOG="$WORK/out.log"
+FAILED=0
+
+# run NAME EXPECTED_EXIT EXPECTED_TEXT [VAR=value ...]
+run() {
+  local name="$1" want="$2" text="$3"
+  shift 3
+  : > "$STUB_LOG"
+  local out status=0
+  out="$(env -i PATH="$WORK/bin:/usr/bin:/bin" HOME="$WORK" STUB_LOG="$STUB_LOG" \
+    SKILLCHECK_PROJECT=my-project SKILLCHECK_BILLING_ACCOUNT=000000-000000-000000 \
+    SKILLCHECK_STATE_BUCKET=my-state-bucket \
+    SKILLCHECK_MAIL_FROM='SkillCheck <no-reply@example.com>' \
+    "$@" "$REPO/scripts/deploy.sh" 2>&1)" || status=$?
+  printf '%s\n' "$out" > "$OUT_LOG"
+  if [ "$status" -ne "$want" ] || ! grep -qF -- "$text" <<<"$out"; then
+    echo "FAIL: $name (exit $status, wanted $want and \"$text\")" >&2
+    echo "$out" | sed 's/^/    /' >&2
+    FAILED=1
+  else
+    echo "ok: $name"
+  fi
+}
+
+check() { # check NAME COMMAND...
+  local name="$1"
+  shift
+  if "$@"; then echo "ok: $name"; else echo "FAIL: $name" >&2; FAILED=1; fi
+}
+called() { grep -qF -- "$1" "$STUB_LOG"; }
+not_called() { ! grep -qF -- "$1" "$STUB_LOG"; }
+nothing_ran() { [ ! -s "$STUB_LOG" ]; }
+
+run "missing project and bucket" 1 "SKILLCHECK_STATE_BUCKET" SKILLCHECK_PROJECT= SKILLCHECK_STATE_BUCKET=
+check "nothing ran when variables are missing" nothing_ran
+
+run "missing mail sender" 1 "SKILLCHECK_MAIL_FROM" SKILLCHECK_MAIL_FROM=
+
+touch "$REPO/dirty-file"
+run "dirty tree" 1 "uncommitted changes"
+check "nothing ran on a dirty tree" nothing_ran
+rm "$REPO/dirty-file"
+
+run "missing SMTP secret version" 1 "gcloud secrets versions add skillcheck-smtp-url" STUB_SMTP_EMPTY=1
+check "first apply was limited to targets" called "-target=google_secret_manager_secret.this"
+check "exactly one apply, limited to targets" \
+  bash -c '[ "$(grep -c "^terraform .* apply" "$STUB_LOG")" = 1 ] && grep "^terraform .* apply" "$STUB_LOG" | grep -q -- -target'
+check "no build without the SMTP URL" not_called "docker build"
+check "no rollout without the SMTP URL" not_called "run deploy"
+
+run "migration failure stops before the rollout" 1 "Migration failed" STUB_JOB_FAIL=1
+check "migration was attempted" called "run jobs execute"
+check "server was not redeployed" not_called "run deploy"
+
+run "full run" 0 "https://example.test"
+check "server was deployed" called "run deploy skillcheck"
+line() { grep -nF -- "$1" "$STUB_LOG" | head -n1 | cut -d: -f1; }
+in_order() { # in_order PATTERN... : first matches appear in increasing line order
+  local prev=0 n
+  for pat in "$@"; do
+    n="$(line "$pat")"
+    [ -n "$n" ] && [ "$n" -gt "$prev" ] || return 1
+    prev="$n"
+  done
+}
+check "steps run in order" in_order " init " "-target=google_project_service" "secrets versions list" \
+  "auth print-access-token" "docker login" "docker build" "docker push" "run jobs update" "run jobs execute" \
+  "run deploy" "update-traffic skillcheck --to-latest" "run services describe skillcheck" "curl"
+check "registry login uses a token, not a credential helper" not_called "configure-docker"
+check "docker login gets the token on stdin" \
+  called "docker login -u oauth2accesstoken --password-stdin https://europe-west1-docker.pkg.dev"
+check "the token reached docker login" called "docker login got the token on stdin"
+check "the token is never logged or printed" \
+  bash -c '! grep -qF STUB-SECRET-TOKEN "$STUB_LOG" "$OUT_LOG"'
+check "health check hits the run.app URL" \
+  called "curl -fsS https://skillcheck-abc123-ew.a.run.app/api/health"
+check "no DNS records without a domain" bash -c '! grep -qF STUB-DNS-RECORD "$OUT_LOG"'
+
+run "custom domain: DNS records printed even when the health check fails" 1 "STUB-DNS-RECORD" \
+  SKILLCHECK_DOMAIN=skillcheck.example.com STUB_CURL_FAIL=1
+check "DNS records come before the health check" \
+  bash -c '[ "$(grep -nF STUB-DNS-RECORD "$OUT_LOG" | cut -d: -f1)" -lt "$(grep -nF "==> Health check" "$OUT_LOG" | cut -d: -f1)" ]'
+# Bash before 4.4 fails on an empty array under set -u unless guarded.
+check "no bare array expansion of APPLY_ARGS" \
+  bash -c '! grep -n "[^+]\"\${APPLY_ARGS\[@\]}\"" "$1"' _ "$SRC/scripts/deploy.sh"
+
+[ "$FAILED" -eq 0 ] || exit 1
+echo "Deploy script tests passed."

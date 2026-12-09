@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=../../.env src/server.ts",
-    "start": "tsx src/server.ts",
+    "build": "tsx build.ts",
+    "start": "node dist/server.js",
     "db:setup": "tsx --env-file=../../.env src/db/setup.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -13,14 +14,15 @@
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
+    "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^11.0.0",
     "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.12.8",
     "fastify-type-provider-zod": "^7.0.0",
     "nodemailer": "^10.6.5",
     "postgres": "^4.3.0",
-    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -28,6 +30,8 @@
     "@types/node": "22",
     "@types/nodemailer": "^8.0.2",
     "drizzle-kit": "^0.31.11",
-    "testcontainers": "^12.2.2"
+    "esbuild": "^0.28.2",
+    "testcontainers": "^12.2.2",
+    "tsx": "^4.23.15"
   }
 }

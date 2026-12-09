@@ -1,3 +1,4 @@
+import type {} from "@fastify/static";
 import type { FastifyInstance } from "fastify";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
 
@@ -12,7 +13,20 @@ export class HttpError extends Error {
 }
 
 export function registerErrorHandling(app: FastifyInstance): void {
-  app.setNotFoundHandler((_req, reply) => {
+  app.setNotFoundHandler((req, reply) => {
+    // With the web app registered (see web.ts), page URLs get index.html and the
+    // client router takes over; API paths and missing assets keep the 404.
+    const path = req.url.split("?", 1)[0] ?? "";
+    const isApi = path === "/api" || path.startsWith("/api/");
+    const isAsset = path.startsWith("/assets/");
+    if (
+      (req.method === "GET" || req.method === "HEAD") &&
+      !isApi &&
+      !isAsset &&
+      app.hasReplyDecorator("sendFile")
+    ) {
+      return reply.code(200).sendFile("index.html");
+    }
     reply.code(404).send({ error: "Not found" });
   });
 
