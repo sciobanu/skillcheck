@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -115,16 +115,28 @@ it("lists projects and hides archived ones until switched on", async () => {
   expect(screen.getByText("Archived")).toBeVisible();
 });
 
-it("shows the empty state and the templates", async () => {
+it("shows the empty state, without the templates on the page", async () => {
   setup([], [template({})]);
 
   expect(await screen.findByText("No projects yet")).toBeVisible();
-  expect(screen.getByText("Create a project, upload its assessment JSON, then assign candidates.")).toBeVisible();
+  expect(
+    screen.getByText("Choose New project to start from a template or upload your own assessment JSON, then assign candidates."),
+  ).toBeVisible();
   expect(screen.queryByRole("checkbox")).toBeNull();
-  expect(await screen.findByText("Start from a template")).toBeVisible();
-  expect(screen.getByText("Customer support")).toBeVisible();
-  expect(screen.getByText("For support agents.")).toBeVisible();
-  expect(screen.getByText("20 questions · 45 min")).toBeVisible();
+  expect(screen.queryByText("Start from a template")).toBeNull();
+});
+
+it("the New project dialog offers the templates above the blank form", async () => {
+  setup([], [template({})]);
+  await userEvent.click(await screen.findByRole("button", { name: "New project" }));
+
+  const dialog = screen.getByRole("dialog", { name: "New project" });
+  expect(await within(dialog).findByRole("heading", { name: "Start from a template" })).toBeVisible();
+  expect(within(dialog).getByText("Customer support")).toBeVisible();
+  expect(within(dialog).getByText("For support agents.")).toBeVisible();
+  expect(within(dialog).getByText("20 questions · 45 min")).toBeVisible();
+  expect(within(dialog).getByRole("heading", { name: "Or start with a blank project" })).toBeVisible();
+  expect(within(dialog).getByLabelText("Name")).toBeVisible();
 });
 
 it("creates a project and opens it", async () => {
@@ -152,7 +164,8 @@ it("asks for a name", async () => {
 
 it("uses a template", async () => {
   const posts = setup([], [template({})]);
-  await userEvent.click(await screen.findByRole("button", { name: "Use template" }));
+  await userEvent.click(await screen.findByRole("button", { name: "New project" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Use template Customer support" }));
 
   expect(await screen.findByRole("heading", { name: "Opened" })).toBeVisible();
   expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p8");

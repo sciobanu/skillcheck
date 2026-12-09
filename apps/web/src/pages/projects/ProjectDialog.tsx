@@ -1,10 +1,12 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { createProject, updateProject, type ProjectDetail } from "../../api";
+import { createFromTemplate, createProject, getTemplates, updateProject, type ProjectDetail } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { FormError } from "../AuthCard";
 
-/** Creates a project, or edits `project` when given. Mounted only while open. */
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** Creates a project, blank or from a template, or edits `project` when given. Mounted only while open. */
 export function ProjectDialog({
   project,
   onClose,
@@ -32,6 +34,13 @@ export function ProjectDialog({
     onSuccess: onSaved,
     onError: (e) => setError(e.message),
   });
+  const templates = useQuery({ queryKey: ["templates"], queryFn: getTemplates, enabled: !project });
+  const fromTemplate = useMutation({
+    mutationFn: createFromTemplate,
+    onSuccess: onSaved,
+    onError: (e) => setError(e.message),
+  });
+  const busy = save.isPending || fromTemplate.isPending;
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -45,6 +54,26 @@ export function ProjectDialog({
 
   return (
     <Dialog open title={project ? "Edit project" : "New project"} onClose={onClose}>
+      {!project && templates.data && templates.data.length > 0 && (
+        <section aria-labelledby="tpl-h" className="tpl">
+          <h3 id="tpl-h">Start from a template</h3>
+          <ul className="tpl-list">
+            {templates.data.map((t) => (
+              <li key={t.id} className="tpl-row">
+                <span className="tpl-t">
+                  <b>{t.title}</b>
+                  <small className="muted">{plural(t.questionCount, "question")} · {t.totalTimeMinutes} min</small>
+                  <small className="muted tpl-d">{t.description}</small>
+                </span>
+                <button className="btn tonal" type="button" disabled={busy} aria-label={`Use template ${t.title}`} onClick={() => fromTemplate.mutate(t.id)}>
+                  Use
+                </button>
+              </li>
+            ))}
+          </ul>
+          <h3 className="tpl-or">Or start with a blank project</h3>
+        </section>
+      )}
       <form onSubmit={submit} noValidate>
         <label className="tf">
           <span>Name</span>
@@ -74,7 +103,7 @@ export function ProjectDialog({
         <div className="dlg-act">
           {actions}
           <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled" type="submit" disabled={save.isPending}>{project ? "Save" : "Create"}</button>
+          <button className="btn filled" type="submit" disabled={busy}>{project ? "Save" : "Create"}</button>
         </div>
       </form>
     </Dialog>

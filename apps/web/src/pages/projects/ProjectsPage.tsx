@@ -1,7 +1,7 @@
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { createFromTemplate, getProjects, getTemplates, type ProjectSummary } from "../../api";
+import { getProjects, type ProjectSummary } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { ProjectDialog } from "./ProjectDialog";
 
@@ -44,11 +44,6 @@ export function ProjectsPage() {
   const [creating, setCreating] = useState(false);
 
   const projects = useQuery({ queryKey: ["projects", workspaceId], queryFn: getProjects });
-  const templates = useQuery({ queryKey: ["templates"], queryFn: getTemplates });
-  const fromTemplate = useMutation({
-    mutationFn: createFromTemplate,
-    onSuccess: (p) => navigate(`/app/projects/${p.id}`),
-  });
 
   const all = projects.data ?? [];
   const archivedCount = all.filter((p) => p.archived).length;
@@ -87,35 +82,9 @@ export function ProjectsPage() {
           <div className="empty">
             <span className="ms" aria-hidden="true">folder_open</span>
             <h2>No projects yet</h2>
-            <p className="muted">Create a project, upload its assessment JSON, then assign candidates.</p>
+            <p className="muted">Choose New project to start from a template or upload your own assessment JSON, then assign candidates.</p>
           </div>
         )
-      )}
-
-      {templates.data && templates.data.length > 0 && (
-        <section aria-labelledby="tpl-h">
-          <h2 id="tpl-h" className="sec-h">Start from a template</h2>
-          {fromTemplate.error && <p className="alert" role="alert">{fromTemplate.error.message}</p>}
-          <div className="grid">
-            {templates.data.map((t) => (
-              <div key={t.id} className="card tcard">
-                <h3>{t.title}</h3>
-                <p className="muted pc-d">{t.description}</p>
-                <p className="small muted">{plural(t.questionCount, "question")} · {t.totalTimeMinutes} min</p>
-                <div className="row">
-                  <button
-                    className="btn tonal"
-                    type="button"
-                    disabled={fromTemplate.isPending}
-                    onClick={() => fromTemplate.mutate(t.id)}
-                  >
-                    Use template
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
       )}
 
       {creating && <ProjectDialog onClose={() => setCreating(false)} onSaved={(p) => open(p.id)} />}
