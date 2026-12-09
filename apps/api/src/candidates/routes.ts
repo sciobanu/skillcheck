@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
+import { importBody, importCandidates } from "./import.js";
 import { cancel, copyLink, invite, linkPage, resend } from "./invitations.js";
 import { createCandidate, deleteCandidate, listCandidates, MAX_EMAIL, MAX_NAME, updateCandidate } from "./service.js";
 
@@ -35,6 +36,10 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
       );
       return reply.code(201).send(candidate);
     },
+  );
+
+  r.post("/api/candidates/import", { ...member, schema: { body: importBody } }, async (req) =>
+    importCandidates(app, req.user!.id, req.workspaceId!, req.body.rows),
   );
 
   r.patch(
