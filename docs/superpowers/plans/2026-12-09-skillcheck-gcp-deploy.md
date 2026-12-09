@@ -69,7 +69,7 @@
   - When `DB_HOST` starts with `/` (a Unix socket folder, as Cloud Run provides), the URL is `postgres://<user>:<password>@/<name>?host=<encoded socket folder>`, which postgres.js understands.
   - If both forms are present, `DATABASE_URL` wins. If neither is complete, config fails with a message naming the missing keys.
   - Export `buildDatabaseUrl(parts: { host: string; port: number; name: string; user: string; password: string }): string` from `config.ts`; Task 3's migrate entry uses it too.
-- **`TRUST_PROXY`:** a whole number of trusted proxy hops, default `0`. It is passed to Fastify's `trustProxy` as that number (0 means off). Never `true`.
+- **`TRUST_PROXY`:** a whole number of trusted proxy hops, default `0`. Fastify 5 ignores a numeric `trustProxy`, so `buildApp` passes the function `(_addr, i) => i < hops` (0 means `false`). Never `true`, never the bare number. Safe only where the server is reachable solely through the trusted proxy (Cloud Run).
 - `Config` gains `trustProxy: number` and `webDist?: string` (from `WEB_DIST`, used by Task 2).
 - **`server.ts`:**
   - On `SIGTERM`/`SIGINT` it calls `app.close()`, then closes the database client, then exits with code 0.
