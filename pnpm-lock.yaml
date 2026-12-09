@@ -78,6 +78,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@skillcheck/engine':
+        specifier: workspace:*
+        version: link:../../packages/engine
       '@tanstack/react-query':
         specifier: ^5.90.0
         version: 5.108.7(@types/react@18.3.32)(react@18.3.1)

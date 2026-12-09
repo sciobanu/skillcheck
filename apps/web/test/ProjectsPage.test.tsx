@@ -1,0 +1,153 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../src/App";
+import type { ProjectDetail, ProjectSummary, TemplateSummary } from "../src/api";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+function Probe() {
+  return <span data-testid="location">{useLocation().pathname}</span>;
+}
+
+const summary = (over: Partial<ProjectSummary> & { id: string; name: string }): ProjectSummary => ({
+  description: "",
+  archived: false,
+  createdAt: 1,
+  assessment: null,
+  ...over,
+});
+
+const template = (over: Partial<TemplateSummary>): TemplateSummary => ({
+  id: "customer-support",
+  description: "For support agents.",
+  title: "Customer support",
+  sectionCount: 2,
+  questionCount: 20,
+  fileQuestionCount: 30,
+  points: 40,
+  totalTimeMinutes: 45,
+  pooled: true,
+  ...over,
+});
+
+const detail = (id: string, name: string): ProjectDetail => ({
+  id,
+  name,
+  description: "",
+  welcome: "",
+  archived: false,
+  createdAt: 1,
+  fileName: null,
+  uploadedAt: null,
+  assessment: null,
+});
+
+function setup(projects: ProjectSummary[], templates: TemplateSummary[] = []) {
+  const posts: { url: string; body: unknown }[] = [];
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    if (url === "/api/me")
+      return json({
+        user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
+        workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+        currentWorkspaceId: "w1",
+      });
+    if (url === "/api/projects" && init?.method === "GET") return json(projects);
+    if (url === "/api/templates") return json(templates);
+    if (url === "/api/projects" && init?.method === "POST") {
+      const body = JSON.parse(String(init.body));
+      posts.push({ url, body });
+      return json(detail("p9", body.name), 201);
+    }
+    if (url === "/api/projects/from-template" && init?.method === "POST") {
+      posts.push({ url, body: JSON.parse(String(init.body)) });
+      return json(detail("p8", "Customer support"), 201);
+    }
+    if (url.startsWith("/api/projects/p")) return json(detail(url.split("/").pop()!, "Opened"));
+    return json({ error: "unexpected " + url }, 500);
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/app"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+        <Probe />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return posts;
+}
+
+it("lists projects and hides archived ones until switched on", async () => {
+  setup([
+    summary({
+      id: "p1",
+      name: "Backend round",
+      description: "Spring round",
+      assessment: { title: "Java basics", sectionCount: 1, questionCount: 1, fileQuestionCount: 5, points: 3, totalTimeMinutes: 30, pooled: true },
+    }),
+    summary({ id: "p2", name: "Empty one" }),
+    summary({ id: "p3", name: "Old round", archived: true }),
+  ]);
+
+  expect(await screen.findByText("Backend round")).toBeVisible();
+  expect(screen.getByText("Spring round")).toBeVisible();
+  expect(screen.getByText("Java basics")).toBeVisible();
+  expect(screen.getByText("1 question")).toBeVisible();
+  expect(screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "30 min")).toBeVisible();
+  expect(screen.getByText("No assessment uploaded yet")).toBeVisible();
+  expect(screen.queryByText("Old round")).toBeNull();
+
+  await userEvent.click(screen.getByRole("checkbox", { name: "Show archived (1)" }));
+  expect(screen.getByText("Old round")).toBeVisible();
+  expect(screen.getByText("Archived")).toBeVisible();
+});
+
+it("shows the empty state and the templates", async () => {
+  setup([], [template({})]);
+
+  expect(await screen.findByText("No projects yet")).toBeVisible();
+  expect(screen.getByText("Create a project, upload its assessment JSON, then assign candidates.")).toBeVisible();
+  expect(screen.queryByRole("checkbox")).toBeNull();
+  expect(await screen.findByText("Start from a template")).toBeVisible();
+  expect(screen.getByText("Customer support")).toBeVisible();
+  expect(screen.getByText("For support agents.")).toBeVisible();
+  expect(screen.getByText("20 questions · 45 min")).toBeVisible();
+});
+
+it("creates a project and opens it", async () => {
+  const posts = setup([]);
+  await userEvent.click(await screen.findByRole("button", { name: "New project" }));
+  await userEvent.type(screen.getByLabelText("Name"), "  Sales round ");
+  await userEvent.type(screen.getByLabelText("Description (admins only)"), " Internal ");
+  await userEvent.type(screen.getByLabelText("Welcome message for candidates"), " Hello ");
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+  expect(await screen.findByRole("heading", { name: "Opened" })).toBeVisible();
+  expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p9");
+  expect(posts).toEqual([{ url: "/api/projects", body: { name: "Sales round", description: "Internal", welcome: "Hello" } }]);
+});
+
+it("asks for a name", async () => {
+  const posts = setup([]);
+  await userEvent.click(await screen.findByRole("button", { name: "New project" }));
+  await userEvent.type(screen.getByLabelText("Name"), "   ");
+  await userEvent.click(screen.getByRole("button", { name: "Create" }));
+
+  expect(await screen.findByText("Enter a project name.")).toBeVisible();
+  expect(posts).toEqual([]);
+});
+
+it("uses a template", async () => {
+  const posts = setup([], [template({})]);
+  await userEvent.click(await screen.findByRole("button", { name: "Use template" }));
+
+  expect(await screen.findByRole("heading", { name: "Opened" })).toBeVisible();
+  expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p8");
+  expect(posts).toEqual([{ url: "/api/projects/from-template", body: { templateId: "customer-support" } }]);
+});

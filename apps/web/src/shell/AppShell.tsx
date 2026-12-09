@@ -122,12 +122,3 @@ export function AppShell() {
     </div>
   );
 }
-
-export function Projects() {
-  return (
-    <>
-      <h1>Projects</h1>
-      <p className="muted">Projects come in the next release</p>
-    </>
-  );
-}
