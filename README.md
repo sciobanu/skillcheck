@@ -43,17 +43,22 @@ Serving the folder over HTTP matters: opened directly from disk (`file://`), the
 
 ## Run locally
 
-This runs the API under `apps/api`. Requirements: Node 22, pnpm 9 and Docker.
+Requirements: Node 22, pnpm (run `corepack enable` once; the version is pinned in `package.json`) and Docker.
 
 ```bash
+cp .env.example .env     # then set SESSION_SECRET in .env (see below)
 docker compose up -d
-cp .env.example .env
 pnpm install
 pnpm --filter @skillcheck/api db:setup
-pnpm --filter @skillcheck/api dev
+pnpm --filter @skillcheck/api dev    # API on http://localhost:3000
+pnpm --filter @skillcheck/web dev    # in a second terminal
 ```
 
-The API listens on http://localhost:3000 (`curl localhost:3000/api/health`). Mailpit catches outgoing mail at http://localhost:8025. Set `SESSION_SECRET` in `.env` to a random string of 32 or more characters.
+Set `SESSION_SECRET` in `.env` to a random string of 32 or more characters, for example the output of `openssl rand -base64 48`. The API refuses to start with the placeholder value from `.env.example`.
+
+Open http://localhost:5173 and sign up. Mailpit catches outgoing mail (verification and invitation links) at http://localhost:8025. The API health check is `curl localhost:3000/api/health`.
+
+`pnpm test` runs all packages; the API tests start Postgres in Docker, so Docker must be running. Docker Desktop users may need to point to its socket first, for example `export DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`.
 
 ## Demo accounts
 
