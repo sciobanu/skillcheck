@@ -8,6 +8,7 @@ import { SignUp } from "./pages/SignUp";
 import { TakePage } from "./pages/TakePage";
 import { Verify } from "./pages/Verify";
 import { CandidatesPage } from "./pages/candidates/CandidatesPage";
+import { Landing } from "./pages/landing/Landing";
 import { PlatformPage } from "./pages/platform/PlatformPage";
 import { ProjectPage } from "./pages/projects/ProjectPage";
 import { ProjectsPage } from "./pages/projects/ProjectsPage";
@@ -16,6 +17,7 @@ import { AppShell } from "./shell/AppShell";
 export function App() {
   return (
     <Routes>
+      <Route path="/" element={<Landing />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/signin" element={<SignIn />} />
       <Route path="/verify" element={<Verify />} />
