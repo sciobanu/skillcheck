@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Checks the refusal paths of scripts/deploy.sh with fake gcloud, terraform,
+# docker and curl commands on PATH. Never touches Google Cloud.
+# Usage: scripts/test-deploy.sh
+set -euo pipefail
+
+SRC="$(cd "$(dirname "$0")/.." && pwd)"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+
+# A throwaway repository holding a copy of the script, so the dirty-tree
+# check never looks at the real one.
+REPO="$WORK/repo"
+mkdir -p "$REPO/scripts" "$REPO/infra" "$WORK/bin"
+cp "$SRC/scripts/deploy.sh" "$REPO/scripts/deploy.sh"
+(
+  cd "$REPO"
+  git init -q
+  git add -A
+  git -c user.name=test -c user.email=test@example.test commit -q -m init
+)
+
+# Fakes: record every call; behaviour is switched by STUB_* variables.
+cat > "$WORK/bin/gcloud" <<'STUB'
+#!/usr/bin/env bash
+echo "gcloud $*" >> "$STUB_LOG"
+case "$*" in
+  *"secrets versions list"*) [ -n "${STUB_SMTP_EMPTY:-}" ] || echo 1 ;;
+  *"run jobs execute"*) [ -z "${STUB_JOB_FAIL:-}" ] || exit 1 ;;
+esac
+exit 0
+STUB
+cat > "$WORK/bin/terraform" <<'STUB'
+#!/usr/bin/env bash
+echo "terraform $*" >> "$STUB_LOG"
+shift # -chdir=infra
+if [ "$1" = output ]; then
+  case "$3" in
+    url) echo https://example.test ;;
+    region) echo europe-west1 ;;
+    image_repository) echo europe-west1-docker.pkg.dev/my-project/skillcheck ;;
+    service_name) echo skillcheck ;;
+    migrate_job) echo skillcheck-migrate ;;
+  esac
+fi
+exit 0
+STUB
+for c in docker curl; do
+  printf '#!/usr/bin/env bash\necho "%s $*" >> "$STUB_LOG"\nexit 0\n' "$c" > "$WORK/bin/$c"
+done
+chmod +x "$WORK"/bin/*
+
+export STUB_LOG="$WORK/calls.log"
+FAILED=0
+
+# run NAME EXPECTED_EXIT EXPECTED_TEXT [VAR=value ...]
+run() {
+  local name="$1" want="$2" text="$3"
+  shift 3
+  : > "$STUB_LOG"
+  local out status=0
+  out="$(env -i PATH="$WORK/bin:/usr/bin:/bin" HOME="$WORK" STUB_LOG="$STUB_LOG" \
+    SKILLCHECK_PROJECT=my-project SKILLCHECK_BILLING_ACCOUNT=000000-000000-000000 \
+    SKILLCHECK_STATE_BUCKET=my-state-bucket \
+    SKILLCHECK_MAIL_FROM='SkillCheck <no-reply@example.com>' \
+    "$@" "$REPO/scripts/deploy.sh" 2>&1)" || status=$?
+  if [ "$status" -ne "$want" ] || ! grep -qF -- "$text" <<<"$out"; then
+    echo "FAIL: $name (exit $status, wanted $want and \"$text\")" >&2
+    echo "$out" | sed 's/^/    /' >&2
+    FAILED=1
+  else
+    echo "ok: $name"
+  fi
+}
+
+check() { # check NAME COMMAND...
+  local name="$1"
+  shift
+  if "$@"; then echo "ok: $name"; else echo "FAIL: $name" >&2; FAILED=1; fi
+}
+called() { grep -qF -- "$1" "$STUB_LOG"; }
+not_called() { ! grep -qF -- "$1" "$STUB_LOG"; }
+nothing_ran() { [ ! -s "$STUB_LOG" ]; }
+
+run "missing project and bucket" 1 "SKILLCHECK_STATE_BUCKET" SKILLCHECK_PROJECT= SKILLCHECK_STATE_BUCKET=
+check "nothing ran when variables are missing" nothing_ran
+
+run "missing mail sender" 1 "SKILLCHECK_MAIL_FROM" SKILLCHECK_MAIL_FROM=
+
+touch "$REPO/dirty-file"
+run "dirty tree" 1 "uncommitted changes"
+check "nothing ran on a dirty tree" nothing_ran
+rm "$REPO/dirty-file"
+
+run "missing SMTP secret version" 1 "gcloud secrets versions add skillcheck-smtp-url" STUB_SMTP_EMPTY=1
+check "first apply was limited to targets" called "-target=google_secret_manager_secret.this"
+check "no build without the SMTP URL" not_called "docker build"
+check "no rollout without the SMTP URL" not_called "run deploy"
+
+run "migration failure stops before the rollout" 1 "Migration failed" STUB_JOB_FAIL=1
+check "migration was attempted" called "run jobs execute"
+check "server was not redeployed" not_called "run deploy"
+
+run "full run" 0 "https://example.test"
+check "server was deployed" called "run deploy skillcheck"
+
+[ "$FAILED" -eq 0 ] || exit 1
+echo "Deploy script tests passed."

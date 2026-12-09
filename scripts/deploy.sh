@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Deploys SkillCheck to Google Cloud: infrastructure, image, migrations, server.
+# Needs bash, git, terraform, gcloud, docker and curl, and a signed-in gcloud
+# (gcloud auth login, gcloud auth application-default login).
+#
+# Required environment:
+#   SKILLCHECK_PROJECT          Google Cloud project ID
+#   SKILLCHECK_BILLING_ACCOUNT  billing account ID, e.g. 000000-000000-000000
+#   SKILLCHECK_STATE_BUCKET     Cloud Storage bucket holding the Terraform state
+#   SKILLCHECK_MAIL_FROM        sender of the emails, e.g. "SkillCheck <no-reply@example.com>"
+# Optional:
+#   SKILLCHECK_REGION           default europe-west1
+#   SKILLCHECK_DOMAIN           custom domain, default none
+#   SKILLCHECK_AUTO_APPROVE=1   apply Terraform without asking for approval
+#
+# Usage: scripts/deploy.sh
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+missing=""
+for v in SKILLCHECK_PROJECT SKILLCHECK_BILLING_ACCOUNT SKILLCHECK_STATE_BUCKET SKILLCHECK_MAIL_FROM; do
+  [ -n "${!v:-}" ] || missing="$missing $v"
+done
+if [ -n "$missing" ]; then
+  echo "Missing environment variables:$missing" >&2
+  exit 1
+fi
+
+PROJECT="$SKILLCHECK_PROJECT"
+REGION="${SKILLCHECK_REGION:-europe-west1}"
+DOMAIN="${SKILLCHECK_DOMAIN:-}"
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "The working tree has uncommitted changes. Commit them first: the image is tagged with the commit." >&2
+  exit 1
+fi
+TAG="$(git rev-parse --short HEAD)"
+
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+APPLY_ARGS=()
+[ "${SKILLCHECK_AUTO_APPROVE:-}" != "1" ] || APPLY_ARGS+=(-auto-approve)
+
+TF=(terraform -chdir=infra)
+TF_VARS=(
+  -var "project_id=$PROJECT"
+  -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT"
+  -var "mail_from=$SKILLCHECK_MAIL_FROM"
+  -var "region=$REGION"
+  -var "domain=$DOMAIN"
+)
+
+echo "==> Terraform init"
+"${TF[@]}" init -input=false -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
+
+# The server cannot be created until the SMTP secret has a value, so the APIs
+# and the secrets come first.
+echo "==> Terraform apply, part 1: project APIs and secrets"
+"${TF[@]}" apply "${TF_VARS[@]}" "${APPLY_ARGS[@]}" \
+  -target=google_project_service.this \
+  -target=google_secret_manager_secret.this \
+  -target=google_secret_manager_secret_version.db_admin_password \
+  -target=google_secret_manager_secret_version.db_app_password \
+  -target=google_secret_manager_secret_version.session_secret
+
+smtp_version="$(gcloud secrets versions list skillcheck-smtp-url --project "$PROJECT" \
+  --filter=state:enabled --limit=1 --format='value(name)')"
+if [ -z "$smtp_version" ]; then
+  cat >&2 <<EOF
+
+The secret skillcheck-smtp-url has no value yet. Add it in your own terminal
+(it reads the value without showing it, so it stays out of the screen and the
+shell history):
+
+  read -rsp 'SMTP URL: ' u && printf %s "\$u" | gcloud secrets versions add skillcheck-smtp-url --project $PROJECT --data-file=- && unset u
+
+The SMTP URL looks like  smtps://<user>:<password>@<host>:465  where an @ in
+the user name is written as %40. Examples:
+  Gmail (testing only):  smtps://you%40gmail.com:<16-letter app password, no spaces>@smtp.gmail.com:465
+  Brevo or another provider: use the SMTP host, login and key from its dashboard.
+
+Then run scripts/deploy.sh again.
+EOF
+  exit 1
+fi
+
+echo "==> Terraform apply, part 2: everything else"
+"${TF[@]}" apply "${TF_VARS[@]}" "${APPLY_ARGS[@]}"
+
+repository="$("${TF[@]}" output -raw image_repository)"
+service="$("${TF[@]}" output -raw service_name)"
+job="$("${TF[@]}" output -raw migrate_job)"
+url="$("${TF[@]}" output -raw url)"
+IMAGE="$repository/skillcheck:$TAG"
+
+echo "==> Building and pushing $IMAGE"
+gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+docker build --platform linux/amd64 -t "$IMAGE" .
+docker push "$IMAGE"
+
+echo "==> Running the database migrations"
+gcloud run jobs update "$job" --image "$IMAGE" --region "$REGION" --project "$PROJECT"
+if ! gcloud run jobs execute "$job" --region "$REGION" --project "$PROJECT" --wait; then
+  echo "Migration failed. The server was not changed and keeps serving its current version." >&2
+  echo "Read the job's logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$job' --project $PROJECT --limit 50" >&2
+  exit 1
+fi
+
+echo "==> Rolling out the server"
+gcloud run deploy "$service" --image "$IMAGE" --region "$REGION" --project "$PROJECT"
+
+echo "==> Health check"
+healthy=0
+for _ in $(seq 1 12); do
+  if curl -fsS "$url/api/health" >/dev/null 2>&1; then healthy=1; break; fi
+  sleep 5
+done
+[ "$healthy" = 1 ] || fail "GET $url/api/health did not answer 200"
+
+echo
+echo "Deployed $TAG: $url"
+echo "Server logs: gcloud run services logs read $service --region $REGION --project $PROJECT"
+echo "Migration logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$job' --project $PROJECT --limit 50"
+if [ -n "$DOMAIN" ]; then
+  echo "DNS records to add at the registrar (the certificate follows within about an hour):"
+  "${TF[@]}" output dns_records
+fi

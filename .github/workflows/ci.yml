@@ -35,6 +35,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Test the deploy script
+        run: scripts/test-deploy.sh
+
       - name: Smoke-test the production image
         run: scripts/smoke-image.sh
 
