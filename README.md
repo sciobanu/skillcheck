@@ -196,11 +196,21 @@ pnpm --filter @skillcheck/api dev    # API on http://localhost:3000
 pnpm --filter @skillcheck/web dev    # web app on http://localhost:5173
 ```
 
-Open http://localhost:5173 and sign up. No real email is sent: Mailpit catches all outgoing mail (verification and invitation links) at http://localhost:8025. The API health check is `curl localhost:3000/api/health`.
+Open http://localhost:5173 and sign up (the app starts at `/app`; signed out, it sends you to sign in). No real email is sent: Mailpit catches all outgoing mail (verification and invitation links) at http://localhost:8025. The API health check is `curl localhost:3000/api/health`.
 
 To stop: press Ctrl+C in both terminals, then run `docker compose down` (add `-v` to delete the local database).
 
 The prototype's demo accounts don't exist here; create your own by signing up.
+
+The public landing page is a separate static site, built apart from the app and prerendered, so it has its content without JavaScript. To look at it locally:
+
+```bash
+VITE_APP_URL=http://localhost:5173 VITE_SITE_URL=http://localhost:4173 \
+  pnpm --filter @skillcheck/web build:site                             # to apps/web/dist-site
+pnpm --filter @skillcheck/web exec vite preview --config vite.site.config.ts   # http://localhost:4173
+```
+
+Its "Sign up free" and "Sign in" buttons open the app at `VITE_APP_URL`; `VITE_SITE_URL` is the site's own address for the canonical link, the Open Graph tags, `robots.txt` and `sitemap.xml`. The build refuses to run without both, so a published page never points to localhost; only the Vite dev server and preview fall back to `http://localhost:5173` and `http://localhost:4173`.
 
 ## Platform admin
 
@@ -214,11 +224,17 @@ Two-step sign-in is not there yet, so give this account a strong password that y
 
 One command puts the hosted version on Google Cloud: one Docker image on Cloud Run, PostgreSQL on Cloud SQL, and email through any SMTP provider, all in one EU region. The infrastructure is Terraform in `infra/`; `scripts/deploy.sh` ties it together.
 
+There are two addresses:
+
+- **The app** (sign-up, sign-in, the admin pages and the candidates' test links) runs on Cloud Run, at the run.app address or at `SKILLCHECK_DOMAIN`, for example `app.example.com`.
+- **The landing page** is a static site on Firebase Hosting at `SKILLCHECK_SITE_DOMAIN`, for example `example.com`. It is optional: without that variable there is no landing page, and the app's own `/` opens the app.
+
 ### 1. Prerequisites
 
 - A Google Cloud account with billing enabled (a personal one, not an employer's).
 - The `gcloud` CLI, Terraform 1.9 or newer, Docker, and Node 22 with corepack.
 - Optional: a domain name.
+- For the landing page: Node 22 and pnpm (`corepack enable`), with `pnpm install` run once; the deploy builds it on your machine.
 
 ### 2. One-time setup
 
@@ -252,7 +268,8 @@ export SKILLCHECK_PROJECT=my-project
 export SKILLCHECK_BILLING_ACCOUNT=000000-000000-000000
 export SKILLCHECK_STATE_BUCKET=my-project-skillcheck-state
 export SKILLCHECK_MAIL_FROM='Vettora <no-reply@example.com>'
-# optional: SKILLCHECK_REGION (default europe-west1), SKILLCHECK_DOMAIN,
+# optional: SKILLCHECK_REGION (default europe-west1), SKILLCHECK_DOMAIN (the app),
+#           SKILLCHECK_SITE_DOMAIN (the landing page, see Custom domains below),
 #           SKILLCHECK_PLATFORM_ADMINS (see Platform admin above)
 
 scripts/deploy.sh
@@ -278,9 +295,48 @@ If `terraform init` on macOS complains about the lock file, run `terraform provi
 
 Open `<url>/signup`, sign up, and wait for the verification email.
 
-### 5. Custom domain (optional)
+### 5. Custom domains (optional)
 
-A domain first needs its ownership verified in Google Search Console for the Google account you deploy with. Then set `SKILLCHECK_DOMAIN=skillcheck.example.com`, run `scripts/deploy.sh`, and add the DNS records it prints at your registrar (`terraform output dns_records` in `infra/` shows them again). The certificate follows within about an hour.
+**The app.** The domain first needs its ownership verified in Google Search Console for the Google account you deploy with (verifying `example.com` covers `app.example.com`). Then set `SKILLCHECK_DOMAIN=app.example.com`, run `scripts/deploy.sh`, and add the DNS records it prints at your registrar (`terraform output dns_records` in `infra/` shows them again). The certificate follows within about an hour. Sign-up, verification and invitation emails link to this address.
+
+**The landing page.** Set `SKILLCHECK_SITE_DOMAIN=example.com` as well and run `scripts/deploy.sh`. Terraform adds Firebase to the project, creates a Hosting site named `skillcheck-<project number>` (Hosting site names are global, and the project ID is kept for Firebase's default site) and adds the domain to it. The script then builds the landing page with its buttons pointing to the app's address, uploads it with the Firebase Hosting API and prints:
+
+- the DNS records for the domain: add the ones marked `ADD`, delete the ones marked `REMOVE`. Firebase works them out a few minutes after the domain is added, so the list can be empty on the first deploy. To see them later without a full deploy, refresh Terraform's view of them and print them, from the repository root with the deploy variables exported:
+
+  ```bash
+  terraform -chdir=infra apply -refresh-only \
+    -var "project_id=$SKILLCHECK_PROJECT" -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT" \
+    -var "mail_from=$SKILLCHECK_MAIL_FROM" -var "region=${SKILLCHECK_REGION:-europe-west1}" \
+    -var "domain=${SKILLCHECK_DOMAIN:-}" -var "site_domain=$SKILLCHECK_SITE_DOMAIN" \
+    -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
+  terraform -chdir=infra output site_dns_records
+  ```
+
+  A refresh-only apply changes nothing in Google Cloud; it only updates the state.
+- the site's own `https://skillcheck-<project number>.web.app` address, which works straight away.
+
+Firebase checks the records by itself and issues the certificate once they are in place, usually within an hour, sometimes up to a day.
+
+If the landing page fails to build or upload, the deploy still prints the DNS records and runs the app's health check, then ends with an error naming the landing page; the app is already deployed by then. Fix the cause and run `scripts/deploy.sh` again.
+
+At a registrar that allows only A records at the bare domain (no CNAME or ALIAS there, as at GoDaddy):
+
+1. In the domain's DNS settings, add the TXT and A records the deploy printed for the bare domain (host `@`), and delete the registrar's own A record for `@` (often a "Parked" record) if the deploy marks it `REMOVE`.
+2. Add the app's record for the `app` host as printed under the app's DNS records.
+3. Send `www` to the bare domain with the registrar's domain forwarding (a permanent 301 redirect to `https://example.com`), rather than a DNS record.
+
+**A domain mapping created in the console.** If the app's domain was first mapped to Cloud Run in the Google Cloud console, Terraform does not know about it and the deploy fails because the mapping already exists. Import it once, from the repository root, with the deploy variables exported; replace `<region>`, `<project>` and `<domain>` (the value of `SKILLCHECK_DOMAIN`):
+
+```bash
+terraform -chdir=infra init -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
+terraform -chdir=infra import \
+  -var "project_id=$SKILLCHECK_PROJECT" -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT" \
+  -var "mail_from=$SKILLCHECK_MAIL_FROM" -var "region=${SKILLCHECK_REGION:-europe-west1}" \
+  -var "domain=$SKILLCHECK_DOMAIN" -var "site_domain=${SKILLCHECK_SITE_DOMAIN:-}" \
+  'google_cloud_run_domain_mapping.site[0]' locations/<region>/namespaces/<project>/domainmappings/<domain>
+```
+
+Then run `scripts/deploy.sh` as usual.
 
 ### 6. Every later deploy
 
@@ -324,6 +380,7 @@ Rough monthly estimate at low traffic and the default sizes (prices change; chec
 | Cloud SQL `db-f1-micro`, 10 GB disk, backups | $10-13 |
 | Cloud Run (scales to zero) | $0, within the free allowance |
 | Artifact Registry, Secret Manager, logs | $0-1 |
+| Firebase Hosting (landing page) | $0, within the free allowance |
 | Total | about $15 |
 
 A budget alert is created at 30 a month in your billing account's currency (`budget_amount`). Left out on purpose, with when to add each:
@@ -349,7 +406,8 @@ terraform init -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
 terraform apply \
   -var "project_id=$SKILLCHECK_PROJECT" -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT" \
   -var "mail_from=$SKILLCHECK_MAIL_FROM" -var "region=${SKILLCHECK_REGION:-europe-west1}" \
-  -var "domain=${SKILLCHECK_DOMAIN:-}" -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
+  -var "domain=${SKILLCHECK_DOMAIN:-}" -var "site_domain=${SKILLCHECK_SITE_DOMAIN:-}" \
+  -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
 terraform destroy   # the same -var options as above
 ```
 
@@ -357,7 +415,7 @@ Then delete the state bucket (`gcloud storage rm -r gs://$SKILLCHECK_STATE_BUCKE
 
 ## Tests
 
-`pnpm typecheck` checks the types and `pnpm test` runs the tests of all packages. The API tests start PostgreSQL in Docker, so Docker must be running. Docker Desktop users may need to point to its socket first, for example `export DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`. The engine tests also compare the engine with the Python checker in `assessment-generator-prompt.md`, which needs `python3`.
+`pnpm typecheck` checks the types and `pnpm test` runs the tests of all packages and of the landing page uploader (`scripts/deploy-site.test.mjs`). `scripts/test-deploy.sh` checks the deploy script with fake `gcloud`, `terraform`, `docker`, `pnpm` and `node` commands; `terraform test` in `infra/` checks the infrastructure without touching Google Cloud. The API tests start PostgreSQL in Docker, so Docker must be running. Docker Desktop users may need to point to its socket first, for example `export DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`. The engine tests also compare the engine with the Python checker in `assessment-generator-prompt.md`, which needs `python3`.
 
 The same checks run on GitHub for every push.
 
@@ -385,7 +443,7 @@ The same checks run on GitHub for every push.
 | `examples/` | A valid sample question file |
 | `packages/engine/` | Hosted version: question-file checks, draws, timer and scoring; runs on the server and in the browser |
 | `apps/api/` | Hosted version: the server (Fastify, PostgreSQL with Drizzle) |
-| `apps/web/` | Hosted version: the web app (React) |
+| `apps/web/` | Hosted version: the web app (React), and the landing page built from it as a static site (`site.html`, `vite.site.config.ts`) |
 | `docker-compose.yml`, `.env.example` | Local PostgreSQL and Mailpit, and the settings template |
 | `.github/workflows/` | Checks that run on GitHub |
 | `docs/superpowers/` | The design and the build plans |

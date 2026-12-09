@@ -4,6 +4,8 @@ mock_provider "google" {
   alias = "billing"
 }
 
+mock_provider "google-beta" {}
+
 mock_provider "random" {}
 
 # The service account member strings are computed by Google; give them their
@@ -202,6 +204,75 @@ run "app_url_uses_the_domain_when_set" {
   assert {
     condition     = length(google_cloud_run_domain_mapping.site) == 1
     error_message = "A domain must get exactly one domain mapping."
+  }
+}
+
+run "no_landing_site_without_a_site_domain" {
+  command = plan
+
+  assert {
+    condition = (
+      length(google_firebase_project.this) == 0 &&
+      length(google_firebase_hosting_site.site) == 0 &&
+      length(google_firebase_hosting_custom_domain.site) == 0
+    )
+    error_message = "Without a site domain there must be no Firebase project, site or custom domain."
+  }
+
+  assert {
+    condition     = !contains(keys(google_project_service.this), "firebasehosting.googleapis.com")
+    error_message = "The Firebase APIs must not be enabled without a site domain."
+  }
+
+  assert {
+    condition     = output.site_id == "" && output.site_url == "" && output.site_default_url == "" && length(output.site_dns_records) == 0
+    error_message = "The site outputs must be empty without a site domain."
+  }
+}
+
+run "landing_site_on_firebase_hosting_when_a_site_domain_is_set" {
+  command = plan
+
+  variables {
+    domain      = "app.example.test"
+    site_domain = "example.test"
+  }
+
+  assert {
+    condition = alltrue([
+      for s in ["firebase.googleapis.com", "firebasehosting.googleapis.com"] : contains(keys(google_project_service.this), s)
+    ])
+    error_message = "The Firebase and Firebase Hosting APIs must be enabled for the site."
+  }
+
+  assert {
+    condition     = length(google_firebase_project.this) == 1 && google_firebase_project.this[0].project == "test-project"
+    error_message = "Firebase must be added to the project."
+  }
+
+  assert {
+    condition     = can(regex("^skillcheck-[^.]+$", google_firebase_hosting_site.site[0].site_id))
+    error_message = "The Hosting site must be named skillcheck-<project number>."
+  }
+
+  assert {
+    condition     = google_firebase_hosting_custom_domain.site[0].custom_domain == "example.test"
+    error_message = "The custom domain must be the site domain."
+  }
+
+  assert {
+    condition     = google_firebase_hosting_custom_domain.site[0].wait_dns_verification == false
+    error_message = "Apply must not wait for the DNS records."
+  }
+
+  assert {
+    condition     = output.site_url == "https://example.test" && output.site_id == google_firebase_hosting_site.site[0].site_id
+    error_message = "The site outputs must name the site and its address."
+  }
+
+  assert {
+    condition     = output.url == "https://app.example.test" && length(google_cloud_run_domain_mapping.site) == 1
+    error_message = "The app keeps its own domain on Cloud Run."
   }
 }
 

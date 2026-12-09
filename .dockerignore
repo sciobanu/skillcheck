@@ -16,3 +16,5 @@ docs
 examples
 Dockerfile
 .dockerignore
+**/dist-site
+**/dist-site-ssr

@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { Me } from "../src/api";
+import { Landing } from "../src/pages/landing/Landing";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,10 +27,12 @@ function renderAt(path: string) {
   );
 }
 
-it("the landing page shows the headline, the early-access note and both calls to action", () => {
+const APP = "https://app.example.test";
+
+it("the landing page shows the headline, the early-access note and both calls to action into the app", () => {
   const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
-  renderAt("/");
+  render(<Landing appUrl={APP} />);
 
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/timed skill assessments/i);
   expect(screen.getAllByText(/free during early access/i)[0]).toBeVisible();
@@ -37,27 +40,27 @@ it("the landing page shows the headline, the early-access note and both calls to
 
   const signUps = screen.getAllByRole("link", { name: "Sign up free" });
   expect(signUps.length).toBeGreaterThanOrEqual(2);
-  for (const a of signUps) expect(a).toHaveAttribute("href", "/signup");
+  for (const a of signUps) expect(a).toHaveAttribute("href", `${APP}/signup`);
   const signIns = screen.getAllByRole("link", { name: "Sign in" });
-  for (const a of signIns) expect(a).toHaveAttribute("href", "/signin");
+  for (const a of signIns) expect(a).toHaveAttribute("href", `${APP}/signin`);
 
   const header = screen.getByRole("banner");
-  expect(within(header).getByRole("link", { name: "Sign up free" })).toHaveAttribute("href", "/signup");
-  expect(within(header).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/signin");
+  expect(within(header).getByRole("link", { name: "Sign up free" })).toHaveAttribute("href", `${APP}/signup`);
+  expect(within(header).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", `${APP}/signin`);
+  expect(within(header).getByRole("link", { name: "Vettora" })).toHaveAttribute("href", "/");
 
   // The landing page needs no API.
   expect(fetchMock).not.toHaveBeenCalled();
-  expect(screen.getByTestId("location")).toHaveTextContent(/^\/$/);
 });
 
 it("the illustrations have text alternatives", () => {
   vi.stubGlobal("fetch", vi.fn());
-  renderAt("/");
+  render(<Landing appUrl={APP} />);
 
   for (const img of screen.getAllByRole("img")) expect(img).toHaveAccessibleName();
 });
 
-it("/app still opens the app, and unknown paths still go there", async () => {
+it.each(["/", "/somewhere-else"])("the app opens %s at /app, without the landing page", async (path) => {
   const me: Me = {
     user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
     workspaces: [{ id: "w1", name: "Acme", isOwner: true, privacyNotice: "" }],
@@ -72,9 +75,16 @@ it("/app still opens the app, and unknown paths still go there", async () => {
       return json({ error: "unexpected " + url }, 500);
     }),
   );
-  renderAt("/somewhere-else");
+  renderAt(path);
 
   expect(await screen.findByRole("navigation", { name: "Main" })).toBeVisible();
   expect(screen.getByTestId("location")).toHaveTextContent(/^\/app$/);
   expect(screen.queryByText(/free during early access/i)).toBeNull();
+});
+
+it("a signed-out visitor to / is sent to sign in", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => json({ error: "unauthenticated" }, 401)));
+  renderAt("/");
+
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/signin$/));
 });

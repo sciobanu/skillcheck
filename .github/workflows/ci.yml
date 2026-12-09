@@ -23,6 +23,12 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Build the landing site
+        run: pnpm --filter @skillcheck/web build:site
+        env:
+          VITE_APP_URL: https://app.example.test
+          VITE_SITE_URL: https://example.test
+
       - name: Pull Postgres image for Testcontainers
         run: docker pull postgres:16
 

@@ -1,4 +1,3 @@
-import { Link } from "react-router-dom";
 import { Icon, type IconName } from "./icons";
 import { CandidatesMini, CandidatesShot, IntroShot, MomentShots, ProjectShot, TestShot } from "./mockups";
 import "./landing.css";
@@ -105,15 +104,16 @@ function Checks({ items }: { items: string[] }) {
   );
 }
 
-function SignUpLink({ className = "lp-btn lp-btn-primary" }: { className?: string }) {
+function SignUpLink({ appUrl, className = "lp-btn lp-btn-primary" }: { appUrl: string; className?: string }) {
   return (
-    <Link to="/signup" className={className}>
+    <a href={`${appUrl}/signup`} className={className}>
       Sign up free
-    </Link>
+    </a>
   );
 }
 
-export function Landing() {
+/** The public landing page. Its calls to action open the app at `appUrl` (no trailing slash). */
+export function Landing({ appUrl }: { appUrl: string }) {
   return (
     <div className="lp">
       <a className="lp-skip" href="#main">
@@ -122,9 +122,9 @@ export function Landing() {
 
       <header className="lp-header">
         <div className="lp-wrap lp-header-in">
-          <Link to="/" className="lp-logo">
+          <a href="/" className="lp-logo">
             <img src="/brand/vettora-horizontal-dark.svg" alt="Vettora" width="570" height="170" />
-          </Link>
+          </a>
           <nav className="lp-topnav" aria-label="Sections">
             <a href="#how">How it works</a>
             <a href="#features">Features</a>
@@ -132,10 +132,10 @@ export function Landing() {
             <a href="#pricing">Pricing</a>
           </nav>
           <div className="lp-header-cta">
-            <Link to="/signin" className="lp-signin">
+            <a href={`${appUrl}/signin`} className="lp-signin">
               Sign in
-            </Link>
-            <SignUpLink className="lp-btn lp-btn-primary lp-btn-sm" />
+            </a>
+            <SignUpLink appUrl={appUrl} className="lp-btn lp-btn-primary lp-btn-sm" />
           </div>
         </div>
       </header>
@@ -157,10 +157,10 @@ export function Landing() {
                 and see each candidate's score. The server keeps the time and saves every answer as it is given.
               </p>
               <div className="lp-ctas">
-                <SignUpLink />
-                <Link to="/signin" className="lp-btn lp-btn-ghost">
+                <SignUpLink appUrl={appUrl} />
+                <a href={`${appUrl}/signin`} className="lp-btn lp-btn-ghost">
                   Sign in
-                </Link>
+                </a>
               </div>
               <p className="lp-fine">No card needed. Up to 25 candidates a month while Vettora is in early access.</p>
             </div>
@@ -354,7 +354,7 @@ export function Landing() {
                   "No card needed to sign up",
                 ]}
               />
-              <SignUpLink className="lp-btn lp-btn-primary lp-btn-wide" />
+              <SignUpLink appUrl={appUrl} className="lp-btn lp-btn-primary lp-btn-wide" />
             </div>
           </div>
         </section>
@@ -368,10 +368,10 @@ export function Landing() {
               Create your workspace, start from a template or upload your own questions, and send the first invitation.
             </p>
             <div className="lp-ctas lp-ctas-center">
-              <SignUpLink />
-              <Link to="/signin" className="lp-btn lp-btn-ghost">
+              <SignUpLink appUrl={appUrl} />
+              <a href={`${appUrl}/signin`} className="lp-btn lp-btn-ghost">
                 Sign in
-              </Link>
+              </a>
             </div>
           </div>
         </section>
@@ -403,16 +403,16 @@ export function Landing() {
             </ul>
             <ul>
               <li>
-                <Link to="/signin">Sign in</Link>
+                <a href={`${appUrl}/signin`}>Sign in</a>
               </li>
               <li>
-                <Link to="/signup">Sign up free</Link>
+                <a href={`${appUrl}/signup`}>Sign up free</a>
               </li>
             </ul>
           </nav>
         </div>
         <div className="lp-wrap lp-footer-base">
-          <span>© {new Date().getFullYear()} Vettora</span>
+          <span>© {__BUILD_YEAR__} Vettora</span>
         </div>
       </footer>
     </div>
