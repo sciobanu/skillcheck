@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkillCheck</title><link rel="icon" href="data:,">
+<meta name="claude:search" content="A Material Design prototype of a candidate assessment app with an admin side and a candidate side. Admins brand it with a logo and colour, create projects, upload or edit question sets, import candidates, preview the quiz, and review, compare and decide on scored evaluations with time spent, activity and question statistics. Candidates sign in and take a timed quiz with countdowns, a question navigator and flags. Similar to an online hiring test or quiz platform.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..24,400,0..1,0&display=block" rel="stylesheet">
+<style>
+/* VOICE: a calm Material 3 work tool for admins; a warm, branded, encouraging space for candidates.
+   IDEA: a Google Workspace admin console plus a Forms-style quiz, both tinted by the employer's own brand colour.
+   PICTURE: the working app; on the candidate side a full-width brand gradient banner with the logo, and big countdown chips.
+   COLOUR and TYPE: tonal palette derived at run time from one brand colour (default Google blue), Roboto, Roboto Mono for code, Material Symbols.
+   LAYOUT: navigation rail + content up to 1240px for admins; banner + one 760px column for candidates. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f8fafd,#131314);--sf:light-dark(#fff,#1e1f20);--sc:light-dark(#f0f4f9,#282a2c);--sch:light-dark(#e9eef6,#333537);
+--ink:light-dark(#1f1f1f,#e3e3e3);--ink2:light-dark(#444746,#c4c7c5);--ol:light-dark(#747775,#8e918f);--olv:light-dark(#c4c7c5,#444746);
+--pr:light-dark(#0b57d0,#a8c7fa);--onpr:light-dark(#fff,#062e6f);--prc:light-dark(#d3e3fd,#0842a0);--onprc:light-dark(#041e49,#d3e3fd);
+--sec:light-dark(#c2e7ff,#004a77);--onsec:light-dark(#001d35,#c2e7ff);--ter:light-dark(#8a4fc4,#d6b9ff);--terc:light-dark(#f1e3ff,#5a2d8a);--onterc:light-dark(#2c0b4d,#f1e3ff);
+--hero1:light-dark(#0b57d0,#0842a0);--hero2:light-dark(#7b3fbf,#5a2d8a);
+--err:light-dark(#b3261e,#f2b8b5);--errc:light-dark(#f9dedc,#8c1d18);--onerrc:light-dark(#410e0b,#f9dedc);
+--ok:light-dark(#146c2e,#6dd58c);--okc:light-dark(#c4eed0,#0f5223);--onokc:light-dark(#072711,#c4eed0);
+--wn:light-dark(#8a4a00,#ffb870);--wnc:light-dark(#ffdfa0,#5c3a00);--onwnc:light-dark(#2a1800,#ffdfa0);
+--inv:light-dark(#303030,#e3e3e3);--oninv:light-dark(#f2f2f2,#303030)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1{font:400 32px/1.2 Roboto,sans-serif;margin:0 0 4px;text-wrap:balance}h2{font:400 22px/1.3 Roboto,sans-serif;margin:0}h3{font:500 16px/1.4 Roboto,sans-serif;margin:20px 0 6px}
+p{margin:0 0 8px}small{font-size:13px}.muted{color:var(--ink2)}.small{font-size:13px}.pre{white-space:pre-wrap}.grow{flex:1}
+.ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;font-size:24px;line-height:1;display:inline-block;white-space:nowrap;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;flex:none}
+:focus-visible{outline:3px solid var(--pr);outline-offset:2px}
+button,input,select,textarea{font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 24px;border-radius:20px;border:0;font:500 14px/1 Roboto,sans-serif;letter-spacing:.1px;cursor:pointer;position:relative;overflow:hidden;background:none;color:var(--pr);white-space:nowrap;text-decoration:none}
+.btn .ms{font-size:18px}.btn .ms:first-child{margin-left:-8px}.btn .ms:last-child{margin-right:-8px}.btn:disabled{opacity:.45;cursor:default}
+.btn::after,.icon-btn::after,.fab::after,.pcard::after{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .15s;pointer-events:none}
+.btn:not(:disabled):hover::after,.icon-btn:hover::after,.fab:hover::after,.pcard:hover::after{opacity:.08}.btn:active::after{opacity:.12}
+.btn.filled{background:var(--pr);color:var(--onpr)}.btn.tonal{background:var(--sec);color:var(--onsec)}.btn.outlined{border:1px solid var(--ol)}.btn.text{padding:0 12px}
+.btn.danger{color:var(--err)}.btn.filled.danger{background:var(--err);color:light-dark(#fff,#601410)}.btn.wide{width:100%}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--ink2);display:inline-grid;place-items:center;cursor:pointer;position:relative;overflow:hidden;flex:none}
+.icon-btn[aria-pressed=true]{background:var(--sec);color:var(--onsec)}
+.link{border:0;background:none;color:var(--pr);font:500 14px Roboto,sans-serif;cursor:pointer;padding:8px 0;text-decoration:underline}
+.fab{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 20px 0 16px;border-radius:16px;border:0;background:var(--prc);color:var(--onprc);font:500 14px Roboto,sans-serif;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 1px 3px rgb(0 0 0/.2),0 4px 8px 3px rgb(0 0 0/.1);white-space:nowrap}
+@media(pointer:coarse){.btn{height:44px}.icon-btn{width:44px;height:44px}}
+.tf{display:grid;gap:6px;margin:0 0 16px}.tf>span{font:500 13px Roboto,sans-serif;color:var(--ink2)}
+.tf input:not([type=checkbox]):not([type=radio]):not([type=color]),.tf textarea,.tf select,.sel{font:16px Roboto,sans-serif;padding:13px 15px;border:1px solid var(--ol);border-radius:4px;background:transparent;color:var(--ink);width:100%}
+.tf textarea.mono{font:14px/1.5 'Roboto Mono',ui-monospace,monospace}
+.tf input:focus,.tf textarea:focus,.tf select:focus{outline:0;border:2px solid var(--pr);padding:12px 14px}
+.sel{width:auto;height:40px;padding:0 10px;border-radius:8px;border-color:var(--olv);background:var(--sf);font-size:14px}
+.hint{font-size:13px;color:var(--ink2);margin:-10px 0 16px}
+.pw{display:flex;gap:8px;align-items:center}.ferr{color:var(--err);font-size:14px;margin:0}.ferr:empty{display:none}
+.chip{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--olv);font:500 12.5px Roboto,sans-serif;white-space:nowrap;color:var(--ink2);vertical-align:middle}
+.chip .ms{font-size:16px}.chip.ok{background:var(--okc);color:var(--onokc);border-color:transparent}.chip.warn{background:var(--wnc);color:var(--onwnc);border-color:transparent}
+.chip.fail{background:var(--errc);color:var(--onerrc);border-color:transparent}.chip.pri{background:var(--prc);color:var(--onprc);border-color:transparent}.chip.ter{background:var(--terc);color:var(--onterc);border-color:transparent}.chip.s{height:22px;font-size:11.5px;padding:0 6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.av{width:40px;height:40px;border-radius:50%;background:var(--pr);color:var(--onpr);display:grid;place-items:center;font:500 15px Roboto,sans-serif;flex:none}
+.av.s{width:32px;height:32px;font-size:13px;background:var(--prc);color:var(--onprc)}
+.who{display:flex;align-items:center;gap:12px}.who>span:last-child{display:grid;line-height:1.3}.who.big h1{margin:0}
+.brandmark{display:inline-flex;align-items:center;gap:10px;font:500 18px Roboto,sans-serif;color:var(--pr);min-width:0}.brandmark span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.brandmark img{height:32px;max-width:140px;object-fit:contain;display:block}.brandmark .ms{font-size:30px}.brandmark.big img{height:48px;max-width:200px}
+.sw{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;font-weight:500;user-select:none}
+.sw input{appearance:none;-webkit-appearance:none;width:52px;height:32px;border-radius:16px;background:var(--sch);border:2px solid var(--ol);position:relative;margin:0;cursor:pointer;flex:none;transition:background .2s}
+.sw input::before{content:'';position:absolute;top:50%;left:6px;width:16px;height:16px;border-radius:50%;background:var(--ol);transform:translateY(-50%);transition:all .2s}
+.sw input:checked{background:var(--pr);border-color:var(--pr)}.sw input:checked::before{left:24px;width:24px;height:24px;background:var(--onpr)}
+/* login */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px 16px;background:linear-gradient(135deg,var(--hero1),var(--hero2));position:relative;overflow:hidden}
+.lcard{width:min(100%,440px);background:var(--sf);border-radius:28px;padding:36px clamp(20px,5vw,40px) 28px;position:relative;z-index:1;box-shadow:0 12px 40px rgb(0 0 0/.25)}
+.lcard .brandmark{margin-bottom:28px}.lcard h1{margin-bottom:6px}.lcard form{margin-top:24px}.demo{margin-top:24px;font-size:13px;color:var(--ink2);border-top:1px solid var(--olv);padding-top:16px}
+/* shell */
+.shell{display:grid;grid-template-columns:88px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px 0}
+.rail-logo{width:56px;height:48px;display:grid;place-items:center;color:var(--pr);margin-bottom:16px}.rail-logo .ms{font-size:30px}.rail-logo img{max-width:56px;max-height:44px;object-fit:contain}
+.rail-i{display:flex;flex-direction:column;align-items:center;gap:4px;font:500 12px Roboto,sans-serif;color:var(--ink2);background:none;border:0;padding:4px 0;cursor:pointer;width:100%}
+.ind{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .2s}.rail-i:hover .ind{background:var(--sch)}
+.rail-i.on{color:var(--ink)}.rail-i.on .ind{background:var(--sec);color:var(--onsec)}.rail-i.on .ms{font-variation-settings:'FILL' 1}
+.top{min-height:64px;display:flex;align-items:center;gap:12px;padding:8px max(3vw,16px);background:var(--bg);position:sticky;top:0;z-index:5}
+.tb-title{font:400 22px Roboto,sans-serif;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .brandmark{flex:1}
+.me{display:flex;align-items:center;gap:10px}.me-n{display:grid;line-height:1.2;text-align:right}.me-n small{color:var(--ink2)}
+.page{max-width:1240px;margin:0 auto;padding:8px max(3vw,16px) 48px}.narrow{max-width:760px}
+.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin:8px 0 24px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}
+.back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink2);font:500 14px Roboto,sans-serif;cursor:pointer;padding:8px 8px 8px 0;margin-top:4px}.back .ms{font-size:20px}
+.note{text-align:center;font-size:13px;color:var(--ink2);padding:8px 16px 24px;margin:0}
+.card{background:var(--sf);border:1px solid var(--olv);border-radius:16px;padding:20px;margin:0 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.pcard{display:grid;gap:8px;text-align:left;font:inherit;color:inherit;cursor:pointer;position:relative;overflow:hidden;margin:0;align-content:start}.pcard.arch{opacity:.7}
+.pc-ic{width:44px;height:44px;border-radius:12px;background:var(--prc);color:var(--onprc);display:grid;place-items:center;flex:none}
+.pc-t{font:400 20px/1.3 Roboto,sans-serif}.pc-d{font-size:14px}.pc-a{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--ink2)}.pc-a .ms{font-size:18px}
+.pc-s{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--ink2);border-top:1px solid var(--olv);padding-top:12px;margin-top:4px}.pc-s b{color:var(--ink);font-size:15px}
+.empty{display:grid;justify-items:center;text-align:center;gap:6px;padding:56px 16px;border:1px dashed var(--olv);border-radius:16px}.empty .ms{font-size:40px;color:var(--ink2)}
+.tabs{display:flex;border-bottom:1px solid var(--olv);overflow-x:auto;margin-bottom:20px}
+.tab{flex:none;height:48px;padding:0 20px;border:0;background:none;font:500 14px Roboto,sans-serif;color:var(--ink2);position:relative;cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--pr)}.tab.on::after{content:'';position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pr)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:8px}
+.stat{background:var(--sc);border-radius:16px;padding:16px 20px;display:grid;gap:2px;align-content:start}.stat small{color:inherit;opacity:.8;font-weight:500}
+.stat b{font:400 32px/1.15 Roboto,sans-serif;font-variant-numeric:tabular-nums}.stat b span{font-size:18px;opacity:.7;margin-left:4px}.stat b.sm{font-size:20px;padding:6px 0}.stat .muted{font-size:13px;color:inherit;opacity:.75}
+.stat.hero-s{background:var(--prc);color:var(--onprc)}.rb{padding:6px 0}
+.meter{height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 18%,transparent);overflow:hidden;margin:6px 0 2px}.meter i{display:block;height:100%;background:currentColor;border-radius:3px}
+.tbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 12px;flex-wrap:wrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0 4px}.filters .search{display:flex;align-items:center;gap:6px;border:1px solid var(--olv);border-radius:20px;padding:0 12px;height:40px;background:var(--sf);flex:1 1 220px;max-width:320px}
+.filters .search input{border:0;background:none;color:var(--ink);font:15px Roboto,sans-serif;outline:0;width:100%}.filters .search .ms{font-size:20px;color:var(--ink2)}
+.tablewrap{background:var(--sf);border:1px solid var(--olv);border-radius:16px;overflow:hidden}.tablewrap.scroll{overflow-x:auto}
+.dt{width:100%;border-collapse:collapse;font-size:14px}.dt th{text-align:left;font:500 13px Roboto,sans-serif;color:var(--ink2);padding:12px 16px;border-bottom:1px solid var(--olv);white-space:nowrap}
+.dt td{padding:12px 16px;border-bottom:1px solid var(--olv);vertical-align:middle}.dt tbody tr:last-child td{border-bottom:0}
+.dt .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.dt tr.click{cursor:pointer}.dt tr.click:hover{background:var(--sc)}.dt .selc{width:44px;padding-right:0}
+.dt input[type=checkbox]{width:18px;height:18px;accent-color:var(--pr)}
+.sortb{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:2px}.sortb .ms{font-size:16px}
+.card .dt{margin-top:12px}
+.list{list-style:none;margin:0;padding:0;background:var(--sf);border:1px solid var(--olv);border-radius:16px}
+.list li{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 16px;border-bottom:1px solid var(--olv);flex-wrap:wrap}.list li:last-child{border:0}.list li .grow{display:grid;line-height:1.3}
+.drop{display:grid;justify-items:center;gap:8px;text-align:center;border:2px dashed var(--olv);border-radius:16px;padding:32px 20px;cursor:pointer;margin:16px 0}
+.drop.over{border-color:var(--pr);background:var(--prc)}.drop>.ms{font-size:40px;color:var(--pr)}.drop .muted{max-width:520px;font-size:14px}
+.alert{display:flex;gap:12px;background:var(--errc);color:var(--onerrc);border-radius:12px;padding:14px 16px;margin:0 0 16px}.alert ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px 20px;margin:16px 0 4px}.kv div{display:grid;line-height:1.35}.kv small{color:var(--ink2)}.kv b{font-weight:500;overflow-wrap:anywhere}.kv .muted{font-size:13px}
+.checks{list-style:none;padding:0;margin:8px 0 16px;display:grid;gap:8px}.checks li{display:flex;gap:10px;align-items:flex-start;font-size:15px}.checks .ms{font-size:20px}
+.c-ok .ms{color:var(--ok)}.c-warn .ms{color:var(--wn)}.c-fail .ms{color:var(--err)}.c-info .ms{color:var(--ink2)}
+details.card>summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;align-items:center;list-style:none;font-weight:500}
+details.card>summary::-webkit-details-marker{display:none}details.card>summary::after{content:'expand_more';font-family:'Material Symbols Rounded';font-size:24px;color:var(--ink2);transition:transform .2s}
+details[open].card>summary::after{transform:rotate(180deg)}details.card>summary>span{margin-left:auto}
+.qa{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+.qa li{border-radius:12px;padding:12px 14px;background:var(--sc);font-size:15px}.qa li p{margin:4px 0}.qa li small{display:inline-block;min-width:64px;color:var(--ink2);font-weight:500}
+.qh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.qid{font:500 13px Roboto,sans-serif;color:var(--ink2)}.qh .ms{font-size:20px}.qa .ok .qh>.ms{color:var(--ok)}.qa .bad .qh>.ms{color:var(--err)}.pts{margin-left:auto;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.opts{margin:6px 0 0;padding-left:20px;font-size:14px}.opts .right{font-weight:700;color:var(--ok)}
+pre.code{font:14px/1.55 'Roboto Mono',ui-monospace,monospace;background:var(--sc);border-radius:10px;padding:12px 14px;margin:8px 0;overflow-x:auto;white-space:pre;tab-size:4}
+.qa pre.code{background:var(--sf)}
+.bars{display:grid;gap:6px;margin:10px 0 4px}.bar{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:4px 12px;align-items:center;font-size:14px}
+.bar .bt{display:flex;gap:6px;align-items:center}.bar .bt .ms{font-size:18px;color:var(--ok)}.bar .bv{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+.bar .bb{grid-column:1/-1;height:8px;border-radius:4px;background:var(--sc);overflow:hidden}.bar .bb i{display:block;height:100%;background:var(--ol);border-radius:4px}.bar.right .bb i{background:var(--ok)}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.evlist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:14px;max-height:260px;overflow:auto}.evlist li{display:flex;gap:10px}.evlist time{font-variant-numeric:tabular-nums;color:var(--ink2);min-width:56px}
+.seg{display:inline-flex;border:1px solid var(--ol);border-radius:20px;overflow:hidden;justify-self:start;flex-wrap:wrap}.seg label{position:relative}.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label>span{display:flex;align-items:center;gap:6px;height:40px;padding:0 16px;font:500 14px Roboto,sans-serif;cursor:pointer}.seg label>span .ms{font-size:18px}.seg label+label>span{border-left:1px solid var(--ol)}
+.seg input:checked+span{background:var(--sec);color:var(--onsec)}.seg input:focus-visible+span{outline:3px solid var(--pr);outline-offset:-3px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.swatch{width:40px;height:40px;border-radius:50%;border:3px solid var(--sf);box-shadow:0 0 0 1px var(--olv);cursor:pointer}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.swatches input[type=color]{width:56px;height:40px;border:1px solid var(--olv);border-radius:8px;background:none;padding:2px;cursor:pointer}
+.logobox{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.logoprev{min-width:160px;height:72px;border:1px dashed var(--olv);border-radius:12px;display:grid;place-items:center;padding:8px;background:var(--sc)}.logoprev img{max-height:56px;max-width:220px}
+.cmp th,.cmp td{text-align:left;vertical-align:top}.cmp td:first-child{color:var(--ink2);font-weight:500;white-space:nowrap}.cmp .okc{color:var(--ok)}.cmp .badc{color:var(--err)}
+/* hero (candidate side) */
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--hero1),var(--hero2));color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) clamp(36px,6vw,72px)}
+.hero-in{position:relative;z-index:1;max-width:760px;margin:0 auto}.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 8px;color:#fff}.hero p{font-size:17px;opacity:.92;margin:0;max-width:60ch}
+.hero .facts{color:#fff;opacity:.95;margin-top:16px}.hero .brandmark{color:#fff;margin-bottom:18px}.hero .brandmark span{color:#fff}
+.hero .brandmark img{background:#fff;border-radius:10px;padding:6px 10px;height:48px;box-sizing:content-box;max-width:180px}
+.blob{position:absolute;border-radius:50%;background:rgb(255 255 255/.12);pointer-events:none}.b1{width:340px;height:340px;right:-90px;top:-150px}.b2{width:180px;height:180px;right:16%;bottom:-110px;background:rgb(255 255 255/.08)}.b3{width:90px;height:90px;left:62%;top:22%;background:rgb(255 255 255/.1)}
+.hero.mini{border-radius:16px;padding:24px}.hero.mini h1{font-size:24px}.hero.mini .b1{width:200px;height:200px;right:-60px;top:-90px}
+.overlap{margin-top:-40px;position:relative;z-index:2}
+.confetti{position:absolute;inset:0;pointer-events:none;z-index:0}.confetti i{position:absolute;top:-20px;width:10px;height:14px;border-radius:2px;opacity:.9;animation:fall 3.2s ease-in forwards}
+@keyframes fall{to{transform:translateY(360px) rotate(540deg);opacity:0}}@media(prefers-reduced-motion:reduce){.confetti{display:none}}
+/* candidate */
+.alist{display:grid;gap:16px}.acard{display:grid;gap:14px;margin:0;box-shadow:0 2px 10px rgb(0 0 0/.06)}.ac-h{display:flex;gap:14px;align-items:flex-start}.ac-h h2{font-size:20px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--ink2)}.facts span{display:inline-flex;align-items:center;gap:6px}.facts .ms{font-size:18px}
+.welcome{background:var(--terc);color:var(--onterc);border-radius:12px;padding:12px 14px;font-size:15px;white-space:pre-wrap}
+.rules{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}.rules li{display:flex;gap:12px;align-items:flex-start}.rules .ms{color:var(--pr);font-size:22px}
+.practice .opt{margin-top:2px}.pfb{margin:8px 0 0;font-size:14px;font-weight:500}.pfb.ok{color:var(--ok)}.pfb.bad{color:var(--err)}
+.consent{display:flex;gap:12px;align-items:flex-start;font-size:15px;margin:4px 0 12px;cursor:pointer}.consent input{width:20px;height:20px;accent-color:var(--pr);margin:2px 0 0;flex:none}
+.quiz{min-height:100vh}
+.pvbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px max(3vw,16px);background:var(--terc);color:var(--onterc);font-size:14px;position:sticky;top:0;z-index:7}.pvbar .btn{color:var(--onterc);height:36px}
+.qbar{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--olv);box-shadow:0 2px 8px rgb(0 0 0/.05)}.pvbar+.qbar{top:48px}
+.qbar-in{max-width:760px;margin:0 auto;padding:10px max(3vw,16px) 6px;display:flex;align-items:center;gap:10px}
+.qlogo img{height:28px;max-width:80px;object-fit:contain;display:block}.qlogo .ms{color:var(--pr);font-size:28px}
+.qt{flex:1;display:grid;line-height:1.25}.qt small{color:var(--ink2)}.qt b{font:500 17px Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.timers{display:flex;gap:8px}.tm{background:var(--sc);border-radius:12px;padding:6px 14px;text-align:right;display:grid;line-height:1.1;transition:background .3s,color .3s}
+.tm small{font-size:12px;font-weight:500;opacity:.8}.tm b{font:500 26px/1.15 Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.tm.main{background:linear-gradient(120deg,var(--hero1),var(--hero2));color:#fff}.tm.low{background:var(--errc);color:var(--onerrc);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.72}}@media(prefers-reduced-motion:reduce){.tm.low{animation:none}}
+.qnav{max-width:760px;margin:0 auto;padding:0 max(3vw,16px) 8px;display:flex;gap:6px;overflow-x:auto}
+.qchip{flex:none;min-width:34px;height:34px;border-radius:17px;border:1px solid var(--olv);background:var(--sf);color:var(--ink2);font:500 13px Roboto,sans-serif;cursor:pointer;position:relative;padding:0 8px}
+.qchip.ans{background:var(--pr);border-color:var(--pr);color:var(--onpr)}.qchip.flg::after{content:'';position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:var(--ter);border:2px solid var(--bg)}
+.prog{height:4px;background:var(--sc)}.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--hero1),var(--hero2));width:0;transition:width .5s linear}
+.steps{display:flex;gap:8px;margin:20px 0 8px;flex-wrap:wrap}.steps span{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:500 13px Roboto,sans-serif;border:1px solid var(--olv);color:var(--ink2)}
+.steps .done{background:var(--sc);border-color:transparent;text-decoration:line-through}.steps .cur{background:var(--pr);color:var(--onpr);border-color:transparent}
+.q{margin:0 0 16px;padding:20px 16px 10px;scroll-margin-top:150px}.q legend{float:left;width:100%;padding:0 4px;margin:0 0 10px;display:flex;gap:12px;font-size:16px;line-height:1.5;font-variant-numeric:tabular-nums;align-items:flex-start}
+.q legend>.pre{flex:1}.q>*:not(legend){clear:both}.q pre.code{margin:0 4px 10px}.qn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--sc);display:grid;place-items:center;font:500 13px Roboto,sans-serif}
+.flag{flex:none;border:0;background:none;color:var(--ink2);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer;margin:-6px -6px 0 0}.flag:hover{background:var(--sc)}
+.flag[aria-pressed=true]{color:var(--ter)}.flag[aria-pressed=true] .ms{font-variation-settings:'FILL' 1}
+.req{color:var(--err)}.ohint{font-size:13px;color:var(--ink2);margin:0 0 4px 44px}
+.opt{display:flex;align-items:center;gap:14px;min-height:48px;padding:6px 12px;border-radius:12px;cursor:pointer;font-size:15px}.opt:hover{background:var(--sc)}
+.opt input{width:20px;height:20px;accent-color:var(--pr);margin:0;flex:none}.opt:has(input:checked){background:var(--prc);color:var(--onprc)}.opt kbd{margin-left:auto;font:500 12px Roboto,sans-serif;color:var(--ink2);border:1px solid var(--olv);border-radius:4px;padding:0 5px}
+html.lg .q legend{font-size:19px}html.lg .opt{font-size:18px;min-height:54px}html.lg .q pre.code{font-size:16px}
+.qfoot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+/* dialog, toast */
+dialog{border:0;border-radius:28px;padding:0;background:var(--sf);color:var(--ink);width:min(600px,calc(100% - 32px));max-height:calc(100vh - 48px);box-shadow:0 8px 32px rgb(0 0 0/.3)}
+dialog.wide{width:min(860px,calc(100% - 32px))}
+dialog::backdrop{background:rgb(0 0 0/.42)}.dlg-in{padding:24px}.dlg-in h2{margin-bottom:12px}
+.dlg-act{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}.dlg-act .left{margin-right:auto}
+.dlg-list{max-height:50vh;overflow:auto;margin:8px -8px 0}.projs{border:0;padding:0;margin:0 0 8px}.projs legend{font:500 13px Roboto,sans-serif;color:var(--ink2);margin-bottom:4px}
+.creds{background:var(--sc);border-radius:12px;padding:14px 16px;font:14px/1.6 'Roboto Mono',monospace;white-space:pre-wrap;margin:8px 0 0;overflow-wrap:anywhere;max-height:40vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,16px);opacity:0;visibility:hidden;background:var(--inv);color:var(--oninv);border-radius:4px;padding:14px 16px;font-size:14px;max-width:calc(100% - 32px);z-index:50;transition:transform .25s,opacity .25s,visibility .25s;box-shadow:0 4px 12px rgb(0 0 0/.25)}
+.toast.on{transform:translate(-50%,0);opacity:1;visibility:visible}
+@media(max-width:700px){
+ .shell{grid-template-columns:minmax(0,1fr)}.rail{position:fixed;inset:auto 0 0 0;height:72px;flex-direction:row;justify-content:space-around;padding:8px 0;z-index:10;background:var(--sc)}
+ .rail-logo{display:none}.main{padding-bottom:80px}.me-n{display:none}.fab{position:fixed;right:16px;bottom:88px;z-index:9}
+ .toast{bottom:88px}.tm{padding:4px 10px}.tm b{font-size:20px}.qt b{font-size:15px}h1{font-size:26px}.tb-title{font-size:18px}.qlogo{display:none}
+}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--olv)}.dt.stack td{display:flow-root;border:0;padding:3px 16px;padding-inline-start:calc(8em + 16px);text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--ink2);font-size:12px}.stack td:empty{display:none}.stack .n{text-align:start}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const h=c.closest('table').rows[0].cells[i],k=h?h.cloneNode(true):null;if(k)k.querySelectorAll('.ms').forEach(x=>x.remove());c.dataset.l=k?k.textContent.trim():''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div id="app"><div class="login"><div class="lcard"><p>Loading…</p></div></div></div>
+<dialog id="dlg" aria-modal="true"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="csvfile" accept=".csv,text/csv" hidden><input type="file" id="logofile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+<script>
+{
+const KEY='candidate-eval-proto.v1';
+const $=s=>document.querySelector(s);
+const app=$('#app'),dlg=$('#dlg');
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const I=n=>`<span class="ms" aria-hidden="true">${n}</span>`;
+const pad=n=>String(n).padStart(2,'0');
+const dur=ms=>{const s=Math.max(0,Math.round((ms||0)/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h}:${pad(m)}:${pad(r)}`:`${m}:${pad(r)}`};
+const clock=ms=>{const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;return h?`${h}:${pad(m)}:${pad(r)}`:`${pad(m)}:${pad(r)}`};
+const dt=t=>t?new Date(t).toLocaleString([],{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,today=()=>ymd(new Date());
+const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const clone=o=>JSON.parse(JSON.stringify(o));
+const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const slug=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+/* ---------- brand colour: one seed -> tonal palette (OKLCH) ---------- */
+const hexToRgb=h=>{h=String(h).replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');const n=parseInt(h,16)||0;return[(n>>16)&255,(n>>8)&255,n&255].map(v=>v/255)};
+const lin=c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4,delin=c=>c<=.0031308?12.92*c:1.055*c**(1/2.4)-.055;
+function toOklch(hex){const [r,g,b]=hexToRgb(hex).map(lin),l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);
+ const A=1.9779984951*l-2.428592205*m+.4505937099*s,B=.0259040371*l+.7827717662*m-.808675766*s;return[.2104542553*l+.793617785*m-.0040720468*s,Math.hypot(A,B),(Math.atan2(B,A)*180/Math.PI+360)%360]}
+function fromOklch(L,C,H){for(let c=Math.max(0,C);;c-=.004){const cc=Math.max(0,c),a=cc*Math.cos(H*Math.PI/180),b=cc*Math.sin(H*Math.PI/180);
+ const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;
+ const rgb=[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s];
+ if(cc<=0||rgb.every(v=>v>=-.0005&&v<=1.0005))return'#'+rgb.map(v=>Math.round(Math.min(1,Math.max(0,delin(Math.min(1,Math.max(0,v)))))*255).toString(16).padStart(2,'0')).join('')}}
+function palette(hex){const [,C0,h]=toOklch(hex),c=C0<.02?0:C0,t=(h+55)%360,P=(l,x,hh=h)=>fromOklch(l,Math.min(c,x),hh),T=(l,x)=>fromOklch(l,c?x:0,t);
+ return{pr:[P(.5,.21),P(.82,.13)],onpr:['#ffffff',P(.27,.08)],prc:[P(.92,.06),P(.36,.12)],onprc:[P(.26,.1),P(.93,.04)],sec:[P(.9,.05),P(.36,.07)],onsec:[P(.26,.06),P(.92,.04)],
+  ter:[T(.55,.17),T(.8,.12)],terc:[T(.93,.05),T(.36,.1)],onterc:[T(.27,.08),T(.93,.04)],bg:[P(.985,.006),P(.17,.008)],sf:['#ffffff',P(.21,.01)],sc:[P(.955,.014),P(.25,.012)],
+  sch:[P(.925,.018),P(.29,.014)],hero1:[P(.47,.2),P(.42,.16)],hero2:[T(.5,.19),T(.44,.15)]}}
+function applyTheme(hex){let st=$('#brandcss');if(!st){st=document.createElement('style');st.id='brandcss';document.head.appendChild(st)}
+ try{st.textContent=':root{'+Object.entries(palette(hex||'#0b57d0')).map(([k,[a,b]])=>`--${k}:light-dark(${a},${b})`).join(';')+'}'}catch(e){st.textContent=''}}
+
+/* ---------- sample data ---------- */
+const DEF_PRIVACY="Your answers, the time you spend and whether you leave this page during the assessment are recorded. They are shared only with the hiring team for this role, used only to evaluate your application, and deleted when the hiring process ends. You can ask the hiring team for a copy or for deletion at any time.";
+const SAMPLE={schemaVersion:"1.0",title:"Customer Support Associate – Screening",description:"6 minutes. Work alone, without outside help. Each section has its own time and you cannot return to a previous section.",isQuiz:true,releaseGrades:"MANUAL_AFTER_REVIEW",shuffleQuestions:false,totalTimeMinutes:6,totalPoints:18,
+candidateFields:[{title:"Candidate name",type:"TEXT",required:true},{title:"Assessment date",type:"TEXT",required:true}],
+sections:[{id:"A",title:"Attention to detail",timeLimitMinutes:2,questions:[
+{id:"A1",title:"Compare the records.\nReference: ORD-55120\nRecorded: ORD-55210",type:"RADIO",required:true,options:["Same","Different"],correctAnswers:["Different"],points:2,answerExplanation:"Different – digits swapped in the order number"},
+{id:"A2",title:"Compare the records.\nReference: help@example.com\nRecorded: help@example.com",type:"RADIO",required:true,options:["Same","Different"],correctAnswers:["Same"],points:2,answerExplanation:"Same"},
+{id:"A3",title:"Compare the records.\nReference: 10:15 / 11:40 / Room 4\nRecorded: 10:15 / 11:04 / Room 4",type:"RADIO",required:true,options:["Same","Different - first field","Different - second field","Different - third field"],correctAnswers:["Different - second field"],points:2,answerExplanation:"Different – second time"}]},
+{id:"B",title:"Judgement",timeLimitMinutes:4,questions:[
+{id:"B1",title:"A customer reports being charged twice for one order. What do you do first?",type:"RADIO",required:true,options:["Refund both charges","Check the account's payment history to confirm the duplicate","Ask the customer to contact their bank","Escalate to a manager"],correctAnswers:["Check the account's payment history to confirm the duplicate"],points:4},
+{id:"B2",title:"Which of these must you escalate? Select all that apply.",type:"CHECKBOX",required:true,options:["A threat of legal action","A request to change the delivery address","A report of a possible data breach","A question about opening hours"],correctAnswers:["A threat of legal action","A report of a possible data breach"],points:4},
+{id:"B3",title:"You promised a call-back by 3 PM but you won't make it. What is the best action?",type:"RADIO",required:true,options:["Call after 3 PM without notice","Send a short update before 3 PM with a new time","Ask a colleague to call instead without telling the customer","Close the ticket"],correctAnswers:["Send a short update before 3 PM with a new time"],points:4}]}],
+hrOnly:{provisionalMinimumTotal:14,minimumSectionPoints:{B:8},requiredCorrectQuestionIds:["B2"],limitations:"Sample screening for demonstration only. Pilot before using thresholds for hiring decisions."}};
+const DEV={schemaVersion:"1.0",title:"Backend Developer – Screening",description:"10 minutes. Work alone, without an IDE, AI tools or outside help. Blank paper permitted. You cannot return to a previous section.",isQuiz:true,releaseGrades:"MANUAL_AFTER_REVIEW",shuffleQuestions:false,shuffleOptions:true,totalTimeMinutes:10,totalPoints:14,
+candidateFields:[{title:"Candidate name",type:"TEXT",required:true},{title:"Assessment date",type:"TEXT",required:true}],
+sections:[{id:"A",title:"Code reading",timeLimitMinutes:4,pickQuestions:2,questions:[
+{id:"A1",title:"What does this Python function return for f([3, 1, 2])?",code:"def f(xs):\n    total = 0\n    for x in sorted(xs):\n        if x > 1:\n            total += x\n    return total",type:"RADIO",required:true,options:["5","6","3","2"],correctAnswers:["5"],points:3,answerExplanation:"Only 2 and 3 are greater than 1, so the total is 5"},
+{id:"A2",title:"What does this JavaScript code print?",code:"const items = [1, 2, 3];\nconst doubled = items.map(n => n * 2);\nitems.push(4);\nconsole.log(doubled.length);",type:"RADIO",required:true,options:["3","4","6","8"],correctAnswers:["3"],points:3,answerExplanation:"map builds a new array before push runs, so it keeps 3 items"},
+{id:"A3",title:"A request has a valid token, but the user lacks permission for the resource. Which HTTP status code fits?",type:"RADIO",required:true,options:["401 Unauthorized","403 Forbidden","404 Not Found","409 Conflict"],correctAnswers:["403 Forbidden"],points:3,answerExplanation:"Authenticated but not allowed: 403"}]},
+{id:"B",title:"Engineering judgement",timeLimitMinutes:6,questions:[
+{id:"B1",title:"A pull request changes the database schema of a live service. Which of these must be in place before it is merged? Select all that apply.",type:"CHECKBOX",required:true,options:["A migration that can be rolled back","Tests that cover the changed queries","A new code formatter configuration","A bigger database server"],correctAnswers:["A migration that can be rolled back","Tests that cover the changed queries"],points:4,answerExplanation:"Schema changes need a safe rollback path and tests for the affected queries"},
+{id:"B2",title:"An endpoint becomes slow under load. What should you do first?",type:"RADIO",required:true,options:["Add more servers","Measure where the time goes with profiling or tracing","Rewrite it in another language","Put a cache in front of every query"],correctAnswers:["Measure where the time goes with profiling or tracing"],points:4,answerExplanation:"Measure before changing anything"}]}],
+hrOnly:{provisionalMinimumTotal:10,requiredCorrectQuestionIds:["B1"],limitations:"Sample screening for demonstration only."}};
+function seed(){
+ const now=Date.now(),day=864e5,st=now-day-3*36e5,st2=now-2*day-5*36e5,ds=t=>ymd(new Date(t));
+ const users=[{id:'u-admin',name:'Hiring Admin',username:'admin',password:'admin123',role:'admin',extraTime:0,createdAt:now-9*day},
+  {id:'u-maria',name:'Maria Lopez',username:'maria.lopez',password:'demo123',role:'candidate',extraTime:25,createdAt:now-3*day},
+  {id:'u-james',name:'James Carter',username:'james.carter',password:'demo123',role:'candidate',extraTime:0,createdAt:now-3*day},
+  {id:'u-priya',name:'Priya Nair',username:'priya.nair',password:'demo123',role:'candidate',extraTime:0,createdAt:now-4*day}];
+ const projects=[{id:'p-support',name:'Customer support associate',description:'Spring hiring round, remote team.',welcome:"Thanks for applying! This short screening helps us get to know how you work. Find a quiet spot before you start.",archived:false,createdAt:now-4*day,assessment:clone(SAMPLE),fileName:'support_screening.json',uploadedAt:now-4*day,members:['u-maria','u-james','u-priya']},
+  {id:'p-dev',name:'Backend developer',description:'Platform team, hybrid.',welcome:"Welcome! No tricks here: read carefully and trust your experience.",archived:false,createdAt:now-2*day,assessment:clone(DEV),fileName:'backend_developer.json',uploadedAt:now-2*day,members:['u-maria']}];
+ const att=(id,uidd,start,answers,secT,qtimes,events,review)=>({id,projectId:'p-support',userId:uidd,status:'submitted',assessment:clone(SAMPLE),timeFactor:1,
+  fields:{'Candidate name':users.find(u=>u.id===uidd).name,'Assessment date':ds(start)},startedAt:start,sectionIndex:1,sectionStartedAt:start+secT.A,sectionTimes:secT,answers,flags:{},qtimes,events,
+  submittedAt:start+secT.A+secT.B,autoSubmitted:false,consentAt:start,review});
+ const attempts=[
+  att('a-james','u-james',st,{A1:['Different'],A2:['Same'],A3:['Same'],B1:["Check the account's payment history to confirm the duplicate"],B2:['A threat of legal action'],B3:['Send a short update before 3 PM with a new time']},{A:102000,B:185000},
+   {A1:{first:21000,last:21000,n:1},A2:{first:44000,last:44000,n:1},A3:{first:80000,last:97000,n:2},B1:{first:52000,last:52000,n:1},B2:{first:118000,last:150000,n:3},B3:{first:171000,last:171000,n:1}},
+   [{t:st+60000,k:'leave',s:0},{t:st+72000,k:'return',s:0}],null),
+  att('a-priya','u-priya',st2,{A1:['Different'],A2:['Same'],A3:['Different - second field'],B1:["Check the account's payment history to confirm the duplicate"],B2:['A threat of legal action','A report of a possible data breach'],B3:['Send a short update before 3 PM with a new time']},{A:88000,B:161000},
+   {A1:{first:18000,last:18000,n:1},A2:{first:37000,last:37000,n:1},A3:{first:70000,last:70000,n:1},B1:{first:40000,last:40000,n:1},B2:{first:101000,last:101000,n:1},B3:{first:139000,last:139000,n:1}},
+   [],{decision:'advance',note:'Clean, fast and accurate. Invite to the interview round.',at:st2+day,by:'u-admin'})];
+ return migrate({v:2,users,projects,attempts});
+}
+function migrate(s){
+ s.settings=Object.assign({orgName:'Hiring team',brand:'#0b57d0',logo:null,privacy:DEF_PRIVACY},s.settings||{});
+ (s.users=s.users||[]).forEach(u=>{if(u.extraTime==null)u.extraTime=0});
+ (s.projects=s.projects||[]).forEach(p=>{if(p.welcome==null)p.welcome='';if(p.archived==null)p.archived=false;p.members=p.members||[]});
+ (s.attempts=s.attempts||[]).forEach(a=>{a.timeFactor=a.timeFactor||1;a.flags=a.flags||{};a.events=a.events||[];a.qtimes=a.qtimes||{};a.sectionTimes=a.sectionTimes||{};a.answers=a.answers||{}});
+ s.v=2;return s}
+function load(){try{const t=localStorage.getItem(KEY);if(t){const s=JSON.parse(t);if(s&&s.users)return migrate(s)}}catch(e){}return seed()}
+let saveWarned=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;toast("This browser couldn't save the latest change (storage is full or blocked).")}}}
+let S=load();
+let sid=null;try{sid=sessionStorage.getItem(KEY+'.s')}catch(e){}
+function setSession(v){sid=v;try{v?sessionStorage.setItem(KEY+'.s',v):sessionStorage.removeItem(KEY+'.s')}catch(e){}}
+let large=false;try{large=localStorage.getItem(KEY+'.lg')==='1'}catch(e){}
+document.documentElement.classList.toggle('lg',large);
+const newEv=()=>({q:'',status:'all',result:'all',decision:'all',sort:'submitted',dir:-1,sel:[]});
+const ui={nav:'projects',pid:null,ptab:'evaluations',aid:null,intro:null,done:null,blind:false,ev:newEv(),cmp:null,preview:null,draft:null,showArch:false,warned:{}};
+const me=()=>S.users.find(u=>u.id===sid);
+const proj=id=>S.projects.find(p=>p.id===id);
+const userBy=id=>S.users.find(u=>u.id===id);
+const attemptOf=(pid,u)=>S.attempts.find(a=>a.projectId===pid&&a.userId===u);
+function activeAttempt(){const u=me();if(!u)return null;if(u.role==='admin'){const v=ui.preview;return v&&v.a&&v.a.status==='in_progress'?v.a:null}return S.attempts.find(a=>a.userId===u.id&&a.status==='in_progress')||null}
+
+/* ---------- assessment logic ---------- */
+const qsOf=as=>as.sections.flatMap(s=>s.questions);
+const secPts=s=>s.questions.reduce((t,q)=>t+(+q.points||0),0);
+const drawnPts=s=>s.pickQuestions&&s.pickQuestions<s.questions.length?(+s.questions[0].points||0)*s.pickQuestions:secPts(s);
+const maxPts=as=>as.sections.reduce((t,s)=>t+secPts(s),0);
+const candMax=as=>as.sections.reduce((t,s)=>t+drawnPts(s),0);
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+function rangeIds(as,r){const [x,y]=String(r).split('-').map(s=>s.trim());if(!x||!y)return[];const pre=s=>s.replace(/\d+$/,''),c=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
+ return qsOf(as).map(q=>q.id).filter(id=>pre(id)===pre(x)&&c(id,x)>=0&&c(id,y)<=0)}
+function validate(j){
+ if(!j||typeof j!=='object'||Array.isArray(j))return['The file must contain one JSON object.'];
+ const e=[],ids=new Set();
+ if(!j.title)e.push('Missing "title".');
+ if(!(+j.totalTimeMinutes>0))e.push('"totalTimeMinutes" must be a number above 0.');
+ if(!Array.isArray(j.sections)||!j.sections.length)e.push('"sections" must be a list with at least one section.');
+ if(j.candidateFields!=null&&!Array.isArray(j.candidateFields))e.push('"candidateFields" must be a list.');
+ for(const k of ['shuffleQuestions','shuffleOptions'])if(j[k]!=null&&typeof j[k]!=='boolean')e.push(`"${k}" must be true or false.`);
+ (Array.isArray(j.sections)?j.sections:[]).forEach((s,si)=>{const at=`Section ${s&&s.id||si+1}`;
+  if(!s||!s.id)e.push(`${at}: missing "id".`);if(!s||!s.title)e.push(`${at}: missing "title".`);
+  if(s&&s.timeLimitMinutes!=null&&!(+s.timeLimitMinutes>0))e.push(`${at}: "timeLimitMinutes" must be above 0.`);
+  if(!s||!Array.isArray(s.questions)||!s.questions.length){e.push(`${at}: needs at least one question.`);return}
+  if(s.pickQuestions!=null){const n=s.pickQuestions;if(!Number.isInteger(n)||n<1||n>s.questions.length)e.push(`${at}: "pickQuestions" must be a whole number from 1 to ${s.questions.length}.`);
+   else if(new Set(s.questions.map(q=>+q.points||0)).size>1)e.push(`${at}: questions in a section with "pickQuestions" must all have the same points.`)}
+  s.questions.forEach((q,qi)=>{const qa=`${at}, question ${q&&q.id||qi+1}`;
+   if(!q||!q.id)e.push(`${qa}: missing "id".`);else if(ids.has(q.id))e.push(`${qa}: the id is used twice.`);else ids.add(q.id);
+   if(!q||!q.title)e.push(`${qa}: missing "title".`);
+   if(q&&q.code!=null&&typeof q.code!=='string')e.push(`${qa}: "code" must be text.`);
+   if(!q||!['RADIO','CHECKBOX'].includes(q.type))e.push(`${qa}: "type" must be RADIO or CHECKBOX.`);
+   if(!q||!Array.isArray(q.options)||q.options.length<2)e.push(`${qa}: needs at least two "options".`);
+   else if(new Set(q.options).size!==q.options.length)e.push(`${qa}: two options have the same text.`);
+   else if(!Array.isArray(q.correctAnswers)||!q.correctAnswers.length)e.push(`${qa}: needs "correctAnswers".`);
+   else{const bad=q.correctAnswers.filter(x=>!q.options.includes(x));if(bad.length)e.push(`${qa}: correct answer “${bad[0]}” is not one of the options.`);
+    if(q.type==='RADIO'&&q.correctAnswers.length!==1)e.push(`${qa}: a RADIO question has exactly one correct answer.`)}
+   if(q&&q.points!=null&&!(+q.points>=0))e.push(`${qa}: "points" must be 0 or more.`)})});
+ return e.length>10?[...e.slice(0,10),`…and ${e.length-10} more.`]:e;
+}
+function grade(a){
+ const as=a.assessment,ans=a.answers||{},by={};
+ const secs=as.sections.map(s=>{let pts=0,max=0;const qs=s.questions.map(q=>{const g=ans[q.id]||[],ok=g.length>0&&sameSet(g,q.correctAnswers||[]),w=+q.points||0,p=ok?w:0;pts+=p;max+=w;return by[q.id]={q,g,ok,p,w,t:(a.qtimes||{})[q.id],f:!!(a.flags||{})[q.id]}});
+  return{s,pts,max,qs,time:(a.sectionTimes||{})[s.id]}});
+ const total=secs.reduce((t,x)=>t+x.pts,0),max=secs.reduce((t,x)=>t+x.max,0),h=as.hrOnly||{},checks=[];
+ if(h.provisionalMinimumTotal!=null)checks.push({lvl:total>=h.provisionalMinimumTotal?'ok':'fail',t:`Total ${total} points, minimum ${h.provisionalMinimumTotal}`});
+ for(const [id,mn] of Object.entries(h.minimumSectionPoints||{})){const x=secs.find(z=>z.s.id===id);if(x)checks.push({lvl:x.pts>=mn?'ok':'fail',t:`Section ${id} · ${x.s.title}: ${x.pts} points, minimum ${mn}`})}
+ for(const id of h.requiredCorrectQuestionIds||[]){const r=by[id];checks.push(r?{lvl:r.ok?'ok':'fail',t:`Question ${id} must be correct: ${r.ok?'correct':'not correct'}`}:{lvl:'info',t:`Question ${id} was not in this candidate's set of questions`})}
+ const c=h.concentrationComparison;
+ if(c){const E=rangeIds(as,c.early),L=rangeIds(as,c.late);if(E.length&&L.length){const pc=ids=>{let p=0,m=0;ids.forEach(id=>{const r=by[id];if(r){p+=r.p;m+=r.w}});return m?Math.round(p/m*100):0};
+  const e=pc(E),l=pc(L),d=e-l,lim=c.warningDeclinePoints??20;checks.push({lvl:d>=lim?'warn':'ok',t:`Concentration: ${c.early} ${e}% vs ${c.late} ${l}% (${d>0?`drop of ${d}`:'no drop'}; warning at ${lim} percentage points)`})}}
+ const result=!checks.length?null:checks.some(x=>x.lvl==='fail')?'fail':checks.some(x=>x.lvl==='warn')?'warn':'ok';
+ return{secs,total,max,checks,result};
+}
+function makeAttempt(p,u,fields,factor,preview){
+ const as=clone(p.assessment);
+ as.sections.forEach(s=>{if(s.pickQuestions&&s.pickQuestions<s.questions.length){const keep=shuffle(s.questions.map((_,i)=>i)).slice(0,s.pickQuestions).sort((x,y)=>x-y);s.questions=keep.map(i=>s.questions[i])}
+  if(as.shuffleQuestions)shuffle(s.questions);if(as.shuffleOptions)s.questions.forEach(q=>shuffle(q.options))});
+ const now=Date.now();
+ return{id:uid(),projectId:p.id,userId:u.id,status:'in_progress',assessment:as,fields,startedAt:now,sectionIndex:0,sectionStartedAt:now,sectionTimes:{},answers:{},flags:{},qtimes:{},events:[],timeFactor:factor||1,consentAt:now,preview:!!preview};
+}
+const limitMs=a=>a.assessment.totalTimeMinutes*6e4*(a.timeFactor||1);
+function deadlines(a){const as=a.assessment,f=a.timeFactor||1,s=as.sections[a.sectionIndex],tot=a.startedAt+as.totalTimeMinutes*6e4*f;
+ return{tot,sec:s&&s.timeLimitMinutes?Math.min(tot,a.sectionStartedAt+s.timeLimitMinutes*6e4*f):tot}}
+function recordSection(a,at){const s=a.assessment.sections[a.sectionIndex];if(s)a.sectionTimes[s.id]=Math.max(0,at-a.sectionStartedAt)}
+function finish(a,auto,at){recordSection(a,at);a.status='submitted';a.submittedAt=at;a.autoSubmitted=auto}
+function advance(a,at,auto){recordSection(a,at);if(a.sectionIndex>=a.assessment.sections.length-1){finish(a,auto,at);return}a.sectionIndex++;a.sectionStartedAt=at}
+/* time keeps running while the page is closed: replay every deadline that passed */
+function catchUp(a){let ch=false;for(let i=0;i<200&&a.status==='in_progress';i++){const {tot,sec}=deadlines(a),now=Date.now();
+ if(sec<tot&&now>=sec){advance(a,sec,true);ch=true;continue}if(now>=tot){finish(a,true,tot);ch=true;break}break}return ch}
+function actSummary(a){let leaves=0,away=0,copies=0,pastes=0,open=null;const end=a.submittedAt||Date.now();
+ for(const e of a.events||[]){if(e.k==='leave'){leaves++;open=e.t}else if(e.k==='return'&&open!=null){away+=e.t-open;open=null}else if(e.k==='copy')copies++;else if(e.k==='paste')pastes++}
+ if(open!=null)away+=Math.max(0,end-open);return{leaves,away,copies,pastes}}
+const actText=s=>s.leaves||s.copies||s.pastes?[s.leaves?`left the page ${plural(s.leaves,'time')} (${dur(s.away)} away)`:'',s.copies?`copied ${plural(s.copies,'time')}`:'',s.pastes?`pasted ${plural(s.pastes,'time')}`:''].filter(Boolean).join(', '):'stayed on the page';
+
+/* ---------- small UI pieces ---------- */
+const empty=(ic,t,d)=>`<div class="empty">${I(ic)}<b>${esc(t)}</b><p class="muted">${esc(d)}</p></div>`;
+const statusChip=a=>!a?`<span class="chip">Not started</span>`:a.status==='in_progress'?`<span class="chip pri">${I('timer')}In progress</span>`:`<span class="chip ok">${I('check')}Submitted</span>`;
+const RES={ok:['ok','verified','Meets thresholds'],warn:['warn','warning','Review'],fail:['fail','cancel','Below thresholds']};
+const resultChip=r=>r?`<span class="chip ${RES[r][0]}">${I(RES[r][1])}${RES[r][2]}</span>`:'';
+const DEC={advance:['ok','thumb_up','Advance'],hold:['warn','pause_circle','Hold'],reject:['fail','thumb_down','Reject']};
+const decChip=r=>r&&r.decision&&DEC[r.decision]?`<span class="chip ${DEC[r.decision][0]}">${I(DEC[r.decision][1])}${DEC[r.decision][2]}</span>`:'';
+const CHK={ok:'check_circle',warn:'warning',fail:'cancel',info:'info'};
+const checkList=cs=>`<ul class="checks">${cs.map(c=>`<li class="c-${c.lvl}">${I(CHK[c.lvl])}<span>${esc(c.t)}</span></li>`).join('')}</ul>`;
+const extraChip=f=>f&&f>1?`<span class="chip ter s">+${Math.round((f-1)*100)}% time</span>`:'';
+const brandMark=(cls='')=>{const s=S.settings,b=ui.nav==='settings'&&ui.draft?ui.draft:s;return`<span class="brandmark ${cls}">${b.logo?`<img src="${b.logo.data}" alt="">`:I('fact_check')}<span>${esc(b.orgName||'SkillCheck')}</span></span>`};
+const alias=(p,u)=>{const i=p?p.members.indexOf(u):-1;return`Candidate ${i>=0?i+1:'?'}`};
+const nameOf=(p,u)=>ui.blind?alias(p,u?u.id:''):(u?u.name:'Deleted user');
+const topBar=(u,r)=>`<header class="top"><div class="tb-title">SkillCheck</div><div class="me"><span class="me-n"><b>${esc(u.name)}</b><small>${r}</small></span><span class="av">${esc(initials(u.name))}</span><button class="icon-btn" data-act="logout" title="Sign out" aria-label="Sign out">${I('logout')}</button></div></header>`;
+const candTop=u=>`<header class="top">${brandMark()}<button class="icon-btn" data-act="textSize" aria-pressed="${large}" title="Larger text" aria-label="Larger text">${I('format_size')}</button><div class="me"><span class="me-n"><b>${esc(u.name)}</b><small>Candidate</small></span><span class="av">${esc(initials(u.name))}</span>${u.role==='candidate'?`<button class="icon-btn" data-act="logout" title="Sign out" aria-label="Sign out">${I('logout')}</button>`:''}</div></header>`;
+const hero=(inner,cls='',extra='')=>`<section class="hero ${cls}">${extra}<div class="hero-in">${inner}</div><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i></section>`;
+const NOTE=`<p class="note">Prototype: accounts, assessments and results are saved in this browser only.</p>`;
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
+
+/* ---------- views ---------- */
+function render(){
+ applyTheme(ui.nav==='settings'&&ui.draft?ui.draft.brand:S.settings.brand);
+ const u=me();
+ if(!u){app.innerHTML=loginView();return}
+ if(u.role==='admin'){let ch=false;S.attempts.forEach(a=>{if(a.status==='in_progress'&&catchUp(a))ch=true});if(ch)save();app.innerHTML=ui.preview?previewShell(u):adminShell(u)}
+ else app.innerHTML=candShell(u);
+ tick();
+}
+function loginView(){return `<div class="login"><i class="blob b1"></i><i class="blob b2"></i><div class="lcard">${brandMark('big')}
+ <h1>Sign in</h1><p class="muted">Use the account your hiring team gave you.</p>
+ <form id="login" autocomplete="off" novalidate>
+ <label class="tf"><span>Username</span><input name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+ <label class="tf"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label>
+ <p class="ferr" id="lerr" role="alert"></p><button class="btn filled wide">Sign in</button></form>
+ <div class="demo">Demo accounts: <b>admin</b> / admin123 · <b>maria.lopez</b> / demo123<br><button class="link" data-act="reset">Reset demo data</button></div>
+ </div></div>`}
+
+function adminShell(u){
+ const nav=[['projects','folder_open','Projects'],['users','group','Users'],['settings','palette','Settings']],s=S.settings;
+ const body=ui.nav==='users'?usersView():ui.nav==='settings'?settingsView():ui.pid?projectView():projectsView();
+ return `<div class="shell"><nav class="rail" aria-label="Main"><div class="rail-logo">${s.logo?`<img src="${s.logo.data}" alt="">`:I('fact_check')}</div>
+ ${nav.map(([k,ic,l])=>`<button class="rail-i${ui.nav===k?' on':''}" data-act="nav" data-k="${k}" ${ui.nav===k?'aria-current="page"':''}><span class="ind">${I(ic)}</span><span>${l}</span></button>`).join('')}</nav>
+ <div class="main">${topBar(u,'Admin')}<main class="page">${body}</main>${NOTE}</div></div>`}
+
+function projectsView(){
+ const arch=S.projects.filter(p=>p.archived).length,ps=S.projects.filter(p=>ui.showArch||!p.archived);
+ return `<div class="ph"><div><h1>Projects</h1><p class="muted">Each project holds one assessment, its candidates and their evaluations.</p></div><button class="fab" data-act="newProject">${I('add')}New project</button></div>
+ ${arch?`<label class="sw" style="margin-bottom:16px"><input type="checkbox" id="showArch"${ui.showArch?' checked':''}>Show archived (${arch})</label>`:''}
+ ${ps.length?`<div class="grid">${ps.map(p=>{const at=S.attempts.filter(a=>a.projectId===p.id&&p.members.includes(a.userId)),done=at.filter(a=>a.status==='submitted').length,live=at.length-done,as=p.assessment,n=p.members.filter(id=>userBy(id)).length;
+ return `<button class="card pcard${p.archived?' arch':''}" data-act="openProject" data-id="${p.id}"><span class="row" style="justify-content:space-between"><span class="pc-ic">${I(p.archived?'inventory_2':'assignment')}</span>${p.archived?'<span class="chip">Archived</span>':''}</span><span class="pc-t">${esc(p.name)}</span>
+ ${p.description?`<span class="muted pc-d">${esc(p.description)}</span>`:''}<span class="pc-a">${as?`${I('quiz')}${esc(as.title)}`:`${I('upload_file')}No assessment uploaded yet`}</span>
+ <span class="pc-s"><span><b>${n}</b> ${n===1?'candidate':'candidates'}</span><span><b>${done}</b> submitted</span>${live?`<span><b>${live}</b> in progress</span>`:''}${as?`<span><b>${as.totalTimeMinutes}</b> min</span>`:''}</span></button>`}).join('')}</div>`
+ :empty('folder_open','No projects yet','Create a project, upload its assessment JSON, then assign candidates.')}`}
+
+function projectView(){
+ const p=proj(ui.pid);if(!p){ui.pid=null;return projectsView()}
+ if(ui.aid){const a=S.attempts.find(x=>x.id===ui.aid);if(a&&a.status==='submitted')return evalDetail(p,a);ui.aid=null}
+ if(ui.cmp)return compareView(p);
+ const tabs=[['evaluations','Evaluations'],['questions','Question statistics'],['candidates','Candidates'],['assessment','Assessment']];
+ return `<button class="back" data-act="back">${I('arrow_back')}Projects</button>
+ <div class="ph"><div><h1>${esc(p.name)} ${p.archived?'<span class="chip">Archived</span>':''}</h1>${p.description?`<p class="muted">${esc(p.description)}</p>`:''}</div>
+ <div class="row">${p.assessment?`<button class="btn tonal" data-act="preview">${I('visibility')}Preview as candidate</button>`:''}<button class="btn outlined" data-act="editProject">${I('edit')}Edit project</button></div></div>
+ <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${ui.ptab===k}" class="tab${ui.ptab===k?' on':''}" data-act="ptab" data-k="${k}">${l}</button>`).join('')}</div>
+ <section>${ui.ptab==='candidates'?candidatesTab(p):ui.ptab==='assessment'?assessmentTab(p):ui.ptab==='questions'?statsTab(p):evaluationsTab(p)}</section>`}
+
+function evalRows(p){return p.members.map(userBy).filter(u=>u&&u.role==='candidate').map(u=>{const a=attemptOf(p.id,u.id);return{u,a,g:a&&a.status==='submitted'?grade(a):null}})}
+function filteredRows(p){
+ const f=ui.ev;let rows=evalRows(p);
+ if(f.q){const q=f.q.toLowerCase();rows=rows.filter(r=>(ui.blind?alias(p,r.u.id):r.u.name+' '+r.u.username).toLowerCase().includes(q))}
+ if(f.status!=='all')rows=rows.filter(r=>(r.a?r.a.status:'none')===f.status);
+ if(f.result!=='all')rows=rows.filter(r=>r.g&&r.g.result===f.result);
+ if(f.decision!=='all')rows=rows.filter(r=>r.g&&(f.decision==='none'?!(r.a.review&&r.a.review.decision):r.a.review&&r.a.review.decision===f.decision));
+ const key={name:r=>nameOf(p,r.u).toLowerCase(),score:r=>r.g?(r.g.max?r.g.total/r.g.max:0):-1,time:r=>r.g?r.a.submittedAt-r.a.startedAt:-1,submitted:r=>r.a&&r.a.submittedAt||0}[f.sort]||(r=>0);
+ return rows.sort((x,y)=>{const a=key(x),b=key(y);return(a<b?-1:a>b?1:0)*f.dir});
+}
+function evaluationsTab(p){
+ if(!p.assessment)return empty('upload_file','Upload the assessment first','Open the Assessment tab and upload the JSON file with the questions.');
+ const rows=evalRows(p);
+ if(!rows.length)return empty('person_add','No candidates assigned','Open the Candidates tab to assign people to this project.');
+ const sub=rows.filter(r=>r.g),avg=sub.length?Math.round(sub.reduce((t,r)=>t+(r.g.max?r.g.total/r.g.max:0),0)/sub.length*100):null,
+  avgT=sub.length?sub.reduce((t,r)=>t+(r.a.submittedAt-r.a.startedAt),0)/sub.length:null,f=ui.ev;
+ const opt=(k,v,l)=>`<option value="${v}"${f[k]===v?' selected':''}>${l}</option>`;
+ return `<div class="stats">
+ <div class="stat"><small>Submitted</small><b>${sub.length}<span>/ ${rows.length}</span></b></div>
+ <div class="stat"><small>Average score</small><b>${avg==null?'—':avg+'%'}</b></div>
+ <div class="stat"><small>Average time spent</small><b>${avgT==null?'—':dur(avgT)}</b><span class="muted">limit ${p.assessment.totalTimeMinutes}:00</span></div>
+ <div class="stat"><small>Meet thresholds</small><b>${sub.filter(r=>r.g.result==='ok').length}<span>/ ${sub.length}</span></b></div>
+ <div class="stat"><small>Decided</small><b>${sub.filter(r=>r.a.review&&r.a.review.decision).length}<span>/ ${sub.length}</span></b></div></div>
+ <div class="filters"><label class="search">${I('search')}<input id="evq" type="search" placeholder="Search candidates" value="${esc(f.q)}" aria-label="Search candidates"></label>
+ <select class="sel evf" data-f="status" aria-label="Status">${opt('status','all','Any status')}${opt('status','submitted','Submitted')}${opt('status','in_progress','In progress')}${opt('status','none','Not started')}</select>
+ <select class="sel evf" data-f="result" aria-label="Result">${opt('result','all','Any result')}${opt('result','ok','Meets thresholds')}${opt('result','warn','Review')}${opt('result','fail','Below thresholds')}</select>
+ <select class="sel evf" data-f="decision" aria-label="Decision">${opt('decision','all','Any decision')}${opt('decision','none','Not decided')}${opt('decision','advance','Advance')}${opt('decision','hold','Hold')}${opt('decision','reject','Reject')}</select>
+ <label class="sw"><input type="checkbox" id="blind"${ui.blind?' checked':''}>Blind review</label></div>
+ <div class="tbar" id="evtools">${evalTools(p)}</div>
+ <div id="evtable">${evalTable(p)}</div>`}
+function evalTools(p){const n=ui.ev.sel.length,any=evalRows(p).some(r=>r.g);
+ return `<h2>Evaluations</h2><div class="row"><button class="btn tonal" data-act="compare"${n>=2?'':' disabled'}>${I('compare_arrows')}Compare${n?` (${n})`:''}</button>${any?`<button class="btn text" data-act="downloadCsv">${I('download')}Download CSV</button>`:''}</div>`}
+function evalTable(p){
+ const rows=filteredRows(p),f=ui.ev,sh=(k,l,cls='')=>`<th class="${cls}"><button class="sortb" data-act="sort" data-k="${k}">${l}${f.sort===k?I(f.dir>0?'arrow_upward':'arrow_downward'):''}</button></th>`;
+ if(!rows.length)return empty('filter_alt_off','No candidates match','Change the search or the filters.');
+ return `<div class="tablewrap"><table class="dt stack"><thead><tr><th class="selc"><span class="ms" aria-hidden="true" title="Select 2 or 3 to compare">checklist</span></th>${sh('name','Candidate')}<th>Status</th>${sh('score','Score','n')}<th>Result</th><th>Decision</th>${sh('time','Time spent','n')}<th>Activity</th>${sh('submitted','Submitted')}<th></th></tr></thead><tbody>
+ ${rows.map(({u,a,g})=>{const act=g?actSummary(a):null;return `<tr${g?` class="click" data-act="openEval" data-id="${a.id}" tabindex="0"`:''}>
+ <td class="selc">${g?`<input type="checkbox" class="selbox" data-id="${a.id}"${f.sel.includes(a.id)?' checked':''} aria-label="Select ${esc(nameOf(p,u))} for comparison">`:''}</td>
+ <td><span class="who"><span class="av s">${ui.blind?'#':esc(initials(u.name))}</span><span><b>${esc(nameOf(p,u))}</b>${ui.blind?'':`<small class="muted">${esc(u.username)}</small>`}</span></span></td>
+ <td>${statusChip(a)}</td>
+ <td class="n">${g?`<b>${g.total}</b> / ${g.max} <small class="muted">${g.max?Math.round(g.total/g.max*100):0}%</small>`:''}</td>
+ <td>${g?resultChip(g.result):''}</td><td>${g?decChip(a.review):''}</td>
+ <td class="n">${g?dur(a.submittedAt-a.startedAt)+(a.autoSubmitted?` <span class="chip warn s" title="Submitted automatically when the time ran out">time out</span>`:'')+(a.timeFactor>1?' '+extraChip(a.timeFactor):''):a?`<span data-live="${a.id}"></span>`:''}</td>
+ <td>${act?(act.leaves||act.pastes?`<span class="chip warn s" title="${esc(actText(act))}">${I('visibility_off')}${act.leaves}× left</span>`:'<span class="muted small">—</span>'):''}</td>
+ <td>${g?dt(a.submittedAt):''}</td><td class="n">${g?I('chevron_right'):''}</td></tr>`}).join('')}
+ </tbody></table></div>`}
+function refreshEval(){const p=proj(ui.pid);if(!p)return;const t=$('#evtable'),b=$('#evtools');if(t)t.innerHTML=evalTable(p);if(b)b.innerHTML=evalTools(p)}
+
+function compareView(p){
+ const as=ui.cmp.map(id=>S.attempts.find(a=>a.id===id)).filter(a=>a&&a.status==='submitted');
+ if(as.length<2){ui.cmp=null;return projectView()}
+ const gs=as.map(grade),cols=as.map((a,i)=>({a,g:gs[i],u:userBy(a.userId)}));
+ const row=(l,f)=>`<tr><td>${l}</td>${cols.map(c=>`<td>${f(c)}</td>`).join('')}</tr>`;
+ const secIds=[...new Set(cols.flatMap(c=>c.a.assessment.sections.map(s=>s.id)))];
+ const qids=[...new Set(cols.flatMap(c=>qsOf(c.a.assessment).map(q=>q.id)))];
+ const chkLabels=[...new Set(cols.flatMap(c=>c.g.checks.map(x=>x.t.split(':')[0])))];
+ return `<button class="back" data-act="closeCmp">${I('arrow_back')}${esc(p.name)}</button><div class="ph"><div><h1>Compare candidates</h1><p class="muted">${esc(p.assessment?p.assessment.title:'')}</p></div></div>
+ <div class="tablewrap scroll"><table class="dt cmp"><thead><tr><th></th>${cols.map(c=>`<th><span class="who"><span class="av s">${ui.blind?'#':esc(initials(c.u?c.u.name:'?'))}</span><b>${esc(nameOf(p,c.u))}</b></span></th>`).join('')}</tr></thead><tbody>
+ ${row('Score',c=>`<b>${c.g.total}</b> / ${c.g.max} (${c.g.max?Math.round(c.g.total/c.g.max*100):0}%)`)}
+ ${row('Result',c=>resultChip(c.g.result)||'—')}${row('Decision',c=>decChip(c.a.review)||'<span class="muted">Not decided</span>')}
+ ${row('Time spent',c=>dur(c.a.submittedAt-c.a.startedAt)+` <span class="muted small">of ${dur(limitMs(c.a))}</span> `+extraChip(c.a.timeFactor))}
+ ${row('Activity',c=>esc(actText(actSummary(c.a))))}
+ ${secIds.map(id=>row(`Section ${esc(id)}`,c=>{const x=c.g.secs.find(z=>z.s.id===id);return x?`${x.pts} / ${x.max} <span class="muted small">${x.time!=null?dur(x.time):''}</span>`:'—'})).join('')}
+ ${chkLabels.map(l=>row(esc(l),c=>{const x=c.g.checks.find(z=>z.t.split(':')[0]===l);return x?`<span class="${x.lvl==='ok'?'okc':x.lvl==='info'?'':'badc'}">${I(CHK[x.lvl])}</span>`:'—'})).join('')}
+ ${qids.map(id=>row(esc(id),c=>{const s=c.g.secs.flatMap(x=>x.qs).find(r=>r.q.id===id);return !s?'<span class="muted small">not drawn</span>':s.ok?`<span class="okc">${I('check')}</span>`:`<span class="badc">${I(s.g.length?'close':'remove')}</span>`})).join('')}
+ </tbody></table></div><p class="muted small" style="margin-top:8px">${I('remove')} = not answered. Click a candidate in the evaluations list for full details.</p>`}
+
+function statsFor(p){
+ const at=S.attempts.filter(a=>a.projectId===p.id&&a.status==='submitted'),m={};
+ at.forEach(a=>qsOf(a.assessment).forEach(q=>{const s=m[q.id]||(m[q.id]={n:0,ok:0,blank:0,opts:{},times:[]}),g=(a.answers||{})[q.id]||[];s.n++;
+  if(!g.length)s.blank++;else if(sameSet(g,q.correctAnswers||[]))s.ok++;g.forEach(o=>s.opts[o]=(s.opts[o]||0)+1);const t=(a.qtimes||{})[q.id];if(t)s.times.push(t.n||1)}));
+ return{n:at.length,m}}
+function statsTab(p){
+ if(!p.assessment)return empty('upload_file','No assessment yet','Upload the assessment first.');
+ const {n,m}=statsFor(p);
+ if(!n)return empty('query_stats','No submitted evaluations yet','Statistics appear once candidates submit their answers.');
+ return `<p class="muted">Based on ${plural(n,'submitted evaluation')}. Use it to spot questions that are broken, ambiguous, too easy or too hard.${n<5?' With so few answers, treat the flags as hints only.':''}</p>
+ ${p.assessment.sections.map(s=>`<h2 style="margin:24px 0 12px">${esc(s.id)} · ${esc(s.title)}</h2>${s.questions.map(q=>{const st=m[q.id];
+  if(!st)return `<div class="card"><div class="qh"><span class="qid">${esc(q.id)}</span><span class="muted small">No answers yet</span><button class="btn text" style="margin-left:auto" data-act="editQ" data-id="${esc(q.id)}">${I('edit')}Edit</button></div><p class="pre">${esc(q.title)}</p></div>`;
+  const pc=Math.round(st.ok/st.n*100),cor=q.correctAnswers||[],fl=[];
+  if(st.n>=3&&pc<30)fl.push(['fail','Very hard: under 30% correct']);if(st.n>=3&&pc===100)fl.push(['warn','Everyone got it right: it may be too easy']);
+  const topWrong=Object.entries(st.opts).filter(([o])=>!cor.includes(o)).sort((a,b)=>b[1]-a[1])[0],topRight=Math.max(0,...cor.map(o=>st.opts[o]||0));
+  if(q.type==='RADIO'&&topWrong&&topWrong[1]>topRight)fl.push(['fail',`A wrong option was chosen more often than the correct one: check the question`]);
+  if(st.blank/st.n>=.25)fl.push(['warn',`Left blank by ${Math.round(st.blank/st.n*100)}%: maybe not enough time`]);
+  return `<div class="card"><div class="qh"><span class="qid">${esc(q.id)} · ${q.type==='CHECKBOX'?'Select all':'Single choice'} · ${+q.points||0} pts</span><b style="margin-left:auto">${pc}% correct</b><span class="muted small">(${st.ok} of ${st.n})</span><button class="btn text" data-act="editQ" data-id="${esc(q.id)}">${I('edit')}Edit</button></div>
+  <p class="pre" style="margin-top:6px">${esc(q.title)}</p>${q.code?`<pre class="code">${esc(q.code)}</pre>`:''}
+  <div class="bars">${(q.options||[]).map(o=>{const c=st.opts[o]||0,w=Math.round(c/st.n*100),r=cor.includes(o);return `<div class="bar${r?' right':''}"><span class="bt">${r?I('check_circle'):''}${esc(o)}</span><span class="bv">${c} · ${w}%</span><span class="bb"><i style="width:${w}%"></i></span></div>`}).join('')}
+  ${st.blank?`<div class="bar"><span class="bt muted">No answer</span><span class="bv">${st.blank} · ${Math.round(st.blank/st.n*100)}%</span><span class="bb"><i style="width:${Math.round(st.blank/st.n*100)}%"></i></span></div>`:''}</div>
+  ${fl.length?`<div class="flags">${fl.map(([c,t])=>`<span class="chip ${c}">${I(c==='fail'?'error':'info')}${esc(t)}</span>`).join('')}</div>`:''}</div>`}).join('')}`).join('')}`}
+
+function candidatesTab(p){
+ const cs=p.members.map(userBy).filter(Boolean);
+ return `<div class="tbar" style="margin-top:0"><h2>Assigned candidates</h2><button class="btn tonal" data-act="assign">${I('person_add')}Assign candidates</button></div>
+ ${cs.length?`<ul class="list">${cs.map(u=>`<li><span class="av s">${esc(initials(u.name))}</span><span class="grow"><b>${esc(u.name)}</b><small class="muted">${esc(u.username)}</small></span>${u.extraTime?extraChip(1+u.extraTime/100):''}${statusChip(attemptOf(p.id,u.id))}<button class="icon-btn" data-act="unassign" data-id="${u.id}" title="Remove from project" aria-label="Remove ${esc(u.name)} from this project">${I('person_remove')}</button></li>`).join('')}</ul>`
+ :empty('group_add','Nobody assigned yet','Assign existing candidate accounts, or create or import them under Users.')}`}
+
+function assessmentTab(p){
+ const as=p.assessment;
+ const up=`<div id="uperr"></div><label class="drop" id="drop"><input type="file" accept=".json,application/json" id="file" hidden>${I('upload_file')}<b>${as?'Replace the assessment':'Upload the assessment'}</b><span class="muted">Drop a .json file here or choose one: sections with questions, options, correct answers, points and time limits.</span><span class="btn tonal">Choose file</span></label>`;
+ if(!as)return up;
+ const started=S.attempts.filter(a=>a.projectId===p.id).length,h=as.hrOnly,hc=[];
+ if(h){if(h.provisionalMinimumTotal!=null)hc.push({lvl:'info',t:`Minimum total: ${h.provisionalMinimumTotal} of ${candMax(as)} points`});
+  for(const [id,mn] of Object.entries(h.minimumSectionPoints||{}))hc.push({lvl:'info',t:`Section ${id}: at least ${mn} points`});
+  if((h.requiredCorrectQuestionIds||[]).length)hc.push({lvl:'info',t:`Must be correct: ${h.requiredCorrectQuestionIds.join(', ')}`});
+  const c=h.concentrationComparison;if(c)hc.push({lvl:'info',t:`Concentration: warn when ${c.late} scores ${c.warningDeclinePoints} percentage points below ${c.early}`})}
+ const pooled=as.sections.some(s=>s.pickQuestions&&s.pickQuestions<s.questions.length);
+ return `<div class="card"><div class="ph" style="margin:0"><h2>${esc(as.title)}</h2><button class="btn outlined" data-act="downloadJson">${I('download')}Download JSON</button></div>${as.description?`<p class="muted pre" style="margin-top:6px">${esc(as.description)}</p>`:''}
+ <div class="chips">${as.shuffleQuestions?`<span class="chip">${I('shuffle')}Questions shuffled</span>`:''}${as.shuffleOptions?`<span class="chip">${I('shuffle')}Options shuffled</span>`:''}${pooled?`<span class="chip">${I('casino')}Random question pools</span>`:''}</div>
+ <div class="kv"><div><small>Time limit</small><b>${as.totalTimeMinutes} min</b></div><div><small>Questions per candidate</small><b>${as.sections.reduce((t,s)=>t+Math.min(s.pickQuestions||s.questions.length,s.questions.length),0)}</b>${pooled?`<span class="muted">from ${qsOf(as).length} in the file</span>`:''}</div><div><small>Points per candidate</small><b>${candMax(as)}</b></div><div><small>File</small><b>${esc(p.fileName||'—')}</b><span class="muted">${dt(p.uploadedAt)}</span></div></div>
+ <table class="dt stack"><thead><tr><th>Section</th><th class="n">Questions</th><th class="n">Points</th><th class="n">Time limit</th></tr></thead><tbody>${as.sections.map(s=>`<tr><td><b>${esc(s.id)}</b> · ${esc(s.title)}</td><td class="n">${s.pickQuestions&&s.pickQuestions<s.questions.length?`${s.pickQuestions} of ${s.questions.length}`:s.questions.length}</td><td class="n">${drawnPts(s)}</td><td class="n">${s.timeLimitMinutes?s.timeLimitMinutes+' min':'—'}</td></tr>`).join('')}</tbody></table>
+ ${hc.length?`<h3>Thresholds (visible to admins only)</h3>${checkList(hc)}${h.limitations?`<p class="muted small">${esc(h.limitations)}</p>`:''}`:''}</div>
+ <details class="card"${ui.openQ?' open':''} id="qlist"><summary>Questions and answers<span class="muted small">Edit any question here</span></summary>${as.sections.map(s=>`<h3>${esc(s.id)} · ${esc(s.title)}</h3>${s.description?`<p class="muted small pre">${esc(s.description)}</p>`:''}<ol class="qa">${s.questions.map(q=>`<li><div class="qh"><span class="qid">${esc(q.id)} · ${q.type==='CHECKBOX'?'Select all':'Single choice'} · ${+q.points||0} pts</span><button class="btn text" style="margin-left:auto" data-act="editQ" data-id="${esc(q.id)}">${I('edit')}Edit</button></div><p class="pre">${esc(q.title)}</p>${q.code?`<pre class="code">${esc(q.code)}</pre>`:''}<ul class="opts">${(q.options||[]).map(o=>`<li${(q.correctAnswers||[]).includes(o)?' class="right"':''}>${esc(o)}</li>`).join('')}</ul>${q.answerExplanation?`<p class="muted small">${esc(q.answerExplanation)}</p>`:''}</li>`).join('')}</ol>`).join('')}</details>
+ ${started?`<p class="muted small">${plural(started,'candidate')} already started. They keep the version they started with if you change or replace it.</p>`:''}${up}`}
+
+function answersHTML(g){
+ return g.secs.map(x=>`<details class="card"><summary>${esc(x.s.id)} · ${esc(x.s.title)}<span class="muted">${x.pts} / ${x.max} pts</span></summary><ol class="qa">${x.qs.map(r=>`<li class="${r.ok?'ok':'bad'}"><div class="qh">${I(r.ok?'check_circle':'cancel')}<span class="qid">${esc(r.q.id)}</span>${r.f?`<span class="chip ter s">${I('flag')}Flagged</span>`:''}${r.t?`<span class="muted small">answered after ${dur(r.t.first)}${r.t.n>1?` · changed ${r.t.n-1}×`:''}</span>`:''}<span class="pts">${r.p} / ${r.w}</span></div>
+ <p class="pre">${esc(r.q.title)}</p>${r.q.code?`<pre class="code">${esc(r.q.code)}</pre>`:''}<p><small>Answer</small> ${r.g.length?r.g.map(esc).join('; '):'<i class="muted">No answer</i>'}</p>${r.ok?'':`<p><small>Correct</small> ${(r.q.correctAnswers||[]).map(esc).join('; ')}</p>`}${r.q.answerExplanation?`<p class="muted small">${esc(r.q.answerExplanation)}</p>`:''}</li>`).join('')}</ol></details>`).join('')}
+function evalDetail(p,a){
+ const u=userBy(a.userId),g=grade(a),as=a.assessment,pct=g.max?Math.round(g.total/g.max*100):0,f=Object.entries(a.fields||{}),act=actSummary(a),rv=a.review||{};
+ const evs=(a.events||[]).filter(e=>['leave','return','copy','paste'].includes(e.k)),EVL={leave:'Left the page',return:'Came back',copy:'Copied text',paste:'Pasted text'};
+ return `<button class="back" data-act="closeEval">${I('arrow_back')}${esc(p.name)}</button>
+ <div class="ph"><div class="who big"><span class="av">${ui.blind?'#':esc(initials(u?u.name:'?'))}</span><div><h1>${esc(nameOf(p,u))}</h1><p class="muted">${esc(as.title)}</p></div></div>
+ <div class="row"><button class="btn filled" data-act="downloadPdf">${I('picture_as_pdf')}Download PDF</button><button class="btn outlined" data-act="copyEval">${I('content_copy')}Copy summary</button><button class="btn outlined danger" data-act="retake" data-id="${a.id}">${I('restart_alt')}Allow retake</button></div></div>
+ <div class="stats">
+ <div class="stat hero-s"><small>Score</small><b>${g.total}<span>/ ${g.max}</span></b><div class="meter"><i style="width:${pct}%"></i></div><span class="muted">${pct}%</span></div>
+ <div class="stat"><small>Time spent</small><b>${dur(a.submittedAt-a.startedAt)}</b><span class="muted">limit ${dur(limitMs(a))}${a.timeFactor>1?` (+${Math.round((a.timeFactor-1)*100)}% extra time)`:''}${a.autoSubmitted?' · submitted when time ran out':''}</span></div>
+ <div class="stat"><small>Result</small><div class="rb">${resultChip(g.result)||'<b class="sm">—</b>'}</div><span class="muted">Provisional. Review the answers before deciding.</span></div>
+ <div class="stat"><small>Submitted</small><b class="sm">${dt(a.submittedAt)}</b><span class="muted">started ${dt(a.startedAt)}</span></div></div>
+ <form id="review" class="card" style="margin-top:12px"><h2>Your decision</h2><p class="muted small">${rv.at?`Last saved ${dt(rv.at)}${userBy(rv.by)?` by ${esc(userBy(rv.by).name)}`:''}.`:'Not decided yet.'}</p>
+ <div class="seg" role="radiogroup" aria-label="Decision" style="margin:8px 0 14px">${Object.entries(DEC).map(([k,[,ic,l]])=>`<label><input type="radio" name="decision" value="${k}"${rv.decision===k?' checked':''}><span>${I(ic)}${l}</span></label>`).join('')}</div>
+ <label class="tf"><span>Notes for the hiring team</span><textarea name="note" rows="3" maxlength="2000">${esc(rv.note||'')}</textarea></label>
+ <div class="row end">${rv.decision?`<button type="button" class="btn text" data-act="clearReview">Clear decision</button>`:''}<button class="btn filled">${I('save')}Save decision</button></div></form>
+ ${f.length&&!ui.blind?`<div class="kv card">${f.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v||'—')}</b></div>`).join('')}</div>`:''}
+ ${g.checks.length?`<h2 style="margin-top:24px">Thresholds</h2>${checkList(g.checks)}${as.hrOnly&&as.hrOnly.limitations?`<p class="muted small">${esc(as.hrOnly.limitations)}</p>`:''}`:''}
+ <div class="card"><h2>Activity during the assessment</h2><p style="margin-top:6px">${act.leaves||act.copies||act.pastes?`${I('visibility_off')} The candidate ${esc(actText(act))}.`:`${I('check_circle')} The candidate stayed on the page the whole time.`}</p>
+ ${evs.length?`<ul class="evlist">${evs.map(e=>`<li><time>${dur(e.t-a.startedAt)}</time><span>${EVL[e.k]}${e.s!=null&&as.sections[e.s]?` · section ${esc(as.sections[e.s].id)}`:''}</span></li>`).join('')}</ul>`:''}
+ <p class="muted small" style="margin-top:8px">Candidates are told this is recorded. Leaving can have innocent reasons, such as a notification or a dropped connection: ask before drawing conclusions.</p></div>
+ <div class="tbar"><h2>Sections</h2></div>
+ <div class="tablewrap"><table class="dt stack"><thead><tr><th>Section</th><th class="n">Points</th><th class="n">Correct</th><th class="n">Time used</th><th class="n">Time limit</th></tr></thead><tbody>
+ ${g.secs.map(x=>{const lim=x.s.timeLimitMinutes?x.s.timeLimitMinutes*6e4*(a.timeFactor||1):0,out=lim&&x.time!=null&&x.time>=lim-500;return `<tr><td><b>${esc(x.s.id)}</b> · ${esc(x.s.title)}</td><td class="n"><b>${x.pts}</b> / ${x.max}</td><td class="n">${x.qs.filter(r=>r.ok).length} of ${x.qs.length}</td><td class="n">${x.time!=null?dur(x.time):'—'}${out?` <span class="chip warn s">time out</span>`:''}</td><td class="n">${lim?dur(lim):'—'}</td></tr>`}).join('')}
+ </tbody></table></div>
+ <div class="tbar"><h2>Answers</h2></div>${answersHTML(g)}`}
+
+function usersView(){
+ return `<div class="ph"><div><h1>Users</h1><p class="muted">Create sign-in accounts, give extra time where needed, and choose which projects each candidate can take.</p></div><div class="row"><button class="btn outlined" data-act="importCsv">${I('upload')}Import CSV</button><button class="fab" data-act="newUser">${I('person_add')}New user</button></div></div>
+ <div class="tablewrap"><table class="dt stack"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Extra time</th><th>Projects</th><th class="n">Actions</th></tr></thead><tbody>
+ ${S.users.map(u=>{const ps=S.projects.filter(p=>p.members.includes(u.id));return `<tr><td><span class="who"><span class="av s">${esc(initials(u.name))}</span><b>${esc(u.name)}</b></span></td><td>${esc(u.username)}</td>
+ <td>${u.role==='admin'?`<span class="chip pri">${I('admin_panel_settings')}Admin</span>`:`<span class="chip">Candidate</span>`}</td><td>${u.role==='candidate'&&u.extraTime?`+${u.extraTime}%`:'<span class="muted">—</span>'}</td>
+ <td>${u.role==='admin'?'<span class="muted">All projects</span>':ps.length?`<span class="chips">${ps.map(p=>`<span class="chip">${esc(p.name)}</span>`).join('')}</span>`:'<span class="muted">None</span>'}</td>
+ <td class="n"><button class="icon-btn" data-act="editUser" data-id="${u.id}" title="Edit" aria-label="Edit ${esc(u.name)}">${I('edit')}</button>${u.id!==sid?`<button class="icon-btn" data-act="delUser" data-id="${u.id}" title="Delete" aria-label="Delete ${esc(u.name)}">${I('delete')}</button>`:''}</td></tr>`}).join('')}
+ </tbody></table></div>
+ <p class="muted small" style="margin-top:12px">CSV import: a header row with <b>name</b> and optionally <b>username</b>, <b>password</b>, <b>projects</b> (names separated by |) and <b>extra time</b> (25, 50 or 100). Missing usernames and passwords are generated.</p>`}
+
+const SWATCHES=['#0b57d0','#00897b','#2e7d32','#e65100','#d81b60','#6a1b9a','#37474f'];
+function settingsView(){
+ if(!ui.draft)ui.draft=clone(S.settings);const d=ui.draft;
+ return `<div class="ph"><div><h1>Settings</h1><p class="muted">Your brand on the login page, the candidate pages and the PDF reports.</p></div></div>
+ <form id="settings" class="card"><h2>Brand</h2>
+ <label class="tf" style="margin-top:16px"><span>Organisation name</span><input name="orgName" maxlength="60" value="${esc(d.orgName)}"></label>
+ <div class="tf"><span>Brand colour</span><div class="swatches">${SWATCHES.map(c=>`<button type="button" class="swatch" data-act="swatch" data-c="${c}" style="background:${c}" aria-pressed="${d.brand.toLowerCase()===c}" aria-label="Colour ${c}"></button>`).join('')}<input type="color" id="brandpick" value="${esc(d.brand)}" aria-label="Custom colour"></div></div>
+ <p class="hint">The app builds all its colours from this one, in light and dark mode.</p>
+ <div class="tf"><span>Logo</span><div class="logobox"><div class="logoprev">${d.logo?`<img src="${d.logo.data}" alt="Logo preview">`:'<span class="muted small">No logo</span>'}</div><button type="button" class="btn tonal" data-act="pickLogo">${I('upload')}${d.logo?'Replace':'Upload'} logo</button>${d.logo?`<button type="button" class="btn text danger" data-act="removeLogo">Remove</button>`:''}</div></div>
+ <p class="hint">PNG, JPG, WebP or SVG. Wide logos work best; it is resized to fit.</p>
+ <div class="tf"><span>Preview</span><div id="brandprev">${hero(`${brandMark()}<h1>Hello, Alex</h1><p>Your assessments are ready.</p>`,'mini')}</div></div>
+ <h2 style="margin-top:12px">Privacy notice</h2><p class="muted small">Candidates must accept this before they start.</p>
+ <label class="tf"><span>Notice text</span><textarea name="privacy" rows="5" maxlength="3000">${esc(d.privacy)}</textarea></label>
+ <div class="row end"><button type="button" class="btn text" data-act="discardSettings">Discard changes</button><button class="btn filled">${I('save')}Save settings</button></div></form>
+ <div class="card"><h2>Demo data</h2><p class="muted" style="margin-top:6px">Delete everything saved in this browser and restore the sample projects and accounts.</p><button class="btn outlined danger" data-act="reset">${I('restart_alt')}Reset demo data</button></div>`}
+function refreshBrandPreview(){const b=$('#brandprev');if(b)b.innerHTML=hero(`${brandMark()}<h1>Hello, Alex</h1><p>Your assessments are ready.</p>`,'mini');document.querySelectorAll('.swatch').forEach(s=>s.setAttribute('aria-pressed',String(ui.draft.brand.toLowerCase()===s.dataset.c)))}
+
+/* ---------- candidate side ---------- */
+function candShell(u){
+ const a=activeAttempt();
+ if(a)return quizView(a,false);
+ let body;
+ if(ui.intro){const p=proj(ui.intro);if(p&&p.assessment&&!p.archived&&p.members.includes(u.id)&&!attemptOf(p.id,u.id))body=introView(u,p,false);else ui.intro=null}
+ return `${candTop(u)}${body||candHome(u)}${NOTE}`}
+function confetti(){const cs=['#ffd54f','#ff8a80','#80d8ff','#b9f6ca','#ffffff','#ea80fc'];return `<div class="confetti" aria-hidden="true">${Array.from({length:28},(_,i)=>`<i style="left:${(i*37)%100}%;background:${cs[i%cs.length]};animation-delay:${(i%7)*.18}s;transform:rotate(${i*29}deg)"></i>`).join('')}</div>`}
+function candHome(u){
+ const ps=S.projects.filter(p=>p.members.includes(u.id)),d=ui.done&&S.attempts.find(a=>a.id===ui.done);
+ const top=d?hero(`<h1>Thank you, ${esc(u.name.split(' ')[0])}!</h1><p>Your answers were submitted${d.autoSubmitted?' when the time ran out':''}. The hiring team will review them and contact you.</p><div class="facts"><span>${I('schedule')}Time used ${dur(d.submittedAt-d.startedAt)}</span><span>${I('event')}${dt(d.submittedAt)}</span></div>`,'',confetti())
+  :hero(`<h1>Hello, ${esc(u.name.split(' ')[0])}</h1><p>${ps.length?`You have ${plural(ps.filter(p=>!attemptOf(p.id,u.id)&&p.assessment&&!p.archived).length,'assessment')} waiting. Take your time to read the instructions before you begin.`:'Nothing to do yet.'}</p>`);
+ return `${top}<main class="page narrow overlap">
+ ${ps.length?`<div class="alist">${ps.map(p=>{const a=attemptOf(p.id,u.id),as=p.assessment,ext=u.extraTime?1+u.extraTime/100:1;
+ return `<article class="card acard"><div class="ac-h"><span class="pc-ic">${I('assignment')}</span><div><h2>${esc(as?as.title:p.name)}</h2><p class="muted">${esc(p.name)}</p></div></div>
+ ${p.welcome&&!a?`<div class="welcome">${esc(p.welcome)}</div>`:''}
+ ${as?`<div class="facts"><span>${I('timer')}${dur(as.totalTimeMinutes*6e4*ext)} minutes${ext>1?' (with extra time)':''}</span><span>${I('format_list_numbered')}${plural(as.sections.reduce((t,s)=>t+Math.min(s.pickQuestions||s.questions.length,s.questions.length),0),'question')}</span><span>${I('view_agenda')}${plural(as.sections.length,'section')}</span></div>`:''}
+ <div>${a&&a.status==='submitted'?`<span class="chip ok">${I('check')}Submitted ${dt(a.submittedAt)}</span>`:p.archived?`<span class="chip">Closed</span>`:!as?`<span class="muted">Not ready yet. Check back later.</span>`:`<button class="btn filled" data-act="start" data-id="${p.id}">Start assessment${I('arrow_forward')}</button>`}</div></article>`}).join('')}</div>`
+ :`<div class="card">${empty('inbox','No assessments yet','When the hiring team assigns you an assessment, it will appear here.')}</div>`}</main>`}
+const PRACTICE={title:"Practice: which of these is a day of the week?",options:["January","Monday","Winter","Midnight"],correct:"Monday"};
+function introView(u,p,preview){
+ const as=p.assessment,f=preview?1:(u.extraTime?1+u.extraTime/100:1),nq=as.sections.reduce((t,s)=>t+Math.min(s.pickQuestions||s.questions.length,s.questions.length),0);
+ return `${hero(`${brandMark()}<h1>${esc(as.title)}</h1>${as.description?`<p class="pre">${esc(as.description)}</p>`:''}<div class="facts"><span>${I('timer')}${dur(as.totalTimeMinutes*6e4*f)} minutes</span><span>${I('format_list_numbered')}${plural(nq,'question')}</span><span>${I('view_agenda')}${plural(as.sections.length,'section')}</span></div>`)}
+ <main class="page narrow overlap">
+ ${p.welcome?`<div class="card"><div class="welcome">${esc(p.welcome)}</div></div>`:''}
+ <div class="card"><h2>Before you start</h2><ul class="rules">
+ <li>${I('timer')}<span>You have <b>${dur(as.totalTimeMinutes*6e4*f)} minutes</b> in total${f>1?`, including ${Math.round((f-1)*100)}% extra time`:''}. The timer starts when you press Begin and keeps running if you close this page.</span></li>
+ ${as.sections.some(s=>s.timeLimitMinutes)?`<li>${I('hourglass_bottom')}<span>Each section has its own time. When it runs out, the next section starts on its own. You'll get a warning shortly before.</span></li>`:''}
+ <li>${I('block')}<span>You can't go back to a section after you leave it. Within a section, use the numbers at the top to jump between questions and ${I('flag')} to mark one to come back to.</span></li>
+ <li>${I('visibility')}<span>Stay on this page while you work: leaving it, copying and pasting are recorded and shared with the hiring team.</span></li>
+ <li>${I('keyboard')}<span>Tip: after clicking a question, press 1–9 to choose an option. ${I('format_size')} makes the text larger.</span></li>
+ <li>${I('send')}<span>When the total time runs out, your answers are submitted automatically.</span></li></ul>
+ <table class="dt"><thead><tr><th>Section</th><th class="n">Questions</th><th class="n">Time</th></tr></thead><tbody>${as.sections.map(s=>`<tr><td>${esc(s.title)}</td><td class="n">${Math.min(s.pickQuestions||s.questions.length,s.questions.length)}</td><td class="n">${s.timeLimitMinutes?dur(s.timeLimitMinutes*6e4*f):'—'}</td></tr>`).join('')}</tbody></table></div>
+ <fieldset class="card q practice"><legend><span class="qn">${I('school')}</span><span class="pre">${esc(PRACTICE.title)}</span></legend><p class="ohint">Not timed and not scored: just try how answering works.</p>
+ ${PRACTICE.options.map(o=>`<label class="opt"><input type="radio" name="practice" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('')}<p class="pfb" id="pfb" role="status"></p></fieldset>
+ <form id="intro" class="card"><h2 style="margin-bottom:14px">Your details</h2>${(as.candidateFields||[]).map((fl,i)=>{const isN=/\bname\b/i.test(fl.title),isD=!isN&&/\bdate\b/i.test(fl.title),v=isN?u.name:isD?today():'';
+  return `<label class="tf"><span>${esc(fl.title)}${fl.required?'&nbsp;<span class="req">*</span>':''}</span><input name="f${i}"${isD?' type="date"':''} value="${esc(v)}"${fl.required?' required':''}></label>`}).join('')}
+ <details style="margin:4px 0 10px"><summary class="link" style="display:inline">Read the privacy notice</summary><p class="pre small muted" style="margin-top:8px">${esc(S.settings.privacy||DEF_PRIVACY)}</p></details>
+ <label class="consent"><input type="checkbox" name="consent"><span>I have read the privacy notice and I agree to take this assessment under these conditions.</span></label>
+ <p class="ferr" role="alert"></p><div class="row end"><button type="button" class="btn text" data-act="${preview?'pvExit':'cancelIntro'}">Cancel</button><button class="btn filled">Begin assessment${I('play_arrow')}</button></div></form></main>`}
+function quizView(a,preview){
+ const as=a.assessment,s=as.sections[a.sectionIndex],last=a.sectionIndex===as.sections.length-1,logo=S.settings.logo;
+ return `<div class="quiz">${preview?`<div class="pvbar">${I('visibility')}<b>Preview</b><span>Nothing is saved and it never appears in the results.</span><span class="grow"></span><button class="btn text" data-act="pvSkip">${I('skip_next')}${last?'Finish now':'Skip to next section'}</button><button class="btn text" data-act="pvExit">${I('close')}Exit preview</button></div>`:''}
+ <header class="qbar"><div class="qbar-in"><span class="qlogo">${logo?`<img src="${logo.data}" alt="">`:I('fact_check')}</span>
+ <div class="qt"><small>Section ${a.sectionIndex+1} of ${as.sections.length}</small><b>${esc(s.title)}</b></div>
+ <button class="icon-btn" data-act="textSize" aria-pressed="${large}" title="Larger text" aria-label="Larger text">${I('format_size')}</button>
+ <div class="timers">${s.timeLimitMinutes?`<div class="tm" id="tsec" role="timer"><small>Section</small><b>--:--</b></div>`:''}<div class="tm main" id="ttot" role="timer"><small>Time left</small><b>--:--</b></div></div></div>
+ <nav class="qnav" aria-label="Questions in this section">${s.questions.map((q,i)=>`<button class="qchip" data-act="goQ" data-i="${i}" id="nav-${i}" aria-label="Question ${i+1}">${i+1}</button>`).join('')}</nav>
+ <div class="prog"><i id="tprog"></i></div></header>
+ <main class="page narrow">
+ <div class="steps" aria-label="Sections">${as.sections.map((x,i)=>`<span class="${i<a.sectionIndex?'done':i===a.sectionIndex?'cur':''}" title="${esc(x.title)}">${esc(x.id)}</span>`).join('')}</div>
+ <h1>${esc(s.title)}</h1>${s.description?`<p class="pre muted">${esc(s.description)}</p>`:''}<p class="muted">${plural(s.questions.length,'question')}${s.timeLimitMinutes?` · ${dur(s.timeLimitMinutes*6e4*(a.timeFactor||1))} minutes for this section`:''}</p>
+ <form id="qf" onsubmit="return false">${s.questions.map((q,i)=>{const g=a.answers[q.id]||[],t=q.type==='CHECKBOX'?'checkbox':'radio';
+  return `<fieldset class="card q" id="q-${i}"><legend><span class="qn">${i+1}</span><span class="pre">${esc(q.title)}</span>${q.required?'<span class="req" aria-label="required">*</span>':''}<button type="button" class="flag" data-act="flag" data-id="${esc(q.id)}" aria-pressed="${!!a.flags[q.id]}" title="Flag to come back to" aria-label="Flag question ${i+1}">${I('flag')}</button></legend>
+  ${q.code?`<pre class="code">${esc(q.code)}</pre>`:''}${t==='checkbox'?'<p class="ohint">Select all that apply.</p>':''}
+  ${(q.options||[]).map((o,k)=>`<label class="opt"><input type="${t}" name="${esc(q.id)}" value="${esc(o)}"${g.includes(o)?' checked':''}><span>${esc(o)}</span>${k<9?`<kbd>${k+1}</kbd>`:''}</label>`).join('')}</fieldset>`}).join('')}</form>
+ <div class="qfoot"><span class="muted" id="answered"></span><button class="btn filled" data-act="${last?'submitQuiz':'nextSection'}">${last?'Submit assessment':'Next section'}${I(last?'send':'arrow_forward')}</button></div>
+ </main></div>`}
+
+/* ---------- admin preview ---------- */
+function previewShell(u){
+ const v=ui.preview,p=proj(v.pid);if(!p||!p.assessment){ui.preview=null;return adminShell(u)}
+ const bar=`<div class="pvbar">${I('visibility')}<b>Preview</b><span>You see what candidates see. Nothing is saved.</span><span class="grow"></span><button class="btn text" data-act="pvExit">${I('close')}Exit preview</button></div>`;
+ if(v.stage==='quiz'&&v.a&&v.a.status==='in_progress')return quizView(v.a,true);
+ if(v.stage==='done'&&v.a){const g=grade(v.a);return `${bar}<main class="page narrow"><h1 style="margin-top:20px">Preview result</h1><p class="muted">This is what you would see in the evaluation. Nothing was saved.</p>
+  <div class="stats"><div class="stat hero-s"><small>Score</small><b>${g.total}<span>/ ${g.max}</span></b></div><div class="stat"><small>Time used</small><b>${dur(v.a.submittedAt-v.a.startedAt)}</b></div><div class="stat"><small>Result</small><div class="rb">${resultChip(g.result)||'—'}</div></div></div>
+  ${g.checks.length?checkList(g.checks):''}${answersHTML(g)}<div class="row end"><button class="btn outlined" data-act="pvExit">Back to project</button><button class="btn filled" data-act="preview">${I('replay')}Preview again</button></div></main>`}
+ return `${bar}${candTop(u)}${introView(u,p,true)}`}
+
+/* ---------- timer ---------- */
+function updAnswered(){const a=activeAttempt(),el=$('#answered');if(!a||!el)return;const s=a.assessment.sections[a.sectionIndex];
+ const n=s.questions.filter(q=>(a.answers[q.id]||[]).length).length,fl=s.questions.filter(q=>a.flags[q.id]).length;
+ el.textContent=`${n} of ${s.questions.length} answered${fl?` · ${fl} flagged`:''}`;
+ s.questions.forEach((q,i)=>{const c=$('#nav-'+i);if(c){c.classList.toggle('ans',!!(a.answers[q.id]||[]).length);c.classList.toggle('flg',!!a.flags[q.id])}})}
+function quizTick(a){
+ if(catchUp(a)){if(!a.preview)save();if(dlg.open)dlg.close();
+  if(a.status==='submitted'){if(a.preview)ui.preview.stage='done';else ui.done=a.id}
+  render();scrollTo(0,0);toast(a.status==='submitted'?'Time is up. Your answers were submitted.':'Time for that section ended. The next section has started.');return}
+ const {tot,sec}=deadlines(a),now=Date.now(),T=$('#ttot'),X=$('#tsec'),P=$('#tprog');
+ if(T){T.querySelector('b').textContent=clock(tot-now);T.classList.toggle('low',tot-now<6e4)}
+ if(X){X.querySelector('b').textContent=clock(sec-now);X.classList.toggle('low',sec-now<6e4)}
+ if(P)P.style.width=Math.min(100,(now-a.startedAt)/limitMs(a)*100)+'%';
+ const w=ui.warned[a.id]||(ui.warned[a.id]={});
+ const warn=(k,left,at,msg)=>{if(!w[k]&&left<=at&&left>at-5000){w[k]=1;toast(msg)}};
+ warn('t5',tot-now,5*6e4,'5 minutes left in total.');warn('t1',tot-now,6e4,'1 minute left in total. Unanswered questions score 0.');
+ if(sec<tot)warn('s1-'+a.sectionIndex,sec-now,6e4,'1 minute left in this section.');
+ updAnswered()}
+function tick(){
+ const u=me();if(!u)return;const a=activeAttempt();
+ if(a){quizTick(a);return}
+ if(u.role==='admin'){
+  let ch=false;S.attempts.forEach(x=>{if(x.status==='in_progress'&&catchUp(x))ch=true});if(ch){save();if(!dlg.open)render();return}
+  document.querySelectorAll('[data-live]').forEach(el=>{const x=S.attempts.find(y=>y.id===el.dataset.live);if(x&&x.status==='in_progress')el.textContent=`${clock(deadlines(x).tot-Date.now())} left`});
+ }
+}
+setInterval(tick,500);
+
+/* ---------- activity log ---------- */
+function logEv(k){const a=activeAttempt();if(!a)return;const ev=a.events,lastK=ev.length?ev[ev.length-1].k:null;
+ if(k==='leave'&&lastK==='leave')return;if(k==='return'&&lastK!=='leave')return;
+ if(ev.length<400){ev.push({t:Date.now(),k,s:a.sectionIndex});if(!a.preview)save()}}
+document.addEventListener('visibilitychange',()=>logEv(document.hidden?'leave':'return'));
+window.addEventListener('blur',()=>logEv('leave'));window.addEventListener('focus',()=>logEv('return'));
+document.addEventListener('copy',()=>logEv('copy'));document.addEventListener('paste',()=>logEv('paste'));
+
+/* ---------- dialogs ---------- */
+let dlgHandler=null;
+function openDialog(html,handler,wide){if(dlg.open)dlg.close();dlg.classList.toggle('wide',!!wide);dlg.innerHTML=html;dlgHandler=handler;dlg.showModal();const f=dlg.querySelector('input:not([type=hidden]):not([type=radio]):not([type=checkbox]),textarea');if(f)f.focus()}
+function ask(title,text,ok,danger){return new Promise(res=>{openDialog(`<form class="dlg-in"><h2>${esc(title)}</h2><p class="muted">${esc(text)}</p><div class="dlg-act"><button type="button" class="btn text" data-act="dlgClose">Cancel</button><button class="btn filled${danger?' danger':''}">${esc(ok)}</button></div></form>`,()=>{res(true);return true});
+ dlg.addEventListener('close',()=>res(false),{once:true})})}
+async function copy(t,msg){try{await navigator.clipboard.writeText(t);toast(msg||'Copied')}catch(e){openDialog(`<form class="dlg-in"><h2>Copy this text</h2><p class="muted">Your browser blocked copying. Select the text and copy it yourself.</p><textarea class="creds" rows="8" style="width:100%;border:0" readonly>${esc(t)}</textarea><div class="dlg-act"><button class="btn filled">Done</button></div></form>`,()=>true);dlg.querySelector('textarea').select()}}
+function projectDialog(p){
+ openDialog(`<form class="dlg-in"><h2>${p?'Edit project':'New project'}</h2>
+ <label class="tf"><span>Name</span><input name="name" required maxlength="80" value="${esc(p?p.name:'')}" placeholder="e.g. Backend developer, spring round"></label>
+ <label class="tf"><span>Description (admins only)</span><textarea name="description" rows="2" maxlength="300">${esc(p?p.description:'')}</textarea></label>
+ <label class="tf"><span>Welcome message for candidates</span><textarea name="welcome" rows="3" maxlength="600" placeholder="Shown on the candidate's assessment card and before they start">${esc(p?p.welcome:'')}</textarea></label>
+ <p class="ferr" role="alert"></p><div class="dlg-act">${p?`<button type="button" class="btn text danger" data-act="delProject">Delete</button><button type="button" class="btn text" data-act="archiveProject">${p.archived?'Restore':'Archive'}</button><button type="button" class="btn text left" data-act="dupProject">Duplicate</button>`:''}<button type="button" class="btn text" data-act="dlgClose">Cancel</button><button class="btn filled">${p?'Save':'Create'}</button></div></form>`,fd=>{
+  const name=String(fd.get('name')||'').trim(),description=String(fd.get('description')||'').trim(),welcome=String(fd.get('welcome')||'').trim();if(!name)return'Enter a project name.';
+  if(p)Object.assign(p,{name,description,welcome});else{const n={id:uid(),name,description,welcome,archived:false,createdAt:Date.now(),assessment:null,members:[]};S.projects.unshift(n);ui.pid=n.id;ui.ptab='assessment'}
+  save();render();toast(p?'Project saved':'Project created. Upload its assessment next.');return true})}
+function assignDialog(p){
+ const cs=S.users.filter(u=>u.role==='candidate');
+ openDialog(`<form class="dlg-in"><h2>Assign candidates</h2><p class="muted">${esc(p.name)}</p>${cs.length?`<div class="dlg-list">${cs.map(u=>`<label class="opt"><input type="checkbox" name="m" value="${u.id}"${p.members.includes(u.id)?' checked':''}><span><b>${esc(u.name)}</b> <small class="muted">${esc(u.username)}</small></span></label>`).join('')}</div>`:'<p>No candidate accounts yet. Create or import them under Users.</p>'}
+ <div class="dlg-act"><button type="button" class="btn text" data-act="dlgClose">Cancel</button>${cs.length?'<button class="btn filled">Save</button>':''}</div></form>`,fd=>{
+  p.members=fd.getAll('m');save();render();toast('Candidates updated');return true})}
+const genPw=()=>{const cs='abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(10);crypto.getRandomValues(r);return[...r].map(x=>cs[x%cs.length]).join('')};
+function credsDialog(title,rows){
+ const text=rows.map(r=>`${r.name}\nUsername: ${r.username}\nPassword: ${r.password}`).join('\n\n');
+ openDialog(`<form class="dlg-in"><h2>${esc(title)}</h2><p class="muted">Send these sign-in details to each person. Passwords are not shown again.</p><p class="creds">${esc(text)}</p>
+ <div class="dlg-act"><button type="button" class="btn text" data-act="copyCreds">${I('content_copy')}Copy</button>${rows.length>1?`<button type="button" class="btn text" data-act="downloadCreds">${I('download')}Download CSV</button>`:''}<button class="btn filled">Done</button></div></form>`,()=>true);
+ ui.creds=rows}
+function userDialog(u){
+ const isNew=!u,role=u?u.role:'candidate',ext=u?u.extraTime||0:0;
+ openDialog(`<form class="dlg-in" novalidate><h2>${isNew?'New user':'Edit user'}</h2>
+ <label class="tf"><span>Full name</span><input name="name" required value="${esc(u?u.name:'')}" autocomplete="off"></label>
+ <label class="tf"><span>Username</span><input name="username" required value="${esc(u?u.username:'')}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+ <div class="tf"><span>${isNew?'Password':'New password (leave empty to keep the current one)'}</span><div class="pw"><input name="password" autocomplete="new-password" spellcheck="false"><button type="button" class="btn text" data-act="genPw">Generate</button></div></div>
+ <div class="tf"><span>Role</span><div class="seg" role="radiogroup" aria-label="Role"><label><input type="radio" name="role" value="candidate"${role==='candidate'?' checked':''}><span>${I('person')}Candidate</span></label><label><input type="radio" name="role" value="admin"${role==='admin'?' checked':''}><span>${I('admin_panel_settings')}Admin</span></label></div></div>
+ <div class="candonly"${role==='admin'?' hidden':''}><label class="tf"><span>Extra time (an accommodation, for example for dyslexia)</span><select name="extra">${[0,25,50,100].map(v=>`<option value="${v}"${ext===v?' selected':''}>${v?`+${v}%`:'None'}</option>`).join('')}</select></label>
+ <fieldset class="projs"><legend>Projects this candidate can take</legend>${S.projects.length?S.projects.map(p=>`<label class="opt"><input type="checkbox" name="proj" value="${p.id}"${u&&p.members.includes(u.id)?' checked':''}><span>${esc(p.name)}${p.archived?' <small class="muted">(archived)</small>':''}</span></label>`).join(''):'<p class="muted">No projects yet.</p>'}</fieldset></div>
+ <p class="ferr" role="alert"></p><div class="dlg-act"><button type="button" class="btn text" data-act="dlgClose">Cancel</button><button class="btn filled">${isNew?'Create user':'Save'}</button></div></form>`,fd=>{
+  const name=String(fd.get('name')||'').trim(),un=String(fd.get('username')||'').trim().toLowerCase(),pw=String(fd.get('password')||''),r=fd.get('role')==='admin'?'admin':'candidate',pids=fd.getAll('proj'),extra=+fd.get('extra')||0;
+  if(!name)return'Enter the full name.';
+  if(!/^[a-z0-9._-]{3,40}$/.test(un))return'Username: 3 to 40 letters, digits, dots, dashes or underscores.';
+  if(S.users.some(x=>x.username===un&&x!==u))return'That username is already taken.';
+  if((isNew||pw)&&pw.length<6)return'The password needs at least 6 characters.';
+  if(u&&u.id===sid&&r!=='admin')return"You can't remove your own admin role.";
+  const t=u||{id:uid(),createdAt:Date.now()};Object.assign(t,{name,username:un,role:r,extraTime:r==='candidate'?extra:0});if(pw)t.password=pw;if(isNew)S.users.push(t);
+  S.projects.forEach(p=>{const has=p.members.includes(t.id),want=r==='candidate'&&pids.includes(p.id);if(want&&!has)p.members.push(t.id);if(!want&&has)p.members=p.members.filter(x=>x!==t.id)});
+  save();render();
+  if(pw)setTimeout(()=>credsDialog(isNew?'User created':'Password changed',[{name,username:un,password:pw}]),0);else toast('User saved');return true})}
+function questionDialog(p,qid){
+ const as=p.assessment,sec=as&&as.sections.find(s=>s.questions.some(q=>q.id===qid)),q=sec&&sec.questions.find(x=>x.id===qid);if(!q)return;
+ const lines=(q.options||[]).map(o=>((q.correctAnswers||[]).includes(o)?'* ':'')+o).join('\n');
+ openDialog(`<form class="dlg-in"><h2>Edit question ${esc(q.id)}</h2><p class="muted small">Section ${esc(sec.id)} · ${esc(sec.title)}. Candidates who already started keep the version they started with.</p>
+ <label class="tf"><span>Question</span><textarea name="title" rows="4" required>${esc(q.title)}</textarea></label>
+ <label class="tf"><span>Code (optional, shown in a monospace block with its indentation)</span><textarea name="code" class="mono" rows="5" spellcheck="false">${esc(q.code||'')}</textarea></label>
+ <div class="tf"><span>Type</span><div class="seg" role="radiogroup" aria-label="Type"><label><input type="radio" name="type" value="RADIO"${q.type!=='CHECKBOX'?' checked':''}><span>${I('radio_button_checked')}Single choice</span></label><label><input type="radio" name="type" value="CHECKBOX"${q.type==='CHECKBOX'?' checked':''}><span>${I('check_box')}Select all that apply</span></label></div></div>
+ <label class="tf"><span>Options, one per line. Start the correct ones with *</span><textarea name="options" class="mono" rows="5" required spellcheck="false">${esc(lines)}</textarea></label>
+ <div class="row" style="align-items:flex-start"><label class="tf" style="width:140px"><span>Points</span><input name="points" type="number" min="0" step="1" value="${+q.points||0}"></label><label class="tf grow"><span>Explanation for reviewers</span><input name="expl" value="${esc(q.answerExplanation||'')}"></label></div>
+ <p class="ferr" role="alert"></p><div class="dlg-act"><button type="button" class="btn text" data-act="dlgClose">Cancel</button><button class="btn filled">Save question</button></div></form>`,fd=>{
+  const ls=String(fd.get('options')||'').split('\n').map(x=>x.trim()).filter(Boolean),options=ls.map(x=>x.replace(/^\*\s*/,'')),correctAnswers=ls.filter(x=>x.startsWith('*')).map(x=>x.replace(/^\*\s*/,''));
+  const code=String(fd.get('code')||'').replace(/\s+$/,''),expl=String(fd.get('expl')||'').trim();
+  const nq=Object.assign({},q,{title:String(fd.get('title')||'').trim(),type:fd.get('type')==='CHECKBOX'?'CHECKBOX':'RADIO',options,correctAnswers,points:Number(fd.get('points'))});
+  if(code)nq.code=code;else delete nq.code;if(expl)nq.answerExplanation=expl;else delete nq.answerExplanation;
+  if(!correctAnswers.length)return'Mark at least one correct option with * at the start of its line.';
+  const na=clone(as),ns=na.sections.find(s=>s.id===sec.id);ns.questions=ns.questions.map(x=>x.id===q.id?nq:x);if(na.totalPoints!=null)na.totalPoints=candMax(na);
+  const errs=validate(na);if(errs.length)return errs.join(' ');
+  p.assessment=na;p.uploadedAt=Date.now();save();render();toast(`Question ${q.id} saved`);return true},true)}
+
+/* ---------- CSV import ---------- */
+function parseCsv(t){t=t.replace(/^﻿/,'');const first=t.split('\n')[0]||'',d=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
+ const rows=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===d){row.push(f);f=''}else if(c==='\n'){row.push(f);rows.push(row);row=[];f=''}else if(c!=='\r')f+=c}
+ if(f!==''||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
+function planImport(text){
+ const rows=parseCsv(text);if(!rows.length)return{err:'The file is empty.'};
+ const h=rows[0].map(x=>x.trim().toLowerCase()),col=(...n)=>h.findIndex(x=>n.includes(x));
+ let ci={name:col('name','full name','candidate'),user:col('username','user'),pw:col('password'),proj:col('projects','project'),ext:col('extra time','extra','extratime')},body=rows.slice(1);
+ if(ci.name<0){ci={name:0,user:1,pw:2,proj:3,ext:4};body=rows}
+ const taken=new Set(S.users.map(u=>u.username)),out=[];
+ const mk=n=>{let b=n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'.').replace(/^\.|\.$/g,'')||'user';if(b.length<3)b+='.user';b=b.slice(0,36);let u=b,i=2;while(taken.has(u))u=b+i++;return u};
+ body.forEach((r,i)=>{const g=k=>ci[k]>=0?String(r[ci[k]]||'').trim():'';const name=g('name'),line=i+(body===rows?1:2),o={line,name,errs:[],warns:[]};
+  if(!name){o.errs.push('missing name');out.push(o);return}
+  let un=g('user').toLowerCase();if(un){if(!/^[a-z0-9._-]{3,40}$/.test(un))o.errs.push('username: use 3–40 letters, digits, dots, dashes or underscores');else if(taken.has(un))o.errs.push(`username “${un}” is taken`)}else un=mk(name);
+  o.username=un;if(!o.errs.length)taken.add(un);
+  const pw=g('pw');if(pw&&pw.length<6)o.errs.push('password shorter than 6 characters');o.password=pw||genPw();o.genPw=!pw;
+  o.projects=[];g('proj').split(/[|;]/).map(x=>x.trim()).filter(Boolean).forEach(n=>{const p=S.projects.find(x=>x.name.toLowerCase()===n.toLowerCase());if(p)o.projects.push(p);else o.warns.push(`no project “${n}”`)});
+  const e=parseInt(g('ext'),10);o.extra=[25,50,100].includes(e)?e:0;if(g('ext')&&!o.extra&&e!==0)o.warns.push('extra time must be 25, 50 or 100');
+  out.push(o)});
+ return{rows:out}}
+function importDialog(plan){
+ if(plan.err){toast(plan.err);return}
+ const ok=plan.rows.filter(r=>!r.errs.length);
+ openDialog(`<form class="dlg-in"><h2>Import candidates</h2><p class="muted">${plural(ok.length,'candidate')} ready to create${plan.rows.length-ok.length?`, ${plan.rows.length-ok.length} with errors (skipped)`:''}.</p>
+ <div class="tablewrap scroll" style="max-height:50vh;overflow:auto"><table class="dt"><thead><tr><th>Row</th><th>Name</th><th>Username</th><th>Projects</th><th>Extra</th><th>Check</th></tr></thead><tbody>${plan.rows.map(r=>`<tr><td class="n">${r.line}</td><td>${esc(r.name||'—')}</td><td>${esc(r.username||'')}</td><td>${esc((r.projects||[]).map(p=>p.name).join(', ')||'—')}</td><td>${r.extra?`+${r.extra}%`:'—'}</td>
+ <td>${r.errs.length?`<span class="chip fail s">${esc(r.errs.join('; '))}</span>`:r.warns.length?`<span class="chip warn s">${esc(r.warns.join('; '))}</span>`:'<span class="chip ok s">OK</span>'}</td></tr>`).join('')}</tbody></table></div>
+ <div class="dlg-act"><button type="button" class="btn text" data-act="dlgClose">Cancel</button>${ok.length?`<button class="btn filled">Create ${plural(ok.length,'candidate')}</button>`:''}</div></form>`,()=>{
+  const made=ok.map(r=>{const u={id:uid(),name:r.name,username:r.username,password:r.password,role:'candidate',extraTime:r.extra,createdAt:Date.now()};S.users.push(u);r.projects.forEach(p=>{if(!p.members.includes(u.id))p.members.push(u.id)});return{name:r.name,username:r.username,password:r.password}});
+  save();render();setTimeout(()=>credsDialog(`${plural(made.length,'candidate')} created`,made),0);return true},true)}
+
+/* ---------- exports ---------- */
+const csvCell=v=>{const s=String(v??'');return /[",\n;]/.test(s)?`"${s.replace(/"/g,'""')}"`:s};
+const toCsv=rows=>rows.map(r=>r.map(csvCell).join(',')).join('\n');
+function csvFor(p){
+ const as=p.assessment,rows=evalRows(p),secIds=as.sections.map(s=>s.id);
+ const head=['Candidate','Username','Status','Score','Max','Percent','Result','Decision','Notes','Time spent','Extra time','Auto-submitted','Left page','Time away','Started','Submitted',...secIds.map(i=>`Section ${i}`)];
+ return toCsv([head,...rows.map(({u,a,g})=>{const act=g?actSummary(a):null,rv=a&&a.review||{};return[nameOf(p,u),ui.blind?'':u.username,a?a.status.replace('_',' '):'not started',g?g.total:'',g?g.max:'',g&&g.max?Math.round(g.total/g.max*100):'',g&&g.result?RES[g.result][2]:'',
+  g&&rv.decision?DEC[rv.decision][2]:'',g?rv.note||'':'',g?dur(a.submittedAt-a.startedAt):'',a&&a.timeFactor>1?`+${Math.round((a.timeFactor-1)*100)}%`:'',g?(a.autoSubmitted?'yes':'no'):'',act?act.leaves:'',act?dur(act.away):'',
+  a?new Date(a.startedAt).toISOString():'',g?new Date(a.submittedAt).toISOString():'',...secIds.map(i=>{const x=g&&g.secs.find(z=>z.s.id===i);return x?x.pts:''})]})])}
+function summaryFor(p,a){
+ const u=userBy(a.userId),g=grade(a),as=a.assessment,rv=a.review||{};
+ return [`${nameOf(p,u)} – ${as.title}`,`Score: ${g.total} / ${g.max} (${g.max?Math.round(g.total/g.max*100):0}%)`,`Time spent: ${dur(a.submittedAt-a.startedAt)} of ${dur(limitMs(a))}${a.autoSubmitted?' (submitted when time ran out)':''}`,
+  g.result?`Result: ${RES[g.result][2]} (provisional)`:'',rv.decision?`Decision: ${DEC[rv.decision][2]}${rv.note?` – ${rv.note}`:''}`:'Decision: not decided',`Activity: ${actText(actSummary(a))}`,
+  ...g.checks.map(c=>`  ${c.lvl==='ok'?'✓':c.lvl==='warn'?'!':c.lvl==='info'?'i':'✗'} ${c.t}`),'Sections:',...g.secs.map(x=>`  ${x.s.id} ${x.s.title}: ${x.pts}/${x.max}, ${x.time!=null?dur(x.time):'—'}`)].filter(Boolean).join('\n')}
+/* claude.ai saves through the downloads capability; elsewhere a normal browser download */
+async function saveFile(name,data,type,onFail){
+ let dl=null;try{dl=window.claude&&typeof window.claude.use==='function'?await window.claude.use('downloads'):null}catch(e){}
+ if(dl){try{await dl.save({filename:name,data});toast('Downloaded '+name);return}catch(e){const c=e&&e.code;
+  if(c==='declined')return;if(c==='rate_limited'){toast('A download is already waiting for your confirmation.');return}onFail();return}}
+ try{const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);toast('Downloaded '+name)}catch(e){onFail()}}
+function downloadCsv(p){const csv=csvFor(p);saveFile(`${slug(p.name)||'project'}-evaluations-${today()}.csv`,'﻿'+csv,'text/csv',()=>copy(csv,"This view can't save files, so the CSV was copied instead."))}
+
+/* ---------- PDF report (jsPDF + Noto Sans, loaded on first use) ---------- */
+let jsPdfP=null,fontP=null;
+function loadJsPdf(){if(window.jspdf)return Promise.resolve(window.jspdf);if(!jsPdfP)jsPdfP=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+ s.onload=()=>window.jspdf?res(window.jspdf):rej(new Error('missing'));s.onerror=()=>{jsPdfP=null;s.remove();rej(new Error('load'))};document.head.appendChild(s)});return jsPdfP}
+const b64=buf=>{let s='';const u8=new Uint8Array(buf);for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)};
+function loadFonts(){if(!fontP)fontP=Promise.all(['NotoSans-Regular','NotoSans-Bold','NotoSansMono-Regular'].map(n=>fetch('fonts/'+n+'.ttf').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(b64))).catch(()=>{fontP=null;return null});return fontP}
+const uniTxt=s=>String(s??'').replace(/→/g,'->').replace(/←/g,'<-').replace(/−/g,'-').replace(/[^\n\x20-\x7e\xa0-ɏəˆ-˝̀-ͯͰ-ϿЀ-ӿḀ-ỿ‐-⁞€™]/g,'?');
+const latTxt=s=>String(s??'').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[–—]/g,'-').replace(/…/g,'...').replace(/[^\n\x20-\x7e\xa0-\xff]/g,'?');
+function buildPdf(J,fonts,p,a){
+ const doc=new J.jsPDF({unit:'mm',format:'a4'}),u=userBy(a.userId),g=grade(a),as=a.assessment,pct=g.max?Math.round(g.total/g.max*100):0,rv=a.review||{},act=actSummary(a);
+ let FAM='helvetica',MONO='courier',tx=latTxt;
+ if(fonts){doc.addFileToVFS('NS-R.ttf',fonts[0]);doc.addFont('NS-R.ttf','Noto','normal');doc.addFileToVFS('NS-B.ttf',fonts[1]);doc.addFont('NS-B.ttf','Noto','bold');doc.addFileToVFS('NS-M.ttf',fonts[2]);doc.addFont('NS-M.ttf','NotoMono','normal');FAM='Noto';MONO='NotoMono';tx=uniTxt}
+ const rgb=h=>hexToRgb(h).map(v=>Math.round(v*255)),pal=palette(S.settings.brand||'#0b57d0');
+ const W=210,M=18,CW=W-2*M,BOT=297-20,C={ink:[31,31,31],mut:[68,71,70],pr:rgb(pal.pr[0]),ok:[20,108,46],fail:[179,38,30],warn:[138,74,0],fill:rgb(pal.sc[0]),line:[196,199,197],code:[244,245,247]};
+ const LV={ok:[C.ok,'PASS'],fail:[C.fail,'FAIL'],warn:[C.warn,'WARN'],info:[C.mut,'INFO']},RC={ok:C.ok,warn:C.warn,fail:C.fail},DC={advance:C.ok,hold:C.warn,reject:C.fail};
+ let y=M;
+ const font=(sz,st,fam)=>{doc.setFont(fam||FAM,st||'normal');doc.setFontSize(sz)},col=c=>doc.setTextColor(...c),lh=sz=>sz*.3528*1.38;
+ const ensure=h=>{if(y+h>BOT){doc.addPage();y=M}};
+ const lines=(t,sz,st,w,fam)=>{font(sz,st,fam);return doc.splitTextToSize(tx(t),w)};
+ const put=(ls,sz,st,c,x,fam)=>{font(sz,st,fam);col(c);for(const l of ls){doc.text(l,x,y+sz*.3528*.9);y+=lh(sz)}};
+ const para=(t,sz,st,c,gap,x=M,w=CW)=>{const ls=lines(t,sz,st,w);ensure(ls.length*lh(sz));put(ls,sz,st,c,x);y+=gap||0};
+ const head=t=>{ensure(22);y+=5;para(t,13,'bold',C.ink,1.5);doc.setDrawColor(...C.line);doc.setLineWidth(.3);doc.line(M,y,W-M,y);y+=4};
+ const codeLines=(code,w)=>{font(8.5,'normal',MONO);return String(code).split('\n').flatMap(l=>l?doc.splitTextToSize(tx(l),w):[''])};
+ const codeBlock=(cl,x,w)=>{const h=cl.length*lh(8.5)+3;doc.setFillColor(...C.code);doc.roundedRect(x,y,w,h,1.5,1.5,'F');y+=1.5;put(cl,8.5,'normal',C.ink,x+2.5,MONO);y+=1.5};
+ // title band, logo
+ doc.setFillColor(...C.pr);doc.rect(0,0,W,4,'F');y=14;
+ const lg=S.settings.logo;if(lg){try{const h=12,w=Math.min(45,h*lg.w/lg.h);doc.addImage(lg.data,'PNG',W-M-w,10,w,w===45?45*lg.h/lg.w:h)}catch(e){}}
+ const tw0=lg?CW-50:CW;
+ para(`Candidate evaluation · ${S.settings.orgName||''}`,9,'bold',C.pr,1,M,tw0);para(nameOf(p,u),22,'normal',C.ink,1,M,tw0);
+ para(as.title,11,'normal',C.mut,.5,M,tw0);para(`Project: ${p.name}`,9,'normal',C.mut,5,M,tw0);
+ // tiles
+ const tiles=[['Score',`${g.total} / ${g.max}`,`${pct}%`,C.ink,14],['Time spent',dur(a.submittedAt-a.startedAt),`limit ${dur(limitMs(a))}${a.timeFactor>1?` (+${Math.round((a.timeFactor-1)*100)}%)`:''}${a.autoSubmitted?', time ran out':''}`,C.ink,14],
+  ['Result',g.result?RES[g.result][2]:'-','Provisional',g.result?RC[g.result]:C.ink,11],['Decision',rv.decision?DEC[rv.decision][2]:'Not decided',rv.at?dt(rv.at):'',rv.decision?DC[rv.decision]:C.mut,11]];
+ const tw=(CW-9)/4;tiles.forEach(([l,v,s,c,sz],i)=>{const x=M+i*(tw+3);doc.setFillColor(...C.fill);doc.roundedRect(x,y,tw,23,2.5,2.5,'F');
+  font(8,'bold');col(C.mut);doc.text(l,x+4,y+6);font(sz,'bold');col(c);doc.text(doc.splitTextToSize(tx(v),tw-7)[0],x+4,y+13.5);font(7.5);col(C.mut);doc.text(doc.splitTextToSize(tx(s),tw-7)[0]||'',x+4,y+19)});
+ y+=29;
+ const kv=(k,v)=>{const ls=lines(v||'-',10,'normal',CW-48);ensure(ls.length*lh(10)+1);font(9,'bold');col(C.mut);doc.text(tx(k),M,y+3.5);put(ls,10,'normal',C.ink,M+48);y+=1};
+ if(!ui.blind)Object.entries(a.fields||{}).forEach(([k,v])=>kv(k,v));
+ kv('Submitted',`${dt(a.submittedAt)} (started ${dt(a.startedAt)})`);kv('Activity',actText(act));
+ if(rv.note)kv('Reviewer notes',rv.note);y+=2;
+ if(g.checks.length){head('Thresholds');g.checks.forEach(c=>{const ls=lines(c.t,10,'normal',CW-16);ensure(ls.length*lh(10)+1.5);font(8,'bold');col(LV[c.lvl][0]);doc.text(LV[c.lvl][1],M,y+3.2);put(ls,10,'normal',C.ink,M+16);y+=1.5});
+  if(as.hrOnly&&as.hrOnly.limitations)para(as.hrOnly.limitations,8,'normal',C.mut,1)}
+ head('Sections');
+ const cols=[['Section',M,'left'],['Points',M+112,'right'],['Correct',M+134,'right'],['Time used',M+156,'right'],['Limit',W-M,'right']];
+ font(8.5,'bold');col(C.mut);cols.forEach(([t,x,al])=>doc.text(t,x,y+3,{align:al}));y+=5;doc.setDrawColor(...C.line);doc.line(M,y,W-M,y);y+=1.5;
+ let anyOut=false;
+ g.secs.forEach(x=>{const ls=lines(`${x.s.id} - ${x.s.title}`,9.5,'normal',84),h=ls.length*lh(9.5)+2;ensure(h+1);const lim=x.s.timeLimitMinutes?x.s.timeLimitMinutes*6e4*(a.timeFactor||1):0,out=lim&&x.time!=null&&x.time>=lim-500;if(out)anyOut=true;
+  font(9.5);col(C.ink);ls.forEach((l,i)=>doc.text(l,M,y+3.6+i*lh(9.5)));
+  [[`${x.pts} / ${x.max}`,M+112],[`${x.qs.filter(r=>r.ok).length} of ${x.qs.length}`,M+134],[(x.time!=null?dur(x.time):'-')+(out?' *':''),M+156],[lim?dur(lim):'-',W-M]].forEach(([t,xx])=>{col(t.endsWith('*')?C.warn:C.ink);doc.text(t,xx,y+3.6,{align:'right'})});
+  y+=h;doc.setDrawColor(...C.line);doc.line(M,y,W-M,y);y+=1.5});
+ if(anyOut)para('* the section time ran out',8,'normal',C.warn,0);
+ head('Answers');
+ g.secs.forEach(x=>{ensure(16);font(11,'bold');col(C.ink);doc.text(tx(`${x.s.id} - ${x.s.title}`),M,y+4);font(9,'bold');col(C.mut);doc.text(`${x.pts} / ${x.max} pts`,W-M,y+4,{align:'right'});y+=8;
+  x.qs.forEach(r=>{const w=CW-5,st=r.ok?['Correct',C.ok]:r.g.length?['Incorrect',C.fail]:['Not answered',C.fail];
+   const tl=lines(r.q.title,9.5,'normal',w),cl=r.q.code?codeLines(r.q.code,w-5):[],al=lines(`Answer: ${r.g.length?r.g.join('; '):'no answer'}`,9,'normal',w),
+    kl=r.ok?[]:lines(`Correct: ${(r.q.correctAnswers||[]).join('; ')}`,9,'normal',w),el=r.q.answerExplanation?lines(r.q.answerExplanation,8,'normal',w):[];
+   const meta=[r.f?'flagged':'',r.t?`answered after ${dur(r.t.first)}${r.t.n>1?`, changed ${r.t.n-1}x`:''}`:''].filter(Boolean).join(' · ');
+   const h=5+tl.length*lh(9.5)+(cl.length?cl.length*lh(8.5)+4:0)+al.length*lh(9)+kl.length*lh(9)+el.length*lh(8)+1.5;ensure(Math.min(h+3,BOT-M));const top=y;
+   font(8.5,'bold');col(C.mut);doc.text(tx(r.q.id),M+5,y+3.2);const ix=M+5+doc.getTextWidth(tx(r.q.id))+3;col(st[1]);doc.text(st[0],ix,y+3.2);
+   if(meta){const mx=ix+doc.getTextWidth(st[0])+3;font(7.5);col(C.mut);doc.text(tx(meta),mx,y+3.2)}
+   font(8.5);col(C.mut);doc.text(`${r.p} / ${r.w} pts`,W-M,y+3.2,{align:'right'});y+=5;
+   put(tl,9.5,'normal',C.ink,M+5);if(cl.length)codeBlock(cl,M+5,w);put(al,9,'normal',r.ok?C.ok:C.fail,M+5);put(kl,9,'normal',C.ok,M+5);put(el,8,'normal',C.mut,M+5);
+   doc.setFillColor(...st[1]);if(doc.getCurrentPageInfo().pageNumber===doc.getNumberOfPages()&&y>top)doc.rect(M,top,1.2,y-top,'F');y+=3.5})});
+ const n=doc.getNumberOfPages(),gen=`Generated ${dt(Date.now())}. Provisional result: review the answers before deciding.`;
+ for(let i=1;i<=n;i++){doc.setPage(i);font(7.5);col(C.mut);doc.text(tx(`${nameOf(p,u)} - ${as.title}`).slice(0,90),M,297-12);doc.text(`Page ${i} of ${n}`,W-M,297-12,{align:'right'});doc.text(tx(gen),M,297-8)}
+ return doc;
+}
+async function downloadPdf(btn){
+ const a=S.attempts.find(x=>x.id===ui.aid),p=proj(ui.pid);if(!a||!p)return;
+ const u=userBy(a.userId),old=btn.innerHTML;btn.disabled=true;btn.innerHTML=`${I('hourglass_top')}Preparing…`;
+ try{const [J,fonts]=await Promise.all([loadJsPdf(),loadFonts()]),doc=buildPdf(J,fonts,p,a);
+  await saveFile(`${slug(nameOf(p,u))||'candidate'}-${slug(p.name)}-evaluation.pdf`,doc.output('arraybuffer'),'application/pdf',()=>toast("This view can't save files. Open the page in a browser to download the PDF."))}
+ catch(e){toast("The PDF couldn't be created. Check your connection and try again.")}
+ finally{btn.disabled=false;btn.innerHTML=old}}
+
+/* ---------- uploads ---------- */
+async function readFile(f){
+ const p=proj(ui.pid);if(!p||!f)return;
+ let j;try{j=JSON.parse(await f.text())}catch(e){return showErr(['This file is not valid JSON. '+e.message])}
+ const errs=validate(j);if(errs.length)return showErr(errs);
+ if(S.attempts.some(a=>a.projectId===p.id)&&!(await ask('Replace the assessment?','Candidates who already started keep the version they started with. Everyone else gets the new one.','Replace')))return;
+ p.assessment=j;p.fileName=f.name;p.uploadedAt=Date.now();save();render();toast(`Uploaded “${j.title}”: ${plural(qsOf(j).length,'question')}`)}
+function showErr(errs){const b=$('#uperr');if(b)b.innerHTML=`<div class="alert">${I('error')}<div><b>This file can't be used</b><ul>${errs.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></div>`;const fi=$('#file');if(fi)fi.value=''}
+function readLogo(file){return new Promise((res,rej)=>{if(!/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(file.type))return rej(new Error('type'));const r=new FileReader();
+ r.onload=()=>{const img=new Image();img.onload=()=>{const nw=img.naturalWidth||480,nh=img.naturalHeight||160,sc=Math.min(1,480/nw,160/nh),w=Math.max(1,Math.round(nw*sc)),h=Math.max(1,Math.round(nh*sc)),c=document.createElement('canvas');
+  c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res({data:c.toDataURL('image/png'),w,h})};img.onerror=rej;img.src=r.result};r.onerror=rej;r.readAsDataURL(file)})}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+ if(e.target.closest('.selbox'))return;
+ const el=e.target.closest('[data-act]');if(!el)return;
+ const act=el.dataset.act,id=el.dataset.id;
+ if(act==='dlgClose'){dlg.close();return}
+ if(act==='reset'){if(await ask('Reset demo data?','This deletes every project, user, setting and result saved in this browser and restores the demo data.','Reset',true)){S=seed();save();setSession(null);Object.assign(ui,{nav:'projects',pid:null,aid:null,cmp:null,preview:null,draft:null,intro:null,done:null});render();toast('Demo data restored')}return}
+ if(act==='logout'){setSession(null);Object.assign(ui,{nav:'projects',pid:null,aid:null,cmp:null,preview:null,draft:null,intro:null,done:null,blind:false});render();return}
+ if(act==='textSize'){large=!large;document.documentElement.classList.toggle('lg',large);try{localStorage.setItem(KEY+'.lg',large?'1':'0')}catch(x){}document.querySelectorAll('[data-act=textSize]').forEach(b=>b.setAttribute('aria-pressed',String(large)));return}
+ if(act==='nav'){if(ui.nav==='settings'&&el.dataset.k!=='settings')ui.draft=null;ui.nav=el.dataset.k;ui.pid=null;ui.aid=null;ui.cmp=null;render();return}
+ if(act==='openProject'){ui.pid=id;ui.ptab='evaluations';ui.aid=null;ui.cmp=null;ui.ev=newEv();render();scrollTo(0,0);return}
+ if(act==='back'){ui.pid=null;render();return}
+ if(act==='ptab'){ui.ptab=el.dataset.k;ui.openQ=false;render();return}
+ if(act==='newProject'){projectDialog(null);return}
+ const p=proj(ui.pid);
+ if(act==='editProject'&&p){projectDialog(p);return}
+ if(act==='dupProject'&&p){dlg.close();const n={id:uid(),name:p.name+' (copy)',description:p.description,welcome:p.welcome,archived:false,createdAt:Date.now(),assessment:p.assessment?clone(p.assessment):null,fileName:p.fileName,uploadedAt:p.uploadedAt,members:[]};S.projects.unshift(n);ui.pid=n.id;ui.ptab='candidates';save();render();toast('Project duplicated without candidates or results');return}
+ if(act==='archiveProject'&&p){dlg.close();p.archived=!p.archived;save();render();toast(p.archived?'Project archived. Candidates can no longer start it.':'Project restored');return}
+ if(act==='delProject'&&p){const n=S.attempts.filter(a=>a.projectId===p.id).length;if(await ask(`Delete “${p.name}”?`,`The assessment${n?` and ${plural(n,'evaluation')}`:''} will be deleted. User accounts stay.`,'Delete',true)){S.projects=S.projects.filter(x=>x!==p);S.attempts=S.attempts.filter(a=>a.projectId!==p.id);ui.pid=null;save();render();toast('Project deleted')}return}
+ if(act==='assign'&&p){assignDialog(p);return}
+ if(act==='unassign'&&p){const u=userBy(id),a=attemptOf(p.id,id);if(await ask(`Remove ${u.name}?`,a?'Their evaluation is kept and shows again if you assign them back.':'They will no longer see this assessment.','Remove')){p.members=p.members.filter(x=>x!==id);save();render()}return}
+ if(act==='openEval'){ui.aid=id;render();scrollTo(0,0);loadJsPdf().catch(()=>{});return}
+ if(act==='closeEval'){ui.aid=null;render();return}
+ if(act==='sort'){const k=el.dataset.k;if(ui.ev.sort===k)ui.ev.dir*=-1;else{ui.ev.sort=k;ui.ev.dir=k==='name'?1:-1}refreshEval();return}
+ if(act==='compare'){if(ui.ev.sel.length>=2){ui.cmp=[...ui.ev.sel];render();scrollTo(0,0)}return}
+ if(act==='closeCmp'){ui.cmp=null;render();return}
+ if(act==='downloadCsv'&&p){downloadCsv(p);return}
+ if(act==='downloadPdf'){downloadPdf(el);return}
+ if(act==='downloadJson'&&p&&p.assessment){const j=JSON.stringify(p.assessment,null,2);saveFile(`${slug(p.assessment.title)||'assessment'}.json`,j,'application/json',()=>copy(j,"This view can't save files, so the JSON was copied instead."));return}
+ if(act==='editQ'&&p){ui.openQ=!!el.closest('#qlist');questionDialog(p,id);return}
+ if(act==='copyEval'){const a=S.attempts.find(x=>x.id===ui.aid);if(a&&p)copy(summaryFor(p,a),'Summary copied');return}
+ if(act==='clearReview'){const a=S.attempts.find(x=>x.id===ui.aid);if(a){delete a.review;save();render();toast('Decision cleared')}return}
+ if(act==='retake'){const a=S.attempts.find(x=>x.id===id),u=a&&userBy(a.userId);if(a&&await ask('Allow a retake?',`${u?u.name:'This candidate'}'s answers, score and decision will be deleted so they can take the assessment again. This can't be undone.`,'Delete and allow retake',true)){S.attempts=S.attempts.filter(x=>x!==a);ui.aid=null;ui.ev.sel=ui.ev.sel.filter(x=>x!==a.id);save();render();toast('The candidate can take the assessment again')}return}
+ if(act==='preview'&&(p||ui.preview)){const pid=p?p.id:ui.preview.pid;ui.preview={pid,stage:'intro',a:null};render();scrollTo(0,0);return}
+ if(act==='pvExit'){ui.preview=null;render();scrollTo(0,0);return}
+ if(act==='pvSkip'){const a=activeAttempt();if(a&&a.preview){advance(a,Date.now(),false);if(a.status==='submitted')ui.preview.stage='done';render();scrollTo(0,0)}return}
+ if(act==='newUser'){userDialog(null);return}
+ if(act==='editUser'){userDialog(userBy(id));return}
+ if(act==='delUser'){const u=userBy(id);if(u&&await ask(`Delete ${u.name}?`,'Their account, project assignments and evaluations will be deleted.','Delete',true)){S.users=S.users.filter(x=>x!==u);S.projects.forEach(p=>p.members=p.members.filter(x=>x!==id));S.attempts=S.attempts.filter(a=>a.userId!==id);save();render();toast('User deleted')}return}
+ if(act==='importCsv'){$('#csvfile').value='';$('#csvfile').click();return}
+ if(act==='genPw'){el.closest('.pw').querySelector('input').value=genPw();return}
+ if(act==='copyCreds'){copy((ui.creds||[]).map(r=>`${r.name}\nUsername: ${r.username}\nPassword: ${r.password}`).join('\n\n'),'Sign-in details copied');return}
+ if(act==='downloadCreds'){const c=toCsv([['Name','Username','Password'],...(ui.creds||[]).map(r=>[r.name,r.username,r.password])]);saveFile(`sign-in-details-${today()}.csv`,'﻿'+c,'text/csv',()=>copy(c,'Copied instead'));return}
+ if(act==='swatch'&&ui.draft){ui.draft.brand=el.dataset.c;const bp=$('#brandpick');if(bp)bp.value=el.dataset.c;applyTheme(ui.draft.brand);refreshBrandPreview();return}
+ if(act==='pickLogo'){$('#logofile').value='';$('#logofile').click();return}
+ if(act==='removeLogo'&&ui.draft){ui.draft.logo=null;render();return}
+ if(act==='discardSettings'){ui.draft=null;render();toast('Changes discarded');return}
+ if(act==='start'){ui.intro=id;ui.done=null;render();scrollTo(0,0);return}
+ if(act==='cancelIntro'){ui.intro=null;render();return}
+ if(act==='goQ'){const q=$('#q-'+el.dataset.i);if(q){q.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});const i=q.querySelector('input');if(i)i.focus({preventScroll:true})}return}
+ if(act==='flag'){const a=activeAttempt();if(!a)return;a.flags[id]=!a.flags[id];el.setAttribute('aria-pressed',String(a.flags[id]));if(!a.preview)save();updAnswered();return}
+ if(act==='nextSection'||act==='submitQuiz'){
+  const a=activeAttempt();if(!a)return;const idx=a.sectionIndex,s=a.assessment.sections[idx],last=act==='submitQuiz';
+  const miss=s.questions.filter(q=>!(a.answers[q.id]||[]).length).length,fl=s.questions.filter(q=>a.flags[q.id]).length;
+  const ok=await ask(last?'Submit your answers?':'Go to the next section?',[miss?`${plural(miss,'question')} in this section ${miss===1?'is':'are'} not answered.`:'',fl?`${plural(fl,'question')} ${fl===1?'is':'are'} flagged to come back to.`:'',last?"You can't change your answers after you submit.":"You can't come back to this section."].filter(Boolean).join(' '),last?'Submit':'Next section');
+  const b=activeAttempt();if(!ok||!b||b.sectionIndex!==idx)return;
+  if(catchUp(b)){if(!b.preview)save();render();return}
+  const now=Date.now();if(last)finish(b,false,now);else advance(b,now,false);
+  if(b.status==='submitted'){if(b.preview)ui.preview.stage='done';else ui.done=b.id}
+  if(!b.preview)save();render();scrollTo(0,0);return}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.matches&&e.target.matches('tr.click')){e.target.click();return}
+ if(/^[1-9]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dlg.open){const fs=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('fieldset.q');
+  if(fs&&!/^(TEXTAREA)$/.test(document.activeElement.tagName)&&!(document.activeElement.type==='text')){const ins=fs.querySelectorAll('input'),i=ins[+e.key-1];if(i){e.preventDefault();i.click();i.focus()}}}
+});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.id==='evq'){ui.ev.q=t.value;refreshEval();return}
+ if(t.id==='brandpick'&&ui.draft){ui.draft.brand=t.value;applyTheme(t.value);refreshBrandPreview();return}
+ if(t.name==='orgName'&&ui.draft){ui.draft.orgName=t.value;refreshBrandPreview();return}
+ if(t.name==='privacy'&&ui.draft){ui.draft.privacy=t.value}});
+document.addEventListener('change',async e=>{
+ const t=e.target;
+ if(t.closest('#qf')){const a=activeAttempt();if(!a)return;if(catchUp(a)){tick();return}
+  const v=[...$('#qf').querySelectorAll('input')].filter(i=>i.name===t.name&&i.checked).map(i=>i.value),off=Date.now()-a.sectionStartedAt,qt=a.qtimes[t.name];
+  a.answers[t.name]=v;a.qtimes[t.name]=qt?{first:qt.first,last:off,n:qt.n+1}:{first:off,last:off,n:1};if(!a.preview)save();updAnswered();return}
+ if(t.name==='practice'){const f=$('#pfb');if(f){const ok=t.value===PRACTICE.correct;f.className='pfb '+(ok?'ok':'bad');f.textContent=ok?'Correct. In the real assessment you won’t see whether an answer is right.':`Not quite: the answer is ${PRACTICE.correct}. In the real assessment you won’t see feedback.`}return}
+ if(t.classList.contains('selbox')){const s=ui.ev.sel,id=t.dataset.id;if(t.checked){if(s.length>=3){t.checked=false;toast('You can compare up to 3 candidates.');return}s.push(id)}else ui.ev.sel=s.filter(x=>x!==id);const b=$('#evtools'),p=proj(ui.pid);if(b&&p)b.innerHTML=evalTools(p);return}
+ if(t.classList.contains('evf')){ui.ev[t.dataset.f]=t.value;refreshEval();return}
+ if(t.id==='blind'){ui.blind=t.checked;render();return}
+ if(t.id==='showArch'){ui.showArch=t.checked;render();return}
+ if(t.id==='file'&&t.files[0]){readFile(t.files[0]);return}
+ if(t.id==='csvfile'&&t.files[0]){try{importDialog(planImport(await t.files[0].text()))}catch(x){toast("This file couldn't be read.")}return}
+ if(t.id==='logofile'&&t.files[0]&&ui.draft){try{ui.draft.logo=await readLogo(t.files[0]);render()}catch(x){toast('Use a PNG, JPG, WebP, GIF or SVG image.')}return}
+ if(t.name==='role'&&t.closest('dialog')){const f=dlg.querySelector('.candonly');if(f)f.hidden=t.value==='admin'}
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target,fd=new FormData(f);
+ if(f.closest('dialog')){const r=dlgHandler?dlgHandler(fd,f):true;if(r===true)dlg.close();else{const x=f.querySelector('.ferr');if(x)x.textContent=r||''}return}
+ if(f.id==='login'){const un=String(fd.get('username')||'').trim().toLowerCase(),pw=String(fd.get('password')||''),u=S.users.find(x=>x.username===un&&x.password===pw);
+  if(!u){$('#lerr').textContent='Wrong username or password.';return}
+  setSession(u.id);Object.assign(ui,{nav:'projects',pid:null,aid:null,cmp:null,preview:null,intro:null,done:null});render();if(u.role==='candidate')logEv('return');return}
+ if(f.id==='review'){const a=S.attempts.find(x=>x.id===ui.aid);if(!a)return;const d=fd.get('decision');if(!d){toast('Choose Advance, Hold or Reject first.');return}
+  a.review={decision:d,note:String(fd.get('note')||'').trim(),at:Date.now(),by:sid};save();render();toast('Decision saved');return}
+ if(f.id==='settings'&&ui.draft){const d=ui.draft;d.orgName=String(fd.get('orgName')||'').trim()||'Hiring team';d.privacy=String(fd.get('privacy')||'').trim()||DEF_PRIVACY;
+  S.settings=clone(d);save();render();toast('Settings saved');return}
+ if(f.id==='intro'){const u=me(),pv=ui.preview,p=proj(pv?pv.pid:ui.intro);if(!u||!p||!p.assessment)return;
+  if(!pv&&(attemptOf(p.id,u.id)||p.archived))return;
+  const fields={},miss=[];(p.assessment.candidateFields||[]).forEach((x,i)=>{const v=String(fd.get('f'+i)||'').trim();fields[x.title]=v;if(x.required&&!v)miss.push(x.title)});
+  if(miss.length){f.querySelector('.ferr').textContent=`Fill in: ${miss.join(', ')}.`;return}
+  if(!fd.get('consent')){f.querySelector('.ferr').textContent='Please accept the privacy notice to start.';return}
+  if(pv){pv.a=makeAttempt(p,u,fields,1,true);pv.stage='quiz'}
+  else{S.attempts.push(makeAttempt(p,u,fields,u.extraTime?1+u.extraTime/100:1,false));ui.intro=null;save()}
+  render();scrollTo(0,0)}
+});
+document.addEventListener('dragover',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d)d.classList.remove('over')});
+document.addEventListener('drop',e=>{const d=e.target.closest&&e.target.closest('#drop');if(d){e.preventDefault();d.classList.remove('over');readFile(e.dataTransfer.files[0])}});
+window.addEventListener('storage',e=>{if(e.key===KEY&&!dlg.open&&!activeAttempt()){S=load();render()}});
+render();
+if(activeAttempt())logEv('return');
+}
+</script>
+</body></html>
