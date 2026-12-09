@@ -412,7 +412,7 @@ export function Landing({ appUrl }: { appUrl: string }) {
           </nav>
         </div>
         <div className="lp-wrap lp-footer-base">
-          <span>© {new Date().getFullYear()} Vettora</span>
+          <span>© {__BUILD_YEAR__} Vettora</span>
         </div>
       </footer>
     </div>

@@ -2,16 +2,31 @@
 //   vite build --config vite.site.config.ts                                     -> dist-site/ (client)
 //   vite build --config vite.site.config.ts --ssr src/site/entry-server.tsx     -> prerenders dist-site/index.html
 // VITE_APP_URL is the app the calls to action open; VITE_SITE_URL is the site's own address
-// (canonical link, Open Graph, robots.txt, sitemap.xml). Neither has a trailing slash.
-import { readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+// (canonical link, Open Graph, robots.txt, sitemap.xml). A production build needs both; the dev
+// server and preview fall back to http://localhost:5173 (the app) and http://localhost:4173 (the site).
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 
 const trim = (u: string) => u.replace(/\/+$/, "");
-const appUrl = trim(process.env.VITE_APP_URL || "http://localhost:5173");
-const siteUrl = trim(process.env.VITE_SITE_URL || "http://localhost:4173");
+const DEFAULTS = { VITE_APP_URL: "http://localhost:5173", VITE_SITE_URL: "http://localhost:4173" };
+
+/** The app and site addresses; a production build refuses to fall back to localhost. */
+function urls(productionBuild: boolean) {
+  const missing = Object.keys(DEFAULTS).filter((k) => !process.env[k]);
+  if (productionBuild && missing.length > 0) {
+    throw new Error(
+      `Set ${missing.join(" and ")} for the site build, e.g. VITE_APP_URL=https://app.example.com VITE_SITE_URL=https://example.com ` +
+        "(for a local build: VITE_APP_URL=http://localhost:5173 VITE_SITE_URL=http://localhost:4173).",
+    );
+  }
+  return {
+    appUrl: trim(process.env.VITE_APP_URL || DEFAULTS.VITE_APP_URL),
+    siteUrl: trim(process.env.VITE_SITE_URL || DEFAULTS.VITE_SITE_URL),
+  };
+}
 
 const outDir = resolve(import.meta.dirname, "dist-site");
 const ssrOutDir = resolve(import.meta.dirname, "dist-site-ssr");
@@ -42,7 +57,7 @@ main{padding:24px}img{width:120px;height:auto}h1{font-size:28px;margin:16px 0 8p
 `;
 
 /** Puts the site's own address into site.html. */
-function siteUrlInHtml(): Plugin {
+function siteUrlInHtml(siteUrl: string): Plugin {
   return {
     name: "vettora-site-url",
     transformIndexHtml: { order: "pre", handler: (html) => html.replaceAll("__SITE_URL__", escapeXml(siteUrl)) },
@@ -50,7 +65,7 @@ function siteUrlInHtml(): Plugin {
 }
 
 /** After the SSR build: renders the landing page into index.html and writes the other static files. */
-function prerender(): Plugin {
+function prerender(siteUrl: string): Plugin {
   return {
     name: "vettora-prerender",
     apply: (_config, env) => env.isSsrBuild === true,
@@ -75,10 +90,16 @@ function prerender(): Plugin {
   };
 }
 
-export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [react(), siteUrlInHtml(), prerender()],
-  define: { "import.meta.env.VITE_APP_URL": JSON.stringify(appUrl) },
-  build: isSsrBuild
-    ? { outDir: ssrOutDir, emptyOutDir: true, copyPublicDir: false }
-    : { outDir, emptyOutDir: true, rollupOptions: { input: resolve(import.meta.dirname, "site.html") } },
-}));
+export default defineConfig(({ command, mode, isSsrBuild }) => {
+  const { appUrl, siteUrl } = urls(command === "build" && mode === "production");
+  return {
+    plugins: [react(), siteUrlInHtml(siteUrl), prerender(siteUrl)],
+    define: {
+      "import.meta.env.VITE_APP_URL": JSON.stringify(appUrl),
+      __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
+    },
+    build: isSsrBuild
+      ? { outDir: ssrOutDir, emptyOutDir: true, copyPublicDir: false }
+      : { outDir, emptyOutDir: true, rollupOptions: { input: resolve(import.meta.dirname, "site.html") } },
+  };
+});
