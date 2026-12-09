@@ -151,6 +151,7 @@ This is a prototype, not a product:
 | Path | What it is |
 |---|---|
 | `index.html` | The whole app: HTML, CSS and JavaScript |
+| `LICENSE` | MIT license for the code and documents |
 | `fonts/` | Noto Sans subsets used for PDF reports, with their license (`OFL.txt`) |
 | `assessment-generator-prompt.md` | LLM prompt and checker for creating question files |
 | `examples/` | A valid sample question file |
@@ -160,3 +161,7 @@ This is a prototype, not a product:
 - [Noto Sans and Noto Sans Mono](https://fonts.google.com/noto) by Google, SIL Open Font License 1.1 (`fonts/OFL.txt`). Included as subsets.
 - [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 (MIT), loaded from cdnjs when a PDF is first created.
 - [Roboto, Roboto Mono and Material Symbols](https://fonts.google.com) from Google Fonts (SIL OFL 1.1 and Apache 2.0), loaded from Google's CDN.
+
+## License
+
+SkillCheck is released under the [MIT License](LICENSE). The fonts in `fonts/` keep their own license, the SIL Open Font License 1.1 (`fonts/OFL.txt`).
