@@ -1,0 +1,97 @@
+import { asc, eq } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { z } from "zod";
+import { withUser } from "../db/client.js";
+import { memberships, users, workspaces } from "../db/schema.js";
+import { clearSession, issueSession, requireUser } from "../http/session.js";
+import {
+  checkCredentials,
+  confirmPasswordReset,
+  requestPasswordReset,
+  sendVerificationEmail,
+  signUp,
+  verifyEmailToken,
+  type AuthDeps,
+} from "./service.js";
+
+const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+const name = z.string().trim().min(1).max(100);
+const password = z.string().min(10).max(200);
+const token = z.string().min(1).max(200);
+
+export function registerAuthRoutes(app: FastifyInstance): void {
+  const deps = (): AuthDeps => ({
+    db: app.db,
+    mailer: app.mailer,
+    appUrl: app.config.appUrl,
+    now: app.now,
+  });
+  const r = app.withTypeProvider<ZodTypeProvider>();
+
+  r.post(
+    "/api/auth/signup",
+    { schema: { body: z.object({ companyName: name, name, email, password }) } },
+    async (req, reply) => {
+      const d = deps();
+      const { userId, workspaceId } = await signUp(d, req.body);
+      await issueSession(reply, userId, workspaceId);
+      await sendVerificationEmail(d, userId, req.body.email);
+      return reply.code(201).send({ userId, workspaceId });
+    },
+  );
+
+  r.post("/api/auth/verify", { schema: { body: z.object({ token }) } }, async (req, reply) => {
+    await verifyEmailToken(deps(), req.body.token);
+    return reply.code(200).send({ ok: true });
+  });
+
+  r.post(
+    "/api/auth/signin",
+    { schema: { body: z.object({ email, password: z.string().min(1).max(200) }) } },
+    async (req, reply) => {
+      const { userId, workspaceId } = await checkCredentials(deps(), req.body.email, req.body.password);
+      await issueSession(reply, userId, workspaceId);
+      return reply.code(200).send({ ok: true });
+    },
+  );
+
+  r.post("/api/auth/signout", async (_req, reply) => {
+    await clearSession(reply);
+    return reply.code(204).send();
+  });
+
+  r.post("/api/auth/password-reset/request", { schema: { body: z.object({ email }) } }, async (req, reply) => {
+    await requestPasswordReset(deps(), req.body.email);
+    return reply.code(202).send({ ok: true });
+  });
+
+  r.post(
+    "/api/auth/password-reset/confirm",
+    { schema: { body: z.object({ token, password }) } },
+    async (req, reply) => {
+      const { userId, workspaceId } = await confirmPasswordReset(deps(), req.body.token, req.body.password);
+      // Every session of this user is gone; the new cookie replaces any existing one.
+      await issueSession(reply, userId, workspaceId);
+      return reply.code(200).send({ ok: true });
+    },
+  );
+
+  app.get("/api/me", { preHandler: requireUser }, async (req) => {
+    const user = req.user!;
+    const [row] = await app.db.select().from(users).where(eq(users.id, user.id));
+    const list = await withUser(app.db, user.id, (tx) =>
+      tx
+        .select({ id: workspaces.id, name: workspaces.name, isOwner: memberships.isOwner })
+        .from(memberships)
+        .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
+        .where(eq(memberships.userId, user.id))
+        .orderBy(asc(memberships.createdAt)),
+    );
+    return {
+      user: { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt },
+      workspaces: list,
+      currentWorkspaceId: req.workspaceId,
+    };
+  });
+}
