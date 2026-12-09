@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Deploys SkillCheck to Google Cloud: infrastructure, image, migrations, server.
+# Deploys SkillCheck to Google Cloud: infrastructure, image, migrations, server,
+# and, with SKILLCHECK_SITE_DOMAIN, the landing page on Firebase Hosting.
 # Needs bash, git, terraform, gcloud, docker and curl, and a signed-in gcloud
-# (gcloud auth login, gcloud auth application-default login).
+# (gcloud auth login, gcloud auth application-default login). The landing page
+# also needs node 22 and pnpm.
 #
 # Required environment:
 #   SKILLCHECK_PROJECT          Google Cloud project ID
@@ -10,7 +12,9 @@
 #   SKILLCHECK_MAIL_FROM        sender of the emails, e.g. "SkillCheck <no-reply@example.com>"
 # Optional:
 #   SKILLCHECK_REGION           default europe-west1
-#   SKILLCHECK_DOMAIN           custom domain, default none
+#   SKILLCHECK_DOMAIN           custom domain of the app (Cloud Run), default none
+#   SKILLCHECK_SITE_DOMAIN      domain of the landing page (Firebase Hosting),
+#                               e.g. example.com; default none: no landing page
 #   SKILLCHECK_PLATFORM_ADMINS  comma-separated emails of the platform admins
 #                               (Vettora operators), default none
 #   SKILLCHECK_AUTO_APPROVE=1   apply Terraform without asking for approval
@@ -32,6 +36,13 @@ fi
 PROJECT="$SKILLCHECK_PROJECT"
 REGION="${SKILLCHECK_REGION:-europe-west1}"
 DOMAIN="${SKILLCHECK_DOMAIN:-}"
+SITE_DOMAIN="${SKILLCHECK_SITE_DOMAIN:-}"
+
+if [ -n "$SITE_DOMAIN" ]; then
+  for c in node pnpm; do
+    command -v "$c" >/dev/null || { echo "SKILLCHECK_SITE_DOMAIN is set, so the landing page is built here: install $c first." >&2; exit 1; }
+  done
+fi
 
 if [ -n "$(git status --porcelain)" ]; then
   echo "The working tree has uncommitted changes. Commit them first: the image is tagged with the commit." >&2
@@ -52,6 +63,7 @@ TF_VARS=(
   -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
   -var "region=$REGION"
   -var "domain=$DOMAIN"
+  -var "site_domain=$SITE_DOMAIN"
 )
 
 echo "==> Terraform init"
@@ -129,12 +141,30 @@ gcloud run deploy "$service" --image "$IMAGE" --region "$REGION" --project "$PRO
 # the old revision; send it back to the one just deployed.
 gcloud run services update-traffic "$service" --to-latest --region "$REGION" --project "$PROJECT"
 
+if [ -n "$SITE_DOMAIN" ]; then
+  echo "==> Building the landing page (its links open $url)"
+  pnpm install --frozen-lockfile
+  VITE_APP_URL="$url" VITE_SITE_URL="https://$SITE_DOMAIN" pnpm --filter @skillcheck/web build:site
+  site_id="$("${TF[@]}" output -raw site_id)"
+  echo "==> Uploading the landing page to Firebase Hosting site $site_id"
+  # The token goes through a pipe: never on a command line or the screen.
+  gcloud auth print-access-token |
+    node scripts/deploy-site.mjs --site "$site_id" --project "$PROJECT" --dir apps/web/dist-site
+fi
+
 # Before the health check: on the first deploy with a domain, the domain does
 # not answer until these records exist.
 if [ -n "$DOMAIN" ]; then
   echo
-  echo "DNS records to add at the registrar (the certificate follows within about an hour):"
+  echo "DNS records to add at the registrar for $DOMAIN (the certificate follows within about an hour):"
   "${TF[@]}" output dns_records
+fi
+if [ -n "$SITE_DOMAIN" ]; then
+  echo
+  echo "DNS records for $SITE_DOMAIN at the registrar: add the ones marked ADD, delete the ones marked REMOVE."
+  echo "(Firebase lists them a few minutes after the domain is added; if the list is empty, run the deploy again later.)"
+  "${TF[@]}" output site_dns_records
+  echo "Until they are in place the landing page answers at $("${TF[@]}" output -raw site_default_url)"
 fi
 
 echo "==> Health check"
@@ -148,5 +178,6 @@ done
 
 echo
 echo "Deployed $TAG: $url"
+[ -z "$SITE_DOMAIN" ] || echo "Landing page: https://$SITE_DOMAIN"
 echo "Server logs: gcloud run services logs read $service --region $REGION --project $PROJECT"
 echo "Migration logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$job' --project $PROJECT --limit 50"

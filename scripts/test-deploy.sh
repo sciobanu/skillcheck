@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks the refusal paths of scripts/deploy.sh with fake gcloud, terraform,
-# docker and curl commands on PATH. Never touches Google Cloud.
+# docker, curl, pnpm and node commands on PATH. Never touches Google Cloud.
 # Usage: scripts/test-deploy.sh
 set -euo pipefail
 
@@ -43,8 +43,11 @@ if [ "$1" = output ]; then
     image_repository) echo europe-west1-docker.pkg.dev/my-project/skillcheck ;;
     service_name) echo skillcheck ;;
     migrate_job) echo skillcheck-migrate ;;
+    site_id) echo skillcheck-123 ;;
+    site_default_url) echo https://skillcheck-123.web.app ;;
   esac
   [ "$2" != dns_records ] || echo 'STUB-DNS-RECORD CNAME ghs.googlehosted.com.'
+  [ "$2" != site_dns_records ] || echo 'STUB-SITE-DNS-RECORD A 199.36.158.100 ADD'
 fi
 exit 0
 STUB
@@ -62,6 +65,19 @@ cat > "$WORK/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 echo "curl $*" >> "$STUB_LOG"
 [ -z "${STUB_CURL_FAIL:-}" ] || exit 22
+exit 0
+STUB
+cat > "$WORK/bin/pnpm" <<'STUB'
+#!/usr/bin/env bash
+echo "pnpm $* VITE_APP_URL=${VITE_APP_URL:-} VITE_SITE_URL=${VITE_SITE_URL:-}" >> "$STUB_LOG"
+exit 0
+STUB
+# node scripts/deploy-site.mjs: the token arrives on stdin, like docker login.
+cat > "$WORK/bin/node" <<'STUB'
+#!/usr/bin/env bash
+echo "node $*" >> "$STUB_LOG"
+[ "$(cat)" = STUB-SECRET-TOKEN ] && echo "node got the token on stdin" >> "$STUB_LOG"
+[ -z "${STUB_NODE_FAIL:-}" ] || exit 1
 exit 0
 STUB
 printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/sleep"
@@ -146,6 +162,9 @@ check "health check hits the run.app URL" \
   called "curl -fsS https://skillcheck-abc123-ew.a.run.app/api/health"
 check "no DNS records without a domain" bash -c '! grep -qF STUB-DNS-RECORD "$OUT_LOG"'
 check "no platform admins by default" called "-var platform_admin_emails= -var"
+check "no landing page by default" bash -c '! grep -qE "^(pnpm|node) " "$STUB_LOG"'
+check "empty site domain reaches Terraform" called "-var site_domain= "
+check "no site DNS records without a site domain" bash -c '! grep -qF STUB-SITE-DNS-RECORD "$OUT_LOG"'
 
 run "platform admins" 0 "https://example.test" SKILLCHECK_PLATFORM_ADMINS=ops@example.test,second@example.test
 check "platform admins reach both applies" \
@@ -155,6 +174,24 @@ run "custom domain: DNS records printed even when the health check fails" 1 "STU
   SKILLCHECK_DOMAIN=skillcheck.example.com STUB_CURL_FAIL=1
 check "DNS records come before the health check" \
   bash -c '[ "$(grep -nF STUB-DNS-RECORD "$OUT_LOG" | cut -d: -f1)" -lt "$(grep -nF "==> Health check" "$OUT_LOG" | cut -d: -f1)" ]'
+run "landing page" 0 "Landing page: https://site.example.test" SKILLCHECK_SITE_DOMAIN=site.example.test
+check "site domain reaches both applies" \
+  bash -c '[ "$(grep -c -- "-var site_domain=site.example.test" "$STUB_LOG")" = 2 ]'
+check "site is built with the app and site URLs" \
+  called "pnpm --filter @skillcheck/web build:site VITE_APP_URL=https://example.test VITE_SITE_URL=https://site.example.test"
+check "site is uploaded to the Terraform site" \
+  called "node scripts/deploy-site.mjs --site skillcheck-123 --project my-project --dir apps/web/dist-site"
+check "the uploader gets the token on stdin" called "node got the token on stdin"
+check "the token is never logged or printed with a site" \
+  bash -c '! grep -qF STUB-SECRET-TOKEN "$STUB_LOG" "$OUT_LOG"'
+check "site goes out after the server, before the health check" \
+  in_order "run deploy" "pnpm install --frozen-lockfile" "build:site" "node scripts/deploy-site.mjs" "curl"
+check "site DNS records and web.app address are printed" \
+  bash -c 'grep -qF STUB-SITE-DNS-RECORD "$OUT_LOG" && grep -qF https://skillcheck-123.web.app "$OUT_LOG"'
+
+run "upload failure fails the deploy" 1 "" SKILLCHECK_SITE_DOMAIN=site.example.test STUB_NODE_FAIL=1
+check "no health check after a failed upload" not_called "curl"
+
 # Bash before 4.4 fails on an empty array under set -u unless guarded.
 check "no bare array expansion of APPLY_ARGS" \
   bash -c '! grep -n "[^+]\"\${APPLY_ARGS\[@\]}\"" "$1"' _ "$SRC/scripts/deploy.sh"
