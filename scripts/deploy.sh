@@ -106,7 +106,9 @@ url="$("${TF[@]}" output -raw url)"
 IMAGE="$repository/skillcheck:$TAG"
 
 echo "==> Building and pushing $IMAGE"
-gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+# A token login needs no docker-credential-gcloud helper on PATH.
+gcloud auth print-access-token |
+  docker login -u oauth2accesstoken --password-stdin "https://$REGION-docker.pkg.dev"
 docker build --platform linux/amd64 -t "$IMAGE" .
 docker push "$IMAGE"
 
@@ -120,20 +122,28 @@ fi
 
 echo "==> Rolling out the server"
 gcloud run deploy "$service" --image "$IMAGE" --region "$REGION" --project "$PROJECT"
+# After a rollback with update-traffic --to-revisions, traffic stays pinned to
+# the old revision; send it back to the one just deployed.
+gcloud run services update-traffic "$service" --to-latest --region "$REGION" --project "$PROJECT"
+
+# Before the health check: on the first deploy with a domain, the domain does
+# not answer until these records exist.
+if [ -n "$DOMAIN" ]; then
+  echo
+  echo "DNS records to add at the registrar (the certificate follows within about an hour):"
+  "${TF[@]}" output dns_records
+fi
 
 echo "==> Health check"
+run_url="$(gcloud run services describe "$service" --region "$REGION" --project "$PROJECT" --format='value(status.url)')"
 healthy=0
 for _ in $(seq 1 12); do
-  if curl -fsS "$url/api/health" >/dev/null; then healthy=1; break; fi
+  if curl -fsS "$run_url/api/health" >/dev/null; then healthy=1; break; fi
   sleep 5
 done
-[ "$healthy" = 1 ] || fail "GET $url/api/health did not answer 200"
+[ "$healthy" = 1 ] || fail "GET $run_url/api/health did not answer 200"
 
 echo
 echo "Deployed $TAG: $url"
 echo "Server logs: gcloud run services logs read $service --region $REGION --project $PROJECT"
 echo "Migration logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$job' --project $PROJECT --limit 50"
-if [ -n "$DOMAIN" ]; then
-  echo "DNS records to add at the registrar (the certificate follows within about an hour):"
-  "${TF[@]}" output dns_records
-fi

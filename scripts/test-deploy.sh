@@ -27,6 +27,8 @@ echo "gcloud $*" >> "$STUB_LOG"
 case "$*" in
   *"secrets versions list"*) [ -n "${STUB_SMTP_EMPTY:-}" ] || echo 1 ;;
   *"run jobs execute"*) [ -z "${STUB_JOB_FAIL:-}" ] || exit 1 ;;
+  *"auth print-access-token"*) echo STUB-SECRET-TOKEN ;;
+  *"run services describe"*) echo https://skillcheck-abc123-ew.a.run.app ;;
 esac
 exit 0
 STUB
@@ -42,15 +44,31 @@ if [ "$1" = output ]; then
     service_name) echo skillcheck ;;
     migrate_job) echo skillcheck-migrate ;;
   esac
+  [ "$2" != dns_records ] || echo 'STUB-DNS-RECORD CNAME ghs.googlehosted.com.'
 fi
 exit 0
 STUB
-for c in docker curl; do
-  printf '#!/usr/bin/env bash\necho "%s $*" >> "$STUB_LOG"\nexit 0\n' "$c" > "$WORK/bin/$c"
-done
+# docker login: the password arrives on stdin; note only whether it was the
+# token, never the token itself.
+cat > "$WORK/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+echo "docker $*" >> "$STUB_LOG"
+if [ "$1" = login ]; then
+  [ "$(cat)" = STUB-SECRET-TOKEN ] && echo "docker login got the token on stdin" >> "$STUB_LOG"
+fi
+exit 0
+STUB
+cat > "$WORK/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+echo "curl $*" >> "$STUB_LOG"
+[ -z "${STUB_CURL_FAIL:-}" ] || exit 22
+exit 0
+STUB
+printf '#!/usr/bin/env bash\nexit 0\n' > "$WORK/bin/sleep"
 chmod +x "$WORK"/bin/*
 
 export STUB_LOG="$WORK/calls.log"
+export OUT_LOG="$WORK/out.log"
 FAILED=0
 
 # run NAME EXPECTED_EXIT EXPECTED_TEXT [VAR=value ...]
@@ -64,6 +82,7 @@ run() {
     SKILLCHECK_STATE_BUCKET=my-state-bucket \
     SKILLCHECK_MAIL_FROM='SkillCheck <no-reply@example.com>' \
     "$@" "$REPO/scripts/deploy.sh" 2>&1)" || status=$?
+  printf '%s\n' "$out" > "$OUT_LOG"
   if [ "$status" -ne "$want" ] || ! grep -qF -- "$text" <<<"$out"; then
     echo "FAIL: $name (exit $status, wanted $want and \"$text\")" >&2
     echo "$out" | sed 's/^/    /' >&2
@@ -115,7 +134,22 @@ in_order() { # in_order PATTERN... : first matches appear in increasing line ord
   done
 }
 check "steps run in order" in_order " init " "-target=google_project_service" "secrets versions list" \
-  "docker build" "docker push" "run jobs update" "run jobs execute" "run deploy"
+  "auth print-access-token" "docker login" "docker build" "docker push" "run jobs update" "run jobs execute" \
+  "run deploy" "update-traffic skillcheck --to-latest" "run services describe skillcheck" "curl"
+check "registry login uses a token, not a credential helper" not_called "configure-docker"
+check "docker login gets the token on stdin" \
+  called "docker login -u oauth2accesstoken --password-stdin https://europe-west1-docker.pkg.dev"
+check "the token reached docker login" called "docker login got the token on stdin"
+check "the token is never logged or printed" \
+  bash -c '! grep -qF STUB-SECRET-TOKEN "$STUB_LOG" "$OUT_LOG"'
+check "health check hits the run.app URL" \
+  called "curl -fsS https://skillcheck-abc123-ew.a.run.app/api/health"
+check "no DNS records without a domain" bash -c '! grep -qF STUB-DNS-RECORD "$OUT_LOG"'
+
+run "custom domain: DNS records printed even when the health check fails" 1 "STUB-DNS-RECORD" \
+  SKILLCHECK_DOMAIN=skillcheck.example.com STUB_CURL_FAIL=1
+check "DNS records come before the health check" \
+  bash -c '[ "$(grep -nF STUB-DNS-RECORD "$OUT_LOG" | cut -d: -f1)" -lt "$(grep -nF "==> Health check" "$OUT_LOG" | cut -d: -f1)" ]'
 # Bash before 4.4 fails on an empty array under set -u unless guarded.
 check "no bare array expansion of APPLY_ARGS" \
   bash -c '! grep -n "[^+]\"\${APPLY_ARGS\[@\]}\"" "$1"' _ "$SRC/scripts/deploy.sh"
