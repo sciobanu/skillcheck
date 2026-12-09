@@ -7,7 +7,7 @@ import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { TakePage } from "./pages/TakePage";
 import { Verify } from "./pages/Verify";
-import { TestPlaceholder } from "./pages/take/TestPlaceholder";
+import { TestPage } from "./pages/take/TestPage";
 import { CandidatesPage } from "./pages/candidates/CandidatesPage";
 import { PlatformPage } from "./pages/platform/PlatformPage";
 import { ProjectPage } from "./pages/projects/ProjectPage";
@@ -24,7 +24,7 @@ export function App() {
       <Route path="/reset/confirm" element={<ResetConfirm />} />
       <Route path="/join" element={<Join />} />
       <Route path="/a/:token" element={<TakePage />} />
-      <Route path="/a/:token/test" element={<TestPlaceholder />} />
+      <Route path="/a/:token/test" element={<TestPage />} />
       <Route path="/app" element={<AppShell />}>
         <Route index element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />

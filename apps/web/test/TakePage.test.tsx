@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -143,8 +143,7 @@ it("begin sends the fields and opens the test", async () => {
   await userEvent.type(screen.getByLabelText("Phone"), "0700");
   await userEvent.click(screen.getByLabelText(/I have read the privacy notice/));
   await userEvent.click(screen.getByRole("button", { name: "Begin assessment" }));
-  expect(await screen.findByText("Loading your test…")).toBeVisible();
-  expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test");
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test"));
   const post = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
   expect(post[0]).toBe("/api/take/tok123/begin");
   expect(JSON.parse(post[1]!.body as string)).toEqual({ fields: ["Ana P.", "0700"], consent: true });
@@ -168,14 +167,12 @@ it("a 409 on begin reloads the view and follows it", async () => {
   });
   await userEvent.click(await screen.findByLabelText(/I have read the privacy notice/));
   await userEvent.click(screen.getByRole("button", { name: "Begin assessment" }));
-  expect(await screen.findByText("Loading your test…")).toBeVisible();
-  expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test");
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test"));
 });
 
 it("in progress goes to the test", async () => {
   open(json(view("in_progress")));
-  expect(await screen.findByText("Loading your test…")).toBeVisible();
-  expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test");
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test"));
 });
 
 it("submitted shows the thank-you screen", async () => {
