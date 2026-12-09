@@ -219,6 +219,11 @@ gcloud auth application-default login
 gcloud projects create my-project
 gcloud billing projects link my-project --billing-account=000000-000000-000000
 
+# The application-default login above ran before the project existed, so point
+# it (and gcloud) at the project now.
+gcloud config set project my-project
+gcloud auth application-default set-quota-project my-project
+
 gcloud storage buckets create gs://my-project-skillcheck-state \
   --project=my-project --location=EU --uniform-bucket-level-access
 gcloud storage buckets update gs://my-project-skillcheck-state --versioning
@@ -268,6 +273,8 @@ A domain first needs its ownership verified in Google Search Console for the Goo
 
 Commit, then run `scripts/deploy.sh`. Migrations must stay compatible with the running version: the old version keeps serving while the new one is prepared, and if a migration fails the server is left unchanged.
 
+The migrations run as Cloud SQL's `postgres` user, which is not a superuser and does not bypass row-level security. The `workspaces` and `memberships` tables force row-level security, so a migration that changes *data* in them must first set the row-level security context (`app.workspace_id` / `app.user_id`, see `apps/api/src/db/rls.sql`); otherwise it silently changes no rows.
+
 ### 7. Logs
 
 The commands below use the deploy variables; set `SKILLCHECK_REGION=europe-west1` too if you left it at the default.
@@ -285,6 +292,14 @@ gcloud run services update-traffic skillcheck --to-revisions <earlier revision>=
 
 List the revisions with `gcloud run revisions list --service skillcheck --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"`. Or check out an earlier commit and run `scripts/deploy.sh`. A migration that already ran is not undone.
 
+The traffic stays pinned to that revision until you send it back to the newest one:
+
+```bash
+gcloud run services update-traffic skillcheck --to-latest --region "$SKILLCHECK_REGION" --project "$SKILLCHECK_PROJECT"
+```
+
+`scripts/deploy.sh` does this itself after each rollout.
+
 ### 9. Costs
 
 Rough monthly estimate at low traffic and the default sizes (prices change; check the Google Cloud pricing pages):
@@ -296,7 +311,7 @@ Rough monthly estimate at low traffic and the default sizes (prices change; chec
 | Artifact Registry, Secret Manager, logs | $0-1 |
 | Total | about $15 |
 
-A budget alert is created at $30 a month (`budget_amount`). Left out on purpose, with when to add each:
+A budget alert is created at 30 a month in your billing account's currency (`budget_amount`). Left out on purpose, with when to add each:
 
 - **High availability** for the database: when downtime of a few minutes during a Google maintenance window is no longer acceptable.
 - **A dedicated-core database** (instead of the shared core): when the database is slow under steady use.

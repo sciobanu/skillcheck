@@ -1,6 +1,12 @@
 -- Applied after the migrations, as the database owner. Idempotent.
 -- The skillcheck_app role is created WITHOUT a password; set one out of band
 -- (test helper / compose init for local use, a secret store elsewhere).
+--
+-- On Cloud SQL the migrations run as `postgres`, which is NOT a superuser and
+-- has no BYPASSRLS. workspaces and memberships use FORCE ROW LEVEL SECURITY,
+-- so a future data migration (UPDATE/DELETE/INSERT ... SELECT) on those tables
+-- must set the RLS context (app.workspace_id / app.user_id) first; without it
+-- the statement silently touches 0 rows.
 DO $$
 BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'skillcheck_app') THEN
