@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { signIn } from "../api";
+import { getMe, signIn } from "../api";
 import { AuthCard, Field, FormError, safeNext } from "./AuthCard";
 
 export function SignIn() {
@@ -14,8 +14,9 @@ export function SignIn() {
   const m = useMutation({
     mutationFn: signIn,
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: ["me"] });
-      navigate(next);
+      const me = await qc.fetchQuery({ queryKey: ["me"], queryFn: getMe, staleTime: 0 });
+      // Someone in two or more organizations picks one first.
+      navigate(me.workspaces.length > 1 ? `/choose?next=${encodeURIComponent(next)}` : next);
     },
   });
 

@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { ChooseWorkspace } from "./pages/ChooseWorkspace";
 import { Join } from "./pages/Join";
 import { Members } from "./pages/Members";
 import { PreviewPage } from "./pages/projects/PreviewPage";
@@ -22,6 +23,7 @@ export function App() {
       <Route path="/" element={<Navigate to="/app" replace />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/signin" element={<SignIn />} />
+      <Route path="/choose" element={<ChooseWorkspace />} />
       <Route path="/verify" element={<Verify />} />
       <Route path="/reset" element={<ResetRequest />} />
       <Route path="/reset/confirm" element={<ResetConfirm />} />

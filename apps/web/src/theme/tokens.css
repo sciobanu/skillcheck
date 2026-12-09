@@ -165,3 +165,4 @@ html.lg .q legend{font-size:19px}html.lg .opt{font-size:18px;min-height:54px}htm
 /* admin preview bar */
 .pvbar{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 max(2vw,12px);background:var(--terc);color:var(--onterc);box-shadow:0 1px 4px rgb(0 0 0/.15)}
 .pvbar .pvtext{flex:1;font-weight:500;font-size:14px}.pv .qbar{top:48px}.pv-score{font:500 40px/1.2 Roboto,sans-serif;margin:0 0 8px}
+.ws-choice{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}.ws-choice .btn{height:auto;min-height:56px;padding:10px 20px;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}.ws-choice small{font-size:12px;font-weight:400}
