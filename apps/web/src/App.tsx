@@ -6,7 +6,9 @@ import { ResetRequest } from "./pages/ResetRequest";
 import { SignIn } from "./pages/SignIn";
 import { SignUp } from "./pages/SignUp";
 import { Verify } from "./pages/Verify";
-import { AppShell, Projects } from "./shell/AppShell";
+import { ProjectPage } from "./pages/projects/ProjectPage";
+import { ProjectsPage } from "./pages/projects/ProjectsPage";
+import { AppShell } from "./shell/AppShell";
 
 export function App() {
   return (
@@ -18,7 +20,8 @@ export function App() {
       <Route path="/reset/confirm" element={<ResetConfirm />} />
       <Route path="/join" element={<Join />} />
       <Route path="/app" element={<AppShell />}>
-        <Route index element={<Projects />} />
+        <Route index element={<ProjectsPage />} />
+        <Route path="projects/:projectId" element={<ProjectPage />} />
         <Route path="members" element={<Members />} />
       </Route>
       <Route path="*" element={<Navigate to="/app" replace />} />

@@ -1,0 +1,128 @@
+import type { Question } from "@skillcheck/engine";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { deleteProject, duplicateProject, getProject, updateProject, type ProjectDetail } from "../../api";
+import { AssessmentView } from "./AssessmentView";
+import { ProjectDialog } from "./ProjectDialog";
+import { QuestionDialog } from "./QuestionDialog";
+import { UploadZone } from "./UploadZone";
+
+export function ProjectPage() {
+  const { projectId = "" } = useParams();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const project = useQuery({ queryKey: ["project", projectId], queryFn: () => getProject(projectId) });
+  const [message, setMessage] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [question, setQuestion] = useState<Question>();
+
+  const saved = (p: ProjectDetail, text: string) => {
+    qc.setQueryData(["project", p.id], p);
+    void qc.invalidateQueries({ queryKey: ["projects"] });
+    setMessage(text);
+  };
+
+  const archive = useMutation({
+    mutationFn: (p: ProjectDetail) => updateProject(p.id, { archived: !p.archived }),
+    onSuccess: (p) => {
+      setEditing(false);
+      saved(p, p.archived ? "Project archived" : "Project restored");
+    },
+  });
+  const duplicate = useMutation({
+    mutationFn: (p: ProjectDetail) => duplicateProject(p.id),
+    onSuccess: (copy) => {
+      setEditing(false);
+      saved(copy, "Project duplicated");
+      navigate(`/app/projects/${copy.id}`);
+    },
+  });
+  const remove = useMutation({
+    mutationFn: (p: ProjectDetail) => deleteProject(p.id),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["projects"] });
+      navigate("/app", { state: { notice: "Project deleted" } });
+    },
+  });
+
+  const p = project.data;
+  if (!p) {
+    return project.isError ? (
+      <>
+        <Link className="back" to="/app"><span className="ms" aria-hidden="true">arrow_back</span>Projects</Link>
+        <p className="alert" role="alert">{project.error.message}</p>
+      </>
+    ) : (
+      <p>Loading…</p>
+    );
+  }
+  const busy = archive.isPending || duplicate.isPending || remove.isPending;
+  const file = p.assessment ? { ...p, assessment: p.assessment } : undefined;
+  const editQuestion = question && file && file.assessment.sections.some((s) => s.questions.some((q) => q.id === question.id)) ? question : undefined;
+  const section = editQuestion && file?.assessment.sections.find((s) => s.questions.some((q) => q.id === editQuestion.id));
+
+  return (
+    <>
+      <Link className="back" to="/app"><span className="ms" aria-hidden="true">arrow_back</span>Projects</Link>
+      <div className="ph">
+        <div>
+          <h1>{p.name}</h1>
+          {p.archived && <span className="chip">Archived</span>}
+          {p.description && <p className="muted pre">{p.description}</p>}
+        </div>
+        <button className="btn tonal" type="button" onClick={() => setEditing(true)}>
+          <span className="ms" aria-hidden="true">edit</span>Edit project
+        </button>
+      </div>
+      <p role="status" className="notice">{message}</p>
+
+      {file && (
+        <AssessmentView project={file} onEdit={setQuestion} />
+      )}
+      <UploadZone
+        key={p.id}
+        projectId={p.id}
+        replacing={!!file}
+        onUploaded={(saved_, text) => saved(saved_, text)}
+      />
+
+      {editing && (
+        <ProjectDialog
+          project={p}
+          onClose={() => setEditing(false)}
+          onSaved={(updated) => {
+            setEditing(false);
+            saved(updated, "Project saved");
+          }}
+          error={(archive.error ?? duplicate.error ?? remove.error)?.message}
+          actions={
+            <>
+              <button className="btn text danger" type="button" disabled={busy} onClick={() => window.confirm(`Delete “${p.name}”? The project and its assessment will be deleted.`) && remove.mutate(p)}>
+                Delete
+              </button>
+              <button className="btn text" type="button" disabled={busy} onClick={() => archive.mutate(p)}>
+                {p.archived ? "Restore" : "Archive"}
+              </button>
+              <button className="btn text left" type="button" disabled={busy} onClick={() => duplicate.mutate(p)}>
+                Duplicate
+              </button>
+            </>
+          }
+        />
+      )}
+      {editQuestion && file && (
+        <QuestionDialog
+          project={file}
+          question={editQuestion}
+          sectionLabel={`Section ${section?.id} · ${section?.title}`}
+          onClose={() => setQuestion(undefined)}
+          onSaved={(updated) => {
+            setQuestion(undefined);
+            saved(updated, `Question ${editQuestion.id} saved`);
+          }}
+        />
+      )}
+    </>
+  );
+}

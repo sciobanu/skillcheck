@@ -28,6 +28,7 @@ function setup(
       return m instanceof Response ? m : json(m);
     }
     if (url === "/api/auth/verify/resend" && init?.method === "POST") return resend();
+    if (url === "/api/projects" || url === "/api/templates") return json([]);
     if (url === "/api/members")
       return json([
         { userId: "u1", name: "Ada Owner", email: "ada@example.com", isOwner: true },
@@ -129,5 +130,5 @@ it("switches to the first workspace when the current one is not the user's", asy
       expect.objectContaining({ method: "POST", body: JSON.stringify({ workspaceId: "w1" }) }),
     ),
   );
-  expect(await screen.findByText("Projects come in the next release")).toBeVisible();
+  expect(await screen.findByText("No projects yet")).toBeVisible();
 });

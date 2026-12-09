@@ -8,6 +8,8 @@ import { validateAssessment } from '../src/validate.js';
 
 const fixtures = new URL('./fixtures/', import.meta.url);
 const files = ['valid', 'invalid'].flatMap(d => readdirSync(new URL(`${d}/`, fixtures)).map(f => `${d}/${f}`));
+const templates = new URL('../../../apps/api/src/projects/templates/', import.meta.url);
+const templateFiles = readdirSync(templates).filter(f => f.endsWith('.json'));
 
 const hasPython = spawnSync('python3', ['-I', '--version']).status === 0;
 if (!hasPython) {
@@ -35,5 +37,14 @@ describe.skipIf(!hasPython)('engine agrees with the Python checker in assessment
     const py = spawnSync('python3', ['-I', checker, fileURLToPath(fixture)], { encoding: 'utf8' });
     const ts = validateAssessment(JSON.parse(readFileSync(fixture, 'utf8')));
     expect(py.stdout.startsWith('COMPATIBLE')).toBe(ts.ok);
+  });
+
+  it.each(templateFiles)('template %s is valid for both', f => {
+    const checker = extractChecker();
+    const file = new URL(f, templates);
+    const py = spawnSync('python3', ['-I', checker, fileURLToPath(file)], { encoding: 'utf8' });
+    const ts = validateAssessment(JSON.parse(readFileSync(file, 'utf8')));
+    expect(py.stdout).toBe('COMPATIBLE\n');
+    expect(ts.ok ? [] : ts.errors).toEqual([]);
   });
 });

@@ -22,11 +22,14 @@ ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspaces FORCE ROW LEVEL SECURITY;
 ALTER TABLE memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE memberships FORCE ROW LEVEL SECURITY;
+ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE projects FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS ws_select ON workspaces;
 DROP POLICY IF EXISTS ws_write ON workspaces;
 DROP POLICY IF EXISTS ms_select ON memberships;
 DROP POLICY IF EXISTS ms_write ON memberships;
+DROP POLICY IF EXISTS pr_all ON projects;
 
 -- app.workspace_id / app.user_id are transaction-local settings; NULLIF turns the
 -- empty string left by an unset setting into NULL, which matches no row.
@@ -51,5 +54,9 @@ CREATE POLICY ms_select ON memberships FOR SELECT
     OR user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
   );
 CREATE POLICY ms_write ON memberships FOR ALL
+  USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+  WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+CREATE POLICY pr_all ON projects FOR ALL
   USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
   WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);

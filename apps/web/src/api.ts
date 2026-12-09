@@ -1,7 +1,12 @@
+import type { AssessmentFile, AssessmentSummary } from "@skillcheck/engine";
+
+export type { AssessmentSummary };
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly errors?: string[],
   ) {
     super(message);
     this.name = "ApiError";
@@ -29,7 +34,12 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   }
   if (!res.ok) {
     const message = (data as { error?: unknown } | undefined)?.error;
-    throw new ApiError(res.status, typeof message === "string" ? message : `Request failed (${res.status})`);
+    const errors = (data as { errors?: unknown } | undefined)?.errors;
+    throw new ApiError(
+      res.status,
+      typeof message === "string" ? message : `Request failed (${res.status})`,
+      Array.isArray(errors) ? errors.filter((e): e is string => typeof e === "string") : undefined,
+    );
   }
   return data as T;
 }
@@ -62,3 +72,51 @@ export const removeMember = (userId: string) => request<void>("DELETE", `/api/me
 export const switchWorkspace = (workspaceId: string) =>
   request<{ ok: true }>("POST", "/api/workspaces/current", { workspaceId });
 export const transferOwnership = (userId: string) => request<{ ok: true }>("POST", "/api/workspaces/owner", { userId });
+
+export type ProjectSummary = {
+  id: string;
+  name: string;
+  description: string;
+  archived: boolean;
+  createdAt: number;
+  assessment: AssessmentSummary | null;
+};
+export type ProjectDetail = {
+  id: string;
+  name: string;
+  description: string;
+  welcome: string;
+  archived: boolean;
+  createdAt: number;
+  fileName: string | null;
+  uploadedAt: number | null;
+  assessment: AssessmentFile | null;
+};
+export type TemplateSummary = { id: string; description: string } & AssessmentSummary;
+export type QuestionEdit = {
+  title: string;
+  code?: string;
+  type: "RADIO" | "CHECKBOX";
+  options: string[];
+  correctAnswers: string[];
+  points: number;
+  answerExplanation?: string;
+};
+
+export const getProjects = () => request<ProjectSummary[]>("GET", "/api/projects");
+export const createProject = (b: { name: string; description?: string; welcome?: string }) =>
+  request<ProjectDetail>("POST", "/api/projects", b);
+export const getProject = (id: string) => request<ProjectDetail>("GET", `/api/projects/${encodeURIComponent(id)}`);
+export const updateProject = (
+  id: string,
+  b: { name?: string; description?: string; welcome?: string; archived?: boolean },
+) => request<ProjectDetail>("PATCH", `/api/projects/${encodeURIComponent(id)}`, b);
+export const duplicateProject = (id: string) => request<ProjectDetail>("POST", `/api/projects/${encodeURIComponent(id)}/duplicate`);
+export const deleteProject = (id: string) => request<void>("DELETE", `/api/projects/${encodeURIComponent(id)}`);
+export const uploadAssessment = (id: string, b: { fileName: string; assessment: unknown }) =>
+  request<ProjectDetail>("PUT", `/api/projects/${encodeURIComponent(id)}/assessment`, b);
+export const editQuestion = (id: string, questionId: string, b: QuestionEdit) =>
+  request<ProjectDetail>("PUT", `/api/projects/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}`, b);
+export const getTemplates = () => request<TemplateSummary[]>("GET", "/api/templates");
+export const createFromTemplate = (templateId: string) =>
+  request<ProjectDetail>("POST", "/api/projects/from-template", { templateId });

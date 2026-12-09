@@ -1,0 +1,440 @@
+{
+  "schemaVersion": "1.0",
+  "title": "Customer Support Associate – Screening",
+  "description": "This assessment covers written communication, applying a support policy, and prioritising a ticket queue. It takes 20 minutes, in three timed sections. Work alone, without outside help or AI tools. When a section’s time runs out, the next section starts, and you cannot return to a finished section.",
+  "isQuiz": true,
+  "releaseGrades": "MANUAL_AFTER_REVIEW",
+  "shuffleQuestions": true,
+  "shuffleOptions": true,
+  "totalTimeMinutes": 20,
+  "totalPoints": 36,
+  "candidateFields": [
+    {
+      "title": "Candidate name",
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "title": "Assessment date",
+      "type": "TEXT",
+      "required": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "A",
+      "title": "Written communication",
+      "timeLimitMinutes": 6,
+      "description": "Each question is about writing to customers or colleagues. Choose the best answer.",
+      "questions": [
+        {
+          "id": "A1",
+          "title": "A customer writes: “My order A-30418 was due on Tuesday and still hasn’t arrived.” Which reply is the clearest and most professional?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Sorry about that. Couriers are sometimes slow at this time of year, so please wait a few more days and it should turn up.",
+            "I’m sorry your order is late. The courier shows it was held at their depot and is now due on Friday. I’ll check on Friday at noon and write to you either way.",
+            "Your order was delayed by circumstances outside our control. Our terms and conditions say we are not responsible for courier delays, so there is nothing more we can do.",
+            "Hi! Don’t worry at all, it will definitely arrive very soon. The courier is usually really fast, so you should have it any moment now!"
+          ],
+          "correctAnswers": [
+            "I’m sorry your order is late. The courier shows it was held at their depot and is now due on Friday. I’ll check on Friday at noon and write to you either way."
+          ],
+          "points": 2,
+          "answerExplanation": "It apologises, gives the facts, a new date and a concrete next step; the others are vague, defensive or promise what the agent can’t know."
+        },
+        {
+          "id": "A2",
+          "title": "Which sentence is written correctly?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "You’re refund has been approved and should reach you’re account within five working days.",
+            "Your refund has been aproved and should reach your account within five working days.",
+            "Your refund has been approved and should reach your account within five working days.",
+            "Your refund has been approved and should reach you’re account within five working days."
+          ],
+          "correctAnswers": [
+            "Your refund has been approved and should reach your account within five working days."
+          ],
+          "points": 2,
+          "answerExplanation": "“Your” is the possessive and “approved” has two p’s; each other option has at least one of these errors."
+        },
+        {
+          "id": "A3",
+          "title": "A customer writes: “This is the third time I’ve asked. Does anyone there actually read these?” Which opening line is best?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "As my colleague already explained in the previous reply, the issue is being looked at by the team.",
+            "Please keep your messages polite, or we may not be able to continue helping you.",
+            "Thanks for reaching out to us today! How can I help you with your account?",
+            "I’m sorry you’ve had to ask three times. I’ve read your earlier messages and I’m on it now."
+          ],
+          "correctAnswers": [
+            "I’m sorry you’ve had to ask three times. I’ve read your earlier messages and I’m on it now."
+          ],
+          "points": 2,
+          "answerExplanation": "It acknowledges the frustration, shows the history was read and takes ownership; the others are defensive, escalate or ignore the context."
+        },
+        {
+          "id": "A4",
+          "title": "An internal note says: “Due to the fact that the subscription reached its renewal date and the payment method on file was declined, the account has been placed in a restricted state pending remediation.” Which version explains this most clearly to the customer?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Your plan was due to renew, but your card was declined, so some features are paused. Update your card under Billing and they will come back straight away.",
+            "The renewal date was reached and the payment method on file was declined, so the account is in a restricted state until remediation takes place.",
+            "Your account is currently restricted because of a billing event on your subscription. Please carry out the necessary remediation steps to restore full access.",
+            "Something went wrong with your account during renewal. Please contact us again if you would like more information about what happened."
+          ],
+          "correctAnswers": [
+            "Your plan was due to renew, but your card was declined, so some features are paused. Update your card under Billing and they will come back straight away."
+          ],
+          "points": 2,
+          "answerExplanation": "Plain words, the cause, the effect and what to do next; the others keep the jargon or leave out the action."
+        },
+        {
+          "id": "A5",
+          "title": "A customer asks for a refund that the policy does not allow. Which of these belong in your reply? Select all that apply.",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "A clear statement that the refund can’t be given",
+            "The reason, in one or two plain sentences",
+            "A remark that a colleague made the decision, not you",
+            "What the customer can do instead, if an option exists",
+            "A hint that the policy may change if they ask again later"
+          ],
+          "correctAnswers": [
+            "A clear statement that the refund can’t be given",
+            "The reason, in one or two plain sentences",
+            "What the customer can do instead, if an option exists"
+          ],
+          "points": 2,
+          "answerExplanation": "Say no clearly, explain why and offer an alternative; shifting blame or raising false hopes damages trust."
+        },
+        {
+          "id": "A6",
+          "title": "You pass a ticket to the billing team. Which internal note is the most useful?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Customer C-20871 says something is wrong with their billing this month and is quite upset. Please read the whole conversation and contact them soon.",
+            "Customer C-20871 wants a refund. I have promised them it will be in their account today, so please process it before 17:00 today so that we keep that promise.",
+            "Customer C-20871 was charged €49.00 twice on 3 March (P-7731, P-7746) and wants one refunded. Statement attached. Told them billing replies within 1 working day.",
+            "Customer C-20871 reported a double charge on their card. I refunded both payments already so they are not out of pocket. Please check whether that was right."
+          ],
+          "correctAnswers": [
+            "Customer C-20871 was charged €49.00 twice on 3 March (P-7731, P-7746) and wants one refunded. Statement attached. Told them billing replies within 1 working day."
+          ],
+          "points": 2,
+          "answerExplanation": "It states the facts, the references, the request and what the customer was told; the others are vague, overpromise or act wrongly."
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Policy and judgement",
+      "timeLimitMinutes": 8,
+      "pickQuestions": 6,
+      "description": "Use this support policy for every question in this section.\n• Refunds: a full refund within 30 days of purchase. After 30 days there is no refund, but a team lead may approve account credit.\n• Identity: before you discuss or change an account, confirm the email address on the account and the last four digits of the payment card. Never ask for a full card number or a password.\n• Credits: you may give a one-off credit of up to €20 for a service problem. Anything larger needs a team lead.\n• Escalate to a team lead: threats of legal action, complaints about a member of staff, and any request above your limits.\n• Report to the security team at once: a possible data leak, or a request to change payment or payout details from someone who cannot confirm their identity.",
+      "questions": [
+        {
+          "id": "B01",
+          "title": "A customer bought a plan 12 days ago and asks for a full refund because it doesn’t suit them. You have confirmed their identity. What do you do?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Offer account credit instead, because refunds need a team lead",
+            "Give the full refund and confirm it in your reply",
+            "Ask a team lead to approve the refund before you give it",
+            "Refuse, because not liking the plan is not a valid reason"
+          ],
+          "correctAnswers": [
+            "Give the full refund and confirm it in your reply"
+          ],
+          "points": 2,
+          "answerExplanation": "The purchase is within 30 days, so the policy allows a full refund with no extra approval."
+        },
+        {
+          "id": "B02",
+          "title": "A customer bought a plan 45 days ago and asks for a full refund. What is the best response under the policy?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Give the full refund anyway as a goodwill gesture, to keep the customer happy",
+            "Give a €20 credit yourself, explain the refund rule and close the ticket",
+            "Tell the customer that neither a refund nor any credit is possible",
+            "Explain that refunds end after 30 days, and ask a team lead about credit"
+          ],
+          "correctAnswers": [
+            "Explain that refunds end after 30 days, and ask a team lead about credit"
+          ],
+          "points": 2,
+          "answerExplanation": "No refund after 30 days, but a team lead may approve credit; the €20 limit is only for service problems."
+        },
+        {
+          "id": "B03",
+          "title": "A caller wants to change the email address on their account. They give the current email address but don’t have their card to hand. What do you do?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Make the change, because the email address they gave matches the account",
+            "Ask for the full card number instead, so that you can be completely sure",
+            "Explain you need both details, and offer to continue when they have the card",
+            "Ask for their account password instead, to confirm that they are the owner"
+          ],
+          "correctAnswers": [
+            "Explain you need both details, and offer to continue when they have the card"
+          ],
+          "points": 2,
+          "answerExplanation": "The policy needs both the email address and the last four card digits, and forbids asking for a full card number or a password."
+        },
+        {
+          "id": "B04",
+          "title": "Which of these must you pass to a team lead? Select all that apply.",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "A customer says they will take the company to court over a failed delivery",
+            "A customer complains that an agent was rude to them yesterday",
+            "A customer asks for a €15 credit after an outage stopped their work for an afternoon",
+            "A customer asks for a €50 credit after an outage stopped their work for a day",
+            "A customer asks how to download last month’s invoice"
+          ],
+          "correctAnswers": [
+            "A customer says they will take the company to court over a failed delivery",
+            "A customer complains that an agent was rude to them yesterday",
+            "A customer asks for a €50 credit after an outage stopped their work for a day"
+          ],
+          "points": 2,
+          "answerExplanation": "Legal threats, complaints about staff and requests above the €20 limit go to a team lead; €15 is within your limit."
+        },
+        {
+          "id": "B05",
+          "title": "An outage stopped a customer’s online shop for two hours. You have confirmed their identity, and a €20 credit is fair. What do you do?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Apply the €20 credit yourself and confirm it in your reply",
+            "Ask a team lead to approve the €20 credit before applying it",
+            "Offer a full refund of this month’s fee instead of a credit",
+            "Explain that outages are never compensated under the policy"
+          ],
+          "correctAnswers": [
+            "Apply the €20 credit yourself and confirm it in your reply"
+          ],
+          "points": 2,
+          "answerExplanation": "A credit of up to €20 for a service problem is within the agent’s own limit."
+        },
+        {
+          "id": "B06",
+          "title": "A customer writes: “When I opened my invoice, it showed another company’s name, address and order lines.” What do you do first?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Send the customer a corrected invoice and close the ticket",
+            "Report it to the security team at once, before anything else",
+            "Ask the customer to delete the invoice and say no more about it",
+            "Add it to the list of billing bugs for the product team"
+          ],
+          "correctAnswers": [
+            "Report it to the security team at once, before anything else"
+          ],
+          "points": 2,
+          "answerExplanation": "Seeing another customer’s data is a possible data leak, which the policy says to report to security at once."
+        },
+        {
+          "id": "B07",
+          "title": "A customer asks a technical question you can’t answer. The specialist team replies within one working day. What is the best reply?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Give your best guess now so that the customer isn’t kept waiting a day",
+            "Ask the customer to search the help centre and write back if stuck",
+            "Close the ticket and ask them to write again if the problem continues",
+            "Say you’ve asked the specialists and will update them by a set time"
+          ],
+          "correctAnswers": [
+            "Say you’ve asked the specialists and will update them by a set time"
+          ],
+          "points": 2,
+          "answerExplanation": "It is honest, sets an expectation and keeps ownership; a guess could be wrong and the others leave the customer alone."
+        },
+        {
+          "id": "B08",
+          "title": "An email from the address on an account asks you to change the payout bank account urgently and to reply only by email. The sender cannot confirm the last four card digits. What do you do?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Make the change, because the email came from the address on the account",
+            "Make the change, then send a confirmation email afterwards",
+            "Don’t change anything, and report the message to the security team",
+            "Reply and ask them to send the full card number instead"
+          ],
+          "correctAnswers": [
+            "Don’t change anything, and report the message to the security team"
+          ],
+          "points": 2,
+          "answerExplanation": "A request to change payout details from someone who cannot confirm their identity must be reported to security."
+        },
+        {
+          "id": "B09",
+          "title": "A customer is upset and uses rude language, but makes no threats. Their problem is simple and you can solve it. What do you do?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Stay calm, solve the problem and keep your reply polite and factual",
+            "Refuse to help until the customer apologises for their rude language",
+            "Escalate the ticket to a team lead because of the language",
+            "Reply in a similar tone so that the customer feels heard"
+          ],
+          "correctAnswers": [
+            "Stay calm, solve the problem and keep your reply polite and factual"
+          ],
+          "points": 2,
+          "answerExplanation": "Rude language alone is not on the escalation list; solving the problem calmly is the professional response."
+        },
+        {
+          "id": "B10",
+          "title": "A customer asks whether a feature they need will be released next month. You have heard internally that it might be. What do you say?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Confirm that it will be ready next month, so they can plan for it",
+            "Say that it is very unlikely ever to be built, to keep expectations low",
+            "Tell them what you heard, but ask them to keep it to themselves",
+            "Say you can’t confirm dates, and pass their request to the product team"
+          ],
+          "correctAnswers": [
+            "Say you can’t confirm dates, and pass their request to the product team"
+          ],
+          "points": 2,
+          "answerExplanation": "Unconfirmed plans must not be promised or shared; recording the request is the right action."
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Prioritising the queue",
+      "timeLimitMinutes": 6,
+      "description": "Use these team rules for every question in this section.\nPriority 1 – Urgent: the service is down or unusable for several customers, or there is a possible security or privacy problem (for example, a customer sees another customer’s data). First reply within 15 minutes.\nPriority 2 – High: one customer cannot use a core feature and has no workaround. First reply within 1 hour.\nPriority 3 – Normal: a problem that has a workaround, a billing question, or a change to account details. First reply within 4 hours.\nPriority 4 – Low: feedback, feature requests and how-to questions. First reply within 1 working day.\nWithin the same priority, the ticket that has waited longest comes first. The priority depends on what the ticket is about, not on how the customer labels it or on the tone of the message.",
+      "questions": [
+        {
+          "id": "C1",
+          "title": "A ticket says: “Since 9:10 nobody in our office can log in; the page shows an error. Two other companies in our building say the same.” Which priority is it?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Priority 2 – High",
+            "Priority 1 – Urgent",
+            "Priority 3 – Normal",
+            "Priority 4 – Low"
+          ],
+          "correctAnswers": [
+            "Priority 1 – Urgent"
+          ],
+          "points": 2,
+          "answerExplanation": "The service is unusable for several customers, which is Priority 1."
+        },
+        {
+          "id": "C2",
+          "title": "A ticket marked “URGENT!!!” says: “Please add a dark mode to the app, this is very important to me.” Which priority is it?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Priority 1 – Urgent",
+            "Priority 2 – High",
+            "Priority 3 – Normal",
+            "Priority 4 – Low"
+          ],
+          "correctAnswers": [
+            "Priority 4 – Low"
+          ],
+          "points": 2,
+          "answerExplanation": "It is a feature request; the label and tone don’t change the priority."
+        },
+        {
+          "id": "C3",
+          "title": "These tickets are waiting in the queue. Which one do you open first?",
+          "code": "#4102  09:05  Asks how to export an invoice as a PDF\n#4107  09:20  Cannot save any orders, no workaround found, only this customer affected\n#4110  09:31  The order page shows another customer’s name and address\n#4113  09:40  Charged for the yearly plan instead of the monthly plan",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "#4102",
+            "#4107",
+            "#4110",
+            "#4113"
+          ],
+          "correctAnswers": [
+            "#4110"
+          ],
+          "points": 2,
+          "answerExplanation": "#4110 is a possible privacy problem (Priority 1); #4107 is Priority 2, #4113 Priority 3 and #4102 Priority 4."
+        },
+        {
+          "id": "C4",
+          "title": "All four tickets below are Priority 3. In which order do you work on them?",
+          "code": "#5201  received 10:40  Wants to change the billing email address\n#5188  received 10:05  Asks why the last invoice is higher than usual\n#5214  received 11:15  Report export works only from the old menu (workaround known)\n#5195  received 10:20  Wants to change the company name on invoices",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "#5214, #5201, #5195, #5188",
+            "#5188, #5201, #5195, #5214",
+            "#5201, #5188, #5195, #5214",
+            "#5188, #5195, #5201, #5214"
+          ],
+          "correctAnswers": [
+            "#5188, #5195, #5201, #5214"
+          ],
+          "points": 2,
+          "answerExplanation": "Within the same priority, the oldest comes first: 10:05, 10:20, 10:40, 11:15."
+        },
+        {
+          "id": "C5",
+          "title": "A Priority 3 ticket arrives at 11:20 on a working day. The team works from 09:00 to 17:00. By when must the first reply be sent?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "11:35",
+            "12:20",
+            "15:20",
+            "11:20 the next working day"
+          ],
+          "correctAnswers": [
+            "15:20"
+          ],
+          "points": 2,
+          "answerExplanation": "Priority 3 allows 4 hours: 11:20 + 4 hours = 15:20. The others are the Priority 1, 2 and 4 targets."
+        },
+        {
+          "id": "C6",
+          "title": "Which of these tickets are Priority 1 under the team rules? Select all that apply.",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "Several customers report that the payment page has been failing for 20 minutes",
+            "One customer’s reports load slowly but do finish",
+            "A customer says their account shows an invoice that belongs to another company",
+            "A customer asks for a feature to schedule reports by email"
+          ],
+          "correctAnswers": [
+            "Several customers report that the payment page has been failing for 20 minutes",
+            "A customer says their account shows an invoice that belongs to another company"
+          ],
+          "points": 2,
+          "answerExplanation": "A failure affecting several customers and a possible privacy problem are Priority 1; slow reports are Priority 3 and a feature request Priority 4."
+        }
+      ]
+    }
+  ],
+  "hrOnly": {
+    "provisionalMinimumTotal": 25,
+    "minimumSectionPoints": {
+      "B": 6
+    },
+    "limitations": "Template content, not a validated psychometric test. Pilot it with current staff before relying on the thresholds for hiring decisions."
+  }
+}

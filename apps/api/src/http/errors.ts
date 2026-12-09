@@ -6,6 +6,7 @@ export class HttpError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = "HttpError";
@@ -32,12 +33,15 @@ export function registerErrorHandling(app: FastifyInstance): void {
 
   app.setErrorHandler((err: unknown, req, reply) => {
     if (err instanceof HttpError) {
-      return reply.code(err.status).send({ error: err.message });
+      return reply.code(err.status).send({ error: err.message, ...err.details });
     }
     if (hasZodFastifySchemaValidationErrors(err)) {
       const first = err.validation[0];
       const where = first?.instancePath ? `${first.instancePath.replace(/^\//, "")}: ` : "";
       return reply.code(400).send({ error: `${where}${first?.message ?? "Invalid request"}` });
+    }
+    if ((err as { code?: string }).code === "FST_ERR_CTP_BODY_TOO_LARGE") {
+      return reply.code(413).send({ error: "This file is too large. The limit is 1 MB." });
     }
     // Client errors raised by Fastify or its plugins (bad JSON, rate limit, ...).
     const status = (err as { statusCode?: number }).statusCode;

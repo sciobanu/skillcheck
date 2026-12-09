@@ -9,6 +9,7 @@ import { registerErrorHandling } from "./http/errors.js";
 import { registerAuthRoutes } from "./auth/routes.js";
 import { registerWeb } from "./http/web.js";
 import { registerSession } from "./http/session.js";
+import { registerProjectRoutes } from "./projects/routes.js";
 import { registerWorkspaceRoutes } from "./workspaces/routes.js";
 
 export interface AppDeps {
@@ -68,6 +69,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
   registerAuthRoutes(app);
   registerWorkspaceRoutes(app);
+  registerProjectRoutes(app);
   app.get("/api/health", async () => ({ ok: true }));
   if (config.webDist) registerWeb(app, config.webDist);
 
