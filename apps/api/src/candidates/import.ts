@@ -75,7 +75,7 @@ export async function importCandidates(
       continue;
     }
 
-    const extra = row.extraTime.trim();
+    const extra = row.extraTime.replace(/^\s*\+?\s*/, "").replace(/\s*%?\s*$/, "");
     let extraTime: ExtraTime = 0;
     if (extra !== "" && !EXTRA_TIMES.has(extra)) result.warnings.push("extra time must be 25, 50 or 100");
     else extraTime = Number(extra || 0) as ExtraTime;

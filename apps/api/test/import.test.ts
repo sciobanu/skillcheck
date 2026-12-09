@@ -128,6 +128,25 @@ describe("candidate import", () => {
     expect(saved.map((c) => [c.name, c.extraTime])).toEqual([["Cy", 0]]);
   });
 
+  it("extra time may be written with a percent sign or a plus", async () => {
+    const { cookie, workspaceId } = await setup();
+    await mkProject(workspaceId, "Backend");
+    const res = await run(cookie, [
+      row(2, "A", "a@example.test", ["Backend"], "25%"),
+      row(3, "B", "b@example.test", ["Backend"], "+50"),
+      row(4, "C", "c@example.test", ["Backend"], " 100 % "),
+      row(5, "D", "d@example.test", ["Backend"], "30%"),
+    ]);
+    expect(res.json().rows.map((r: { warnings: string[] }) => r.warnings)).toEqual([
+      [],
+      [],
+      [],
+      ["extra time must be 25, 50 or 100"],
+    ]);
+    const saved = await t.adminDb.select().from(candidates).where(eq(candidates.workspaceId, workspaceId));
+    expect(saved.map((c) => [c.name, c.extraTime]).sort()).toEqual([["A", 25], ["B", 50], ["C", 100], ["D", 0]]);
+  });
+
   it("unknown, archived and already-invited projects are warnings", async () => {
     const { cookie, workspaceId } = await setup();
     await mkProject(workspaceId, "Old", { archived: true });
@@ -172,8 +191,9 @@ describe("candidate import", () => {
       row(3, "Bob", "bob@example.test", ["Backend"]),
       row(4, "", "x@example.test"),
     ]);
-    const message =
-      "This workspace has sent this month's maximum of 10 invitation emails. Copy the link instead, or try again next month.";
+    const next = new Date(Date.UTC(new Date(t.clock.now).getUTCFullYear(), new Date(t.clock.now).getUTCMonth() + 1, 1));
+    const nextName = next.toLocaleString("en", { month: "long", timeZone: "UTC" });
+    const message = `This workspace has sent this month's maximum of 10 invitation emails. You can send more from 1 ${nextName}.`;
     expect(res.statusCode).toBe(200);
     expect(res.json().rows).toEqual([
       { line: 2, status: "created", errors: [], warnings: [message], invited: 1 },

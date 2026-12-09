@@ -49,8 +49,9 @@ async function deliver(
   try {
     await app.mailer.send({ to: p.to, ...p.mail });
   } catch (err) {
-    // Neither the address nor the link goes into the log.
-    app.log.error({ err, invitationId: p.view.id }, "invitation email failed");
+    // Neither the address nor the link goes into the log: the error object can carry the recipient, so only codes are logged.
+    const { code, responseCode } = err as { code?: unknown; responseCode?: unknown };
+    app.log.error({ code, responseCode, invitationId: p.view.id }, "invitation email failed");
     return p.view;
   }
   const sentAt = app.now();

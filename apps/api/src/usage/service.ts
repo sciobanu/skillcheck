@@ -90,9 +90,10 @@ export async function countInviteEmail(tx: Tx, workspaceId: string, now: number)
     returning invites_sent`);
   if (rows.length === 0) {
     const limit = (await capOf(tx, workspaceId)) * INVITES_PER_CANDIDATE;
+    const nextMonthName = MONTH_NAMES[(new Date(now).getUTCMonth() + 1) % 12]!;
     throw new HttpError(
       429,
-      `This workspace has sent this month's maximum of ${limit} invitation emails. Copy the link instead, or try again next month.`,
+      `This workspace has sent this month's maximum of ${limit} invitation emails. You can send more from 1 ${nextMonthName}.`,
     );
   }
 }

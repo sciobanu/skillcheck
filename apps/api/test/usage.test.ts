@@ -109,7 +109,7 @@ describe("usage", () => {
     }
     const text = await rejectionText(withWorkspace(t.db, workspaceId, (tx) => countInviteEmail(tx, workspaceId, DEC)));
     expect(text).toContain(
-      "This workspace has sent this month's maximum of 10 invitation emails. Copy the link instead, or try again next month.",
+      "This workspace has sent this month's maximum of 10 invitation emails. You can send more from 1 January.",
     );
     await expect(
       withWorkspace(t.db, workspaceId, (tx) => countInviteEmail(tx, workspaceId, DEC)),
