@@ -26,7 +26,13 @@ variable "region" {
 }
 
 variable "domain" {
-  description = "Custom domain of the site; empty to use the run.app address."
+  description = "Custom domain of the app (Cloud Run), e.g. app.example.com; empty to use the run.app address."
+  type        = string
+  default     = ""
+}
+
+variable "site_domain" {
+  description = "Domain of the public landing page on Firebase Hosting, e.g. example.com; empty for no landing site."
   type        = string
   default     = ""
 }

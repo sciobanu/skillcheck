@@ -3,7 +3,7 @@ data "google_project" "this" {
 }
 
 locals {
-  services = toset([
+  services = toset(concat([
     "run.googleapis.com",
     "sqladmin.googleapis.com",
     "secretmanager.googleapis.com",
@@ -11,7 +11,10 @@ locals {
     "billingbudgets.googleapis.com",
     "iam.googleapis.com",
     "cloudresourcemanager.googleapis.com",
-  ])
+    ], var.site_domain == "" ? [] : [
+    "firebase.googleapis.com",
+    "firebasehosting.googleapis.com",
+  ]))
 
   app_url = var.domain != "" ? "https://${var.domain}" : "https://skillcheck-${data.google_project.this.number}.${var.region}.run.app"
 
