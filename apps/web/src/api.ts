@@ -87,6 +87,7 @@ export type ProjectDetail = {
   description: string;
   welcome: string;
   archived: boolean;
+  linkDays: number;
   createdAt: number;
   fileName: string | null;
   uploadedAt: number | null;
@@ -109,7 +110,7 @@ export const createProject = (b: { name: string; description?: string; welcome?:
 export const getProject = (id: string) => request<ProjectDetail>("GET", `/api/projects/${encodeURIComponent(id)}`);
 export const updateProject = (
   id: string,
-  b: { name?: string; description?: string; welcome?: string; archived?: boolean },
+  b: { name?: string; description?: string; welcome?: string; archived?: boolean; linkDays?: number },
 ) => request<ProjectDetail>("PATCH", `/api/projects/${encodeURIComponent(id)}`, b);
 export const duplicateProject = (id: string) => request<ProjectDetail>("POST", `/api/projects/${encodeURIComponent(id)}/duplicate`);
 export const deleteProject = (id: string) => request<void>("DELETE", `/api/projects/${encodeURIComponent(id)}`);
@@ -120,3 +121,49 @@ export const editQuestion = (id: string, questionId: string, b: QuestionEdit) =>
 export const getTemplates = () => request<TemplateSummary[]>("GET", "/api/templates");
 export const createFromTemplate = (templateId: string) =>
   request<ProjectDetail>("POST", "/api/projects/from-template", { templateId });
+
+export type Usage = { month: string; started: number; cap: number; reached: boolean; invitesSent: number; inviteLimit: number };
+export type ExtraTime = 0 | 25 | 50 | 100;
+export type InvitationView = {
+  id: string;
+  projectId: string;
+  projectName: string;
+  state: "invited" | "not_sent" | "expired";
+  sentAt: number | null;
+  expiresAt: number;
+};
+export type CandidateView = {
+  id: string;
+  name: string;
+  email: string;
+  extraTime: ExtraTime;
+  createdAt: number;
+  invitations: InvitationView[];
+};
+export type ImportRow = { line: number; name: string; email: string; projects: string[]; extraTime: string };
+export type ImportResult = {
+  rows: { line: number; status: "created" | "existing" | "error"; errors: string[]; warnings: string[]; invited: number }[];
+};
+export type TakeView = {
+  workspaceName: string;
+  projectName: string;
+  candidateName: string;
+  state: "available" | "expired" | "closed" | "unavailable";
+};
+
+export const getUsage = () => request<Usage>("GET", "/api/usage");
+export const getCandidates = () => request<CandidateView[]>("GET", "/api/candidates");
+export const createCandidate = (b: { name: string; email: string; extraTime: ExtraTime }) =>
+  request<CandidateView>("POST", "/api/candidates", b);
+export const updateCandidate = (id: string, b: { name?: string; email?: string; extraTime?: ExtraTime }) =>
+  request<CandidateView>("PATCH", `/api/candidates/${encodeURIComponent(id)}`, b);
+export const deleteCandidate = (id: string) => request<void>("DELETE", `/api/candidates/${encodeURIComponent(id)}`);
+export const inviteCandidate = (candidateId: string, projectId: string) =>
+  request<InvitationView>("POST", `/api/candidates/${encodeURIComponent(candidateId)}/invitations`, { projectId });
+export const resendInvitation = (id: string) =>
+  request<InvitationView>("POST", `/api/invitations/${encodeURIComponent(id)}/resend`);
+export const getInvitationLink = (id: string) =>
+  request<{ url: string }>("GET", `/api/invitations/${encodeURIComponent(id)}/link`);
+export const cancelInvitation = (id: string) => request<void>("DELETE", `/api/invitations/${encodeURIComponent(id)}`);
+export const importCandidates = (rows: ImportRow[]) => request<ImportResult>("POST", "/api/candidates/import", { rows });
+export const getTake = (token: string) => request<TakeView>("GET", `/api/take/${encodeURIComponent(token)}`);

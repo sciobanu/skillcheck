@@ -48,6 +48,7 @@ const detail = (id: string, name: string): ProjectDetail => ({
   description: "",
   welcome: "",
   archived: false,
+  linkDays: 14,
   createdAt: 1,
   fileName: null,
   uploadedAt: null,

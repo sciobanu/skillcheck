@@ -77,6 +77,10 @@ export function AppShell() {
           <span className="ind"><span className="ms" aria-hidden="true">folder_open</span></span>
           <span>Projects</span>
         </NavLink>
+        <NavLink to="/app/candidates" className="rail-i">
+          <span className="ind"><span className="ms" aria-hidden="true">group</span></span>
+          <span>Candidates</span>
+        </NavLink>
         <NavLink to="/app/members" className="rail-i">
           <span className="ind"><span className="ms" aria-hidden="true">group</span></span>
           <span>Members</span>

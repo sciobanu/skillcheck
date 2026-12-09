@@ -23,10 +23,11 @@ export function ProjectDialog({
   const [name, setName] = useState(project?.name ?? "");
   const [description, setDescription] = useState(project?.description ?? "");
   const [welcome, setWelcome] = useState(project?.welcome ?? "");
+  const [linkDays, setLinkDays] = useState(String(project?.linkDays ?? 14));
   const [error, setError] = useState<string>();
 
   const save = useMutation({
-    mutationFn: (b: { name: string; description: string; welcome: string }) =>
+    mutationFn: (b: { name: string; description: string; welcome: string; linkDays?: number }) =>
       project ? updateProject(project.id, b) : createProject(b),
     onSuccess: onSaved,
     onError: (e) => setError(e.message),
@@ -36,8 +37,10 @@ export function ProjectDialog({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return setError("Enter a project name.");
+    const days = Number(linkDays);
+    if (project && !(Number.isInteger(days) && days >= 1 && days <= 90)) return setError("Links expire after 1 to 90 days.");
     setError(undefined);
-    save.mutate({ name: trimmed, description: description.trim(), welcome: welcome.trim() });
+    save.mutate({ name: trimmed, description: description.trim(), welcome: welcome.trim(), ...(project && { linkDays: days }) });
   };
 
   return (
@@ -61,6 +64,12 @@ export function ProjectDialog({
             onChange={(e) => setWelcome(e.target.value)}
           />
         </label>
+        {project && (
+          <label className="tf">
+            <span>Links expire after (days)</span>
+            <input type="number" min={1} max={90} value={linkDays} onChange={(e) => setLinkDays(e.target.value)} />
+          </label>
+        )}
         <FormError message={error ?? outerError} />
         <div className="dlg-act">
           {actions}

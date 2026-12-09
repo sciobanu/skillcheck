@@ -132,3 +132,13 @@ it("switches to the first workspace when the current one is not the user's", asy
   );
   expect(await screen.findByText("No projects yet")).toBeVisible();
 });
+
+it("the rail has a Candidates link to /app/candidates", async () => {
+  setup("/app", () => ({
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
+    workspaces: [ws("w1", "Acme", true)],
+    currentWorkspaceId: "w1",
+  }));
+  const link = await screen.findByRole("link", { name: /Candidates/ });
+  expect(link).toHaveAttribute("href", "/app/candidates");
+});

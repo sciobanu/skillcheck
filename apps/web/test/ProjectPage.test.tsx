@@ -55,6 +55,7 @@ const detail = (over: Partial<ProjectDetail> = {}): ProjectDetail => ({
   description: "Spring round",
   welcome: "",
   archived: false,
+  linkDays: 14,
   createdAt: 1,
   fileName: "java.json",
   uploadedAt: Date.UTC(2026, 11, 9, 10, 0),
@@ -271,6 +272,21 @@ it("saves the project, archives and restores", async () => {
   await userEvent.click(within(dialog).getByRole("button", { name: "Archive" }));
   expect(await screen.findByText("Project archived")).toBeVisible();
   expect(calls[1]).toMatchObject({ method: "PATCH", url: "/api/projects/p1", body: { archived: true } });
+});
+
+it("sends the link expiry days", async () => {
+  const calls = setup(detail(), {
+    "PATCH /api/projects/p1": (b) => json(detail({ ...(b as object) })),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit project" });
+  const days = within(dialog).getByLabelText("Links expire after (days)");
+  expect(days).toHaveValue(14);
+  await userEvent.clear(days);
+  await userEvent.type(days, "30");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Project saved")).toBeVisible();
+  expect(calls[0]).toMatchObject({ method: "PATCH", body: { linkDays: 30 } });
 });
 
 it("restores an archived project", async () => {
