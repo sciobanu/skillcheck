@@ -1,8 +1,17 @@
 # SkillCheck
 
-SkillCheck is a single-page prototype for timed, auto-scored candidate assessments in a Material Design style. Admins create projects, upload a question file, assign candidates and review the results. Candidates sign in and take a timed quiz with a visible countdown.
+SkillCheck runs timed, auto-scored assessments for job candidates, in a Material Design style. Admins create projects, upload a question file, assign candidates and review the results. Candidates take a timed quiz with a visible countdown.
 
-Everything runs in the browser. There is no server, and all data is kept in the browser's local storage.
+This repository holds two things:
+
+1. **[The prototype](#the-prototype)** (`index.html`). The complete experience in a single page that runs in the browser, with no server. Use it to try SkillCheck today.
+2. **[The hosted version](#the-hosted-version-in-development)** (`apps/`, `packages/`). A web app with a server and a database, for many companies at once. It is being built in stages: accounts and teams work now, assessments come next.
+
+---
+
+# The prototype
+
+All data is kept in the browser's local storage.
 
 > **Prototype only.** Do not use it with real candidates. See [Limitations](#limitations).
 
@@ -27,7 +36,7 @@ Everything runs in the browser. There is no server, and all data is kept in the 
 - Total and per-section countdowns. A section moves on by itself when its time ends, and the quiz is submitted automatically when the total time ends, even if the page was closed.
 - Question navigator, flags to come back to a question, warnings at 5 and 1 minute left, keys 1-9 to choose an option, larger-text toggle.
 
-## Run it
+## Run the prototype
 
 Requirements: a modern browser and an internet connection (Google Fonts and the jsPDF library load from CDNs).
 
@@ -40,25 +49,6 @@ python3 -m http.server 8000
 Open http://localhost:8000.
 
 Serving the folder over HTTP matters: opened directly from disk (`file://`), the browser blocks loading the PDF fonts, and PDF reports fall back to a basic font that can't print letters such as ș or ț.
-
-## Run locally
-
-Requirements: Node 22, pnpm (run `corepack enable` once; the version is pinned in `package.json`) and Docker.
-
-```bash
-cp .env.example .env     # then set SESSION_SECRET in .env (see below)
-docker compose up -d
-pnpm install
-pnpm --filter @skillcheck/api db:setup
-pnpm --filter @skillcheck/api dev    # API on http://localhost:3000
-pnpm --filter @skillcheck/web dev    # in a second terminal
-```
-
-Set `SESSION_SECRET` in `.env` to a random string of 32 or more characters, for example the output of `openssl rand -base64 48`. The API refuses to start with the placeholder value from `.env.example`.
-
-Open http://localhost:5173 and sign up. Mailpit catches outgoing mail (verification and invitation links) at http://localhost:8025. The API health check is `curl localhost:3000/api/health`.
-
-`pnpm test` runs all packages; the API tests start Postgres in Docker, so Docker must be running. Docker Desktop users may need to point to its socket first, for example `export DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`.
 
 ## Demo accounts
 
@@ -165,15 +155,80 @@ This is a prototype, not a product:
 - The activity log records leaving the page, copying and pasting. It can't prove or prevent cheating, and leaving the page can have innocent reasons.
 - The thresholds are provisional. Pilot an assessment before using its results in hiring decisions.
 
+---
+
+# The hosted version (in development)
+
+The hosted version turns the prototype into a web app that many companies can use at the same time, each in its own workspace. The design is in [`docs/superpowers/specs/2026-12-09-skillcheck-saas-design.md`](docs/superpowers/specs/2026-12-09-skillcheck-saas-design.md).
+
+## What works so far
+
+- **Accounts:** sign up (this creates your company's workspace), verify your email, sign in, sign out, reset a forgotten password.
+- **Teams:** invite colleagues by email; they join your workspace. Members can belong to several workspaces and switch between them. The owner can remove members and hand over ownership.
+- **Privacy:** each company's data is kept apart twice, by the server and by the database itself (PostgreSQL row-level security). Passwords are stored as argon2 hashes.
+- **The assessment engine:** reading and checking question files, random question draws, the server-side timer and scoring all exist as a tested library (`packages/engine`), with the same rules as the prototype. The pages that use them come next.
+
+Projects, assessments and candidates are not in the hosted version yet; use the prototype for those.
+
+## Run locally
+
+Requirements: Node 22, pnpm (run `corepack enable` once; the version is pinned in `package.json`) and Docker.
+
+```bash
+git clone https://github.com/sciobanu/skillcheck.git
+cd skillcheck
+cp .env.example .env     # then set SESSION_SECRET in .env (see below)
+docker compose up -d     # PostgreSQL and Mailpit
+pnpm install
+pnpm --filter @skillcheck/api db:setup
+```
+
+Set `SESSION_SECRET` in `.env` to a random string of 32 or more characters, for example the output of `openssl rand -base64 48`. The API refuses to start with the placeholder value from `.env.example`.
+
+Then start the API and the web app, each in its own terminal, and leave both running:
+
+```bash
+pnpm --filter @skillcheck/api dev    # API on http://localhost:3000
+pnpm --filter @skillcheck/web dev    # web app on http://localhost:5173
+```
+
+Open http://localhost:5173 and sign up. No real email is sent: Mailpit catches all outgoing mail (verification and invitation links) at http://localhost:8025. The API health check is `curl localhost:3000/api/health`.
+
+To stop: press Ctrl+C in both terminals, then run `docker compose down` (add `-v` to delete the local database).
+
+The prototype's demo accounts don't exist here; create your own by signing up.
+
+## Tests
+
+`pnpm typecheck` checks the types and `pnpm test` runs the tests of all packages. The API tests start PostgreSQL in Docker, so Docker must be running. Docker Desktop users may need to point to its socket first, for example `export DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`. The engine tests also compare the engine with the Python checker in `assessment-generator-prompt.md`, which needs `python3`.
+
+The same checks run on GitHub for every push.
+
+## Plans
+
+- [Release 1, plan 1: foundation](docs/superpowers/plans/2026-12-09-skillcheck-r1-p1-foundation.md): done (accounts, teams, engine). Open items from its reviews are in [the follow-ups](docs/superpowers/plans/2026-12-09-skillcheck-r1-p1-followups.md).
+- [Deploy to AWS](docs/superpowers/plans/2026-12-09-skillcheck-aws-deploy.md): planned, not built yet. A Docker image, an HTTPS load balancer, PostgreSQL on RDS and email through Amazon SES, in one EU region for about $45-60 a month.
+- Projects and question files, candidates and the timed quiz, and the review pages come in the next plans.
+
+---
+
+# About the repository
+
 ## Project layout
 
 | Path | What it is |
 |---|---|
-| `index.html` | The whole app: HTML, CSS and JavaScript |
-| `LICENSE` | MIT license for the code and documents |
+| `index.html` | The prototype: HTML, CSS and JavaScript in one file |
 | `fonts/` | Noto Sans subsets used for PDF reports, with their license (`OFL.txt`) |
 | `assessment-generator-prompt.md` | LLM prompt and checker for creating question files |
 | `examples/` | A valid sample question file |
+| `packages/engine/` | Hosted version: question-file checks, draws, timer and scoring; runs on the server and in the browser |
+| `apps/api/` | Hosted version: the server (Fastify, PostgreSQL with Drizzle) |
+| `apps/web/` | Hosted version: the web app (React) |
+| `docker-compose.yml`, `.env.example` | Local PostgreSQL and Mailpit, and the settings template |
+| `.github/workflows/` | Checks that run on GitHub |
+| `docs/superpowers/` | The design and the build plans |
+| `LICENSE` | MIT license for the code and documents |
 
 ## Third-party components
 
