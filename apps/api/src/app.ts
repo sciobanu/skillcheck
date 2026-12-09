@@ -27,7 +27,13 @@ declare module "fastify" {
 
 export function buildApp(deps: AppDeps): FastifyInstance {
   const { db, mailer, config } = deps;
-  const app = Fastify({ logger: deps.logger ?? false });
+  // Fastify 5 treats a numeric trustProxy as "trust nothing", so express the hop
+  // count as a function: trust the first `trustProxy` addresses from the socket.
+  const hops = config.trustProxy;
+  const app = Fastify({
+    logger: deps.logger ?? false,
+    trustProxy: hops > 0 ? (_addr: string, i: number) => i < hops : false,
+  });
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 

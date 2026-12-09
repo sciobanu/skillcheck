@@ -12,6 +12,7 @@ export const testConfig: Config = {
   mailFrom: "SkillCheck <no-reply@example.com>",
   authRateLimitPerMin: 1000,
   inviteRateLimitPerHour: 1000,
+  trustProxy: 0,
 };
 
 /**
