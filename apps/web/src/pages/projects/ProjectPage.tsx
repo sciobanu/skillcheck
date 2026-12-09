@@ -49,7 +49,10 @@ export function ProjectPage() {
   const p = project.data;
   if (!p) {
     return project.isError ? (
-      <p className="alert" role="alert">{project.error.message}</p>
+      <>
+        <Link className="back" to="/app"><span className="ms" aria-hidden="true">arrow_back</span>Projects</Link>
+        <p className="alert" role="alert">{project.error.message}</p>
+      </>
     ) : (
       <p>Loading…</p>
     );

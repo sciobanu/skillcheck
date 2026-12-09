@@ -311,3 +311,33 @@ it("asks before deleting, then returns to the project list", async () => {
   expect(calls).toEqual([{ method: "DELETE", url: "/api/projects/p1", body: undefined }]);
   confirm.mockRestore();
 });
+
+it("a missing project shows the error and a way back", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      if (url === "/api/me")
+        return json({
+          user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+          currentWorkspaceId: "w1",
+        });
+      if (url === "/api/projects") return json([]);
+      if (url === "/api/templates") return json([]);
+      return json({ error: "Not found." }, 404);
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/app/projects/gone"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+        <Probe />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not found.");
+  const back = document.querySelector<HTMLAnchorElement>("a.back")!;
+  expect(back).toHaveTextContent("Projects");
+  await userEvent.click(back);
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app$/));
+});

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { createFromTemplate, getProjects, getTemplates, type ProjectSummary } from "../../api";
 import { useMe } from "../../shell/useMe";
@@ -33,7 +33,12 @@ function ProjectCard({ project, onOpen }: { project: ProjectSummary; onOpen: () 
 
 export function ProjectsPage() {
   const navigate = useNavigate();
-  const notice = (useLocation().state as { notice?: string } | null)?.notice;
+  const state = useLocation().state as { notice?: string } | null;
+  // Read the notice once, then drop it from the history entry so back/reload don't replay it.
+  const [notice] = useState(state?.notice);
+  useEffect(() => {
+    if (state?.notice) navigate(".", { replace: true, state: null });
+  }, [state?.notice, navigate]);
   const workspaceId = useMe().data?.currentWorkspaceId;
   const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);

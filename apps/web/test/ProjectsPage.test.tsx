@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -12,7 +12,13 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 function Probe() {
-  return <span data-testid="location">{useLocation().pathname}</span>;
+  const location = useLocation();
+  return (
+    <>
+      <span data-testid="location">{location.pathname}</span>
+      <span data-testid="state">{JSON.stringify(location.state)}</span>
+    </>
+  );
 }
 
 const summary = (over: Partial<ProjectSummary> & { id: string; name: string }): ProjectSummary => ({
@@ -48,7 +54,7 @@ const detail = (id: string, name: string): ProjectDetail => ({
   assessment: null,
 });
 
-function setup(projects: ProjectSummary[], templates: TemplateSummary[] = []) {
+function setup(projects: ProjectSummary[], templates: TemplateSummary[] = [], state?: unknown) {
   const posts: { url: string; body: unknown }[] = [];
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/me")
@@ -74,7 +80,7 @@ function setup(projects: ProjectSummary[], templates: TemplateSummary[] = []) {
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/app"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[{ pathname: "/app", state }]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
         <Probe />
       </MemoryRouter>
@@ -150,4 +156,11 @@ it("uses a template", async () => {
   expect(await screen.findByRole("heading", { name: "Opened" })).toBeVisible();
   expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p8");
   expect(posts).toEqual([{ url: "/api/projects/from-template", body: { templateId: "customer-support" } }]);
+});
+
+it("shows the deleted notice once and clears it from the history state", async () => {
+  setup([], [], { notice: "Project deleted" });
+  expect(await screen.findByText("Project deleted")).toBeVisible();
+  await waitFor(() => expect(screen.getByTestId("state")).toHaveTextContent("null"));
+  expect(screen.getByText("Project deleted")).toBeVisible();
 });
