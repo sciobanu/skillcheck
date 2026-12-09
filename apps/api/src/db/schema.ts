@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   customType,
   index,
   integer,
@@ -93,6 +94,7 @@ export const projects = pgTable(
     name: text("name").notNull(),
     description: text("description").notNull().default(""),
     welcome: text("welcome").notNull().default(""),
+    linkDays: integer("link_days").notNull().default(14),
     archived: boolean("archived").notNull().default(false),
     assessment: jsonb("assessment"),
     fileName: text("file_name"),
@@ -100,4 +102,59 @@ export const projects = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("projects_workspace_id_idx").on(t.workspaceId)],
+);
+
+export const candidates = pgTable(
+  "candidates",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    name: text("name").notNull(),
+    email: citext("email").notNull(),
+    extraTime: integer("extra_time").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("candidates_workspace_email").on(t.workspaceId, t.email),
+    check("candidates_extra_time_check", sql`${t.extraTime} IN (0, 25, 50, 100)`),
+  ],
+);
+
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    candidateId: uuid("candidate_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("invitations_project_candidate").on(t.projectId, t.candidateId),
+    index("invitations_workspace_id_idx").on(t.workspaceId),
+  ],
+);
+
+export const usage = pgTable(
+  "usage",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    month: text("month").notNull(),
+    started: integer("started").notNull().default(0),
+    invitesSent: integer("invites_sent").notNull().default(0),
+    capNotifiedAt: timestamp("cap_notified_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.month] })],
 );

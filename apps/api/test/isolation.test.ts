@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { memberships, projects, users, workspaces } from "../src/db/schema.js";
+import { candidates, invitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
 import { withContext, withUser, withWorkspace } from "../src/db/client.js";
 import { rejectionText, startTestDb } from "./helpers/db.js";
 
@@ -179,6 +179,167 @@ describe("workspace isolation (RLS)", () => {
     it("projects: a user-only context sees no projects", async () => {
       await withUser(t.appDb, userA, async (tx) => {
         expect(await tx.select().from(projects)).toHaveLength(0);
+      });
+    });
+  });
+
+  describe("candidates", () => {
+    const candA = randomUUID();
+    const candB = randomUUID();
+
+    beforeAll(async () => {
+      await t.adminDb.insert(candidates).values([
+        { id: candA, workspaceId: wsA, name: "CA", email: "ca@example.test" },
+        { id: candB, workspaceId: wsB, name: "CB", email: "cb@example.test" },
+      ]);
+    });
+
+    it("candidates: a workspace context sees and writes only its own rows", async () => {
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx.select().from(candidates);
+        expect(rows.map((r) => r.id)).toEqual([candA]);
+        const upd = await tx.update(candidates).set({ name: "Hacked" }).where(eq(candidates.id, candB)).returning();
+        expect(upd).toHaveLength(0);
+        const del = await tx.delete(candidates).where(eq(candidates.id, candB)).returning();
+        expect(del).toHaveLength(0);
+      });
+      const b = await t.adminDb.select().from(candidates).where(eq(candidates.id, candB));
+      expect(b).toEqual([expect.objectContaining({ name: "CB", workspaceId: wsB })]);
+    });
+
+    it("candidates: inserting a row for another workspace is refused", async () => {
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) =>
+            tx.insert(candidates).values({ workspaceId: wsB, name: "Bad", email: "bad@example.test" }),
+          ),
+        ),
+      ).toMatch(RLS);
+    });
+
+    it("candidates: a user-only context sees no rows", async () => {
+      await withUser(t.appDb, userA, async (tx) => {
+        expect(await tx.select().from(candidates)).toHaveLength(0);
+      });
+    });
+
+    it("candidates: the same email in another case is refused in one workspace and allowed in another", async () => {
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) =>
+            tx.insert(candidates).values({ workspaceId: wsA, name: "Dup", email: "CA@Example.test" }),
+          ),
+        ),
+      ).toMatch(/candidates_workspace_email/);
+      await withWorkspace(t.appDb, wsB, async (tx) => {
+        const rows = await tx
+          .insert(candidates)
+          .values({ workspaceId: wsB, name: "Other", email: "CA@Example.test" })
+          .returning();
+        expect(rows).toHaveLength(1);
+      });
+    });
+  });
+
+  describe("invitations", () => {
+    const projIA = randomUUID();
+    const projIB = randomUUID();
+    const candIA = randomUUID();
+    const candIB = randomUUID();
+    const invA = randomUUID();
+    const invB = randomUUID();
+    const expiresAt = new Date("2030-01-01T00:00:00Z");
+
+    beforeAll(async () => {
+      await t.adminDb.insert(projects).values([
+        { id: projIA, workspaceId: wsA, name: "IPA" },
+        { id: projIB, workspaceId: wsB, name: "IPB" },
+      ]);
+      await t.adminDb.insert(candidates).values([
+        { id: candIA, workspaceId: wsA, name: "IA", email: "ia@example.test" },
+        { id: candIB, workspaceId: wsB, name: "IB", email: "ib@example.test" },
+      ]);
+      await t.adminDb.insert(invitations).values([
+        { id: invA, workspaceId: wsA, projectId: projIA, candidateId: candIA, expiresAt },
+        { id: invB, workspaceId: wsB, projectId: projIB, candidateId: candIB, expiresAt },
+      ]);
+    });
+
+    it("invitations: a workspace context sees and writes only its own rows", async () => {
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx.select().from(invitations);
+        expect(rows.map((r) => r.id)).toEqual([invA]);
+        const upd = await tx
+          .update(invitations)
+          .set({ sentAt: new Date() })
+          .where(eq(invitations.id, invB))
+          .returning();
+        expect(upd).toHaveLength(0);
+        const del = await tx.delete(invitations).where(eq(invitations.id, invB)).returning();
+        expect(del).toHaveLength(0);
+      });
+      const b = await t.adminDb.select().from(invitations).where(eq(invitations.id, invB));
+      expect(b).toEqual([expect.objectContaining({ workspaceId: wsB, sentAt: null })]);
+    });
+
+    it("invitations: inserting a row for another workspace is refused", async () => {
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) =>
+            tx.insert(invitations).values({ workspaceId: wsB, projectId: projIB, candidateId: candIB, expiresAt }),
+          ),
+        ),
+      ).toMatch(RLS);
+    });
+
+    it("invitations: a user-only context sees no rows", async () => {
+      await withUser(t.appDb, userA, async (tx) => {
+        expect(await tx.select().from(invitations)).toHaveLength(0);
+      });
+    });
+
+    it("invitations: deleting a project deletes its invitations", async () => {
+      const proj = randomUUID();
+      const inv = randomUUID();
+      await t.adminDb.insert(projects).values({ id: proj, workspaceId: wsA, name: "Doomed" });
+      await t.adminDb.insert(invitations).values({ id: inv, workspaceId: wsA, projectId: proj, candidateId: candIA, expiresAt });
+      await withWorkspace(t.appDb, wsA, (tx) => tx.delete(projects).where(eq(projects.id, proj)));
+      expect(await t.adminDb.select().from(invitations).where(eq(invitations.id, inv))).toHaveLength(0);
+    });
+  });
+
+  describe("usage", () => {
+    beforeAll(async () => {
+      await t.adminDb.insert(usage).values([
+        { workspaceId: wsA, month: "2030-01" },
+        { workspaceId: wsB, month: "2030-01" },
+      ]);
+    });
+
+    it("usage: a workspace context sees and writes only its own rows", async () => {
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx.select().from(usage);
+        expect(rows.map((r) => r.workspaceId)).toEqual([wsA]);
+        const upd = await tx.update(usage).set({ started: 9 }).where(eq(usage.workspaceId, wsB)).returning();
+        expect(upd).toHaveLength(0);
+        const del = await tx.delete(usage).where(eq(usage.workspaceId, wsB)).returning();
+        expect(del).toHaveLength(0);
+      });
+      const b = await t.adminDb.select().from(usage).where(eq(usage.workspaceId, wsB));
+      expect(b).toEqual([expect.objectContaining({ started: 0, invitesSent: 0, capNotifiedAt: null })]);
+    });
+
+    it("usage: inserting a row for another workspace is refused", async () => {
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) => tx.insert(usage).values({ workspaceId: wsB, month: "2030-02" })),
+        ),
+      ).toMatch(RLS);
+    });
+
+    it("usage: a user-only context sees no rows", async () => {
+      await withUser(t.appDb, userA, async (tx) => {
+        expect(await tx.select().from(usage)).toHaveLength(0);
       });
     });
   });

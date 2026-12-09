@@ -24,12 +24,21 @@ ALTER TABLE memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE memberships FORCE ROW LEVEL SECURITY;
 ALTER TABLE projects ENABLE ROW LEVEL SECURITY;
 ALTER TABLE projects FORCE ROW LEVEL SECURITY;
+ALTER TABLE candidates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE candidates FORCE ROW LEVEL SECURITY;
+ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE invitations FORCE ROW LEVEL SECURITY;
+ALTER TABLE usage ENABLE ROW LEVEL SECURITY;
+ALTER TABLE usage FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS ws_select ON workspaces;
 DROP POLICY IF EXISTS ws_write ON workspaces;
 DROP POLICY IF EXISTS ms_select ON memberships;
 DROP POLICY IF EXISTS ms_write ON memberships;
 DROP POLICY IF EXISTS pr_all ON projects;
+DROP POLICY IF EXISTS ca_all ON candidates;
+DROP POLICY IF EXISTS in_all ON invitations;
+DROP POLICY IF EXISTS us_all ON usage;
 
 -- app.workspace_id / app.user_id are transaction-local settings; NULLIF turns the
 -- empty string left by an unset setting into NULL, which matches no row.
@@ -58,5 +67,17 @@ CREATE POLICY ms_write ON memberships FOR ALL
   WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
 
 CREATE POLICY pr_all ON projects FOR ALL
+  USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+  WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+CREATE POLICY ca_all ON candidates FOR ALL
+  USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+  WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+CREATE POLICY in_all ON invitations FOR ALL
+  USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+  WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+CREATE POLICY us_all ON usage FOR ALL
   USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
   WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
