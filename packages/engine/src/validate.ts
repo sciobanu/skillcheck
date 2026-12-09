@@ -55,13 +55,13 @@ function check(j: unknown): string[] {
     if (k in j && typeof j[k] !== ty) e.push(`"${k}" has the wrong type.`);
   }
 
-  let fields = j.candidateFields ?? [];
+  let fields = 'candidateFields' in j ? j.candidateFields : [];
   if (!Array.isArray(fields)) { e.push('"candidateFields" must be a list.'); fields = []; }
   (fields as unknown[]).forEach((f, i) => {
     const at = `candidateFields[${i}]`;
     if (!isObj(f) || !txt(f.title)) { e.push(`${at} needs a title.`); return; }
     e.push(...unknownKeys(f, FLD, at));
-    if ((f.type ?? 'TEXT') !== 'TEXT') e.push(`${at}: "type" must be "TEXT".`);
+    if (('type' in f ? f.type : 'TEXT') !== 'TEXT') e.push(`${at}: "type" must be "TEXT".`);
     if ('required' in f && typeof f.required !== 'boolean') e.push(`${at}: "required" must be true or false.`);
     unprintable(f, ['title'], at);
   });

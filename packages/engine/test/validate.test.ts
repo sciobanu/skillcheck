@@ -49,6 +49,19 @@ describe('validateAssessment', () => {
     );
   });
 
+  it('treats null like a wrong type, not like a missing key', () => {
+    expect(errorsOf(load('invalid/candidate-fields-null.json'))).toMatch(/"candidateFields" must be a list/);
+    const f = load('valid/example.json') as { candidateFields: { type: unknown }[] };
+    f.candidateFields[0]!.type = null;
+    expect(errorsOf(f)).toMatch(/candidateFields\[0\]: "type" must be "TEXT"/);
+  });
+
+  it('checks hrOnly section minimums and concentration ranges', () => {
+    expect(errorsOf(load('invalid/minimum-section-over-max.json'))).toMatch(/minimumSectionPoints\.B must be between 0 and 4/);
+    expect(errorsOf(load('invalid/concentration-pooled.json'))).toMatch(/concentrationComparison\.early uses questions in a section with "pickQuestions"/);
+    expect(errorsOf(load('invalid/concentration-bad-range.json'))).toMatch(/concentrationComparison\.early must look like/);
+  });
+
   it('returns the parsed file when valid', () => {
     const r = validateAssessment(load('valid/example.json'));
     expect(r.ok && r.file.title).toBe('Backend Developer - Screening');
