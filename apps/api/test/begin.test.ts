@@ -1,19 +1,14 @@
-import { readFileSync } from "node:fs";
-import type { AssessmentFile } from "@skillcheck/engine";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_PRIVACY_NOTICE } from "../src/attempts/service.js";
 import { signLink } from "../src/candidates/links.js";
-import { attempts, candidates, invitations, projects, usage, users, workspaces } from "../src/db/schema.js";
+import { attempts, invitations, projects, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
+import { SECRET, supportFile, takeKit } from "./helpers/take.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
 
-const file = JSON.parse(
-  readFileSync(new URL("../../../packages/engine/test/fixtures/valid/support.json", import.meta.url), "utf8"),
-) as AssessmentFile;
-const PASSWORD = "correct horse battery";
-const SECRET = "test-secret-test-secret-test-secret-00";
+const file = supportFile;
 const UNAVAILABLE = "This assessment isn't available right now. The hiring team has been told.";
 
 describe("take view and begin", () => {
@@ -23,43 +18,7 @@ describe("take view and begin", () => {
   });
   afterAll(() => t.close());
 
-  let n = 0;
-  /** A candidate invited to a project; returns the signed link token. */
-  async function invite(workspaceId: string, projectId: string, extraTime = 0) {
-    const [c] = await t.adminDb
-      .insert(candidates)
-      .values({ workspaceId, name: "Bea Lane", email: `bea${++n}@example.test`, extraTime })
-      .returning();
-    const [i] = await t.adminDb
-      .insert(invitations)
-      .values({ workspaceId, projectId, candidateId: c!.id, expiresAt: new Date(t.clock.now + 14 * 86400000) })
-      .returning();
-    return { invitationId: i!.id, token: signLink(SECRET, workspaceId, i!.id) };
-  }
-  async function setup(extraTime = 0, cap?: number) {
-    const res = await t.app.inject({
-      method: "POST",
-      url: "/api/auth/signup",
-      payload: { companyName: "Acme Hiring", name: "Ana", email: `begin${++n}@example.com`, password: PASSWORD },
-    });
-    const { workspaceId, userId } = res.json() as { workspaceId: string; userId: string };
-    await t.adminDb.update(users).set({ emailVerifiedAt: new Date(t.clock.now) }).where(eq(users.id, userId));
-    if (cap !== undefined) {
-      await t.adminDb.update(workspaces).set({ monthlyCap: cap }).where(eq(workspaces.id, workspaceId));
-    }
-    const [project] = await t.adminDb
-      .insert(projects)
-      .values({ workspaceId, name: "Support", welcome: "Welcome aboard.", assessment: file, fileName: "q.json" })
-      .returning();
-    return { workspaceId, projectId: project!.id, ...(await invite(workspaceId, project!.id, extraTime)) };
-  }
-  const take = (token: string) => t.app.inject({ method: "GET", url: `/api/take/${token}` });
-  const begin = (token: string, body: object = { fields: ["Bea Lane", "9 Dec"], consent: true }) =>
-    t.app.inject({ method: "POST", url: `/api/take/${token}/begin`, payload: body });
-  const startedOf = async (workspaceId: string) =>
-    (await t.adminDb.select().from(usage).where(eq(usage.workspaceId, workspaceId)))[0]?.started ?? 0;
-  const attemptsOf = (workspaceId: string) =>
-    t.adminDb.select().from(attempts).where(eq(attempts.workspaceId, workspaceId));
+  const { invite, setup, take, begin, startedOf, attemptsOf } = takeKit(() => t);
 
   it("the take view shows the intro without answer keys", async () => {
     const s = await setup(50);
