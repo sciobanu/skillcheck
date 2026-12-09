@@ -36,6 +36,32 @@ describe("web app serving", () => {
     expect(res.json()).toEqual({ error: "Not found" });
   });
 
+  it("serves index.html for HEAD on a page URL", async () => {
+    const res = await t.app.inject({ method: "HEAD", url: "/app/members" });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("text/html");
+  });
+
+  it("answers a missing asset with 404, not index.html", async () => {
+    const res = await t.app.inject({ method: "GET", url: "/assets/missing-123.js" });
+    expect(res.statusCode).toBe(404);
+    expect(res.body).not.toContain(MARKER);
+  });
+
+  it("treats /api itself, with or without a query, as an API path", async () => {
+    for (const url of ["/api", "/api?x=1"]) {
+      const res = await t.app.inject({ method: "GET", url });
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toEqual({ error: "Not found" });
+    }
+  });
+
+  it("matches the API prefix on the path, not the query string", async () => {
+    const res = await t.app.inject({ method: "GET", url: "/join?next=/api/x" });
+    expect(res.statusCode).toBe(200);
+    expect(res.body).toContain(MARKER);
+  });
+
   it("caches hashed assets for a year and index.html never", async () => {
     const asset = await t.app.inject({ method: "GET", url: "/assets/app-abc123.js" });
     expect(asset.statusCode).toBe(200);
@@ -50,10 +76,18 @@ describe("web app serving", () => {
     for (const url of ["/app/members", "/api/health"]) {
       const res = await t.app.inject({ method: "GET", url });
       const csp = String(res.headers["content-security-policy"]);
-      expect(csp).toContain("default-src 'self'");
-      expect(csp).toContain("frame-ancestors 'none'");
-      expect(csp).toContain("https://fonts.gstatic.com");
-      expect(csp).toContain("https://fonts.googleapis.com");
+      const directives = new Map(
+        csp.split(";").map((d) => {
+          const [name = "", ...values] = d.trim().split(/\s+/);
+          return [name, values.join(" ")] as const;
+        }),
+      );
+      expect(directives.get("default-src")).toBe("'self'");
+      expect(directives.get("script-src")).toBe("'self'");
+      expect(directives.get("style-src")).toBe("'self' 'unsafe-inline' https://fonts.googleapis.com");
+      expect(directives.get("font-src")).toBe("'self' https://fonts.gstatic.com");
+      expect(directives.get("connect-src")).toBe("'self'");
+      expect(directives.get("frame-ancestors")).toBe("'none'");
       expect(res.headers["strict-transport-security"]).toContain("max-age=31536000");
       expect(res.headers["referrer-policy"]).toBe("no-referrer");
     }

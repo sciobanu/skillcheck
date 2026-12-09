@@ -15,8 +15,16 @@ export class HttpError extends Error {
 export function registerErrorHandling(app: FastifyInstance): void {
   app.setNotFoundHandler((req, reply) => {
     // With the web app registered (see web.ts), page URLs get index.html and the
-    // client router takes over; API paths keep the JSON 404.
-    if (req.method === "GET" && !req.url.startsWith("/api/") && app.hasReplyDecorator("sendFile")) {
+    // client router takes over; API paths and missing assets keep the 404.
+    const path = req.url.split("?", 1)[0] ?? "";
+    const isApi = path === "/api" || path.startsWith("/api/");
+    const isAsset = path.startsWith("/assets/");
+    if (
+      (req.method === "GET" || req.method === "HEAD") &&
+      !isApi &&
+      !isAsset &&
+      app.hasReplyDecorator("sendFile")
+    ) {
       return reply.code(200).sendFile("index.html");
     }
     reply.code(404).send({ error: "Not found" });

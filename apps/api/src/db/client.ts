@@ -3,8 +3,12 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema.js";
 
-export function createDb(url: string) {
-  return drizzle(postgres(url), { schema });
+// db-f1-micro allows about 25 connections, and the old and new revisions
+// overlap during a rollout.
+export const SERVER_POOL_MAX = 5;
+
+export function createDb(url: string, options: { max?: number } = {}) {
+  return drizzle(postgres(url, options), { schema });
 }
 
 export type Db = ReturnType<typeof createDb>;
