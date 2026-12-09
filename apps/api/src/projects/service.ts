@@ -67,10 +67,12 @@ function toSummary(row: Row): ProjectSummary {
   };
 }
 
-async function findRow(tx: Tx, id: string): Promise<Row> {
+async function findRow(tx: Tx, id: string, lock = false): Promise<Row> {
   // A malformed id is simply "not found"; keep it away from Postgres' uuid parser.
   if (!UUID.test(id)) throw notFound();
-  const [row] = await tx.select().from(projects).where(eq(projects.id, id));
+  const query = tx.select().from(projects).where(eq(projects.id, id));
+  // Writers that rewrite the whole assessment take the row lock so concurrent edits serialize.
+  const [row] = await (lock ? query.for("update") : query);
   if (!row) throw notFound();
   return row;
 }
@@ -113,7 +115,7 @@ export async function createFromTemplate(
   const template = TEMPLATES.find((t) => t.id === templateId);
   if (!template) throw new HttpError(404, "Template not found.");
   return createProject(tx, workspaceId, now, {
-    name: template.file.title.slice(0, MAX_NAME),
+    name: Array.from(template.file.title).slice(0, MAX_NAME).join("").trimEnd(),
     file: { assessment: structuredClone(template.file), fileName: `${template.id}.json` },
   });
 }
@@ -132,7 +134,14 @@ export async function updateProject(
 
 export async function duplicateProject(tx: Tx, id: string, now: number): Promise<ProjectDetail> {
   const src = await findRow(tx, id);
-  const name = src.name.length + COPY_SUFFIX.length <= MAX_NAME ? src.name : src.name.slice(0, MAX_NAME - COPY_SUFFIX.length);
+  const chars = Array.from(src.name);
+  const name =
+    chars.length + COPY_SUFFIX.length <= MAX_NAME
+      ? src.name
+      : chars
+          .slice(0, MAX_NAME - COPY_SUFFIX.length)
+          .join("")
+          .trimEnd();
   const [row] = await tx
     .insert(projects)
     .values({
@@ -174,7 +183,7 @@ export async function uploadAssessment(
   fileName: string,
   assessment: unknown,
 ): Promise<ProjectDetail> {
-  await findRow(tx, id);
+  await findRow(tx, id, true);
   const result = validateAssessment(assessment);
   if (!result.ok) throw unusable(result.errors);
   const [row] = await tx
@@ -192,7 +201,7 @@ export async function editQuestion(
   now: number,
   edit: QuestionEdit,
 ): Promise<ProjectDetail> {
-  const current = await findRow(tx, id);
+  const current = await findRow(tx, id, true);
   if (!current.assessment) throw new HttpError(409, "Upload the assessment first.");
   const file = structuredClone(current.assessment as AssessmentFile);
   let question: Question | undefined;

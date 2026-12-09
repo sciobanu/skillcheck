@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { validateAssessment, type AssessmentFile } from "@skillcheck/engine";
+import { candidateMaxPoints, validateAssessment, type AssessmentFile } from "@skillcheck/engine";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { testApp } from "./helpers/app.js";
 
@@ -166,17 +166,30 @@ describe("assessment upload and question edit", () => {
     expect((await stored(cookie, id)).totalPoints).toBe(20);
   });
 
-  it("an invalid question edit is refused and the stored file is unchanged", async () => {
+  // The file the service builds from an edit, so the expected engine messages can be computed independently.
+  const edited = (file: AssessmentFile, qid: string, body: ReturnType<typeof questionEdit>) => {
+    const copy = structuredClone(file);
+    const q = copy.sections.flatMap((s) => s.questions).find((x) => x.id === qid)!;
+    Object.assign(q, body);
+    if (copy.totalPoints !== undefined) copy.totalPoints = candidateMaxPoints(copy);
+    return copy;
+  };
+  const engineErrors = (file: AssessmentFile) => {
+    const check = validateAssessment(file);
+    expect(check.ok).toBe(false);
+    return check.ok ? [] : check.errors;
+  };
+
+  it("an invalid question edit is refused with the engine's messages and the stored file is unchanged", async () => {
     const cookie = await signup("a8@example.com");
     const id = await project(cookie);
     await upload(cookie, id, support);
     const before = await stored(cookie, id);
-    const twoAnswers = await edit(cookie, id, "A1", questionEdit(a1, { correctAnswers: ["Same", "Different"] }));
-    const notAnOption = await edit(cookie, id, "A1", questionEdit(a1, { correctAnswers: ["Nope"] }));
-    for (const res of [twoAnswers, notAnOption]) {
+    for (const extra of [{ correctAnswers: ["Same", "Different"] }, { correctAnswers: ["Nope"] }]) {
+      const body = questionEdit(a1, extra);
+      const res = await edit(cookie, id, "A1", body);
       expect(res.statusCode).toBe(422);
-      expect(res.json().error).toBe("This file can't be used.");
-      expect(res.json().errors.length).toBeGreaterThan(0);
+      expect(res.json()).toEqual({ error: "This file can't be used.", errors: engineErrors(edited(support, "A1", body)) });
     }
     expect(await stored(cookie, id)).toEqual(before);
 
@@ -186,10 +199,27 @@ describe("assessment upload and question edit", () => {
     const pooled = example.sections[0]!;
     expect(pooled.pickQuestions).toBeDefined();
     const q = pooled.questions[0]!;
-    const res = await edit(cookie, id2, q.id, questionEdit(q, { points: q.points + 1 }));
+    const body = questionEdit(q, { points: q.points + 1 });
+    const res = await edit(cookie, id2, q.id, body);
     expect(res.statusCode).toBe(422);
-    expect(res.json().errors.length).toBeGreaterThan(0);
+    expect(res.json()).toEqual({ error: "This file can't be used.", errors: engineErrors(edited(example, q.id, body)) });
     expect(await stored(cookie, id2)).toEqual(before2);
+  });
+
+  it("parallel edits of different questions are both kept", async () => {
+    const cookie = await signup("a11@example.com");
+    const id = await project(cookie);
+    await upload(cookie, id, support);
+    const [q1, q2] = support.sections.flatMap((s) => s.questions);
+    const [r1, r2] = await Promise.all([
+      edit(cookie, id, q1!.id, questionEdit(q1!, { title: "Edited first" })),
+      edit(cookie, id, q2!.id, questionEdit(q2!, { title: "Edited second" })),
+    ]);
+    expect(r1.statusCode).toBe(200);
+    expect(r2.statusCode).toBe(200);
+    const titles = (await stored(cookie, id)).sections.flatMap((s: { questions: Array<{ id: string; title: string }> }) => s.questions);
+    expect(titles.find((q: { id: string }) => q.id === q1!.id).title).toBe("Edited first");
+    expect(titles.find((q: { id: string }) => q.id === q2!.id).title).toBe("Edited second");
   });
 
   it("question edits need a file and a known question", async () => {

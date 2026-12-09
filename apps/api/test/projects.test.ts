@@ -137,6 +137,21 @@ describe("projects", () => {
     expect(copy.name.endsWith(" (copy)")).toBe(true);
   });
 
+  it("duplicate truncates by code point and never leaves a space before the suffix", async () => {
+    const { cookie } = await signup("p5b@example.com");
+    const dup = async (name: string) => {
+      const p = (await create(cookie, { name })).json();
+      return (await call("POST", `/api/projects/${p.id}/duplicate`, cookie)).json().name as string;
+    };
+    // The cut (73 characters kept) lands right after a space.
+    expect(await dup("n".repeat(72) + " " + "m".repeat(7))).toBe("n".repeat(72) + " (copy)");
+    // An emoji sits at the cut: it is kept whole or dropped whole, never split.
+    const kept = await dup("n".repeat(72) + "😀" + "m".repeat(6));
+    expect(kept).toBe("n".repeat(72) + "😀 (copy)");
+    const dropped = await dup("n".repeat(73) + "😀" + "m".repeat(5));
+    expect(dropped).toBe("n".repeat(73) + " (copy)");
+  });
+
   it("deletes a project", async () => {
     const { cookie } = await signup("p6@example.com");
     const p = (await create(cookie, { name: "Gone" })).json();
