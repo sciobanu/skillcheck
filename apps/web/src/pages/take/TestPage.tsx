@@ -199,7 +199,7 @@ function Test({ driver, done }: { driver: AttemptDriver; done: (view: AttemptVie
               key={q.id}
               type="button"
               className={`qchip${isAnswered(q.id) ? " ans" : ""}${a.flags.includes(q.id) ? " flg" : ""}`}
-              aria-label={`Question ${i + 1}`}
+              aria-label={`Question ${i + 1}${isAnswered(q.id) ? ", answered" : ""}${a.flags.includes(q.id) ? ", flagged" : ""}`}
               onClick={() => goTo(i)}
             >
               {i + 1}

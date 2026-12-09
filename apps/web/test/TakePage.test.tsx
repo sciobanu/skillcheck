@@ -93,7 +93,8 @@ it("shows the intro with extra time and the rules", async () => {
   expect(await screen.findByRole("heading", { name: "Backend screening" })).toBeVisible();
   expect(screen.getByText("A short check of your skills.")).toBeVisible();
   expect(screen.getByText("Acme")).toBeVisible();
-  expect(screen.getAllByText("1:00:00 minutes")[0]).toBeVisible();
+  expect(screen.getAllByText("1 hour")[0]).toBeVisible();
+  expect(screen.getByText(/^You have/)).toHaveTextContent(/^You have 1 hour in total, including 50% extra time\./);
   expect(screen.getByText("8 questions")).toBeVisible();
   expect(screen.getByText("2 sections")).toBeVisible();
   expect(screen.getByText("Find a quiet spot.")).toBeVisible();
@@ -101,7 +102,7 @@ it("shows the intro with extra time and the rules", async () => {
   expect(screen.getByText(/Each section has its own time\./)).toBeVisible();
   expect(screen.getByText(/You can't go back to a section/)).toBeVisible();
   expect(screen.getByText(/connection drops/)).toBeVisible();
-  expect(screen.getByRole("row", { name: /Basics/ })).toHaveTextContent("Basics515:00");
+  expect(screen.getByRole("row", { name: /Basics/ })).toHaveTextContent("Basics515 minutes");
   expect(screen.getByRole("row", { name: /Code/ })).toHaveTextContent("Code3—");
 });
 

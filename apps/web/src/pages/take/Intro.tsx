@@ -67,7 +67,7 @@ export function Intro({ token, take, preview }: Props) {
         <h1>{intro.title}</h1>
         {intro.description && <p className="pre">{intro.description}</p>}
         <div className="facts">
-          <span><Icon name="timer" />{`${allowed} minutes`}</span>
+          <span><Icon name="timer" />{allowed}</span>
           <span><Icon name="format_list_numbered" />{plural(total, "question")}</span>
           <span><Icon name="view_agenda" />{plural(intro.sections.length, "section")}</span>
         </div>
@@ -84,7 +84,7 @@ export function Intro({ token, take, preview }: Props) {
             <li>
               <Icon name="timer" />
               <span>
-                You have <b>{`${allowed} minutes`}</b>
+                You have <b>{allowed}</b>
                 {` in total${extra > 0 ? `, including ${extra}% extra time` : ""}. The timer starts when you press Begin and keeps running if you close this page.`}
               </span>
             </li>

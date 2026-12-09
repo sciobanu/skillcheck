@@ -148,7 +148,8 @@ it("choosing an option saves it", async () => {
   await u.click(screen.getByRole("checkbox", { name: /2/ }));
   await waitFor(() => expect(saves(s).at(-1)!.body.answers).toEqual({ q2: ["2", "4"] }));
   expect(screen.getByText("2 of 3 answered")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Question 1" })).toHaveClass("ans");
+  expect(screen.getByRole("button", { name: "Question 1, answered" })).toHaveClass("ans");
+  expect(screen.getByRole("button", { name: "Question 3" })).not.toHaveClass("ans");
 });
 
 it("keys 1–9 choose an option of the focused question", async () => {
@@ -169,11 +170,13 @@ it("flagging marks the navigator", async () => {
   const flag = await screen.findByRole("button", { name: "Flag question 2" });
   await u.click(flag);
   expect(flag).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "Question 2" })).toHaveClass("flg");
+  expect(screen.getByRole("button", { name: "Question 2, flagged" })).toHaveClass("flg");
   expect(screen.getByText("0 of 3 answered · 1 flagged")).toBeVisible();
   await waitFor(() =>
     expect(s.calls.find((c) => c.url.endsWith("/flags"))?.body).toEqual({ questionId: "q2", flagged: true }),
   );
+  await u.click(screen.getByRole("checkbox", { name: /4/ }));
+  expect(screen.getByRole("button", { name: "Question 2, answered, flagged" })).toBeVisible();
 });
 
 it("next asks with the unanswered and flagged counts", async () => {
