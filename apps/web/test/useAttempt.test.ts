@@ -134,6 +134,130 @@ it("merges the local queue over the server view on reload", async () => {
   expect(result.current.offline).toBe(true);
 });
 
+it("sends answers restored after a reload with offline true", async () => {
+  localStorage.setItem(
+    "vettora-answers:tok123",
+    JSON.stringify([{ sectionIndex: 0, answers: { q1: ["7"] }, times: {}, numbers: { q1: 1 } }]),
+  );
+  const calls = server(() => attempt());
+  const { result } = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(saves(calls)).toHaveLength(1));
+  expect(saves(calls)[0]!.body).toMatchObject({ sectionIndex: 0, offline: true, answers: { q1: ["7"] } });
+  await waitFor(() => expect(result.current.offline).toBe(false));
+});
+
+it("drops malformed entries found on the device", async () => {
+  localStorage.setItem(
+    "vettora-answers:tok123",
+    JSON.stringify([
+      { sectionIndex: 0, answers: { q1: "7" }, times: {}, numbers: {} },
+      { sectionIndex: "x" },
+      null,
+      { sectionIndex: 0, answers: { q2: ["2"] }, times: { q2: 100 }, numbers: { q2: 2 } },
+    ]),
+  );
+  const calls = server(() => attempt());
+  renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(saves(calls)).toHaveLength(1));
+  expect((saves(calls)[0]!.body as { answers: unknown }).answers).toEqual({ q2: ["2"] });
+});
+
+it("keeps saving after a save that throws", async () => {
+  let odd = true;
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, url, body });
+      if (method === "PUT") {
+        if (odd) {
+          odd = false;
+          return json({}); // not a save result: handling it throws
+        }
+        return json({ accepted: Object.keys(body.answers), rejected: [], view: attempt({ answers: body.answers }) });
+      }
+      return json(attempt());
+    }),
+  );
+  const { result } = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(result.current.view).not.toBeNull());
+
+  act(() => result.current.answer("q1", ["7"]));
+  await waitFor(() => expect(result.current.offline).toBe(true));
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  await waitFor(() => expect(saves(calls)).toHaveLength(2));
+  expect((saves(calls)[1]!.body as { answers: unknown }).answers).toEqual({ q1: ["7"] });
+
+  act(() => result.current.answer("q2", ["2"]));
+  await waitFor(() => expect(saves(calls)).toHaveLength(3));
+  expect((saves(calls)[2]!.body as { answers: unknown }).answers).toEqual({ q2: ["2"] });
+  await waitFor(() => expect(result.current.offline).toBe(false));
+});
+
+/** A server whose flag and save responses are released by the test, to reorder them. */
+function heldServer() {
+  const held: { flag: (() => void)[]; save: (() => void)[] } = { flag: [], save: [] };
+  let flags: string[] = [];
+  let answers: Record<string, string[]> = {};
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      if (url.endsWith("/flags")) {
+        // Processed now, answered when released.
+        flags = body.flagged ? [...flags, body.questionId] : flags.filter((f) => f !== body.questionId);
+        const snapshot = attempt({ flags: [...flags], answers: { ...answers } });
+        return new Promise<Response>((res) => held.flag.push(() => res(json(snapshot))));
+      }
+      if (url.endsWith("/answers")) {
+        answers = { ...answers, ...body.answers };
+        const snapshot = attempt({ flags: [...flags], answers: { ...answers } });
+        return new Promise<Response>((res) =>
+          held.save.push(() => res(json({ accepted: Object.keys(body.answers), rejected: [], view: snapshot }))),
+        );
+      }
+      return json(attempt());
+    }),
+  );
+  return held;
+}
+
+it("a late flag response does not undo a saved answer", async () => {
+  const held = heldServer();
+  const { result } = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(result.current.view).not.toBeNull());
+
+  act(() => result.current.toggleFlag("q2")); // reaches the server first, without the answer
+  act(() => result.current.answer("q1", ["7"]));
+  await waitFor(() => expect(held.save).toHaveLength(1));
+  await act(async () => held.save[0]!());
+  await waitFor(() => expect(held.flag).toHaveLength(1));
+  await act(async () => held.flag[0]!());
+
+  expect(result.current.answers.q1).toEqual(["7"]);
+  expect(result.current.flags).toEqual(["q2"]);
+});
+
+it("a save response does not undo a flag still on its way", async () => {
+  const held = heldServer();
+  const { result } = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(result.current.view).not.toBeNull());
+
+  act(() => result.current.answer("q1", ["7"])); // reaches the server first, without the flag
+  await waitFor(() => expect(held.save).toHaveLength(1));
+  act(() => result.current.toggleFlag("q2"));
+  await act(async () => held.save[0]!());
+  expect(result.current.flags).toEqual(["q2"]);
+
+  await waitFor(() => expect(held.flag).toHaveLength(1));
+  await act(async () => held.flag[0]!());
+  expect(result.current.flags).toEqual(["q2"]);
+  expect(result.current.answers.q1).toEqual(["7"]);
+});
+
 it("computes time left with the server offset", async () => {
   // The server's clock is 3 minutes ahead of this device.
   server(() =>

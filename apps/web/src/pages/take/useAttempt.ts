@@ -47,6 +47,8 @@ type Entry = {
   answers: Record<string, string[]>;
   times: Record<string, number>;
   numbers: Record<string, number>;
+  /** Queued while offline (or found on the device after a reload): sent with the longer offline grace. */
+  offline?: boolean;
 };
 
 const MAX_QUESTION_MS = 3_600_000;
@@ -64,6 +66,7 @@ function merge(queue: Entry[], e: Entry): Entry[] {
     answers: { ...old.answers, ...e.answers },
     times,
     numbers: { ...old.numbers, ...e.numbers },
+    offline: !!(old.offline || e.offline),
   };
   return queue.map((x) => (x === old ? merged : x));
 }
@@ -73,11 +76,28 @@ function readQueue(key?: string): Entry[] {
   if (!key) return [];
   try {
     const q: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(q) ? (q as Entry[]) : [];
+    // Whatever is still on the device after a reload could not be sent in time: it counts as offline.
+    return Array.isArray(q) ? q.filter(isEntry).map((e) => ({ ...e, offline: true })) : [];
   } catch {
     return [];
   }
 }
+const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+const recordOf = (x: unknown, ok: (v: unknown) => boolean) => isRecord(x) && Object.values(x).every(ok);
+const isNumber = (v: unknown) => typeof v === "number" && Number.isFinite(v);
+
+/** A stored entry this version can send; anything else on the device is dropped. */
+function isEntry(x: unknown): x is Entry {
+  return (
+    isRecord(x) &&
+    Number.isInteger(x.sectionIndex) &&
+    (x.sectionIndex as number) >= 0 &&
+    recordOf(x.answers, (v) => Array.isArray(v) && v.every((o) => typeof o === "string")) &&
+    recordOf(x.times, isNumber) &&
+    recordOf(x.numbers, isNumber)
+  );
+}
+
 function writeQueue(key: string | undefined, q: Entry[]) {
   if (!key) return;
   try {
@@ -125,6 +145,10 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
     reloadedFor: null as number | null,
     retryAt: 0,
     warned: new Set<string>(),
+    /** Flags as the server last reported them, and the flag requests still in flight (latest wish per question). */
+    serverFlags: [] as string[],
+    flagWish: new Map<string, { flagged: boolean; seq: number }>(),
+    flagSeq: 0,
   });
 
   const serverNow = useCallback(() => Date.now() + r.current.offset, []);
@@ -135,8 +159,19 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
     setOffline(off);
   };
 
-  /** Takes a view from the server; `timed` views may have moved on because time ran out. */
-  const apply = useCallback((v: AttemptView, timed: boolean) => {
+  /** The server's flags with the flag requests still in flight laid over them. */
+  const showFlags = () => {
+    const s = r.current;
+    let fs = s.serverFlags;
+    for (const [id, w] of s.flagWish) fs = w.flagged ? [...fs.filter((f) => f !== id), id] : fs.filter((f) => f !== id);
+    setFlags(fs);
+  };
+
+  /**
+   * Takes a view from the server; `timed` views may have moved on because time ran out.
+   * A flag response (`flagOnly`) may have been overtaken by a save, so its answers are ignored while the section is the same.
+   */
+  const apply = useCallback((v: AttemptView, timed: boolean, flagOnly = false) => {
     const s = r.current;
     const prev = s.view;
     s.offset = v.serverNow - Date.now();
@@ -145,13 +180,17 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
       if (v.status === "submitted") io.current.notify("Time is up. Your answers were submitted.");
       else if (v.sectionIndex > prev.sectionIndex) io.current.notify("Time for that section ended. The next section has started.");
     }
-    if (!prev || prev.sectionIndex !== v.sectionIndex || prev.status !== v.status) {
+    const moved = !prev || prev.sectionIndex !== v.sectionIndex || prev.status !== v.status;
+    if (moved) {
       s.active = null;
       s.times = {};
     }
-    const pending = mergeAll(s.inflight, s.queue).find((e) => e.sectionIndex === v.sectionIndex)?.answers ?? {};
-    setAnswers({ ...v.answers, ...pending });
-    setFlags(v.flags);
+    if (moved || !flagOnly) {
+      const pending = mergeAll(s.inflight, s.queue).find((e) => e.sectionIndex === v.sectionIndex)?.answers ?? {};
+      setAnswers({ ...v.answers, ...pending });
+    }
+    s.serverFlags = v.flags;
+    showFlags();
     setView(v);
     setNow(Date.now());
   }, []);
@@ -168,14 +207,15 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
     const offlineBefore = s.offline;
     s.queue = [];
     s.inflight = batch;
+    let i = 0;
     try {
-      for (let i = 0; i < batch.length; i++) {
+      for (; i < batch.length; i++) {
         const e = batch[i]!;
         let res: SaveAnswersResult;
         try {
           res = await io.current.driver.save({
             sectionIndex: e.sectionIndex,
-            offline: offlineBefore,
+            offline: offlineBefore || !!e.offline,
             answers: e.answers,
             times: e.times,
           });
@@ -188,11 +228,15 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
         }
         s.inflight = batch.slice(i + 1);
         if (res.rejected.length) {
-          setLate(lateNotice(res.rejected.map((id) => e.numbers[id]!).filter(Boolean).sort((a, b) => a - b)));
+          setLate(lateNotice(res.rejected.map((id) => e.numbers[id] ?? 0).filter(Boolean).sort((a, b) => a - b)));
         }
         apply(res.view, true);
       }
       if (!s.queue.length) markOffline(false);
+    } catch {
+      // Something unexpected (e.g. an odd response): keep what wasn't confirmed and try again later.
+      s.queue = mergeAll(batch.slice(i), s.queue);
+      markOffline(true);
     } finally {
       s.inflight = [];
       persist();
@@ -201,7 +245,8 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
 
   const flush = useCallback(() => {
     const s = r.current;
-    s.chain = s.chain.then(sendQueue);
+    // Never leave the chain rejected: later saves would be skipped for good.
+    s.chain = s.chain.then(sendQueue).catch(() => markOffline(true));
     return s.chain;
   }, [sendQueue]);
 
@@ -228,7 +273,13 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
       for (const [q, ms] of Object.entries(s.times)) times[q] = Math.min(MAX_QUESTION_MS, Math.round(ms));
       s.times = {};
       const number = v.section.questions.findIndex((q) => q.id === id) + 1;
-      s.queue = merge(s.queue, { sectionIndex: v.sectionIndex, answers: { [id]: values }, times, numbers: { [id]: number } });
+      s.queue = merge(s.queue, {
+        sectionIndex: v.sectionIndex,
+        answers: { [id]: values },
+        times,
+        numbers: { [id]: number },
+        offline: s.offline || !navigator.onLine,
+      });
       persist();
       setAnswers((a) => ({ ...a, [id]: values }));
       void flush();
@@ -240,12 +291,23 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
     (id: string) => {
       const v = r.current.view;
       if (!v || v.status !== "in_progress") return;
+      const s = r.current;
       const flagged = !flags.includes(id);
-      const without = (fs: string[]) => fs.filter((f) => f !== id);
-      setFlags((fs) => (flagged ? [...without(fs), id] : without(fs)));
+      const seq = ++s.flagSeq;
+      s.flagWish.set(id, { flagged, seq });
+      showFlags();
+      const settle = () => {
+        if (s.flagWish.get(id)?.seq === seq) s.flagWish.delete(id);
+      };
       io.current.driver.flag({ questionId: id, flagged }).then(
-        (nv) => apply(nv, true),
-        () => setFlags((fs) => (flagged ? without(fs) : [...without(fs), id])),
+        (nv) => {
+          settle();
+          apply(nv, true, true);
+        },
+        () => {
+          settle();
+          showFlags();
+        },
       );
     },
     [apply, flags],
