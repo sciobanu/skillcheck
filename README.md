@@ -205,11 +205,12 @@ The prototype's demo accounts don't exist here; create your own by signing up.
 The public landing page is a separate static site, built apart from the app and prerendered, so it has its content without JavaScript. To look at it locally:
 
 ```bash
-pnpm --filter @skillcheck/web build:site                               # to apps/web/dist-site
+VITE_APP_URL=http://localhost:5173 VITE_SITE_URL=http://localhost:4173 \
+  pnpm --filter @skillcheck/web build:site                             # to apps/web/dist-site
 pnpm --filter @skillcheck/web exec vite preview --config vite.site.config.ts   # http://localhost:4173
 ```
 
-Its "Sign up free" and "Sign in" buttons open the app at `VITE_APP_URL` (default `http://localhost:5173`); `VITE_SITE_URL` (default `http://localhost:4173`) is the site's own address for the canonical link, the Open Graph tags, `robots.txt` and `sitemap.xml`.
+Its "Sign up free" and "Sign in" buttons open the app at `VITE_APP_URL`; `VITE_SITE_URL` is the site's own address for the canonical link, the Open Graph tags, `robots.txt` and `sitemap.xml`. The build refuses to run without both, so a published page never points to localhost; only the Vite dev server and preview fall back to `http://localhost:5173` and `http://localhost:4173`.
 
 ## Platform admin
 
@@ -300,10 +301,23 @@ Open `<url>/signup`, sign up, and wait for the verification email.
 
 **The landing page.** Set `SKILLCHECK_SITE_DOMAIN=example.com` as well and run `scripts/deploy.sh`. Terraform adds Firebase to the project, creates a Hosting site named `skillcheck-<project number>` (Hosting site names are global, and the project ID is kept for Firebase's default site) and adds the domain to it. The script then builds the landing page with its buttons pointing to the app's address, uploads it with the Firebase Hosting API and prints:
 
-- the DNS records for the domain: add the ones marked `ADD`, delete the ones marked `REMOVE` (`terraform output site_dns_records` in `infra/` shows them again). Firebase works them out a few minutes after the domain is added; if the list is empty, run the deploy again later.
+- the DNS records for the domain: add the ones marked `ADD`, delete the ones marked `REMOVE`. Firebase works them out a few minutes after the domain is added, so the list can be empty on the first deploy. To see them later without a full deploy, refresh Terraform's view of them and print them, from the repository root with the deploy variables exported:
+
+  ```bash
+  terraform -chdir=infra apply -refresh-only \
+    -var "project_id=$SKILLCHECK_PROJECT" -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT" \
+    -var "mail_from=$SKILLCHECK_MAIL_FROM" -var "region=${SKILLCHECK_REGION:-europe-west1}" \
+    -var "domain=${SKILLCHECK_DOMAIN:-}" -var "site_domain=$SKILLCHECK_SITE_DOMAIN" \
+    -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
+  terraform -chdir=infra output site_dns_records
+  ```
+
+  A refresh-only apply changes nothing in Google Cloud; it only updates the state.
 - the site's own `https://skillcheck-<project number>.web.app` address, which works straight away.
 
 Firebase checks the records by itself and issues the certificate once they are in place, usually within an hour, sometimes up to a day.
+
+If the landing page fails to build or upload, the deploy still prints the DNS records and runs the app's health check, then ends with an error naming the landing page; the app is already deployed by then. Fix the cause and run `scripts/deploy.sh` again.
 
 At a registrar that allows only A records at the bare domain (no CNAME or ALIAS there, as at GoDaddy):
 
