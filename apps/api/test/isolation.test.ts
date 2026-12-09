@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { candidates, invitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
-import { withContext, withUser, withWorkspace } from "../src/db/client.js";
+import { attempts, candidates, invitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
+import { withContext, withPlatform, withUser, withWorkspace } from "../src/db/client.js";
 import { rejectionText, startTestDb } from "./helpers/db.js";
 
 type TestDb = Awaited<ReturnType<typeof startTestDb>>;
@@ -305,6 +305,104 @@ describe("workspace isolation (RLS)", () => {
       await t.adminDb.insert(invitations).values({ id: inv, workspaceId: wsA, projectId: proj, candidateId: candIA, expiresAt });
       await withWorkspace(t.appDb, wsA, (tx) => tx.delete(projects).where(eq(projects.id, proj)));
       expect(await t.adminDb.select().from(invitations).where(eq(invitations.id, inv))).toHaveLength(0);
+    });
+  });
+
+  describe("attempts", () => {
+    const projTA = randomUUID();
+    const projTB = randomUUID();
+    const candTA = randomUUID();
+    const candTB = randomUUID();
+    const invTA = randomUUID();
+    const invTB = randomUUID();
+    const attA = randomUUID();
+    const attB = randomUUID();
+    const expiresAt = new Date("2030-01-01T00:00:00Z");
+    const drawn = { title: "T" } as never;
+    const clock = { status: "in_progress" } as never;
+    const row = (workspaceId: string, invitationId: string, extra: Record<string, unknown> = {}) => ({
+      workspaceId,
+      invitationId,
+      seed: "s",
+      drawn,
+      clock,
+      consentAt: new Date("2030-01-01T00:00:00Z"),
+      status: "in_progress" as const,
+      ...extra,
+    });
+
+    beforeAll(async () => {
+      await t.adminDb.insert(projects).values([
+        { id: projTA, workspaceId: wsA, name: "TPA" },
+        { id: projTB, workspaceId: wsB, name: "TPB" },
+      ]);
+      await t.adminDb.insert(candidates).values([
+        { id: candTA, workspaceId: wsA, name: "TA", email: "ta@example.test" },
+        { id: candTB, workspaceId: wsB, name: "TB", email: "tb@example.test" },
+      ]);
+      await t.adminDb.insert(invitations).values([
+        { id: invTA, workspaceId: wsA, projectId: projTA, candidateId: candTA, expiresAt },
+        { id: invTB, workspaceId: wsB, projectId: projTB, candidateId: candTB, expiresAt },
+      ]);
+      await t.adminDb.insert(attempts).values([
+        { id: attA, ...row(wsA, invTA) },
+        { id: attB, ...row(wsB, invTB) },
+      ]);
+    });
+
+    it("attempts: a workspace context sees and writes only its own rows", async () => {
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx.select().from(attempts);
+        expect(rows.map((r) => r.id)).toEqual([attA]);
+        const upd = await tx.update(attempts).set({ seed: "x" }).where(eq(attempts.id, attB)).returning();
+        expect(upd).toHaveLength(0);
+        const del = await tx.delete(attempts).where(eq(attempts.id, attB)).returning();
+        expect(del).toHaveLength(0);
+      });
+      const b = await t.adminDb.select().from(attempts).where(eq(attempts.id, attB));
+      expect(b).toEqual([expect.objectContaining({ workspaceId: wsB, seed: "s", answers: {}, events: [] })]);
+    });
+
+    it("attempts: inserting a row for another workspace is refused", async () => {
+      expect(
+        await rejectionText(withWorkspace(t.appDb, wsA, (tx) => tx.insert(attempts).values(row(wsB, invTB)))),
+      ).toMatch(RLS);
+    });
+
+    it("attempts: a user-only context sees no rows", async () => {
+      await withUser(t.appDb, userA, async (tx) => {
+        expect(await tx.select().from(attempts)).toHaveLength(0);
+      });
+    });
+
+    it("attempts: the platform setting does not open attempts", async () => {
+      await withPlatform(t.appDb, async (tx) => {
+        expect(await tx.select().from(attempts)).toHaveLength(0);
+      });
+    });
+
+    it("attempts: only one in-progress attempt per invitation", async () => {
+      expect(
+        await rejectionText(withWorkspace(t.appDb, wsA, (tx) => tx.insert(attempts).values(row(wsA, invTA)))),
+      ).toMatch(/attempts_one_active/);
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx
+          .insert(attempts)
+          .values(row(wsA, invTA, { status: "submitted" }))
+          .returning();
+        expect(rows).toHaveLength(1);
+      });
+    });
+
+    it("attempts: deleting an invitation deletes its attempts", async () => {
+      const proj = randomUUID();
+      const inv = randomUUID();
+      const att = randomUUID();
+      await t.adminDb.insert(projects).values({ id: proj, workspaceId: wsA, name: "Doomed2" });
+      await t.adminDb.insert(invitations).values({ id: inv, workspaceId: wsA, projectId: proj, candidateId: candTA, expiresAt });
+      await t.adminDb.insert(attempts).values({ id: att, ...row(wsA, inv) });
+      await withWorkspace(t.appDb, wsA, (tx) => tx.delete(invitations).where(eq(invitations.id, inv)));
+      expect(await t.adminDb.select().from(attempts).where(eq(attempts.id, att))).toHaveLength(0);
     });
   });
 

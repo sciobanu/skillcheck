@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { AssessmentFile, AttemptClock } from "@skillcheck/engine";
 import {
   boolean,
   check,
@@ -137,6 +138,7 @@ export const invitations = pgTable(
       .references(() => candidates.id, { onDelete: "cascade" }),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    attemptsAllowed: integer("attempts_allowed").notNull().default(1),
     createdAt: createdAt(),
   },
   (t) => [
@@ -157,4 +159,37 @@ export const usage = pgTable(
     capNotifiedAt: timestamp("cap_notified_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.month] })],
+);
+
+export const attempts = pgTable(
+  "attempts",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    invitationId: uuid("invitation_id")
+      .notNull()
+      .references(() => invitations.id, { onDelete: "cascade" }),
+    seed: text("seed").notNull(),
+    drawn: jsonb("drawn").$type<AssessmentFile>().notNull(),
+    clock: jsonb("clock").$type<AttemptClock>().notNull(),
+    answers: jsonb("answers").$type<Record<string, string[]>>().notNull().default({}),
+    flags: jsonb("flags").$type<Record<string, true>>().notNull().default({}),
+    qtimes: jsonb("qtimes").$type<Record<string, number>>().notNull().default({}),
+    events: jsonb("events")
+      .$type<{ t: number; k: "leave" | "return" | "copy" | "paste"; s: number }[]>()
+      .notNull()
+      .default([]),
+    fields: jsonb("fields").$type<{ title: string; value: string }[]>().notNull().default([]),
+    consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+    status: text("status", { enum: ["in_progress", "submitted"] }).notNull(),
+    score: jsonb("score").$type<{ total: number; max: number; result: "ok" | "warn" | "fail" | null }>(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("attempts_workspace_id_idx").on(t.workspaceId),
+    index("attempts_invitation_id_idx").on(t.invitationId),
+    uniqueIndex("attempts_one_active").on(t.invitationId).where(sql`${t.status} = 'in_progress'`),
+  ],
 );

@@ -28,6 +28,8 @@ ALTER TABLE candidates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE candidates FORCE ROW LEVEL SECURITY;
 ALTER TABLE invitations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE invitations FORCE ROW LEVEL SECURITY;
+ALTER TABLE attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE attempts FORCE ROW LEVEL SECURITY;
 ALTER TABLE usage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usage FORCE ROW LEVEL SECURITY;
 
@@ -38,6 +40,7 @@ DROP POLICY IF EXISTS ms_write ON memberships;
 DROP POLICY IF EXISTS pr_all ON projects;
 DROP POLICY IF EXISTS ca_all ON candidates;
 DROP POLICY IF EXISTS in_all ON invitations;
+DROP POLICY IF EXISTS at_all ON attempts;
 DROP POLICY IF EXISTS us_all ON usage;
 DROP POLICY IF EXISTS pa_ws_read ON workspaces;
 DROP POLICY IF EXISTS pa_ms_read ON memberships;
@@ -81,6 +84,10 @@ CREATE POLICY in_all ON invitations FOR ALL
   USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
   WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
 
+CREATE POLICY at_all ON attempts FOR ALL
+  USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+  WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
 CREATE POLICY us_all ON usage FOR ALL
   USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
   WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
@@ -88,7 +95,7 @@ CREATE POLICY us_all ON usage FOR ALL
 -- Platform admin (the Vettora operator): app.platform_admin = 'on' is set only by
 -- the platform routes after the role check (withPlatform). It opens the company
 -- list and the usage counts; no other table gets a platform policy, so candidates,
--- invitations and projects stay closed.
+-- invitations, attempts and projects stay closed.
 CREATE POLICY pa_ws_read ON workspaces FOR SELECT
   USING (current_setting('app.platform_admin', true) = 'on');
 CREATE POLICY pa_ms_read ON memberships FOR SELECT
