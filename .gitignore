@@ -7,3 +7,4 @@ coverage
 infra/.terraform/
 *.tfstate*
 *.tfvars
+*.tfvars.json

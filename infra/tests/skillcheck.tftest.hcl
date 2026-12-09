@@ -199,12 +199,39 @@ run "monthly_budget_exists" {
   }
 
   assert {
-    condition     = google_billing_budget.monthly.amount[0].specified_amount[0].currency_code == "USD"
-    error_message = "The budget must be in USD."
-  }
-
-  assert {
     condition     = sort([for r in google_billing_budget.monthly.threshold_rules : tostring(r.threshold_percent)]) == tolist(["0.5", "0.9", "1"])
     error_message = "The budget must alert at 50%, 90% and 100%."
+  }
+}
+
+run "project_apis_include_resource_manager" {
+  command = plan
+
+  assert {
+    condition     = contains(keys(google_project_service.this), "cloudresourcemanager.googleapis.com")
+    error_message = "The Cloud Resource Manager API must be enabled (data.google_project needs it)."
+  }
+}
+
+run "admin_user_is_the_built_in_postgres" {
+  command = plan
+
+  assert {
+    condition = one([
+      for e in google_cloud_run_v2_job.migrate.template[0].template[0].containers[0].env : e.value if e.name == "DB_ADMIN_USER"
+    ]) == "postgres"
+    error_message = "The migration job must connect as the built-in postgres user."
+  }
+}
+
+run "secrets_stay_in_the_region" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for s in google_secret_manager_secret.this :
+      length(s.replication[0].auto) == 0 && s.replication[0].user_managed[0].replicas[*].location == tolist(["europe-west1"])
+    ])
+    error_message = "Every secret must be stored only in the chosen region."
   }
 }

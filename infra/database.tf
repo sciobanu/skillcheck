@@ -5,6 +5,11 @@ resource "google_sql_database_instance" "main" {
 
   deletion_protection = true
 
+  # Password of the built-in admin user postgres. Set here rather than with a
+  # google_sql_user, which cannot be deleted while postgres owns objects. The
+  # application role skillcheck_app is created by the migration job.
+  root_password = random_password.db_admin.result
+
   settings {
     edition           = "ENTERPRISE"
     tier              = "db-f1-micro"
@@ -37,12 +42,4 @@ resource "google_sql_database_instance" "main" {
 resource "google_sql_database" "skillcheck" {
   name     = "skillcheck"
   instance = google_sql_database_instance.main.name
-}
-
-# The built-in admin user. The application role skillcheck_app is created by
-# the migration job, not here.
-resource "google_sql_user" "postgres" {
-  name     = "postgres"
-  instance = google_sql_database_instance.main.name
-  password = random_password.db_admin.result
 }

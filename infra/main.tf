@@ -10,6 +10,7 @@ locals {
     "artifactregistry.googleapis.com",
     "billingbudgets.googleapis.com",
     "iam.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
   ])
 
   app_url = var.domain != "" ? "https://${var.domain}" : "https://skillcheck-${data.google_project.this.number}.${var.region}.run.app"

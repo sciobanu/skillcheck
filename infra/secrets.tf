@@ -26,8 +26,13 @@ resource "google_secret_manager_secret" "this" {
 
   secret_id = each.value
 
+  # Kept in the chosen region rather than replicated worldwide.
   replication {
-    auto {}
+    user_managed {
+      replicas {
+        location = var.region
+      }
+    }
   }
 
   depends_on = [google_project_service.this]

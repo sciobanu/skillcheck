@@ -36,7 +36,7 @@ resource "google_cloud_run_v2_job" "migrate" {
         }
         env {
           name  = "DB_ADMIN_USER"
-          value = google_sql_user.postgres.name
+          value = "postgres"
         }
         env {
           name = "DB_ADMIN_PASSWORD"
@@ -77,6 +77,7 @@ resource "google_cloud_run_v2_job" "migrate" {
   depends_on = [
     google_project_iam_member.cloudsql_client,
     google_secret_manager_secret_iam_member.access,
+    google_sql_database_instance.main, # sets the postgres password
     google_secret_manager_secret_version.db_admin_password,
     google_secret_manager_secret_version.db_app_password,
   ]

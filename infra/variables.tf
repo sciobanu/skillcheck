@@ -26,7 +26,7 @@ variable "domain" {
 }
 
 variable "budget_amount" {
-  description = "Monthly budget in USD."
+  description = "Monthly budget, in the billing account's currency."
   type        = number
   default     = 30
 }

@@ -9,9 +9,9 @@ resource "google_billing_budget" "monthly" {
   }
 
   amount {
+    # No currency_code: the budget uses the billing account's currency.
     specified_amount {
-      currency_code = "USD"
-      units         = tostring(var.budget_amount)
+      units = tostring(var.budget_amount)
     }
   }
 
