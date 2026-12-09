@@ -228,3 +228,27 @@ Link page `/a/:token` (no app shell, the sign-in card layout): heading `{project
 - [ ] **Step 3:** Implement as in Interfaces.
 - [ ] **Step 4:** Run `pnpm test`, `pnpm typecheck` and `pnpm build`. Expected: all pass.
 - [ ] **Step 5: Commit** `feat(web): CSV import and the candidate link page`.
+
+### Task 8: Operator reset of a company's monthly counts
+
+Added at the product owner's request (2026-12-09): the Vettora operator (the platform owner, not a company admin) can reset any company's started-candidates count and invitation-email count for the current month to zero. It is an operator command, not a web page: it runs as a Cloud Run job, so only someone allowed to run jobs in the Google Cloud project can use it, and it adds nothing reachable from the live site. The spec's internal list of workspaces (5.9, Release 2) stays for later.
+
+**Files:**
+- Create: `apps/api/src/ops/service.ts`, `apps/api/src/ops.ts` (entry: `node dist/ops.js list` | `node dist/ops.js reset <workspaceId>`)
+- Modify: `apps/api/src/db/rls.sql`, `apps/api/build.ts` (add the entry), `infra/run.tf` (+ output `ops_job` in the outputs file), `scripts/deploy.sh` and `scripts/test-deploy.sh` (update the ops job's image like the migrate job's), `README.md` ("Operator tasks" under the deploy section)
+- Test: `apps/api/test/ops.test.ts`, `scripts/test-deploy.sh`
+
+**Interfaces:**
+- Database role `skillcheck_ops` (NOLOGIN), created in `rls.sql` like `skillcheck_app`, and granted to the role that runs `rls.sql` (`GRANT skillcheck_ops TO CURRENT_USER`). Grants: `SELECT` on `workspaces`; `SELECT, INSERT, UPDATE` on `usage`; nothing else (it must not read candidates, invitations or projects). Policies scoped `TO skillcheck_ops`: `ops_ws_read ON workspaces FOR SELECT USING (true)`, `ops_us_all ON usage FOR ALL USING (true) WITH CHECK (true)`.
+- `ops/service.ts` (each function runs in one transaction that starts with `SET LOCAL ROLE skillcheck_ops`):
+  - `listUsage(db: Db, now: number): Promise<{ id: string; name: string; month: string; started: number; cap: number; invitesSent: number; inviteLimit: number }[]>`, ordered by name; no row yet → zeros.
+  - `resetUsage(db: Db, workspaceId: string, now: number): Promise<{ name: string; month: string; before: { started: number; invitesSent: number } }>`: sets `started = 0`, `invites_sent = 0`, `cap_notified_at = NULL` for the current month (nothing to do when there is no row); an unknown or malformed id throws `Error("No workspace with id {id}.")`.
+- `ops.ts` connects as `DB_ADMIN_USER` like `migrate.ts`, prints `list` as one line per company (`{id}  {name}  {month}  candidates {started}/{cap}  emails {invitesSent}/{inviteLimit}`) and `reset` as `Reset {name} for {month}: candidates {started} → 0, emails {invitesSent} → 0.`; unknown command → usage text and exit 1; errors print only their message (never a URL or password).
+- Terraform: `google_cloud_run_v2_job "ops"` named `skillcheck-ops`, a copy of the migrate job (same service account, admin password secret, Cloud SQL volume) with `command = ["node", "dist/ops.js"]`, `args = ["list"]`, and without `DB_PASSWORD`.
+- README "Operator tasks": `gcloud run jobs execute skillcheck-ops --args=list --wait …`, `--args=reset,<workspace id>`, and the `gcloud logging read` line for the job's output.
+
+- [ ] **Step 1: Write the failing tests** in `ops.test.ts` (Testcontainers; the admin connection there is a superuser, so call the service functions, which `SET LOCAL ROLE`): `lists every workspace with this month's counts`; `reset zeroes one workspace's counts for the current month only` (other workspace and last month's row untouched; `cap_notified_at` cleared); `reset of an unknown id fails with the message above`; `the ops role cannot read candidates, invitations or projects` (`SET ROLE skillcheck_ops` then select → `permission denied`); `the app role still sees only its own workspace` (existing isolation tests keep passing). In `test-deploy.sh`: the deploy updates the ops job's image.
+- [ ] **Step 2:** Run `pnpm --filter @skillcheck/api test -- ops` and `bash scripts/test-deploy.sh`. Expected: FAIL.
+- [ ] **Step 3:** Implement as in Interfaces; `terraform fmt` and `terraform validate` in `infra/`.
+- [ ] **Step 4:** Run `pnpm test`, `pnpm typecheck`, `pnpm build`, `bash scripts/test-deploy.sh` and the infra tests the repo already has. Expected: all pass.
+- [ ] **Step 5: Commit** `feat(ops): operator command to reset a company's monthly counts`.
