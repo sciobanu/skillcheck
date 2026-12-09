@@ -7,10 +7,12 @@ import {
   createProject,
   deleteProject,
   duplicateProject,
+  editQuestion,
   getProject,
   listProjects,
   MAX_NAME,
   updateProject,
+  uploadAssessment,
 } from "./service.js";
 
 const nameField = z.string().trim().min(1).max(MAX_NAME);
@@ -18,6 +20,18 @@ const description = z.string().trim().max(300);
 const welcome = z.string().trim().max(600);
 // Any string: a malformed id is answered 404 by the service, like a missing project.
 const params = z.object({ projectId: z.string() });
+
+const questionParams = params.extend({ questionId: z.string() });
+const questionEdit = z.object({
+  title: z.string(),
+  code: z.string().optional(),
+  type: z.enum(["RADIO", "CHECKBOX"]),
+  options: z.array(z.string()),
+  correctAnswers: z.array(z.string()),
+  points: z.number(),
+  answerExplanation: z.string().optional(),
+});
+const UPLOAD_LIMIT = 1_048_576;
 
 export function registerProjectRoutes(app: FastifyInstance): void {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -68,4 +82,26 @@ export function registerProjectRoutes(app: FastifyInstance): void {
     await inWorkspace(req.workspaceId, (tx) => deleteProject(tx, req.params.projectId));
     return reply.code(204).send();
   });
+
+  r.put(
+    "/api/projects/:projectId/assessment",
+    {
+      ...member,
+      bodyLimit: UPLOAD_LIMIT,
+      schema: { params, body: z.object({ fileName: z.string().min(1).max(200), assessment: z.unknown() }) },
+    },
+    async (req) =>
+      inWorkspace(req.workspaceId, (tx) =>
+        uploadAssessment(tx, req.params.projectId, app.now(), req.body.fileName, req.body.assessment),
+      ),
+  );
+
+  r.put(
+    "/api/projects/:projectId/questions/:questionId",
+    { ...member, schema: { params: questionParams, body: questionEdit } },
+    async (req) =>
+      inWorkspace(req.workspaceId, (tx) =>
+        editQuestion(tx, req.params.projectId, req.params.questionId, app.now(), req.body),
+      ),
+  );
 }

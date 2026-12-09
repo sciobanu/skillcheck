@@ -1,4 +1,11 @@
-import { assessmentSummary, type AssessmentFile, type AssessmentSummary } from "@skillcheck/engine";
+import {
+  assessmentSummary,
+  candidateMaxPoints,
+  validateAssessment,
+  type AssessmentFile,
+  type AssessmentSummary,
+  type Question,
+} from "@skillcheck/engine";
 import { desc, eq } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
 import { projects } from "../db/schema.js";
@@ -130,4 +137,72 @@ export async function duplicateProject(tx: Tx, id: string, now: number): Promise
 export async function deleteProject(tx: Tx, id: string): Promise<void> {
   await findRow(tx, id);
   await tx.delete(projects).where(eq(projects.id, id));
+}
+
+export type QuestionEdit = {
+  title: string;
+  code?: string;
+  type: "RADIO" | "CHECKBOX";
+  options: string[];
+  correctAnswers: string[];
+  points: number;
+  answerExplanation?: string;
+};
+
+const unusable = (errors: string[]) => new HttpError(422, "This file can't be used.", { errors });
+
+export async function uploadAssessment(
+  tx: Tx,
+  id: string,
+  now: number,
+  fileName: string,
+  assessment: unknown,
+): Promise<ProjectDetail> {
+  await findRow(tx, id);
+  const result = validateAssessment(assessment);
+  if (!result.ok) throw unusable(result.errors);
+  const [row] = await tx
+    .update(projects)
+    .set({ assessment: result.file, fileName, uploadedAt: new Date(now) })
+    .where(eq(projects.id, id))
+    .returning();
+  return toDetail(row!);
+}
+
+export async function editQuestion(
+  tx: Tx,
+  id: string,
+  questionId: string,
+  now: number,
+  edit: QuestionEdit,
+): Promise<ProjectDetail> {
+  const current = await findRow(tx, id);
+  if (!current.assessment) throw new HttpError(409, "Upload the assessment first.");
+  const file = structuredClone(current.assessment as AssessmentFile);
+  let question: Question | undefined;
+  for (const section of file.sections) {
+    question = section.questions.find((q) => q.id === questionId);
+    if (question) break;
+  }
+  if (!question) throw new HttpError(404, "Question not found.");
+
+  question.title = edit.title;
+  question.type = edit.type;
+  question.options = edit.options;
+  question.correctAnswers = edit.correctAnswers;
+  question.points = edit.points;
+  if (edit.code?.trim()) question.code = edit.code;
+  else delete question.code;
+  if (edit.answerExplanation?.trim()) question.answerExplanation = edit.answerExplanation;
+  else delete question.answerExplanation;
+  if (file.totalPoints !== undefined) file.totalPoints = candidateMaxPoints(file);
+
+  const result = validateAssessment(file);
+  if (!result.ok) throw unusable(result.errors);
+  const [row] = await tx
+    .update(projects)
+    .set({ assessment: result.file, uploadedAt: new Date(now) })
+    .where(eq(projects.id, id))
+    .returning();
+  return toDetail(row!);
 }
