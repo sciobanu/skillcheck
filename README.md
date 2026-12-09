@@ -7,7 +7,7 @@ Vettora was called SkillCheck while it was a prototype. The repository, the code
 This repository holds two things:
 
 1. **[The prototype](#the-prototype)** (`index.html`). The complete experience in a single page that runs in the browser, with no server. Use it to try Vettora today.
-2. **[The hosted version](#the-hosted-version-in-development)** (`apps/`, `packages/`). A web app with a server and a database, for many companies at once. It is being built in stages: accounts, teams and projects with question files work now; candidates and the assessment flow come next.
+2. **[The hosted version](#the-hosted-version-in-development)** (`apps/`, `packages/`). A web app with a server and a database, for many companies at once. It is being built in stages: accounts, teams, projects with question files, candidates and invitations work now; the assessment flow comes next.
 
 ---
 
@@ -206,7 +206,7 @@ The prototype's demo accounts don't exist here; create your own by signing up.
 
 A platform admin is the Vettora operator. In the app they get a **Platform** page that lists every company with this month's usage (candidates started and invitation emails) and can reset one company's counts for the current month to zero. It shows no candidates, projects or answers. Company admins never see it.
 
-A signed-in user is a platform admin when their email is listed in the server setting `PLATFORM_ADMIN_EMAILS` (comma-separated, case does not matter) and they have verified it. The list is set only in the deploy settings, never in the app: `PLATFORM_ADMIN_EMAILS` in `.env` locally, `SKILLCHECK_PLATFORM_ADMINS` for `scripts/deploy.sh` (for example `SKILLCHECK_PLATFORM_ADMINS=ops@example.test`). Adding or removing one needs a redeploy. Every reset is written to the server log with the platform admin, the company, the month and the counts before the reset.
+A signed-in user is a platform admin when their email is listed in the server setting `PLATFORM_ADMIN_EMAILS` (comma-separated, case does not matter) and they have verified it. The list is set only in the deploy settings, never in the app: `PLATFORM_ADMIN_EMAILS` in `.env` locally, `SKILLCHECK_PLATFORM_ADMINS` for `scripts/deploy.sh` (for example `SKILLCHECK_PLATFORM_ADMINS=ops@example.test`). Create and verify the account with the listed email yourself, before or right after listing it. Adding or removing one needs a redeploy. Every reset is written to the server log with the platform admin, the company, the month and the counts before the reset.
 
 Two-step sign-in is not there yet, so give this account a strong password that you use nowhere else.
 
@@ -368,7 +368,7 @@ The same checks run on GitHub for every push.
 - [Release 1, plan 3: candidates and invitations](docs/superpowers/plans/2026-12-09-skillcheck-r1-p3-candidates.md): built. Candidates with extra time, CSV import, email invitations with personal links, the monthly free cap and the candidate link page.
 - [Deploy to Google Cloud](docs/superpowers/plans/2026-12-09-skillcheck-gcp-deploy.md): built (see [Deploy to Google Cloud](#deploy-to-google-cloud)). One Docker image on Cloud Run, PostgreSQL on Cloud SQL and email through any SMTP provider, in one EU region for about $15 a month at low traffic.
 - [Deploy to AWS](docs/superpowers/plans/2026-12-09-skillcheck-aws-deploy.md): planned, not built yet. The same app on ECS Fargate behind an HTTPS load balancer, PostgreSQL on RDS and email through Amazon SES, in one EU region for about $45-60 a month. Google Cloud is the cheaper start; the two plans share their first tasks.
-- Candidates and the timed quiz, and the review pages come in the next plans.
+- Candidates and invitations work now; the timed quiz and the review pages come in the next plans.
 
 ---
 
