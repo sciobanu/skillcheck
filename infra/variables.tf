@@ -1,0 +1,38 @@
+variable "project_id" {
+  description = "Google Cloud project ID."
+  type        = string
+}
+
+variable "billing_account" {
+  description = "Billing account ID of the project, for the budget."
+  type        = string
+}
+
+variable "mail_from" {
+  description = "Sender of the emails, e.g. \"SkillCheck <no-reply@example.com>\"; the address must be verified with the email provider."
+  type        = string
+}
+
+variable "region" {
+  description = "Region of the server, the database and the image repository."
+  type        = string
+  default     = "europe-west1"
+}
+
+variable "domain" {
+  description = "Custom domain of the site; empty to use the run.app address."
+  type        = string
+  default     = ""
+}
+
+variable "budget_amount" {
+  description = "Monthly budget in USD."
+  type        = number
+  default     = 30
+}
+
+variable "min_instances" {
+  description = "Server instances kept running when idle."
+  type        = number
+  default     = 0
+}
