@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=../../.env src/server.ts",
-    "start": "tsx src/server.ts",
+    "build": "tsx build.ts",
+    "start": "node dist/server.js",
     "db:setup": "tsx --env-file=../../.env src/db/setup.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
@@ -30,6 +31,7 @@
     "@types/node": "22",
     "@types/nodemailer": "^8.0.2",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "testcontainers": "^12.2.2"
   }
 }
