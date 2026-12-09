@@ -1,0 +1,49 @@
+-- Applied after the migrations, as the database owner. Idempotent.
+-- The skillcheck_app role is created WITHOUT a password; set one out of band
+-- (test helper / compose init for local use, a secret store elsewhere).
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'skillcheck_app') THEN
+    CREATE ROLE skillcheck_app LOGIN NOBYPASSRLS;
+  END IF;
+END
+$$;
+
+GRANT USAGE ON SCHEMA public TO skillcheck_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO skillcheck_app;
+
+ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
+ALTER TABLE workspaces FORCE ROW LEVEL SECURITY;
+ALTER TABLE memberships ENABLE ROW LEVEL SECURITY;
+ALTER TABLE memberships FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS ws_select ON workspaces;
+DROP POLICY IF EXISTS ws_write ON workspaces;
+DROP POLICY IF EXISTS ms_select ON memberships;
+DROP POLICY IF EXISTS ms_write ON memberships;
+
+-- app.workspace_id / app.user_id are transaction-local settings; NULLIF turns the
+-- empty string left by an unset setting into NULL, which matches no row.
+
+-- Reads: the current workspace, or any workspace the current user belongs to.
+CREATE POLICY ws_select ON workspaces FOR SELECT
+  USING (
+    id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+    OR id IN (
+      SELECT workspace_id FROM memberships
+      WHERE user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+    )
+  );
+-- Writes: only the current workspace.
+CREATE POLICY ws_write ON workspaces FOR ALL
+  USING (id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+  WITH CHECK (id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
+CREATE POLICY ms_select ON memberships FOR SELECT
+  USING (
+    workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+    OR user_id = NULLIF(current_setting('app.user_id', true), '')::uuid
+  );
+CREATE POLICY ms_write ON memberships FOR ALL
+  USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+  WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);

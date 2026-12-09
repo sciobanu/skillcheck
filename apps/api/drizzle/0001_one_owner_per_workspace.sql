@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "memberships_one_owner" ON "memberships" USING btree ("workspace_id") WHERE "memberships"."is_owner";

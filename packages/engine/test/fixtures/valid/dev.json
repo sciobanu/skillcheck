@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "1.0",
+  "title": "Backend Developer – Screening",
+  "description": "10 minutes. Work alone, without an IDE, AI tools or outside help. Blank paper permitted. You cannot return to a previous section.",
+  "isQuiz": true,
+  "releaseGrades": "MANUAL_AFTER_REVIEW",
+  "shuffleQuestions": false,
+  "shuffleOptions": true,
+  "totalTimeMinutes": 10,
+  "totalPoints": 14,
+  "candidateFields": [
+    {
+      "title": "Candidate name",
+      "type": "TEXT",
+      "required": true
+    },
+    {
+      "title": "Assessment date",
+      "type": "TEXT",
+      "required": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "A",
+      "title": "Code reading",
+      "timeLimitMinutes": 4,
+      "pickQuestions": 2,
+      "questions": [
+        {
+          "id": "A1",
+          "title": "What does this Python function return for f([3, 1, 2])?",
+          "code": "def f(xs):\n    total = 0\n    for x in sorted(xs):\n        if x > 1:\n            total += x\n    return total",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "5",
+            "6",
+            "3",
+            "2"
+          ],
+          "correctAnswers": [
+            "5"
+          ],
+          "points": 3,
+          "answerExplanation": "Only 2 and 3 are greater than 1, so the total is 5"
+        },
+        {
+          "id": "A2",
+          "title": "What does this JavaScript code print?",
+          "code": "const items = [1, 2, 3];\nconst doubled = items.map(n => n * 2);\nitems.push(4);\nconsole.log(doubled.length);",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "3",
+            "4",
+            "6",
+            "8"
+          ],
+          "correctAnswers": [
+            "3"
+          ],
+          "points": 3,
+          "answerExplanation": "map builds a new array before push runs, so it keeps 3 items"
+        },
+        {
+          "id": "A3",
+          "title": "A request has a valid token, but the user lacks permission for the resource. Which HTTP status code fits?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "401 Unauthorized",
+            "403 Forbidden",
+            "404 Not Found",
+            "409 Conflict"
+          ],
+          "correctAnswers": [
+            "403 Forbidden"
+          ],
+          "points": 3,
+          "answerExplanation": "Authenticated but not allowed: 403"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Engineering judgement",
+      "timeLimitMinutes": 6,
+      "questions": [
+        {
+          "id": "B1",
+          "title": "A pull request changes the database schema of a live service. Which of these must be in place before it is merged? Select all that apply.",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "A migration that can be rolled back",
+            "Tests that cover the changed queries",
+            "A new code formatter configuration",
+            "A bigger database server"
+          ],
+          "correctAnswers": [
+            "A migration that can be rolled back",
+            "Tests that cover the changed queries"
+          ],
+          "points": 4,
+          "answerExplanation": "Schema changes need a safe rollback path and tests for the affected queries"
+        },
+        {
+          "id": "B2",
+          "title": "An endpoint becomes slow under load. What should you do first?",
+          "type": "RADIO",
+          "required": true,
+          "options": [
+            "Add more servers",
+            "Measure where the time goes with profiling or tracing",
+            "Rewrite it in another language",
+            "Put a cache in front of every query"
+          ],
+          "correctAnswers": [
+            "Measure where the time goes with profiling or tracing"
+          ],
+          "points": 4,
+          "answerExplanation": "Measure before changing anything"
+        }
+      ]
+    }
+  ],
+  "hrOnly": {
+    "provisionalMinimumTotal": 10,
+    "requiredCorrectQuestionIds": [
+      "B1"
+    ],
+    "limitations": "Sample screening for demonstration only."
+  }
+}

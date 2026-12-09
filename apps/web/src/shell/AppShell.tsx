@@ -1,0 +1,133 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { ApiError, resendVerification, signOut, switchWorkspace } from "../api";
+import { applyBrand, DEFAULT_BRAND } from "../theme/palette";
+import { useMe } from "./useMe";
+
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+
+function VerifyBanner({ email }: { email: string }) {
+  const resend = useMutation({ mutationFn: resendVerification });
+  return (
+    <div className="banner" role="status">
+      <span className="ms" aria-hidden="true">mail</span>
+      <span><b>Verify your email.</b> We sent a link to {email}.</span>
+      <button className="btn text" type="button" disabled={resend.isPending} onClick={() => resend.mutate()}>
+        Resend link
+      </button>
+      {resend.isSuccess && <span>A new link is on its way.</span>}
+      {resend.error && <span role="alert">{resend.error.message}</span>}
+    </div>
+  );
+}
+
+export function AppShell() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const me = useMe();
+  const data = me.data;
+  const current = data?.workspaces.find((w) => w.id === data.currentWorkspaceId);
+  const first = data?.workspaces[0];
+
+  // /api/me does not expose a workspace brand colour yet, so every workspace gets the default.
+  useEffect(() => applyBrand(DEFAULT_BRAND), []);
+
+  const switcher = useMutation({
+    mutationFn: switchWorkspace,
+    onSuccess: () => qc.invalidateQueries(),
+  });
+  const out = useMutation({
+    mutationFn: signOut,
+    onSuccess: () => {
+      qc.clear();
+      navigate("/signin");
+    },
+  });
+
+  // The current workspace is gone (the user was removed from it): fall back to the first one, once per id.
+  const fallbackTried = useRef<string | null>(null);
+  const switchTo = switcher.mutate;
+  useEffect(() => {
+    if (data && !current && first && fallbackTried.current !== first.id) {
+      fallbackTried.current = first.id;
+      switchTo(first.id);
+    }
+  }, [data, current, first, switchTo]);
+
+  if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  if (me.isError) return <p className="alert" role="alert">{me.error.message}</p>;
+  if (!data) return <p role="status" className="page">Loading…</p>;
+
+  const body = current ? (
+    <Outlet />
+  ) : first ? (
+    <p role="status">Switching workspace…</p>
+  ) : (
+    <p>You're not a member of any workspace yet.</p>
+  );
+
+  return (
+    <div className="shell">
+      <nav className="rail" aria-label="Main">
+        <div className="rail-logo"><span className="ms" aria-hidden="true">fact_check</span></div>
+        <NavLink to="/app" end className="rail-i">
+          <span className="ind"><span className="ms" aria-hidden="true">folder_open</span></span>
+          <span>Projects</span>
+        </NavLink>
+        <NavLink to="/app/members" className="rail-i">
+          <span className="ind"><span className="ms" aria-hidden="true">group</span></span>
+          <span>Members</span>
+        </NavLink>
+      </nav>
+      <div className="main">
+        <header className="top">
+          <div className="tb-title">
+            {data.workspaces.length > 1 ? (
+              <label className="row">
+                <span className="visually-hidden">Workspace</span>
+                <select
+                  className="sel"
+                  value={current?.id ?? ""}
+                  disabled={switcher.isPending}
+                  onChange={(e) => switcher.mutate(e.target.value)}
+                >
+                  {!current && <option value="" disabled>Choose a workspace</option>}
+                  {data.workspaces.map((w) => (
+                    <option key={w.id} value={w.id}>{w.name}</option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              (current?.name ?? "SkillCheck")
+            )}
+          </div>
+          <div className="me">
+            <span className="av s" aria-hidden="true">{initials(data.user.name)}</span>
+            <span className="me-n">
+              <span>{data.user.name}</span>
+              <small>{data.user.email}</small>
+            </span>
+            <button className="btn text" type="button" disabled={out.isPending} onClick={() => out.mutate()}>Sign out</button>
+          </div>
+        </header>
+        <div className="page">
+          {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}
+          {!data.user.emailVerified && <VerifyBanner email={data.user.email} />}
+          {body}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Projects() {
+  return (
+    <>
+      <h1>Projects</h1>
+      <p className="muted">Projects come in the next release</p>
+    </>
+  );
+}

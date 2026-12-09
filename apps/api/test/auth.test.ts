@@ -1,0 +1,208 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { emailTokens, memberships, sessions, users, workspaces } from "../src/db/schema.js";
+import { testApp } from "./helpers/app.js";
+
+type T = Awaited<ReturnType<typeof testApp>>;
+type Res = { cookies: Array<{ name: string; value: string }> };
+
+const cookieOf = (res: Res) => {
+  const c = res.cookies.find((x) => x.name === "sc_session");
+  return c ? `sc_session=${c.value}` : "";
+};
+const tokenIn = (text: string) => new URL(/https?:\/\/\S+/.exec(text)![0]).searchParams.get("token")!;
+
+describe("auth", () => {
+  let t: T;
+  beforeAll(async () => {
+    t = await testApp();
+  });
+  afterAll(() => t.close());
+
+  const post = (url: string, payload: unknown, cookie?: string) =>
+    t.app.inject({ method: "POST", url, payload: payload as object, headers: cookie ? { cookie } : {} });
+  const get = (url: string, cookie: string) => t.app.inject({ method: "GET", url, headers: { cookie } });
+  const signup = (email: string, over: Record<string, unknown> = {}) =>
+    post("/api/auth/signup", {
+      companyName: "Acme",
+      name: "Ana",
+      email,
+      password: "correct horse battery",
+      ...over,
+    });
+  const lastMailTo = (email: string) => t.mailer.sent.filter((m) => m.to === email).at(-1)!;
+
+  it("signs up, creates workspace with owner, sends a verification link", async () => {
+    const res = await signup("ana@example.com");
+    expect(res.statusCode).toBe(201);
+    const body = res.json();
+    const me = await get("/api/me", cookieOf(res));
+    expect(me.statusCode).toBe(200);
+    expect(me.json()).toEqual({
+      user: { id: body.userId, name: "Ana", email: "ana@example.com", emailVerified: false },
+      workspaces: [{ id: body.workspaceId, name: "Acme", isOwner: true }],
+      currentWorkspaceId: body.workspaceId,
+    });
+    expect(lastMailTo("ana@example.com").text).toContain("http://localhost:5173/verify?token=");
+  });
+
+  it("signup creates exactly one user, workspace and membership, and leaves no orphans on 409", async () => {
+    const count = async () => ({
+      users: (await t.adminDb.select().from(users)).length,
+      workspaces: (await t.adminDb.select().from(workspaces)).length,
+      memberships: (await t.adminDb.select().from(memberships)).length,
+    });
+    const before = await count();
+    expect((await signup("atomic@example.com")).statusCode).toBe(201);
+    const after = await count();
+    expect(after).toEqual({
+      users: before.users + 1,
+      workspaces: before.workspaces + 1,
+      memberships: before.memberships + 1,
+    });
+    expect((await signup("ATOMIC@example.com")).statusCode).toBe(409);
+    expect(await count()).toEqual(after);
+  });
+
+  it("signup stays 201 with a session when the verification mail fails", async () => {
+    const original = t.mailer.send;
+    t.mailer.send = async () => {
+      throw new Error("smtp down");
+    };
+    try {
+      const res = await signup("nomail@example.com");
+      expect(res.statusCode).toBe(201);
+      expect((await get("/api/me", cookieOf(res))).statusCode).toBe(200);
+      const rows = await t.adminDb.select().from(users).where(eq(users.email, "nomail@example.com"));
+      expect(rows).toHaveLength(1);
+    } finally {
+      t.mailer.send = original;
+    }
+  });
+
+  it("signup rejects an existing email in any case", async () => {
+    await signup("dup@example.com");
+    const res = await signup("  DUP@Example.com ");
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error).toBe("An account with this email already exists. Sign in instead.");
+  });
+
+  it("rejects passwords shorter than 10 characters", async () => {
+    const res = await signup("short@example.com", { password: "123456789" });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it("verifies email once", async () => {
+    await signup("ver@example.com");
+    const token = tokenIn(lastMailTo("ver@example.com").text);
+    const ok = await post("/api/auth/verify", { token });
+    expect(ok.statusCode).toBe(200);
+    const [u] = await t.db.select().from(users).where(eq(users.email, "ver@example.com"));
+    expect(u!.emailVerifiedAt).not.toBeNull();
+    const again = await post("/api/auth/verify", { token });
+    expect(again.statusCode).toBe(400);
+    expect(again.json().error).toBe("This link has expired or was already used.");
+  });
+
+  it("resend sends a fresh verification link that works; requires sign-in; no-op once verified", async () => {
+    expect((await post("/api/auth/verify/resend", {})).statusCode).toBe(401);
+    const su = await signup("resend@example.com");
+    const first = tokenIn(lastMailTo("resend@example.com").text);
+    const sent = t.mailer.sent.length;
+    const res = await post("/api/auth/verify/resend", {}, cookieOf(su));
+    expect(res.statusCode).toBe(202);
+    expect(t.mailer.sent.length).toBe(sent + 1);
+    const second = tokenIn(lastMailTo("resend@example.com").text);
+    expect(second).not.toBe(first);
+    expect((await post("/api/auth/verify", { token: second })).statusCode).toBe(200);
+    const again = await post("/api/auth/verify/resend", {}, cookieOf(su));
+    expect(again.statusCode).toBe(200);
+    expect(t.mailer.sent.length).toBe(sent + 1);
+  });
+
+  it("a completed password reset marks the email as verified", async () => {
+    const su = await signup("resetver@example.com");
+    expect((await get("/api/me", cookieOf(su))).json().user.emailVerified).toBe(false);
+    await post("/api/auth/password-reset/request", { email: "resetver@example.com" });
+    const token = tokenIn(lastMailTo("resetver@example.com").text);
+    const ok = await post("/api/auth/password-reset/confirm", { token, password: "a brand new password" });
+    expect(ok.statusCode).toBe(200);
+    expect((await get("/api/me", cookieOf(ok))).json().user.emailVerified).toBe(true);
+  });
+
+  it("signin wrong password gives the same message as unknown email", async () => {
+    await signup("sign@example.com");
+    const wrong = await post("/api/auth/signin", { email: "sign@example.com", password: "nope nope nope" });
+    const unknown = await post("/api/auth/signin", { email: "ghost@example.com", password: "nope nope nope" });
+    expect(wrong.statusCode).toBe(401);
+    expect(unknown.statusCode).toBe(401);
+    expect(wrong.json()).toEqual({ error: "Wrong email or password." });
+    expect(unknown.json()).toEqual(wrong.json());
+    const ok = await post("/api/auth/signin", { email: "SIGN@example.com", password: "correct horse battery" });
+    expect(ok.statusCode).toBe(200);
+    const me = await get("/api/me", cookieOf(ok));
+    expect(me.json().user.email).toBe("sign@example.com");
+    expect(me.json().currentWorkspaceId).toBe(me.json().workspaces[0].id);
+  });
+
+  it("signout clears the session, also when signed out", async () => {
+    const res = await signup("out@example.com");
+    const out = await post("/api/auth/signout", {}, cookieOf(res));
+    expect(out.statusCode).toBe(204);
+    expect((await get("/api/me", cookieOf(res))).statusCode).toBe(401);
+    expect((await post("/api/auth/signout", {})).statusCode).toBe(204);
+  });
+
+  it("reset token works once and expires after 1 hour", async () => {
+    const su = await signup("reset@example.com");
+    const other = await post("/api/auth/signin", { email: "reset@example.com", password: "correct horse battery" });
+    await post("/api/auth/password-reset/request", { email: "reset@example.com" });
+    const mail = lastMailTo("reset@example.com");
+    expect(mail.text).toContain("/reset/confirm?token=");
+    const token = tokenIn(mail.text);
+    const ok = await post("/api/auth/password-reset/confirm", { token, password: "a brand new password" });
+    expect(ok.statusCode).toBe(200);
+    // every earlier session ended; the new one works
+    for (const old of [su, other]) {
+      expect((await get("/api/me", cookieOf(old))).statusCode).toBe(401);
+    }
+    const me = await get("/api/me", cookieOf(ok));
+    expect(me.statusCode).toBe(200);
+    expect(me.json().currentWorkspaceId).toBe(su.json().workspaceId);
+    expect(
+      (await post("/api/auth/signin", { email: "reset@example.com", password: "a brand new password" })).statusCode,
+    ).toBe(200);
+    expect(
+      (await post("/api/auth/signin", { email: "reset@example.com", password: "correct horse battery" })).statusCode,
+    ).toBe(401);
+    // single use
+    const again = await post("/api/auth/password-reset/confirm", { token, password: "another password 1" });
+    expect(again.statusCode).toBe(400);
+    // expiry
+    await post("/api/auth/password-reset/request", { email: "reset@example.com" });
+    const token2 = tokenIn(lastMailTo("reset@example.com").text);
+    t.clock.now += 3_600_001;
+    const late = await post("/api/auth/password-reset/confirm", { token: token2, password: "another password 1" });
+    expect(late.statusCode).toBe(400);
+  });
+
+  it("password reset request does not reveal whether the account exists", async () => {
+    await signup("exists@example.com");
+    const before = t.mailer.sent.length;
+    const a = await post("/api/auth/password-reset/request", { email: "exists@example.com" });
+    expect(t.mailer.sent.length).toBe(before + 1);
+    const b = await post("/api/auth/password-reset/request", { email: "nobody@example.com" });
+    expect(t.mailer.sent.length).toBe(before + 1);
+    expect(a.statusCode).toBe(202);
+    expect(b.statusCode).toBe(202);
+    expect(b.json()).toEqual(a.json());
+  });
+
+  it("stores only hashes of tokens", async () => {
+    await signup("raw@example.com");
+    const token = tokenIn(lastMailTo("raw@example.com").text);
+    const rows = await t.adminDb.select().from(emailTokens);
+    expect(rows.some((r) => r.id === token)).toBe(false);
+    expect((await t.adminDb.select().from(sessions)).some((s) => s.id === token)).toBe(false);
+  });
+});

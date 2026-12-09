@@ -1,0 +1,83 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  customType,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  uniqueIndex,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+const citext = customType<{ data: string }>({
+  dataType() {
+    return "citext";
+  },
+});
+
+const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
+
+export const workspaces = pgTable("workspaces", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  plan: text("plan").notNull().default("free"),
+  status: text("status").notNull().default("active"),
+  monthlyCap: integer("monthly_cap").notNull().default(25),
+  brandColor: text("brand_color").notNull().default("#0b57d0"),
+  logo: jsonb("logo"),
+  privacyNotice: text("privacy_notice").notNull().default(""),
+  retentionMonths: integer("retention_months").notNull().default(6),
+  createdAt: createdAt(),
+});
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  email: citext("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  createdAt: createdAt(),
+});
+
+export const memberships = pgTable(
+  "memberships",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    isOwner: boolean("is_owner").notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.workspaceId, t.userId] }),
+    // At most one owner per workspace; the handover clears the old owner before setting the new one.
+    uniqueIndex("memberships_one_owner").on(t.workspaceId).where(sql`${t.isOwner}`),
+  ],
+);
+
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id),
+  currentWorkspaceId: uuid("current_workspace_id").references(() => workspaces.id),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: createdAt(),
+});
+
+export const emailTokens = pgTable("email_tokens", {
+  id: text("id").primaryKey(),
+  purpose: text("purpose", { enum: ["verify", "reset", "member_invite"] }).notNull(),
+  email: citext("email").notNull(),
+  userId: uuid("user_id").references(() => users.id),
+  workspaceId: uuid("workspace_id").references(() => workspaces.id),
+  invitedBy: uuid("invited_by").references(() => users.id),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  usedAt: timestamp("used_at", { withTimezone: true }),
+});
