@@ -1,0 +1,110 @@
+import { createHash, randomBytes } from "node:crypto";
+import { and, eq, gt } from "drizzle-orm";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { Config } from "../config.js";
+import { withContext, type Db } from "../db/client.js";
+import { memberships, sessions, users } from "../db/schema.js";
+import { HttpError } from "./errors.js";
+
+export const SESSION_COOKIE = "sc_session";
+const SESSION_MS = 7 * 24 * 3600 * 1000;
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+}
+
+declare module "fastify" {
+  interface FastifyInstance {
+    db: Db;
+    config: Config;
+    now: () => number;
+  }
+  interface FastifyRequest {
+    user: SessionUser | null;
+    workspaceId: string | null;
+  }
+}
+
+const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+/** Decorates the app and adds the preHandler that loads the session from the cookie. */
+export function registerSession(app: FastifyInstance): void {
+  app.decorateRequest("user", null);
+  app.decorateRequest("workspaceId", null);
+
+  app.addHook("preHandler", async (req) => {
+    const raw = req.cookies[SESSION_COOKIE];
+    if (!raw) return;
+    const unsigned = req.unsignCookie(raw);
+    if (!unsigned.valid) return;
+    const [row] = await app.db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        workspaceId: sessions.currentWorkspaceId,
+      })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
+      .where(and(eq(sessions.id, hashToken(unsigned.value)), gt(sessions.expiresAt, new Date(app.now()))));
+    if (!row) return;
+    req.user = { id: row.id, name: row.name, email: row.email };
+    req.workspaceId = row.workspaceId;
+  });
+}
+
+export async function requireUser(req: FastifyRequest): Promise<void> {
+  if (!req.user) throw new HttpError(401, "Sign in required");
+}
+
+export async function requireMember(req: FastifyRequest): Promise<void> {
+  if (!req.user) throw new HttpError(401, "Sign in required");
+  const workspaceId = req.workspaceId;
+  if (!workspaceId) throw new HttpError(403, "Not a member of this workspace");
+  const userId = req.user.id;
+  const rows = await withContext(req.server.db, { workspaceId, userId }, (tx) =>
+    tx
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId))),
+  );
+  if (rows.length === 0) throw new HttpError(403, "Not a member of this workspace");
+}
+
+export async function issueSession(
+  reply: FastifyReply,
+  userId: string,
+  workspaceId: string | null,
+): Promise<void> {
+  const app = reply.server;
+  const token = randomBytes(32).toString("base64url");
+  const expiresAt = new Date(app.now() + SESSION_MS);
+  await app.db.insert(sessions).values({
+    id: hashToken(token),
+    userId,
+    currentWorkspaceId: workspaceId,
+    expiresAt,
+  });
+  reply.setCookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: app.config.appUrl.startsWith("https://"),
+    expires: expiresAt,
+    signed: true,
+  });
+}
+
+export async function clearSession(reply: FastifyReply): Promise<void> {
+  const app = reply.server;
+  const raw = reply.request.cookies[SESSION_COOKIE];
+  if (raw) {
+    const unsigned = reply.request.unsignCookie(raw);
+    if (unsigned.valid) {
+      await app.db.delete(sessions).where(eq(sessions.id, hashToken(unsigned.value)));
+    }
+  }
+  reply.clearCookie(SESSION_COOKIE, { path: "/" });
+}

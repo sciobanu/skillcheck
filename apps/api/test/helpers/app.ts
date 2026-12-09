@@ -1,0 +1,42 @@
+import { buildApp } from "../../src/app.js";
+import type { Config } from "../../src/config.js";
+import { MemoryMailer } from "../../src/email/mailer.js";
+import { startTestDb } from "./db.js";
+
+export const testConfig: Config = {
+  databaseUrl: "postgres://skillcheck_app:test-only@localhost:5432/skillcheck",
+  databaseAdminUrl: "postgres://postgres:test-only@localhost:5432/skillcheck",
+  port: 3000,
+  sessionSecret: "test-secret-test-secret-test-secret-00",
+  appUrl: "http://localhost:5173",
+  smtpUrl: "smtp://localhost:1025",
+  mailFrom: "SkillCheck <no-reply@example.com>",
+  authRateLimitPerMin: 1000,
+};
+
+/**
+ * Builds the app against a throwaway Postgres container. Routes can still be
+ * registered on `app` before the first request. Call `close()` in `afterAll`.
+ */
+export async function testApp(overrides: Partial<Config> = {}) {
+  const testDb = await startTestDb();
+  const mailer = new MemoryMailer();
+  const clock = { now: Date.now() };
+  const app = buildApp({
+    db: testDb.appDb,
+    mailer,
+    config: { ...testConfig, ...overrides },
+    now: () => clock.now,
+  });
+  return {
+    app,
+    mailer,
+    db: testDb.appDb,
+    adminDb: testDb.adminDb,
+    clock,
+    async close() {
+      await app.close();
+      await testDb.stop();
+    },
+  };
+}

@@ -41,6 +41,20 @@ Open http://localhost:8000.
 
 Serving the folder over HTTP matters: opened directly from disk (`file://`), the browser blocks loading the PDF fonts, and PDF reports fall back to a basic font that can't print letters such as ș or ț.
 
+## Run locally
+
+This runs the API under `apps/api`. Requirements: Node 22, pnpm 9 and Docker.
+
+```bash
+docker compose up -d
+cp .env.example .env
+pnpm install
+pnpm --filter @skillcheck/api db:setup
+pnpm --filter @skillcheck/api dev
+```
+
+The API listens on http://localhost:3000 (`curl localhost:3000/api/health`). Mailpit catches outgoing mail at http://localhost:8025. Set `SESSION_SECRET` in `.env` to a random string of 32 or more characters.
+
 ## Demo accounts
 
 | Username | Password | Role |
