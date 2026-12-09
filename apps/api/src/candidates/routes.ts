@@ -85,5 +85,4 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
     await cancel(app, req.workspaceId!, req.params.invitationId);
     return reply.code(204).send();
   });
-
 }

@@ -73,6 +73,16 @@ describe("retakes", () => {
     expect((await kit.attemptsOf(s.workspaceId)).filter((a) => a.status === "submitted")).toHaveLength(1);
   });
 
+  it("allow retake on a link that already expired makes it available again", async () => {
+    const s = await setup(7);
+    await startAndTimeOut(s.token);
+    t.clock.now += 15 * DAY;
+    expect(await viewOf(s.cookie, s.invitationId)).toMatchObject({ state: "submitted" });
+    expect((await retake(s.cookie, s.invitationId)).statusCode).toBe(200);
+    expect((await kit.take(s.token)).json().state).toBe("available");
+    expect((await viewOf(s.cookie, s.invitationId)).expiresAt).toBe(t.clock.now + 7 * DAY);
+  });
+
   it("a retake counts as a new candidate", async () => {
     const s = await setup();
     await startAndTimeOut(s.token);

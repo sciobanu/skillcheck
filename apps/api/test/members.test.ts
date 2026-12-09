@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { emailTokens, memberships, users } from "../src/db/schema.js";
+import { DEFAULT_PRIVACY_NOTICE } from "../src/attempts/service.js";
+import { emailTokens, memberships, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 import { rejectionText } from "./helpers/db.js";
 
@@ -66,7 +67,9 @@ describe("members and workspaces", () => {
     const m = await me(cookie);
     expect(m.user).toMatchObject({ name: "Newbie", email: "new.person@example.com", emailVerified: true });
     expect(m.currentWorkspaceId).toBe(owner.workspaceId);
-    expect(m.workspaces).toEqual([{ id: owner.workspaceId, name: "Acme", isOwner: false }]);
+    expect(m.workspaces).toEqual([
+      { id: owner.workspaceId, name: "Acme", isOwner: false, privacyNotice: DEFAULT_PRIVACY_NOTICE },
+    ]);
 
     const list = await call("GET", "/api/members", owner.cookie);
     expect(list.json()).toEqual([
@@ -160,8 +163,17 @@ describe("members and workspaces", () => {
   it("GET /api/me lists only the caller's workspaces", async () => {
     const a = await signup("a5b@example.com", { companyName: "Alpha5b" });
     const b = await signup("b5b@example.com", { companyName: "Bravo5b" });
-    expect((await me(a.cookie)).workspaces).toEqual([{ id: a.workspaceId, name: "Alpha5b", isOwner: true }]);
-    expect((await me(b.cookie)).workspaces).toEqual([{ id: b.workspaceId, name: "Bravo5b", isOwner: true }]);
+    // A workspace's own privacy notice is listed; without one, the default that candidates see.
+    await t.adminDb
+      .update(workspaces)
+      .set({ privacyNotice: "Bravo keeps answers for six months." })
+      .where(eq(workspaces.id, b.workspaceId));
+    expect((await me(a.cookie)).workspaces).toEqual([
+      { id: a.workspaceId, name: "Alpha5b", isOwner: true, privacyNotice: DEFAULT_PRIVACY_NOTICE },
+    ]);
+    expect((await me(b.cookie)).workspaces).toEqual([
+      { id: b.workspaceId, name: "Bravo5b", isOwner: true, privacyNotice: "Bravo keeps answers for six months." },
+    ]);
   });
 
   it("cannot switch to or read a workspace you are not a member of", async () => {

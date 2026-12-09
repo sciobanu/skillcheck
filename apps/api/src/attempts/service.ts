@@ -43,6 +43,8 @@ export type TakeView = {
   intro: PublicIntro | null;
   submittedAt: number | null;
   autoSubmitted: boolean;
+  /** When the submitted attempt started: names it, so the page can send answers still on the device to the right one. */
+  startedAt: number | null;
 };
 
 type ExtraTime = 0 | 25 | 50 | 100;
@@ -146,6 +148,7 @@ async function resolve(
       intro: state === "available" && file ? publicIntro(file) : null,
       submittedAt: done?.submittedAt ?? null,
       autoSubmitted: done?.autoSubmitted ?? false,
+      startedAt: done?.startedAt ?? null,
     },
   };
 }
@@ -243,6 +246,8 @@ export type AttemptView = {
   flags: string[];
   submittedAt: number | null;
   autoSubmitted: boolean;
+  /** When the attempt started (server time): names this attempt among the invitation's attempts. */
+  startedAt: number;
 };
 
 const noAttempt = () => new HttpError(404, "This assessment hasn't started.");
@@ -256,6 +261,7 @@ function attemptView(row: AttemptRow, now: number): AttemptView {
     sectionIndex: c.sectionIndex,
     submittedAt: c.submittedAt ?? null,
     autoSubmitted: c.autoSubmitted ?? false,
+    startedAt: c.startedAt,
   };
   if (row.status === "submitted") return { ...base, section: null, deadlines: null, answers: {}, flags: [] };
   const ids = row.drawn.sections[c.sectionIndex]!.questions.map((q) => q.id);

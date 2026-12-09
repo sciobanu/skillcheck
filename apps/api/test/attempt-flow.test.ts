@@ -33,7 +33,7 @@ describe("the attempt flow", () => {
     t.clock.now = base;
   });
 
-  const { invite, setup, begin, startedOf } = takeKit(() => t);
+  const { invite, setup, begin, take, startedOf } = takeKit(() => t);
   const call = (method: "GET" | "PUT" | "POST", token: string, path: string, payload?: object) =>
     t.app.inject({ method, url: `/api/take/${token}/${path}`, payload });
   const view = (token: string) => call("GET", token, "attempt");
@@ -171,6 +171,14 @@ describe("the attempt flow", () => {
     const g = gradeAttempt(stored.drawn, stored.answers);
     expect(stored.score).toEqual({ total: g.total, max: g.max, result: g.result });
     expect(stored.score!.total).toBeGreaterThan(0);
+  });
+
+  it("the attempt and take views name the attempt by its start time", async () => {
+    const s = await started();
+    expect((await view(s.token)).json().startedAt).toBe(base);
+    t.clock.now = base + 6 * MIN + 1000;
+    expect((await view(s.token)).json()).toMatchObject({ status: "submitted", startedAt: base });
+    expect((await take(s.token)).json()).toMatchObject({ state: "submitted", startedAt: base });
   });
 
   it("a late answer within grace after submission by time is counted and rescored", async () => {

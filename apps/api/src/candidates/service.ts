@@ -144,7 +144,12 @@ async function findRow(tx: Tx, id: string): Promise<Row> {
 
 /** Closes every in-progress attempt whose time ran out, so no list shows one as running. Locks the rows first (see catchUp). */
 async function catchUpWorkspace(tx: Tx, now: number): Promise<void> {
-  const running = await tx.select().from(attempts).where(eq(attempts.status, "in_progress")).for("update");
+  const running = await tx
+    .select()
+    .from(attempts)
+    .where(eq(attempts.status, "in_progress"))
+    .orderBy(asc(attempts.id))
+    .for("update");
   for (const row of running) await catchUp(tx, row, now);
 }
 

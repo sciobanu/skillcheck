@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { DEFAULT_PRIVACY_NOTICE } from "../attempts/service.js";
 import { withUser } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
 import { clearSession, isPlatformAdmin, issueSession, requireUser } from "../http/session.js";
@@ -99,7 +100,12 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     const [row] = await app.db.select().from(users).where(eq(users.id, user.id));
     const list = await withUser(app.db, user.id, (tx) =>
       tx
-        .select({ id: workspaces.id, name: workspaces.name, isOwner: memberships.isOwner })
+        .select({
+          id: workspaces.id,
+          name: workspaces.name,
+          isOwner: memberships.isOwner,
+          privacyNotice: workspaces.privacyNotice,
+        })
         .from(memberships)
         .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
         .where(eq(memberships.userId, user.id))
@@ -107,7 +113,8 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     );
     return {
       user: { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt },
-      workspaces: list,
+      // The notice candidates are shown (the default when the workspace has none): the preview shows it too.
+      workspaces: list.map((w) => ({ ...w, privacyNotice: w.privacyNotice || DEFAULT_PRIVACY_NOTICE })),
       currentWorkspaceId: req.workspaceId,
       platformAdmin: await isPlatformAdmin(app, user),
     };
