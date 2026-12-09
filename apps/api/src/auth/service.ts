@@ -67,8 +67,8 @@ export async function signUp(
   const userId = randomUUID();
   const workspaceId = randomUUID();
   try {
-    await db.insert(users).values({ id: userId, name: input.name, email: input.email, passwordHash });
     await withContext(db, { workspaceId, userId }, async (tx) => {
+      await tx.insert(users).values({ id: userId, name: input.name, email: input.email, passwordHash });
       await tx.insert(workspaces).values({ id: workspaceId, name: input.companyName });
       await tx.insert(memberships).values({ workspaceId, userId, isOwner: true });
     });

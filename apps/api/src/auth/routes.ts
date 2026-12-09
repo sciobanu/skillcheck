@@ -36,7 +36,12 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       const d = deps();
       const { userId, workspaceId } = await signUp(d, req.body);
       await issueSession(reply, userId, workspaceId);
-      await sendVerificationEmail(d, userId, req.body.email);
+      try {
+        await sendVerificationEmail(d, userId, req.body.email);
+      } catch (err) {
+        // The account exists and is signed in; a failed mail must not turn that into an error.
+        req.log.error({ err }, "failed to send verification email");
+      }
       return reply.code(201).send({ userId, workspaceId });
     },
   );

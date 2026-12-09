@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { emailTokens, sessions, users } from "../src/db/schema.js";
+import { emailTokens, memberships, sessions, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
@@ -44,6 +44,40 @@ describe("auth", () => {
       currentWorkspaceId: body.workspaceId,
     });
     expect(lastMailTo("ana@example.com").text).toContain("http://localhost:5173/verify?token=");
+  });
+
+  it("signup creates exactly one user, workspace and membership, and leaves no orphans on 409", async () => {
+    const count = async () => ({
+      users: (await t.adminDb.select().from(users)).length,
+      workspaces: (await t.adminDb.select().from(workspaces)).length,
+      memberships: (await t.adminDb.select().from(memberships)).length,
+    });
+    const before = await count();
+    expect((await signup("atomic@example.com")).statusCode).toBe(201);
+    const after = await count();
+    expect(after).toEqual({
+      users: before.users + 1,
+      workspaces: before.workspaces + 1,
+      memberships: before.memberships + 1,
+    });
+    expect((await signup("ATOMIC@example.com")).statusCode).toBe(409);
+    expect(await count()).toEqual(after);
+  });
+
+  it("signup stays 201 with a session when the verification mail fails", async () => {
+    const original = t.mailer.send;
+    t.mailer.send = async () => {
+      throw new Error("smtp down");
+    };
+    try {
+      const res = await signup("nomail@example.com");
+      expect(res.statusCode).toBe(201);
+      expect((await get("/api/me", cookieOf(res))).statusCode).toBe(200);
+      const rows = await t.adminDb.select().from(users).where(eq(users.email, "nomail@example.com"));
+      expect(rows).toHaveLength(1);
+    } finally {
+      t.mailer.send = original;
+    }
   });
 
   it("signup rejects an existing email in any case", async () => {
