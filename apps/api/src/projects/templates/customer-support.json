@@ -34,12 +34,12 @@
           "required": true,
           "options": [
             "Sorry about that. Couriers are sometimes slow at this time of year, so please wait a few more days and it should turn up.",
-            "I’m sorry your order is late. The courier shows it was held at their depot and is now due on Friday. I’ll check again on Friday at noon and write to you either way.",
-            "Your order was delayed by circumstances outside our control. Our terms say we are not responsible for courier delays, so there is nothing we can do.",
+            "I’m sorry your order is late. The courier shows it was held at their depot and is now due on Friday. I’ll check on Friday at noon and write to you either way.",
+            "Your order was delayed by circumstances outside our control. Our terms and conditions say we are not responsible for courier delays, so there is nothing more we can do.",
             "Hi! Don’t worry at all, it will definitely arrive very soon. The courier is usually really fast, so you should have it any moment now!"
           ],
           "correctAnswers": [
-            "I’m sorry your order is late. The courier shows it was held at their depot and is now due on Friday. I’ll check again on Friday at noon and write to you either way."
+            "I’m sorry your order is late. The courier shows it was held at their depot and is now due on Friday. I’ll check on Friday at noon and write to you either way."
           ],
           "points": 2,
           "answerExplanation": "It apologises, gives the facts, a new date and a concrete next step; the others are vague, defensive or promise what the agent can’t know."
@@ -67,7 +67,7 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "As my colleague already explained in the previous reply, the issue is being looked at.",
+            "As my colleague already explained in the previous reply, the issue is being looked at by the team.",
             "Please keep your messages polite, or we may not be able to continue helping you.",
             "Thanks for reaching out to us today! How can I help you with your account?",
             "I’m sorry you’ve had to ask three times. I’ve read your earlier messages and I’m on it now."
@@ -86,7 +86,7 @@
           "options": [
             "Your plan was due to renew, but your card was declined, so some features are paused. Update your card under Billing and they will come back straight away.",
             "The renewal date was reached and the payment method on file was declined, so the account is in a restricted state until remediation takes place.",
-            "Your account is currently restricted because of a billing event. Please carry out the necessary remediation steps to restore full access.",
+            "Your account is currently restricted because of a billing event on your subscription. Please carry out the necessary remediation steps to restore full access.",
             "Something went wrong with your account during renewal. Please contact us again if you would like more information about what happened."
           ],
           "correctAnswers": [
@@ -122,12 +122,12 @@
           "required": true,
           "options": [
             "Customer C-20871 says something is wrong with their billing this month and is quite upset. Please read the whole conversation and contact them soon.",
-            "Customer C-20871 wants a refund. I have promised them it will be in their account today, so please process it before 17:00 to keep that promise.",
-            "Customer C-20871 was charged €49.00 twice on 3 March (payments P-7731 and P-7746) and wants one refunded. Statement attached. Told them billing replies within 1 working day.",
-            "Customer C-20871 reported a double charge. I refunded both payments already so they are not out of pocket. Please check whether that was right."
+            "Customer C-20871 wants a refund. I have promised them it will be in their account today, so please process it before 17:00 today so that we keep that promise.",
+            "Customer C-20871 was charged €49.00 twice on 3 March (P-7731, P-7746) and wants one refunded. Statement attached. Told them billing replies within 1 working day.",
+            "Customer C-20871 reported a double charge on their card. I refunded both payments already so they are not out of pocket. Please check whether that was right."
           ],
           "correctAnswers": [
-            "Customer C-20871 was charged €49.00 twice on 3 March (payments P-7731 and P-7746) and wants one refunded. Statement attached. Told them billing replies within 1 working day."
+            "Customer C-20871 was charged €49.00 twice on 3 March (P-7731, P-7746) and wants one refunded. Statement attached. Told them billing replies within 1 working day."
           ],
           "points": 2,
           "answerExplanation": "It states the facts, the references, the request and what the customer was told; the others are vague, overpromise or act wrongly."
@@ -164,13 +164,13 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "Give the full refund as a goodwill gesture to keep the customer",
-            "Give a €20 credit yourself and close the ticket",
-            "Tell the customer that no refund or credit is possible at all",
-            "Explain that refunds end after 30 days, and ask a team lead whether credit can be offered"
+            "Give the full refund anyway as a goodwill gesture, to keep the customer happy",
+            "Give a €20 credit yourself, explain the refund rule and close the ticket",
+            "Tell the customer that neither a refund nor any credit is possible",
+            "Explain that refunds end after 30 days, and ask a team lead about credit"
           ],
           "correctAnswers": [
-            "Explain that refunds end after 30 days, and ask a team lead whether credit can be offered"
+            "Explain that refunds end after 30 days, and ask a team lead about credit"
           ],
           "points": 2,
           "answerExplanation": "No refund after 30 days, but a team lead may approve credit; the €20 limit is only for service problems."
@@ -181,13 +181,13 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "Make the change, because the email address matches the account",
-            "Ask for the full card number instead, to be completely sure",
-            "Explain that you need both details first, and offer to continue when they have the card",
-            "Ask for their account password to confirm who they are"
+            "Make the change, because the email address they gave matches the account",
+            "Ask for the full card number instead, so that you can be completely sure",
+            "Explain you need both details, and offer to continue when they have the card",
+            "Ask for their account password instead, to confirm that they are the owner"
           ],
           "correctAnswers": [
-            "Explain that you need both details first, and offer to continue when they have the card"
+            "Explain you need both details, and offer to continue when they have the card"
           ],
           "points": 2,
           "answerExplanation": "The policy needs both the email address and the last four card digits, and forbids asking for a full card number or a password."
@@ -219,9 +219,9 @@
           "required": true,
           "options": [
             "Apply the €20 credit yourself and confirm it in your reply",
-            "Ask a team lead to approve the €20 credit first",
-            "Offer a full refund of this month’s fee instead",
-            "Explain that outages are never compensated"
+            "Ask a team lead to approve the €20 credit before applying it",
+            "Offer a full refund of this month’s fee instead of a credit",
+            "Explain that outages are never compensated under the policy"
           ],
           "correctAnswers": [
             "Apply the €20 credit yourself and confirm it in your reply"
@@ -236,12 +236,12 @@
           "required": true,
           "options": [
             "Send the customer a corrected invoice and close the ticket",
-            "Report it to the security team at once",
+            "Report it to the security team at once, before anything else",
             "Ask the customer to delete the invoice and say no more about it",
             "Add it to the list of billing bugs for the product team"
           ],
           "correctAnswers": [
-            "Report it to the security team at once"
+            "Report it to the security team at once, before anything else"
           ],
           "points": 2,
           "answerExplanation": "Seeing another customer’s data is a possible data leak, which the policy says to report to security at once."
@@ -252,13 +252,13 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "Give your best guess so that the customer isn’t kept waiting",
-            "Ask the customer to search the help centre for the answer",
-            "Close the ticket and ask them to write again if it continues",
-            "Say you’ve asked the specialists and will update them by a set time tomorrow"
+            "Give your best guess now so that the customer isn’t kept waiting a day",
+            "Ask the customer to search the help centre and write back if stuck",
+            "Close the ticket and ask them to write again if the problem continues",
+            "Say you’ve asked the specialists and will update them by a set time"
           ],
           "correctAnswers": [
-            "Say you’ve asked the specialists and will update them by a set time tomorrow"
+            "Say you’ve asked the specialists and will update them by a set time"
           ],
           "points": 2,
           "answerExplanation": "It is honest, sets an expectation and keeps ownership; a guess could be wrong and the others leave the customer alone."
@@ -287,7 +287,7 @@
           "required": true,
           "options": [
             "Stay calm, solve the problem and keep your reply polite and factual",
-            "Refuse to help until the customer apologises for their language",
+            "Refuse to help until the customer apologises for their rude language",
             "Escalate the ticket to a team lead because of the language",
             "Reply in a similar tone so that the customer feels heard"
           ],
@@ -303,13 +303,13 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "Confirm that it will be ready next month",
-            "Say that it is very unlikely ever to be built",
-            "Tell them what you heard, but ask them to keep it private",
-            "Say you can’t confirm dates, and pass their interest on to the product team"
+            "Confirm that it will be ready next month, so they can plan for it",
+            "Say that it is very unlikely ever to be built, to keep expectations low",
+            "Tell them what you heard, but ask them to keep it to themselves",
+            "Say you can’t confirm dates, and pass their request to the product team"
           ],
           "correctAnswers": [
-            "Say you can’t confirm dates, and pass their interest on to the product team"
+            "Say you can’t confirm dates, and pass their request to the product team"
           ],
           "points": 2,
           "answerExplanation": "Unconfirmed plans must not be promised or shared; recording the request is the right action."

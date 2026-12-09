@@ -226,7 +226,7 @@
             "A deadlock that always stops both requests",
             "A duplicate primary key error on the account",
             "A lost update: one write overwrites the other",
-            "The database rejects the second request"
+            "The database always rejects the second request"
           ],
           "correctAnswers": [
             "A lost update: one write overwrites the other"
@@ -257,13 +257,13 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "Responses become too large; compress them with gzip",
-            "Offsets above 100 are rejected; raise the server limit",
-            "Items can be skipped or repeated as new ones arrive; use cursor-based pagination",
-            "Clients cannot change the order; add a sort parameter"
+            "Responses become too large over time; compress them with gzip",
+            "Offsets above 100 get rejected by the server; raise the server’s limit",
+            "Items get skipped or repeated as new ones arrive; use cursor pagination",
+            "Clients cannot change the sort order; add a sort parameter to the API"
           ],
           "correctAnswers": [
-            "Items can be skipped or repeated as new ones arrive; use cursor-based pagination"
+            "Items get skipped or repeated as new ones arrive; use cursor pagination"
           ],
           "points": 2,
           "answerExplanation": "New rows shift the offsets between requests; a cursor based on the last item seen keeps pages stable."
@@ -291,10 +291,10 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "Retrying at once with a new request ID",
+            "Retrying at once with a new request ID so the server can tell them apart",
             "Sending the same idempotency key, so the server returns the first result",
-            "Using GET instead of POST for the retry",
-            "Waiting one minute, then retrying without changes"
+            "Using GET instead of POST for the retry so that nothing is changed",
+            "Waiting one minute, then sending the same request again unchanged"
           ],
           "correctAnswers": [
             "Sending the same idempotency key, so the server returns the first result"
@@ -354,7 +354,7 @@
             "In the server’s local time zone",
             "In UTC, converting to local time only for display",
             "As text in each user’s local date format",
-            "In each user’s local time, without the time zone"
+            "In each user’s local time, leaving out the time zone"
           ],
           "correctAnswers": [
             "In UTC, converting to local time only for display"
@@ -404,10 +404,10 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "Work late so that the original estimate still holds",
-            "Say nothing and mention it at the end of the iteration",
+            "Work late every evening so that the original estimate still holds",
+            "Say nothing for now and raise it at the end of the iteration review",
             "Tell the team and the lead now, with the reason and a new estimate",
-            "Leave out the tests so that you finish sooner"
+            "Leave out the tests for this task so that you finish it sooner"
           ],
           "correctAnswers": [
             "Tell the team and the lead now, with the reason and a new estimate"
@@ -422,13 +422,13 @@
           "type": "RADIO",
           "required": true,
           "options": [
-            "1 query; add an index on orders.id",
+            "1 query; add an index on orders.id to speed up the scan",
             "100 queries; cache each customer name for a day",
-            "2 queries; make the connection pool larger",
-            "101 queries; load the customers with one join or one IN query"
+            "2 queries; make the connection pool larger to run them in parallel",
+            "101 queries; load the customers with a join or a single IN query"
           ],
           "correctAnswers": [
-            "101 queries; load the customers with one join or one IN query"
+            "101 queries; load the customers with a join or a single IN query"
           ],
           "points": 2,
           "answerExplanation": "One query for the orders plus one per order (the N+1 problem); a join or a single IN query loads them together."
