@@ -28,3 +28,12 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+  image:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Smoke-test the production image
+        run: scripts/smoke-image.sh
