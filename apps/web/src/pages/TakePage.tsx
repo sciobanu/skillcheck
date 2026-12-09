@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
 import { getTake } from "../api";
 import { AuthCard, FormError } from "./AuthCard";
+import { Intro } from "./take/Intro";
+import { ThankYou } from "./take/ThankYou";
 
 export function TakePage() {
   const { token = "" } = useParams();
@@ -21,15 +23,18 @@ export function TakePage() {
       </AuthCard>
     );
   }
-  const { projectName, workspaceName, candidateName, state } = take.data;
+  const view = take.data;
+  const { projectName, workspaceName, state } = view;
+  if (state === "in_progress") return <Navigate to={`/a/${encodeURIComponent(token)}/test`} replace />;
+  if (state === "submitted") {
+    return <ThankYou company={workspaceName} candidateName={view.candidateName} autoSubmitted={view.autoSubmitted} />;
+  }
+  if (state === "available" && view.intro) return <Intro token={token} take={{ ...view, intro: view.intro }} />;
+
   const text = {
-    available: `Hello ${candidateName}. Your assessment is ready, and you'll be able to start it from this page soon.`,
-    in_progress: "You have already started this assessment. Continuing it from this page comes soon.",
-    submitted: "You have already submitted this assessment.",
     expired: `This link has expired. Ask ${workspaceName} for a new one.`,
     closed: "This assessment is closed.",
-    unavailable: "This assessment isn't available right now. The hiring team has been told.",
-  }[state];
+  }[state as "expired" | "closed"] ?? "This assessment isn't available right now. The hiring team has been told.";
   return (
     <AuthCard title={projectName} intro={workspaceName}>
       <p>{text}</p>

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { TakeView } from "../src/api";
@@ -10,13 +11,18 @@ afterEach(() => vi.unstubAllGlobals());
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-function open(res: Response) {
-  const fetchMock = vi.fn(async () => res);
+function Probe() {
+  return <span data-testid="location">{useLocation().pathname}</span>;
+}
+
+function open(res: Response | ((url: string, init?: RequestInit) => Response)) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => (typeof res === "function" ? res(url, init) : res));
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/a/tok123"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
+        <Probe />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -34,14 +40,6 @@ const view = (state: TakeView["state"]): TakeView => ({
   intro: null,
   submittedAt: null,
   autoSubmitted: false,
-});
-
-it("greets the candidate when the assessment is available", async () => {
-  const fetchMock = open(json(view("available")));
-  expect(await screen.findByRole("heading", { name: "Backend round" })).toBeVisible();
-  expect(screen.getByText("Acme")).toBeVisible();
-  expect(screen.getByText("Hello Ana Popescu. Your assessment is ready, and you'll be able to start it from this page soon.")).toBeVisible();
-  expect(fetchMock).toHaveBeenCalledWith("/api/take/tok123", expect.anything());
 });
 
 it("says the link has expired", async () => {
@@ -62,4 +60,133 @@ it("says the assessment is unavailable", async () => {
 it("shows the API's message for an unknown link", async () => {
   open(json({ error: "This link is not valid." }, 404));
   expect(await screen.findByRole("alert")).toHaveTextContent("This link is not valid.");
+});
+
+const intro = (over: Partial<NonNullable<TakeView["intro"]>> = {}): NonNullable<TakeView["intro"]> => ({
+  title: "Backend screening",
+  description: "A short check of your skills.",
+  totalTimeMinutes: 40,
+  candidateFields: [
+    { title: "Full name", type: "TEXT", required: true },
+    { title: "Phone", type: "TEXT" },
+  ],
+  sections: [
+    { title: "Basics", questionCount: 5, timeLimitMinutes: 10 },
+    { title: "Code", questionCount: 3 },
+  ],
+  ...over,
+});
+const available = (over: Partial<TakeView> = {}): TakeView => ({
+  ...view("available"),
+  welcome: "Find a quiet spot.",
+  privacyNotice: "We keep your answers.",
+  intro: intro(),
+  ...over,
+});
+
+it("shows the intro with extra time and the rules", async () => {
+  open(json(available({ timeFactor: 1.5 })));
+  expect(await screen.findByRole("heading", { name: "Backend screening" })).toBeVisible();
+  expect(screen.getByText("A short check of your skills.")).toBeVisible();
+  expect(screen.getByText("Acme")).toBeVisible();
+  expect(screen.getAllByText("1:00:00 minutes")[0]).toBeVisible();
+  expect(screen.getByText("8 questions")).toBeVisible();
+  expect(screen.getByText("2 sections")).toBeVisible();
+  expect(screen.getByText("Find a quiet spot.")).toBeVisible();
+  expect(screen.getByText(/in total, including 50% extra time\. The timer starts/)).toBeVisible();
+  expect(screen.getByText(/Each section has its own time\./)).toBeVisible();
+  expect(screen.getByText(/You can't go back to a section/)).toBeVisible();
+  expect(screen.getByText(/connection drops/)).toBeVisible();
+  expect(screen.getByRole("row", { name: /Basics/ })).toHaveTextContent("Basics515:00");
+  expect(screen.getByRole("row", { name: /Code/ })).toHaveTextContent("Code3—");
+});
+
+it("leaves out the extra-time and section-time rules when they do not apply", async () => {
+  open(json(available({ intro: intro({ sections: [{ title: "Basics", questionCount: 1 }] }) })));
+  expect(await screen.findByText("1 question")).toBeVisible();
+  expect(screen.queryByText(/extra time/)).toBeNull();
+  expect(screen.queryByText(/Each section has its own time/)).toBeNull();
+});
+
+it("the practice question gives feedback", async () => {
+  open(json(available()));
+  await screen.findByText("Practice: which of these is a day of the week?");
+  await userEvent.click(screen.getByLabelText("January"));
+  expect(screen.getByRole("status")).toHaveTextContent("Not quite: the answer is Monday.");
+  await userEvent.click(screen.getByLabelText("Monday"));
+  expect(screen.getByRole("status")).toHaveTextContent("Correct.");
+});
+
+it("inputs and the consent box have labels", async () => {
+  open(json(available()));
+  expect(await screen.findByLabelText(/Full name/)).toHaveValue("Ana Popescu");
+  expect(screen.getByLabelText("Phone")).toHaveValue("");
+  expect(
+    screen.getByLabelText("I have read the privacy notice and I agree to take this assessment under these conditions."),
+  ).not.toBeChecked();
+  await userEvent.click(screen.getByText("Read the privacy notice"));
+  expect(screen.getByText("We keep your answers.")).toBeVisible();
+});
+
+it("begin needs the consent box", async () => {
+  const fetchMock = open(json(available()));
+  await userEvent.click(await screen.findByRole("button", { name: "Begin assessment" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Tick the box to agree before you begin.");
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});
+
+it("begin sends the fields and opens the test", async () => {
+  const fetchMock = open((_url, init) => (init?.method === "POST" ? json({ attemptId: "a1" }, 201) : json(available())));
+  const name = await screen.findByLabelText(/Full name/);
+  await userEvent.clear(name);
+  await userEvent.type(name, "Ana P.");
+  await userEvent.type(screen.getByLabelText("Phone"), "0700");
+  await userEvent.click(screen.getByLabelText(/I have read the privacy notice/));
+  await userEvent.click(screen.getByRole("button", { name: "Begin assessment" }));
+  expect(await screen.findByText("Loading your test…")).toBeVisible();
+  expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test");
+  const post = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
+  expect(post[0]).toBe("/api/take/tok123/begin");
+  expect(JSON.parse(post[1]!.body as string)).toEqual({ fields: ["Ana P.", "0700"], consent: true });
+});
+
+it("shows the API's message when begin is refused", async () => {
+  open((_u, init) => (init?.method === "POST" ? json({ error: "Fill in Full name." }, 400) : json(available())));
+  await userEvent.click(await screen.findByLabelText(/I have read the privacy notice/));
+  await userEvent.click(screen.getByRole("button", { name: "Begin assessment" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Fill in Full name.");
+});
+
+it("a 409 on begin reloads the view and follows it", async () => {
+  let started = false;
+  open((_u, init) => {
+    if (init?.method === "POST") {
+      started = true;
+      return json({ error: "You have already started this assessment. Open your link again to continue." }, 409);
+    }
+    return json(started ? view("in_progress") : available());
+  });
+  await userEvent.click(await screen.findByLabelText(/I have read the privacy notice/));
+  await userEvent.click(screen.getByRole("button", { name: "Begin assessment" }));
+  expect(await screen.findByText("Loading your test…")).toBeVisible();
+  expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test");
+});
+
+it("in progress goes to the test", async () => {
+  open(json(view("in_progress")));
+  expect(await screen.findByText("Loading your test…")).toBeVisible();
+  expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test");
+});
+
+it("submitted shows the thank-you screen", async () => {
+  open(json({ ...view("submitted"), submittedAt: 1 }));
+  expect(await screen.findByRole("heading", { name: "Thank you, Ana!" })).toBeVisible();
+  expect(screen.getByText("Your answers were submitted. The hiring team will review them and contact you.")).toBeVisible();
+});
+
+it("the thank-you screen says when the time ran out", async () => {
+  open(json({ ...view("submitted"), submittedAt: 1, autoSubmitted: true }));
+  expect(
+    await screen.findByText("Your answers were submitted when the time ran out. The hiring team will review them and contact you."),
+  ).toBeVisible();
 });

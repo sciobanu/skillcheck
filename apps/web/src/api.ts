@@ -1,4 +1,4 @@
-import type { AssessmentFile, AssessmentSummary } from "@skillcheck/engine";
+import type { AssessmentFile, AssessmentSummary, PublicIntro, PublicSection } from "@skillcheck/engine";
 
 export type { AssessmentSummary };
 
@@ -157,7 +157,7 @@ export type TakeView = {
   welcome: string;
   privacyNotice: string;
   timeFactor: 1 | 1.25 | 1.5 | 2;
-  intro: unknown;
+  intro: PublicIntro | null;
   submittedAt: number | null;
   autoSubmitted: boolean;
 };
@@ -177,7 +177,37 @@ export const getInvitationLink = (id: string) =>
   request<{ url: string }>("GET", `/api/invitations/${encodeURIComponent(id)}/link`);
 export const cancelInvitation = (id: string) => request<void>("DELETE", `/api/invitations/${encodeURIComponent(id)}`);
 export const importCandidates = (rows: ImportRow[]) => request<ImportResult>("POST", "/api/candidates/import", { rows });
-export const getTake = (token: string) => request<TakeView>("GET", `/api/take/${encodeURIComponent(token)}`);
+export type AttemptView = {
+  status: "in_progress" | "submitted";
+  serverNow: number;
+  sectionIndex: number;
+  section: PublicSection | null;
+  deadlines: { section: number; total: number } | null;
+  answers: Record<string, string[]>;
+  flags: string[];
+  submittedAt: number | null;
+  autoSubmitted: boolean;
+};
+export type ActivityEvent = { t: number; k: "leave" | "return" | "copy" | "paste" };
+export type SaveAnswersResult = { accepted: string[]; rejected: string[]; view: AttemptView };
+
+const takePath = (token: string, rest = "") => `/api/take/${encodeURIComponent(token)}${rest}`;
+export const getTake = (token: string) => request<TakeView>("GET", takePath(token));
+export const beginAttempt = (token: string, b: { fields: string[]; consent: true }) =>
+  request<{ attemptId: string }>("POST", takePath(token, "/begin"), b);
+export const getAttempt = (token: string) => request<AttemptView>("GET", takePath(token, "/attempt"));
+export const saveAnswers = (
+  token: string,
+  b: { sectionIndex: number; offline: boolean; answers: Record<string, string[]>; times?: Record<string, number> },
+) => request<SaveAnswersResult>("PUT", takePath(token, "/answers"), b);
+export const setFlag = (token: string, b: { questionId: string; flagged: boolean }) =>
+  request<AttemptView>("PUT", takePath(token, "/flags"), b);
+export const sendEvents = (token: string, events: ActivityEvent[]) =>
+  request<void>("POST", takePath(token, "/events"), { events });
+export const nextSection = (token: string, sectionIndex: number) =>
+  request<AttemptView>("POST", takePath(token, "/next"), { sectionIndex });
+export const submitAttempt = (token: string, sectionIndex: number) =>
+  request<AttemptView>("POST", takePath(token, "/submit"), { sectionIndex });
 
 export type PlatformCompany = {
   id: string;
