@@ -9,3 +9,5 @@ infra/.terraform/
 *.tfstate*
 *.tfvars
 *.tfvars.json
+dist-site
+dist-site-ssr

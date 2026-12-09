@@ -10,7 +10,6 @@ import { TakePage } from "./pages/TakePage";
 import { Verify } from "./pages/Verify";
 import { TestPage } from "./pages/take/TestPage";
 import { CandidatesPage } from "./pages/candidates/CandidatesPage";
-import { Landing } from "./pages/landing/Landing";
 import { PlatformPage } from "./pages/platform/PlatformPage";
 import { ProjectPage } from "./pages/projects/ProjectPage";
 import { ProjectsPage } from "./pages/projects/ProjectsPage";
@@ -19,7 +18,8 @@ import { AppShell } from "./shell/AppShell";
 export function App() {
   return (
     <Routes>
-      <Route path="/" element={<Landing />} />
+      {/* The landing page is a separate static site (src/site); the app starts at /app. */}
+      <Route path="/" element={<Navigate to="/app" replace />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/signin" element={<SignIn />} />
       <Route path="/verify" element={<Verify />} />

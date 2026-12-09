@@ -23,6 +23,9 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Build the landing site
+        run: pnpm --filter @skillcheck/web build:site
+
       - name: Pull Postgres image for Testcontainers
         run: docker pull postgres:16
 
