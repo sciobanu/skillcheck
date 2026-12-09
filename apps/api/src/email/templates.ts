@@ -48,4 +48,19 @@ export const memberInvite = (workspaceName: string, inviterName: string, link: s
     "This invitation works for 7 days.",
   );
 
-export const templates = { verifyEmail, resetPassword, memberInvite };
+export const capReached = (
+  workspaceName: string,
+  cap: number,
+  month: string,
+  nextMonthName: string,
+  link: string,
+): EmailContent =>
+  build(
+    `${workspaceName} reached this month's limit of ${cap} candidates`,
+    `${workspaceName} has reached its free limit of ${cap} candidates for ${month}. Invited candidates who haven't started yet see that the assessment isn't available right now; anyone who already started can finish.`,
+    "Open Vettora",
+    link,
+    `The count starts again on 1 ${nextMonthName}.`,
+  );
+
+export const templates = { verifyEmail, resetPassword, memberInvite, capReached };

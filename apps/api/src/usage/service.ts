@@ -1,0 +1,129 @@
+import { eq, sql } from "drizzle-orm";
+import type { FastifyInstance } from "fastify";
+import { withWorkspace, type Tx } from "../db/client.js";
+import { memberships, users, usage, workspaces } from "../db/schema.js";
+import { capReached } from "../email/templates.js";
+import { HttpError } from "../http/errors.js";
+
+export type Usage = {
+  month: string;
+  started: number;
+  cap: number;
+  reached: boolean;
+  invitesSent: number;
+  inviteLimit: number;
+};
+
+const INVITES_PER_CANDIDATE = 10;
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** The UTC calendar month of an epoch-millisecond time, as `YYYY-MM`. */
+export function monthOf(now: number): string {
+  return new Date(now).toISOString().slice(0, 7);
+}
+
+async function capOf(tx: Tx, workspaceId: string): Promise<number> {
+  const [w] = await tx.select({ cap: workspaces.monthlyCap }).from(workspaces).where(eq(workspaces.id, workspaceId));
+  return w?.cap ?? 0;
+}
+
+async function ensureRow(tx: Tx, workspaceId: string, month: string): Promise<void> {
+  await tx.insert(usage).values({ workspaceId, month }).onConflictDoNothing();
+}
+
+export async function getUsage(tx: Tx, workspaceId: string, now: number): Promise<Usage> {
+  const month = monthOf(now);
+  const cap = await capOf(tx, workspaceId);
+  const [row] = await tx
+    .select({ started: usage.started, invitesSent: usage.invitesSent })
+    .from(usage)
+    .where(sql`${usage.workspaceId} = ${workspaceId} and ${usage.month} = ${month}`);
+  const started = row?.started ?? 0;
+  return {
+    month,
+    started,
+    cap,
+    reached: started >= cap,
+    invitesSent: row?.invitesSent ?? 0,
+    inviteLimit: cap * INVITES_PER_CANDIDATE,
+  };
+}
+
+/** Counts one candidate start while the month is under the cap; the conditional UPDATE keeps parallel starts exact. */
+export async function countStart(
+  tx: Tx,
+  workspaceId: string,
+  now: number,
+): Promise<{ counted: boolean; justReached: boolean }> {
+  const month = monthOf(now);
+  await ensureRow(tx, workspaceId, month);
+  const rows = await tx.execute<{ started: number; cap: number }>(sql`
+    update usage set started = started + 1
+    where workspace_id = ${workspaceId} and month = ${month}
+      and started < (select monthly_cap from workspaces where id = ${workspaceId})
+    returning started, (select monthly_cap from workspaces where id = ${workspaceId}) as cap`);
+  const row = rows[0];
+  if (!row) return { counted: false, justReached: false };
+  return { counted: true, justReached: row.started === row.cap };
+}
+
+export async function countInviteEmail(tx: Tx, workspaceId: string, now: number): Promise<void> {
+  const month = monthOf(now);
+  await ensureRow(tx, workspaceId, month);
+  const rows = await tx.execute(sql`
+    update usage set invites_sent = invites_sent + 1
+    where workspace_id = ${workspaceId} and month = ${month}
+      and invites_sent < (select monthly_cap from workspaces where id = ${workspaceId}) * ${INVITES_PER_CANDIDATE}
+    returning invites_sent`);
+  if (rows.length === 0) {
+    const limit = (await capOf(tx, workspaceId)) * INVITES_PER_CANDIDATE;
+    throw new HttpError(
+      429,
+      `This workspace has sent this month's maximum of ${limit} invitation emails. Copy the link instead, or try again next month.`,
+    );
+  }
+}
+
+/** Emails every member once a month when the cap is reached. */
+export async function notifyCapReached(app: FastifyInstance, workspaceId: string, now: number): Promise<void> {
+  const month = monthOf(now);
+  const date = new Date(now);
+  const monthName = `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  const nextMonthName = MONTH_NAMES[(date.getUTCMonth() + 1) % 12]!;
+
+  const info = await withWorkspace(app.db, workspaceId, async (tx) => {
+    await ensureRow(tx, workspaceId, month);
+    const claimed = await tx.execute(sql`
+      update usage set cap_notified_at = now()
+      where workspace_id = ${workspaceId} and month = ${month} and cap_notified_at is null
+      returning 1`);
+    if (claimed.length === 0) return null;
+    const [w] = await tx
+      .select({ name: workspaces.name, cap: workspaces.monthlyCap })
+      .from(workspaces)
+      .where(eq(workspaces.id, workspaceId));
+    const members = await tx
+      .select({ email: users.email })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(eq(memberships.workspaceId, workspaceId));
+    return w ? { ...w, emails: members.map((m) => m.email) } : null;
+  });
+  if (!info) return;
+
+  const mail = capReached(info.name, info.cap, monthName, nextMonthName, `${app.config.appUrl}/app/candidates`);
+  for (const to of info.emails) await app.mailer.send({ to, ...mail });
+}
