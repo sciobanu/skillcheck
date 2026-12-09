@@ -18,7 +18,9 @@
 
 **Tech Stack:** Node 22, TypeScript 5 (strict, ESM), pnpm 9, esbuild, Docker (linux/amd64, Debian slim), Terraform ≥ 1.9 with the `google` provider, `@fastify/static`, `@fastify/helmet`, Vitest.
 
-**Spec:** `docs/superpowers/specs/2026-12-09-skillcheck-saas-design.md`. Hosting and region are builder's calls (section 9, default EU). Data must be encrypted in transit and at rest, and backups may hold deleted data for up to 30 days (section 5.8). Plan 1 (`2026-12-09-skillcheck-r1-p1-foundation.md`) is done; its follow-ups are in `2026-12-09-skillcheck-r1-p1-followups.md`. This plan takes the deployment items from that list. It replaces an earlier AWS version of this plan (in git history); the owner chose Google Cloud for its lower cost at low traffic.
+**Spec:** `docs/superpowers/specs/2026-12-09-skillcheck-saas-design.md`. Hosting and region are builder's calls (section 9, default EU). Data must be encrypted in transit and at rest, and backups may hold deleted data for up to 30 days (section 5.8). Plan 1 (`2026-12-09-skillcheck-r1-p1-foundation.md`) is done; its follow-ups are in `2026-12-09-skillcheck-r1-p1-followups.md`. This plan takes the deployment items from that list.
+
+**Sister plan:** `2026-12-09-skillcheck-aws-deploy.md` deploys the same app to AWS. Tasks 1–4 here (configuration, web serving, build, image) match its Tasks 1, 3, 4 and 5, apart from platform details: here Unix-socket connections and `linux/amd64`; there TLS to RDS, SES and `linux/arm64`. Whichever plan runs second keeps what the first built and adds only its own platform's parts, so that both deployments work from the same code. Google Cloud is the cheaper start (about $15 a month against $45–60 at low traffic).
 
 **Decisions made for this plan:**
 
