@@ -43,6 +43,8 @@ describe("templates", () => {
         totalTimeMinutes: BLUEPRINT[id],
       });
       expect(file.description?.trim(), id).toBeTruthy();
+      // The server records when an attempt starts, so the candidate is not asked for the date.
+      expect(file.candidateFields?.map((f) => f.title), id).toEqual(["Candidate name"]);
       const questions = file.sections.flatMap((s) => s.questions);
       expect(questions.filter((q) => q.type === "CHECKBOX").length, id).toBeGreaterThanOrEqual(3);
       expect(questions.every((q) => q.answerExplanation?.trim()), id).toBe(true);
