@@ -11,6 +11,13 @@ Open items from the reviews of [Plan 4: taking an assessment](2026-12-09-skillch
 - **Thank-you page without the take view.** If loading the take view fails, the thank-you page stays on "Loading…". Show a plain fallback text.
 - **Two late-answer notices.** A second notice replaces the first; append the question numbers instead.
 
+## Found in the browser run-through
+
+- **Date fields.** A candidate field whose title contains "date" is an empty text box with no hint; the prototype filled in today's date as a date input. Do the same.
+- **Allow retake confirm.** It uses the browser's own `confirm()` dialog; use the app's dialog like the other actions.
+- **Keys 1–9.** The tip says "after clicking a question", but the keys only work after clicking an option. Make a click anywhere in the question card focus it.
+- **"+25 %" vs "+25%".** The candidate dialog writes the extra time with a space, the table and email without. Use one form.
+
 ## Clean-ups
 
 - Server: one shared "lock the attempts of this invitation" query (`resolve`, `withAttempt` and `allowRetake` each have a copy); check the constraint name when mapping a unique violation to "already started"; consider a composite foreign key tying `attempts.workspace_id` to the invitation's workspace.
