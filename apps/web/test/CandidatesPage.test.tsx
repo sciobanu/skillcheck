@@ -40,6 +40,7 @@ const usage = (over: Partial<Usage> = {}): Usage => ({
   ...over,
 });
 
+let listCalls = 0;
 type Call = { method: string; url: string; body?: unknown };
 
 function setup(opts: {
@@ -49,6 +50,7 @@ function setup(opts: {
   respond?: (call: Call) => Response | undefined;
 }) {
   const calls: Call[] = [];
+  listCalls = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -60,7 +62,10 @@ function setup(opts: {
           currentWorkspaceId: "w1",
         });
       if (method === "GET" && url === "/api/usage") return json(opts.usage ?? usage());
-      if (method === "GET" && url === "/api/candidates") return json(opts.candidates);
+      if (method === "GET" && url === "/api/candidates") {
+        listCalls++;
+        return json(opts.candidates);
+      }
       if (method === "GET" && url === "/api/projects") return json(opts.projects ?? []);
       const call: Call = { method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined };
       calls.push(call);
@@ -254,4 +259,42 @@ it("an API error shows in the dialog", async () => {
 
   expect(await within(dialog).findByRole("alert")).toHaveTextContent("A candidate with this email already exists.");
   expect(screen.getByRole("dialog", { name: "New candidate" })).toBeVisible();
+});
+
+it("a failed invite after creating closes the dialog, refreshes and reports it", async () => {
+  const calls = setup({
+    candidates: [],
+    projects: [project({ id: "p1", name: "Backend round" })],
+    respond: (c) =>
+      c.url === "/api/candidates"
+        ? json(candidate({ id: "c9", name: "Cora Dima", email: "cora@example.test" }), 201)
+        : json({ error: "Invitation limit reached." }, 429),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "New candidate" }));
+  const dialog = await screen.findByRole("dialog", { name: "New candidate" });
+  await userEvent.type(within(dialog).getByLabelText("Full name"), "Cora Dima");
+  await userEvent.type(within(dialog).getByLabelText("Email"), "cora@example.test");
+  await userEvent.click(within(dialog).getByRole("checkbox", { name: "Backend round" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+
+  expect(await screen.findByText("Cora Dima was saved, but an invitation failed: Invitation limit reached.")).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await vi.waitFor(() => expect(listCalls).toBe(2));
+  expect(calls.map((c) => c.url)).toEqual(["/api/candidates", "/api/candidates/c9/invitations"]);
+});
+
+it("a failed cancel after editing closes the dialog and reports it", async () => {
+  const calls = setup({
+    candidates: [candidate({ ...ana, invitations: [ana.invitations[0]!] })],
+    projects: [project({ id: "p1", name: "Backend round" })],
+    respond: (c) => (c.method === "PATCH" ? json(ana) : json({ error: "Invitation not found." }, 404)),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit candidate" });
+  await userEvent.click(within(dialog).getByRole("checkbox", { name: "Backend round" }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+  expect(await screen.findByText("Ana Popescu was saved, but an invitation failed: Invitation not found.")).toBeVisible();
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(calls.map((c) => c.method)).toEqual(["PATCH", "DELETE"]);
 });

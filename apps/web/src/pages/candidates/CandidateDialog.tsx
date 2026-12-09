@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import {
   cancelInvitation,
@@ -30,9 +30,9 @@ export function CandidateDialog({
   /** Non-archived projects that have a file. */
   projects: ProjectSummary[];
   onClose: () => void;
-  onSaved: () => void;
+  /** `notice` is set when the candidate was saved but an invitation step then failed. */
+  onSaved: (notice?: string) => void;
 }) {
-  const qc = useQueryClient();
   const [name, setName] = useState(candidate?.name ?? "");
   const [email, setEmail] = useState(candidate?.email ?? "");
   const [extraTime, setExtraTime] = useState<ExtraTime>(candidate?.extraTime ?? 0);
@@ -50,11 +50,11 @@ export function CandidateDialog({
           if (!ticked.has(p.id) && existing) await cancelInvitation(existing.id);
         }
       } catch (e) {
-        void qc.invalidateQueries({ queryKey: ["candidates"] });
-        throw e;
+        return `${b.name} was saved, but an invitation failed: ${(e as Error).message}`;
       }
+      return undefined;
     },
-    onSuccess: onSaved,
+    onSuccess: (notice) => onSaved(notice),
     onError: (e) => setError(e.message),
   });
 

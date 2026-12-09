@@ -187,9 +187,11 @@ export function CandidatesPage() {
           candidate={dialog.candidate}
           projects={invitable}
           onClose={() => setDialog(null)}
-          onSaved={() => {
+          onSaved={(notice) => {
             setDialog(null);
+            if (notice) failed(new Error(notice));
             void refresh();
+            void qc.invalidateQueries({ queryKey: ["usage"] });
           }}
         />
       )}
