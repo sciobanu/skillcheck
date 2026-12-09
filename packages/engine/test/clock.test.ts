@@ -1,6 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { acceptsAnswer, advanceByClock, deadlines, nextSection, startClock, submit } from '../src/clock.js';
+import {
+  acceptsAnswer,
+  acceptsStoredAnswer,
+  advanceByClock,
+  deadlines,
+  nextSection,
+  sectionWindow,
+  startClock,
+  submit,
+} from '../src/clock.js';
 import { OFFLINE_GRACE_MS, ONLINE_GRACE_MS } from '../src/constants.js';
 import type { AssessmentFile } from '../src/types.js';
 
@@ -98,5 +107,105 @@ describe('clock', () => {
   it('rejects an answer once the attempt is submitted', () => {
     const c = submit(f, startClock(t0, 1), t0 + 10_000, false);
     expect(acceptsAnswer(f, c, 0, t0 + 11_000, false)).toBe(false);
+  });
+
+  it('records sections that ended by time', () => {
+    expect(advanceByClock(f, startClock(t0, 1), t0 + 3 * MIN).clock.timedOut).toEqual(['A']);
+    expect(advanceByClock(f, startClock(t0, 1), t0 + 8 * MIN).clock.timedOut).toEqual(['A', 'B']);
+    expect(startClock(t0, 1).timedOut).toEqual([]);
+  });
+
+  it('records the section left when the total deadline submits', () => {
+    const f1 = { ...f, totalTimeMinutes: 1 } as AssessmentFile;
+    const r = advanceByClock(f1, startClock(t0, 1), t0 + 2 * MIN);
+    expect(r.clock.status).toBe('submitted');
+    expect(r.clock.timedOut).toEqual(['A']);
+    expect(r.clock.sectionTimes).toEqual({ A: MIN });
+  });
+
+  it('manual submit and nextSection never record a timeout', () => {
+    expect(nextSection(f, startClock(t0, 1), t0 + 30_000).timedOut).toEqual([]);
+    expect(submit(f, startClock(t0, 1), t0 + 30_000, false).timedOut).toEqual([]);
+  });
+
+  it('submit and nextSection leave a submitted clock unchanged', () => {
+    const c = submit(f, startClock(t0, 1), t0 + 10_000, false);
+    expect(submit(f, c, t0 + 20_000, true)).toEqual(c);
+    expect(nextSection(f, c, t0 + 20_000)).toEqual(c);
+  });
+
+  it('sectionWindow derives starts and ends from sectionTimes', () => {
+    const c = nextSection(f, startClock(t0, 1), t0 + 30_000);
+    expect(sectionWindow(f, c, 0)).toEqual({ start: t0, end: t0 + 30_000 });
+    expect(sectionWindow(f, c, 1)).toEqual({ start: t0 + 30_000, end: null });
+  });
+
+  it('accepts a late answer within grace after the clock advanced', () => {
+    const c = advanceByClock(f, startClock(t0, 1), t0 + 2 * MIN + 10_000).clock;
+    expect(c.sectionIndex).toBe(1);
+    expect(acceptsStoredAnswer(f, c, 0, t0 + 2 * MIN + 4_000, false)).toBe(true);
+    expect(acceptsStoredAnswer(f, c, 0, t0 + 2 * MIN + 5_000, false)).toBe(true);
+    expect(acceptsStoredAnswer(f, c, 0, t0 + 2 * MIN + 6_000, false)).toBe(false);
+    expect(acceptsStoredAnswer(f, c, 0, t0 + 2 * MIN + 59_000, true)).toBe(true);
+    expect(acceptsStoredAnswer(f, c, 0, t0 + 2 * MIN + 61_000, true)).toBe(false);
+    expect(acceptsStoredAnswer(f, c, 1, t0 + 2 * MIN + 11_000, false)).toBe(true);
+    expect(acceptsStoredAnswer(f, c, 1, t0 + 8 * MIN, false)).toBe(false);
+  });
+
+  it('accepts a late answer for the last section after a submission by time', () => {
+    const c = advanceByClock(f, startClock(t0, 1), t0 + 7 * MIN).clock;
+    expect(acceptsStoredAnswer(f, c, 1, t0 + 6 * MIN + 4_000, false)).toBe(true);
+    expect(acceptsStoredAnswer(f, c, 1, t0 + 6 * MIN + 6_000, false)).toBe(false);
+    expect(acceptsStoredAnswer(f, c, 0, t0 + 2 * MIN + 1_000, false)).toBe(true);
+  });
+
+  it('never accepts an answer for a section left by Next', () => {
+    const c = nextSection(f, startClock(t0, 1), t0 + 30_000);
+    expect(acceptsStoredAnswer(f, c, 0, t0 + 31_000, false)).toBe(false);
+    expect(acceptsStoredAnswer(f, c, 1, t0 + 31_000, false)).toBe(true);
+    expect(acceptsStoredAnswer(f, c, 5, t0 + 31_000, false)).toBe(false);
+  });
+
+  it('never accepts an answer after a manual submission', () => {
+    const c = submit(f, startClock(t0, 1), t0 + 10_000, false);
+    expect(acceptsStoredAnswer(f, c, 0, t0 + 11_000, false)).toBe(false);
+  });
+
+  it('handles a section without a time limit', () => {
+    const f1 = {
+      ...f,
+      sections: f.sections.map((s, i) => (i === 0 ? { ...s, timeLimitMinutes: undefined } : s)),
+    } as AssessmentFile;
+    const c = startClock(t0, 1);
+    expect(deadlines(f1, c).section).toBe(t0 + 6 * MIN);
+    expect(advanceByClock(f1, c, t0 + 3 * MIN).changed).toBe(false);
+    expect(acceptsStoredAnswer(f1, c, 0, t0 + 6 * MIN + 5_000, false)).toBe(true);
+  });
+
+  it('accepts an answer at exactly the total deadline plus grace', () => {
+    const c = advanceByClock(f, startClock(t0, 1), t0 + 6 * MIN).clock;
+    expect(c.status).toBe('submitted');
+    expect(acceptsStoredAnswer(f, c, 1, t0 + 6 * MIN, false)).toBe(true);
+    expect(acceptsStoredAnswer(f, c, 1, t0 + 6 * MIN + 5_000, false)).toBe(true);
+  });
+
+  it('replays across several sections', () => {
+    const f3 = {
+      ...f,
+      totalTimeMinutes: 9,
+      sections: [...f.sections, { ...f.sections[0], id: 'C', timeLimitMinutes: 3 }],
+    } as AssessmentFile;
+    const r = advanceByClock(f3, startClock(t0, 1), t0 + 7 * MIN);
+    expect(r.clock.sectionIndex).toBe(2);
+    expect(r.clock.timedOut).toEqual(['A', 'B']);
+    expect(r.clock.sectionTimes).toEqual({ A: 2 * MIN, B: 4 * MIN });
+    expect(sectionWindow(f3, r.clock, 1)).toEqual({ start: t0 + 2 * MIN, end: t0 + 6 * MIN });
+  });
+
+  it('advances exactly at a deadline', () => {
+    const r = advanceByClock(f, startClock(t0, 1), t0 + 2 * MIN);
+    expect(r.changed).toBe(true);
+    expect(r.clock.sectionIndex).toBe(1);
+    expect(r.clock.sectionStartedAt).toBe(t0 + 2 * MIN);
   });
 });
