@@ -17,6 +17,12 @@ describe("auth rate limit", () => {
     expect(codes).toEqual([200, 200, 429]);
   });
 
+  it("counts percent-encoded paths against the same limit", async () => {
+    // The limit was used up by the first test; the router decodes %61 to "a".
+    const res = await t.app.inject({ method: "GET", url: "/api/%61uth/stub" });
+    expect(res.statusCode).toBe(429);
+  });
+
   it("does not limit other routes", async () => {
     for (let i = 0; i < 5; i++) {
       const res = await t.app.inject({ method: "GET", url: "/api/health" });

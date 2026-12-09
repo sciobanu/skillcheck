@@ -46,7 +46,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       app.rateLimit({
         max: config.authRateLimitPerMin,
         timeWindow: "1 minute",
-        allowList: (req) => !req.url.startsWith("/api/auth/"),
+        allowList: (req) => !(req.routeOptions.url ?? "").startsWith("/api/auth/"),
         errorResponseBuilder: (_req, ctx) => ({
           statusCode: ctx.statusCode,
           error: "Too Many Requests",
