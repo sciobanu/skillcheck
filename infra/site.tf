@@ -43,3 +43,19 @@ resource "google_firebase_hosting_custom_domain" "site" {
   # and issues the certificate once they are in place.
   wait_dns_verification = false
 }
+
+# www.<site domain> answers with a permanent redirect to the site domain, so
+# both addresses work over HTTPS with Firebase's certificate.
+resource "google_firebase_hosting_custom_domain" "www" {
+  count    = local.site_enabled && var.site_www_redirect ? 1 : 0
+  provider = google-beta
+
+  project         = var.project_id
+  site_id         = google_firebase_hosting_site.site[0].site_id
+  custom_domain   = "www.${var.site_domain}"
+  redirect_target = var.site_domain
+
+  wait_dns_verification = false
+
+  depends_on = [google_firebase_hosting_custom_domain.site]
+}

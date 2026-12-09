@@ -52,9 +52,12 @@ output "site_default_url" {
 # Firebase works these out shortly after the domain is added; until then the
 # list is empty and the next deploy (or terraform refresh) prints it.
 output "site_dns_records" {
-  description = "DNS records for the site domain at the registrar: ADD the missing ones, REMOVE the ones marked for removal; empty without a site domain."
+  description = "DNS records for the site domain (and www.<site domain> when redirected) at the registrar: ADD the missing ones, REMOVE the ones marked for removal; empty without a site domain."
   value = local.site_enabled ? flatten([
-    for u in google_firebase_hosting_custom_domain.site[0].required_dns_updates : [
+    for u in concat(
+      google_firebase_hosting_custom_domain.site[0].required_dns_updates,
+      flatten(google_firebase_hosting_custom_domain.www[*].required_dns_updates),
+      ) : [
       for d in u.desired : [
         for r in d.records : {
           name   = r.domain_name

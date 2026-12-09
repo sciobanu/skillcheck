@@ -323,7 +323,7 @@ At a registrar that allows only A records at the bare domain (no CNAME or ALIAS 
 
 1. In the domain's DNS settings, add the TXT and A records the deploy printed for the bare domain (host `@`), and delete the registrar's own A record for `@` (often a "Parked" record) if the deploy marks it `REMOVE`.
 2. Add the app's record for the `app` host as printed under the app's DNS records.
-3. Send `www` to the bare domain with the registrar's domain forwarding (a permanent 301 redirect to `https://example.com`), rather than a DNS record.
+3. `www.<site domain>` is added to Firebase Hosting as a permanent redirect to the bare domain (Terraform variable `site_www_redirect`, on by default), with its own certificate. Point `www` at Firebase as the deploy prints under the site's DNS records (a CNAME from `www` to the bare domain also works, since the bare domain's A record is Firebase's); no registrar forwarding is needed.
 
 **A domain mapping created in the console.** If the app's domain was first mapped to Cloud Run in the Google Cloud console, Terraform does not know about it and the deploy fails because the mapping already exists. Import it once, from the repository root, with the deploy variables exported; replace `<region>`, `<project>` and `<domain>` (the value of `SKILLCHECK_DOMAIN`):
 

@@ -37,6 +37,12 @@ variable "site_domain" {
   default     = ""
 }
 
+variable "site_www_redirect" {
+  description = "Also serve www.<site_domain> as a permanent redirect to site_domain."
+  type        = bool
+  default     = true
+}
+
 variable "budget_amount" {
   description = "Monthly budget, in the billing account's currency."
   type        = number

@@ -214,7 +214,8 @@ run "no_landing_site_without_a_site_domain" {
     condition = (
       length(google_firebase_project.this) == 0 &&
       length(google_firebase_hosting_site.site) == 0 &&
-      length(google_firebase_hosting_custom_domain.site) == 0
+      length(google_firebase_hosting_custom_domain.site) == 0 &&
+      length(google_firebase_hosting_custom_domain.www) == 0
     )
     error_message = "Without a site domain there must be no Firebase project, site or custom domain."
   }
@@ -273,6 +274,29 @@ run "landing_site_on_firebase_hosting_when_a_site_domain_is_set" {
   assert {
     condition     = output.url == "https://app.example.test" && length(google_cloud_run_domain_mapping.site) == 1
     error_message = "The app keeps its own domain on Cloud Run."
+  }
+
+  assert {
+    condition = (
+      length(google_firebase_hosting_custom_domain.www) == 1 &&
+      google_firebase_hosting_custom_domain.www[0].custom_domain == "www.example.test" &&
+      google_firebase_hosting_custom_domain.www[0].redirect_target == "example.test"
+    )
+    error_message = "www.<site domain> must redirect to the site domain."
+  }
+}
+
+run "no_www_redirect_when_switched_off" {
+  command = plan
+
+  variables {
+    site_domain       = "example.test"
+    site_www_redirect = false
+  }
+
+  assert {
+    condition     = length(google_firebase_hosting_custom_domain.www) == 0 && length(google_firebase_hosting_custom_domain.site) == 1
+    error_message = "With site_www_redirect off only the site domain is added."
   }
 }
 
