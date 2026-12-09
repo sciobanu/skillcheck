@@ -141,15 +141,22 @@ gcloud run deploy "$service" --image "$IMAGE" --region "$REGION" --project "$PRO
 # the old revision; send it back to the one just deployed.
 gcloud run services update-traffic "$service" --to-latest --region "$REGION" --project "$PROJECT"
 
-if [ -n "$SITE_DOMAIN" ]; then
+# A failed landing page does not stop the rest: the DNS records and the
+# health check still follow, and the deploy fails at the end.
+deploy_site() {
   echo "==> Building the landing page (its links open $url)"
-  pnpm install --frozen-lockfile
-  VITE_APP_URL="$url" VITE_SITE_URL="https://$SITE_DOMAIN" pnpm --filter @skillcheck/web build:site
-  site_id="$("${TF[@]}" output -raw site_id)"
-  echo "==> Uploading the landing page to Firebase Hosting site $site_id"
-  # The token goes through a pipe: never on a command line or the screen.
-  gcloud auth print-access-token |
+  pnpm install --frozen-lockfile &&
+    VITE_APP_URL="$url" VITE_SITE_URL="https://$SITE_DOMAIN" pnpm --filter @skillcheck/web build:site &&
+    site_id="$("${TF[@]}" output -raw site_id)" &&
+    echo "==> Uploading the landing page to Firebase Hosting site $site_id" &&
+    # The token goes through a pipe: never on a command line or the screen.
+    gcloud auth print-access-token |
     node scripts/deploy-site.mjs --site "$site_id" --project "$PROJECT" --dir apps/web/dist-site
+}
+site_failed=0
+if [ -n "$SITE_DOMAIN" ] && ! deploy_site; then
+  site_failed=1
+  echo "FAIL: the landing page was not built or uploaded (see above); the app is deployed. Continuing with the DNS records and the health check." >&2
 fi
 
 # Before the health check: on the first deploy with a domain, the domain does
@@ -162,7 +169,8 @@ fi
 if [ -n "$SITE_DOMAIN" ]; then
   echo
   echo "DNS records for $SITE_DOMAIN at the registrar: add the ones marked ADD, delete the ones marked REMOVE."
-  echo "(Firebase lists them a few minutes after the domain is added; if the list is empty, run the deploy again later.)"
+  echo "(Firebase lists them a few minutes after the domain is added. If the list is empty, show it later with"
+  echo " terraform -chdir=infra apply -refresh-only <the same -var options>  and then  terraform -chdir=infra output site_dns_records)"
   "${TF[@]}" output site_dns_records
   echo "Until they are in place the landing page answers at $("${TF[@]}" output -raw site_default_url)"
 fi
@@ -175,6 +183,7 @@ for _ in $(seq 1 12); do
   sleep 5
 done
 [ "$healthy" = 1 ] || fail "GET $run_url/api/health did not answer 200"
+[ "$site_failed" = 0 ] || fail "the app $TAG is deployed at $url, but the landing page was not; fix the error above and run scripts/deploy.sh again"
 
 echo
 echo "Deployed $TAG: $url"

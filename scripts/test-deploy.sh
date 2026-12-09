@@ -72,6 +72,7 @@ STUB
 cat > "$WORK/bin/pnpm" <<'STUB'
 #!/usr/bin/env bash
 echo "pnpm $* VITE_APP_URL=${VITE_APP_URL:-} VITE_SITE_URL=${VITE_SITE_URL:-}" >> "$STUB_LOG"
+case "$*" in *build:site*) [ -z "${STUB_SITE_BUILD_FAIL:-}" ] || exit 1 ;; esac
 exit 0
 STUB
 # node scripts/deploy-site.mjs: the token arrives on stdin, like docker login.
@@ -192,8 +193,23 @@ check "site goes out after the server, before the health check" \
 check "site DNS records and web.app address are printed" \
   bash -c 'grep -qF STUB-SITE-DNS-RECORD "$OUT_LOG" && grep -qF https://skillcheck-123.web.app "$OUT_LOG"'
 
-run "upload failure fails the deploy" 1 "" SKILLCHECK_SITE_DOMAIN=site.example.test STUB_NODE_FAIL=1
-check "no health check after a failed upload" not_called "curl"
+run "upload failure fails the deploy at the end" 1 "but the landing page was not" \
+  SKILLCHECK_DOMAIN=app.example.test SKILLCHECK_SITE_DOMAIN=site.example.test STUB_NODE_FAIL=1
+check "the failed upload is reported when it happens" \
+  bash -c 'grep -qF "FAIL: the landing page was not built or uploaded" "$OUT_LOG"'
+check "after a failed upload the DNS records are still printed" \
+  bash -c 'grep -qF STUB-DNS-RECORD "$OUT_LOG" && grep -qF STUB-SITE-DNS-RECORD "$OUT_LOG"'
+check "after a failed upload the health check still runs" called "curl -fsS https://skillcheck-abc123-ew.a.run.app/api/health"
+check "the token is never printed after a failed upload" \
+  bash -c '! grep -qF STUB-SECRET-TOKEN "$STUB_LOG" "$OUT_LOG"'
+
+run "site build failure fails the deploy at the end" 1 "but the landing page was not" \
+  SKILLCHECK_SITE_DOMAIN=site.example.test STUB_SITE_BUILD_FAIL=1
+check "nothing is uploaded after a failed build" not_called "node scripts/deploy-site.mjs"
+check "after a failed build the health check still runs" called "curl -fsS"
+
+check "the site DNS records can be shown without a deploy" \
+  bash -c 'grep -qF "terraform -chdir=infra apply -refresh-only" "$1"' _ "$SRC/scripts/deploy.sh"
 
 # Bash before 4.4 fails on an empty array under set -u unless guarded.
 check "no bare array expansion of APPLY_ARGS" \
