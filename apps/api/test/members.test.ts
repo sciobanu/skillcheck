@@ -261,4 +261,37 @@ describe("members and workspaces", () => {
     const rows = await t.adminDb.select().from(emailTokens).where(eq(emailTokens.email, "ctl7@example.com"));
     expect(rows.every((r) => r.usedAt === null)).toBe(true);
   });
+
+  it("the database allows only one owner per workspace", async () => {
+    const owner = await signup("owner8@example.com");
+    await invite(owner.cookie, "m8@example.com");
+    const acc = await call("POST", "/api/members/accept", undefined, {
+      token: inviteToken("m8@example.com"),
+      name: "Mia",
+      password: PASSWORD,
+    });
+    const memberId = (await me(cookieOf(acc))).user.id as string;
+    await expect(
+      t.adminDb
+        .update(memberships)
+        .set({ isOwner: true })
+        .where(and(eq(memberships.workspaceId, owner.workspaceId), eq(memberships.userId, memberId))),
+    ).rejects.toThrow();
+  });
+
+  it("a handover to a member removed in the meantime fails and keeps exactly one owner", async () => {
+    const owner = await signup("owner9@example.com");
+    await invite(owner.cookie, "m9@example.com");
+    const acc = await call("POST", "/api/members/accept", undefined, {
+      token: inviteToken("m9@example.com"),
+      name: "Max",
+      password: PASSWORD,
+    });
+    const memberId = (await me(cookieOf(acc))).user.id as string;
+    expect((await call("DELETE", `/api/members/${memberId}`, owner.cookie)).statusCode).toBe(204);
+    const res = await call("POST", "/api/workspaces/owner", owner.cookie, { userId: memberId });
+    expect(res.statusCode).toBe(404);
+    const rows = await t.adminDb.select().from(memberships).where(eq(memberships.workspaceId, owner.workspaceId));
+    expect(rows.filter((r) => r.isOwner).map((r) => r.userId)).toEqual([owner.userId]);
+  });
 });

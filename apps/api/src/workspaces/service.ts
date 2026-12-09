@@ -121,7 +121,7 @@ export async function removeMember(
   targetId: string,
 ): Promise<void> {
   await withWorkspace(deps.db, workspaceId, async (tx) => {
-    const list = await tx.select().from(memberships).where(eq(memberships.workspaceId, workspaceId));
+    const list = await tx.select().from(memberships).where(eq(memberships.workspaceId, workspaceId)).for("update");
     const me = list.find((m) => m.userId === caller.id);
     const target = list.find((m) => m.userId === targetId);
     if (!me) throw new HttpError(403, "Not a member of this workspace");
@@ -151,12 +151,13 @@ export async function transferOwnership(
   targetId: string,
 ): Promise<void> {
   await withWorkspace(deps.db, workspaceId, async (tx) => {
-    const list = await tx.select().from(memberships).where(eq(memberships.workspaceId, workspaceId));
+    const list = await tx.select().from(memberships).where(eq(memberships.workspaceId, workspaceId)).for("update");
     if (!list.find((m) => m.userId === caller.id)?.isOwner) throw new HttpError(403, NOT_OWNER);
     if (!list.some((m) => m.userId === targetId)) throw new HttpError(404, NOT_FOUND);
     if (targetId === caller.id) return;
     const where = (id: string) => and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, id));
     await tx.update(memberships).set({ isOwner: false }).where(where(caller.id));
-    await tx.update(memberships).set({ isOwner: true }).where(where(targetId));
+    const promoted = await tx.update(memberships).set({ isOwner: true }).where(where(targetId)).returning();
+    if (promoted.length !== 1) throw new HttpError(404, NOT_FOUND); // rolls back the demotion
   });
 }

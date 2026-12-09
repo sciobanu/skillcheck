@@ -9,6 +9,7 @@ const envSchema = z.object({
   MAIL_FROM: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(3000),
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
+  INVITE_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(20),
 });
 
 export interface Config {
@@ -20,6 +21,7 @@ export interface Config {
   mailFrom: string;
   port: number;
   authRateLimitPerMin: number;
+  inviteRateLimitPerHour: number;
 }
 
 export function parseConfig(env: Record<string, string | undefined>): Config {
@@ -38,6 +40,7 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     mailFrom: e.MAIL_FROM,
     port: e.PORT,
     authRateLimitPerMin: e.AUTH_RATE_LIMIT_PER_MIN,
+    inviteRateLimitPerHour: e.INVITE_RATE_LIMIT_PER_HOUR,
   };
 }
 

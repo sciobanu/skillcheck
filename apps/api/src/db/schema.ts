@@ -6,6 +6,7 @@ import {
   jsonb,
   pgTable,
   primaryKey,
+  uniqueIndex,
   text,
   timestamp,
   uuid,
@@ -53,7 +54,11 @@ export const memberships = pgTable(
     isOwner: boolean("is_owner").notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [primaryKey({ columns: [t.workspaceId, t.userId] })],
+  (t) => [
+    primaryKey({ columns: [t.workspaceId, t.userId] }),
+    // At most one owner per workspace; the handover clears the old owner before setting the new one.
+    uniqueIndex("memberships_one_owner").on(t.workspaceId).where(sql`${t.isOwner}`),
+  ],
 );
 
 export const sessions = pgTable("sessions", {

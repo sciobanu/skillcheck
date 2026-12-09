@@ -12,6 +12,7 @@ export const testConfig: Config = {
   smtpUrl: "smtp://localhost:1025",
   mailFrom: "SkillCheck <no-reply@example.com>",
   authRateLimitPerMin: 1000,
+  inviteRateLimitPerHour: 1000,
 };
 
 /**
