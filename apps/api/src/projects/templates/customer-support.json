@@ -25,7 +25,7 @@
       "id": "A",
       "title": "Written communication",
       "timeLimitMinutes": 6,
-      "description": "Each question is about writing to customers or colleagues. Choose the best option.",
+      "description": "Each question is about writing to customers or colleagues. Choose the best answer.",
       "questions": [
         {
           "id": "A1",
