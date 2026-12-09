@@ -71,8 +71,7 @@ const invalidLink = () =>
  */
 export async function catchUp(tx: Tx, row: AttemptRow, now: number): Promise<AttemptRow> {
   if (row.status !== "in_progress") return row;
-  const stored: AttemptClock = { ...row.clock, timedOut: row.clock.timedOut ?? [] };
-  const { clock, changed } = advanceByClock(row.drawn, stored, now);
+  const { clock, changed } = advanceByClock(row.drawn, row.clock, now);
   if (!changed) return row;
   const patch: Partial<typeof attempts.$inferInsert> = { clock };
   if (clock.status === "submitted") {

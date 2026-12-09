@@ -1,6 +1,6 @@
 import { gradeAttempt, type AssessmentFile } from "@skillcheck/engine";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { attempts } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 import { supportFile, takeKit } from "./helpers/take.js";
@@ -8,6 +8,17 @@ import { supportFile, takeKit } from "./helpers/take.js";
 type T = Awaited<ReturnType<typeof testApp>>;
 
 const MIN = 60_000;
+const failing = vi.hoisted(() => ({ notify: false }));
+vi.mock("../src/usage/service.js", async (orig) => {
+  const real = await orig<typeof import("../src/usage/service.js")>();
+  return {
+    ...real,
+    notifyCapReached: (...args: Parameters<typeof real.notifyCapReached>) => {
+      if (failing.notify) return Promise.reject(Object.assign(new Error("db down"), { code: "57P01" }));
+      return real.notifyCapReached(...args);
+    },
+  };
+});
 const MISMATCH = "These answers don't match the questions.";
 
 describe("the attempt flow", () => {
@@ -323,5 +334,51 @@ describe("the attempt flow", () => {
     const stored = await row(s.id);
     expect(stored.answers).toEqual({ [a.id]: a.correctAnswers });
     expect(stored.score!.total).toBe(gradeAttempt(stored.drawn, stored.answers).total);
+  });
+
+  it("the grace edge: end + 5000 ms is accepted, end + 5001 ms is rejected", async () => {
+    const s = await started();
+    const a = q(s.drawn, 0, 0);
+    const answers = { [a.id]: [a.options[0]!] };
+    const end = base + 2 * MIN;
+    t.clock.now = end + 5000;
+    expect((await put(s.token, { sectionIndex: 0, offline: false, answers })).json()).toMatchObject({
+      accepted: [a.id],
+    });
+    t.clock.now = end + 5001;
+    expect((await put(s.token, { sectionIndex: 0, offline: false, answers: { [a.id]: [a.options[1]!] } })).json()).toMatchObject({
+      accepted: [],
+      rejected: [a.id],
+    });
+    expect((await row(s.id)).answers).toEqual(answers);
+  });
+
+  it("flags and events on a submitted attempt are not stored", async () => {
+    const s = await started();
+    const a = q(s.drawn, 0, 0);
+    await call("PUT", s.token, "flags", { questionId: a.id, flagged: true });
+    t.clock.now = base + 7 * MIN;
+    const flag = await call("PUT", s.token, "flags", { questionId: a.id, flagged: false });
+    expect(flag.statusCode).toBe(400);
+    const ev = await call("POST", s.token, "events", { events: [{ t: base + MIN, k: "leave" }] });
+    expect(ev.statusCode).toBe(204);
+    const stored = await row(s.id);
+    expect(stored.status).toBe("submitted");
+    expect(stored.flags).toEqual({ [a.id]: true });
+    expect(stored.events).toEqual([]);
+  });
+
+  it("a failing cap notice doesn't turn begin into a 500", async () => {
+    const s = await setup(0, 1);
+    const other = await invite(s.workspaceId, s.projectId);
+    failing.notify = true;
+    try {
+      expect((await begin(s.token)).statusCode).toBe(201);
+      const refused = await begin(other.token);
+      expect(refused.statusCode).toBe(409);
+      expect(refused.json().error).toMatch(/isn't available/);
+    } finally {
+      failing.notify = false;
+    }
   });
 });
