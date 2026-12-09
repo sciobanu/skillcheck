@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { createFromTemplate, getProjects, getTemplates, type ProjectSummary } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { ProjectDialog } from "./ProjectDialog";
@@ -33,6 +33,7 @@ function ProjectCard({ project, onOpen }: { project: ProjectSummary; onOpen: () 
 
 export function ProjectsPage() {
   const navigate = useNavigate();
+  const notice = (useLocation().state as { notice?: string } | null)?.notice;
   const workspaceId = useMe().data?.currentWorkspaceId;
   const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -60,6 +61,7 @@ export function ProjectsPage() {
           <span className="ms" aria-hidden="true">add</span>New project
         </button>
       </div>
+      <p role="status" className="notice">{notice}</p>
       {projects.isError && <p className="alert" role="alert">{projects.error.message}</p>}
       {archivedCount > 0 && (
         <label className="sw">
