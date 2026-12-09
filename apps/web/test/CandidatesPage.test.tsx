@@ -15,6 +15,10 @@ const invitation = (over: Partial<InvitationView> & { id: string; projectId: str
   state: "invited",
   sentAt: 1,
   expiresAt: 2,
+  attempts: 0,
+  retakesLeft: 1,
+  score: null,
+  submittedAt: null,
   ...over,
 });
 const candidate = (over: Partial<CandidateView> & { id: string; name: string; email: string }): CandidateView => ({

@@ -81,6 +81,10 @@ describe("invitations", () => {
       state: "invited",
       sentAt: t.clock.now,
       expiresAt: t.clock.now + 14 * DAY,
+      attempts: 0,
+      retakesLeft: 1,
+      score: null,
+      submittedAt: null,
     });
     expect(t.mailer.sent).toHaveLength(1);
     const mail = t.mailer.sent[0]!;

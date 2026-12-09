@@ -1,12 +1,15 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { candidates, invitations, projects } from "../src/db/schema.js";
+import { gradeAttempt } from "@skillcheck/engine";
+import { attempts, candidates, invitations, projects } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
+import { PASSWORD as TAKE_PASSWORD, supportFile, takeKit } from "./helpers/take.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
 
 const PASSWORD = "correct horse battery";
 const NOT_FOUND = { error: "Candidate not found." };
+const NO_ATTEMPTS = { attempts: 0, retakesLeft: 1, score: null, submittedAt: null };
 const TAKEN = { error: "A candidate with this email already exists." };
 
 describe("candidates", () => {
@@ -94,9 +97,9 @@ describe("candidates", () => {
     const list = (await call("GET", "/api/candidates", cookie)).json();
     expect(list.map((c: { id: string }) => c.id)).toEqual([abe.id, zed.id]);
     expect(list[0].invitations).toEqual([
-      { id: expect.any(String), projectId: pA, projectName: "A project", state: "invited", sentAt: now - 500, expiresAt: now + 1000 },
-      { id: expect.any(String), projectId: pB, projectName: "B project", state: "not_sent", sentAt: null, expiresAt: now + 1000 },
-      { id: expect.any(String), projectId: pC, projectName: "C project", state: "expired", sentAt: now - 500, expiresAt: now },
+      { id: expect.any(String), projectId: pA, projectName: "A project", state: "invited", sentAt: now - 500, expiresAt: now + 1000, ...NO_ATTEMPTS },
+      { id: expect.any(String), projectId: pB, projectName: "B project", state: "not_sent", sentAt: null, expiresAt: now + 1000, ...NO_ATTEMPTS },
+      { id: expect.any(String), projectId: pC, projectName: "C project", state: "expired", sentAt: now - 500, expiresAt: now, ...NO_ATTEMPTS },
     ]);
     expect(list[1].invitations).toEqual([]);
   });
@@ -168,5 +171,75 @@ describe("candidates", () => {
     ] as const) {
       expect((await call(method, url, undefined, method === "POST" ? { name: "Fay", email: "fay@example.test" } : method === "PATCH" ? {} : undefined)).statusCode).toBe(401);
     }
+  });
+
+  describe("progress and scores", () => {
+    const kit = takeKit(() => t);
+    let n = 0;
+    async function admin() {
+      const res = await call("POST", "/api/auth/signup", undefined, {
+        companyName: "Acme",
+        name: "Ana",
+        email: `prog${++n}@example.com`,
+        password: TAKE_PASSWORD,
+      });
+      const { workspaceId } = res.json() as { workspaceId: string };
+      const cookie = `sc_session=${res.cookies.find((x) => x.name === "sc_session")!.value}`;
+      const [p] = await t.adminDb
+        .insert(projects)
+        .values({ workspaceId, name: "Support", assessment: supportFile, fileName: "q.json" })
+        .returning();
+      return { workspaceId, cookie, ...(await kit.invite(workspaceId, p!.id)) };
+    }
+    const invitationOf = async (cookie: string) =>
+      ((await call("GET", "/api/candidates", cookie)).json() as { invitations: Record<string, any>[] }[])[0]!
+        .invitations[0]!;
+
+    it("the list shows progress, score and attempts", async () => {
+      const s = await admin();
+      expect(await invitationOf(s.cookie)).toMatchObject({ state: "not_sent", attempts: 0, retakesLeft: 1, score: null });
+
+      const id = (await kit.begin(s.token)).json().attemptId as string;
+      expect(await invitationOf(s.cookie)).toMatchObject({ state: "in_progress", attempts: 1, retakesLeft: 0, score: null });
+
+      const [row] = await t.adminDb.select().from(attempts).where(eq(attempts.id, id));
+      const done = t.clock.now;
+      await t.adminDb
+        .update(attempts)
+        .set({
+          status: "submitted",
+          clock: { ...row!.clock, status: "submitted", submittedAt: done },
+          score: { total: 3, max: 4, result: "ok" },
+        })
+        .where(eq(attempts.id, id));
+      expect(await invitationOf(s.cookie)).toMatchObject({
+        state: "submitted",
+        attempts: 1,
+        retakesLeft: 0,
+        score: { total: 3, max: 4, result: "ok" },
+        submittedAt: done,
+      });
+      await t.adminDb.update(invitations).set({ attemptsAllowed: 2 }).where(eq(invitations.id, s.invitationId));
+      expect(await invitationOf(s.cookie)).toMatchObject({
+        state: "not_sent",
+        retakesLeft: 1,
+        score: { total: 3, max: 4, result: "ok" },
+      });
+    });
+
+    it("the list submits attempts whose time ran out", async () => {
+      const s = await admin();
+      const start = t.clock.now;
+      const id = (await kit.begin(s.token)).json().attemptId as string;
+      t.clock.now = start + 60 * 60_000;
+      const view = await invitationOf(s.cookie);
+      t.clock.now = start;
+      expect(view).toMatchObject({ state: "submitted", attempts: 1 });
+      const [row] = await t.adminDb.select().from(attempts).where(eq(attempts.id, id));
+      expect(row!.status).toBe("submitted");
+      const g = gradeAttempt(row!.drawn, row!.answers);
+      expect(view.score).toEqual({ total: g.total, max: g.max, result: g.result });
+      expect(view.submittedAt).toBe(row!.clock.submittedAt);
+    });
   });
 });

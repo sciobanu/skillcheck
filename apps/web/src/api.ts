@@ -129,9 +129,13 @@ export type InvitationView = {
   id: string;
   projectId: string;
   projectName: string;
-  state: "invited" | "not_sent" | "expired";
+  state: "invited" | "not_sent" | "expired" | "in_progress" | "submitted";
   sentAt: number | null;
   expiresAt: number;
+  attempts: number;
+  retakesLeft: number;
+  score: { total: number; max: number; result: "ok" | "warn" | "fail" | null } | null;
+  submittedAt: number | null;
 };
 export type CandidateView = {
   id: string;

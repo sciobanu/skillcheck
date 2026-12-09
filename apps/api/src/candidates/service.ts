@@ -1,7 +1,8 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
+import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import type { Tx } from "../db/client.js";
-import { candidates, invitations, projects } from "../db/schema.js";
+import { attempts, candidates, invitations, projects } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 
 export type ExtraTime = 0 | 25 | 50 | 100;
@@ -10,9 +11,14 @@ export type InvitationView = {
   id: string;
   projectId: string;
   projectName: string;
-  state: "invited" | "not_sent" | "expired";
+  state: "invited" | "not_sent" | "expired" | "in_progress" | "submitted";
   sentAt: number | null;
   expiresAt: number;
+  attempts: number;
+  retakesLeft: number;
+  /** The latest submitted attempt. */
+  score: { total: number; max: number; result: "ok" | "warn" | "fail" | null } | null;
+  submittedAt: number | null;
 };
 
 export type CandidateView = {
@@ -25,7 +31,16 @@ export type CandidateView = {
 };
 
 type Row = typeof candidates.$inferSelect;
-type InvitationRow = { id: string; projectId: string; projectName: string; sentAt: Date | null; expiresAt: Date };
+type InvitationRow = {
+  id: string;
+  projectId: string;
+  projectName: string;
+  sentAt: Date | null;
+  expiresAt: Date;
+  attemptsAllowed: number;
+};
+/** The few attempt columns an invitation's view needs (never the drawn questions or answers). */
+type AttemptSummary = Pick<typeof attempts.$inferSelect, "invitationId" | "status" | "score" | "clock" | "createdAt">;
 
 export const MAX_NAME = 80;
 export const MAX_EMAIL = 254;
@@ -34,9 +49,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notFound = () => new HttpError(404, "Candidate not found.");
 const emailTaken = () => new HttpError(409, "A candidate with this email already exists.");
 
-export function toInvitationView(row: InvitationRow, now: number): InvitationView {
+/** `mine` are the invitation's attempts, newest first. */
+export function toInvitationView(row: InvitationRow, mine: AttemptSummary[], now: number): InvitationView {
   const expiresAt = row.expiresAt.getTime();
-  const state = expiresAt <= now ? "expired" : row.sentAt === null ? "not_sent" : "invited";
+  const lastSubmitted = mine.find((a) => a.status === "submitted");
+  let state: InvitationView["state"];
+  if (mine.some((a) => a.status === "in_progress")) state = "in_progress";
+  else if (mine.length > 0 && mine.length >= row.attemptsAllowed) state = "submitted";
+  else state = expiresAt <= now ? "expired" : row.sentAt === null ? "not_sent" : "invited";
   return {
     id: row.id,
     projectId: row.projectId,
@@ -44,17 +64,49 @@ export function toInvitationView(row: InvitationRow, now: number): InvitationVie
     state,
     sentAt: row.sentAt ? row.sentAt.getTime() : null,
     expiresAt,
+    attempts: mine.length,
+    retakesLeft: Math.max(0, row.attemptsAllowed - mine.length),
+    score: lastSubmitted?.score ?? null,
+    submittedAt: lastSubmitted?.clock.submittedAt ?? null,
   };
 }
 
-function toView(row: Row, invites: InvitationRow[], now: number): CandidateView {
+/** Turns invitation rows into views, reading their attempts (newest first) in one query. */
+export async function invitationViews(tx: Tx, rows: InvitationRow[], now: number): Promise<InvitationView[]> {
+  if (rows.length === 0) return [];
+  const all: AttemptSummary[] = await tx
+    .select({
+      invitationId: attempts.invitationId,
+      status: attempts.status,
+      score: attempts.score,
+      clock: attempts.clock,
+      createdAt: attempts.createdAt,
+    })
+    .from(attempts)
+    .where(
+      inArray(
+        attempts.invitationId,
+        rows.map((r) => r.id),
+      ),
+    )
+    .orderBy(desc(attempts.createdAt));
+  return rows.map((r) =>
+    toInvitationView(
+      r,
+      all.filter((a) => a.invitationId === r.id),
+      now,
+    ),
+  );
+}
+
+function toView(row: Row, invites: InvitationView[]): CandidateView {
   return {
     id: row.id,
     name: row.name,
     email: row.email,
     extraTime: row.extraTime as ExtraTime,
     createdAt: row.createdAt.getTime(),
-    invitations: invites.map((i) => toInvitationView(i, now)),
+    invitations: invites,
   };
 }
 
@@ -68,6 +120,7 @@ export function selectInvitations(tx: Tx) {
       projectName: projects.name,
       sentAt: invitations.sentAt,
       expiresAt: invitations.expiresAt,
+      attemptsAllowed: invitations.attemptsAllowed,
     })
     .from(invitations)
     .innerJoin(projects, eq(projects.id, invitations.projectId));
@@ -89,14 +142,21 @@ async function findRow(tx: Tx, id: string): Promise<Row> {
   return row;
 }
 
+/** Closes every in-progress attempt whose time ran out, so no list shows one as running. Locks the rows first (see catchUp). */
+async function catchUpWorkspace(tx: Tx, now: number): Promise<void> {
+  const running = await tx.select().from(attempts).where(eq(attempts.status, "in_progress")).for("update");
+  for (const row of running) await catchUp(tx, row, now);
+}
+
 export async function listCandidates(tx: Tx, now: number): Promise<CandidateView[]> {
+  await catchUpWorkspace(tx, now);
   const rows = await tx.select().from(candidates).orderBy(asc(candidates.name), asc(candidates.id));
-  const invites = await selectInvitations(tx).orderBy(...byProject);
+  const inviteRows = await selectInvitations(tx).orderBy(...byProject);
+  const views = await invitationViews(tx, inviteRows, now);
   return rows.map((row) =>
     toView(
       row,
-      invites.filter((i) => i.candidateId === row.id),
-      now,
+      views.filter((_, i) => inviteRows[i]!.candidateId === row.id),
     ),
   );
 }
@@ -112,7 +172,7 @@ export async function createCandidate(
       .insert(candidates)
       .values({ workspaceId, ...input, createdAt: new Date(now) })
       .returning();
-    return toView(row!, [], now);
+    return toView(row!, []);
   } catch (err) {
     if (isUniqueViolation(err)) throw emailTaken();
     throw err;
@@ -136,7 +196,7 @@ export async function updateCandidate(
       throw err;
     }
   }
-  return toView(row, await invitationsOf(tx, id), now);
+  return toView(row, await invitationViews(tx, await invitationsOf(tx, id), now));
 }
 
 export async function deleteCandidate(tx: Tx, id: string): Promise<void> {

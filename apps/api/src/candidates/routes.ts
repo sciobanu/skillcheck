@@ -4,7 +4,7 @@ import { z } from "zod";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
 import { importBody, importCandidates } from "./import.js";
-import { cancel, copyLink, invite, resend } from "./invitations.js";
+import { allowRetake, cancel, copyLink, invite, resend } from "./invitations.js";
 import { createCandidate, deleteCandidate, listCandidates, MAX_EMAIL, MAX_NAME, updateCandidate } from "./service.js";
 
 const nameField = z.string().trim().min(1).max(MAX_NAME);
@@ -71,6 +71,10 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
 
   r.post("/api/invitations/:invitationId/resend", { ...member, schema: { params: invitationParams } }, async (req) =>
     resend(app, req.user!.id, req.workspaceId!, req.params.invitationId),
+  );
+
+  r.post("/api/invitations/:invitationId/retake", { ...member, schema: { params: invitationParams } }, async (req) =>
+    allowRetake(app, req.workspaceId!, req.params.invitationId),
   );
 
   r.get("/api/invitations/:invitationId/link", { ...member, schema: { params: invitationParams } }, async (req) =>

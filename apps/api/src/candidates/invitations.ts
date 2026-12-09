@@ -1,13 +1,14 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
+import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import { withWorkspace, type Tx } from "../db/client.js";
-import { candidates, invitations, projects, users, workspaces } from "../db/schema.js";
+import { attempts, candidates, invitations, projects, users, workspaces } from "../db/schema.js";
 import { candidateInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { countInviteEmail } from "../usage/service.js";
 import { linkUrl, signLink } from "./links.js";
-import { selectInvitations, toInvitationView, type InvitationView } from "./service.js";
+import { invitationViews, selectInvitations, type InvitationView } from "./service.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 24 * 3600 * 1000;
@@ -37,7 +38,7 @@ async function workspaceName(tx: Tx, workspaceId: string): Promise<string> {
 
 async function viewOf(tx: Tx, invitationId: string, now: number): Promise<InvitationView> {
   const [row] = await selectInvitations(tx).where(eq(invitations.id, invitationId));
-  return toInvitationView(row!, now);
+  return (await invitationViews(tx, [row!], now))[0]!;
 }
 
 /** Sends the mail outside any transaction; a failure is logged and leaves the invitation "not sent". */
@@ -181,5 +182,36 @@ export async function cancel(app: FastifyInstance, workspaceId: string, invitati
     if (!UUID.test(invitationId)) throw noInvitation();
     const rows = await tx.delete(invitations).where(eq(invitations.id, invitationId)).returning({ id: invitations.id });
     if (rows.length === 0) throw noInvitation();
+  });
+}
+
+/** Gives the candidate one more attempt: the link works again and its expiry restarts. */
+export async function allowRetake(app: FastifyInstance, workspaceId: string, invitationId: string): Promise<InvitationView> {
+  return withWorkspace(app.db, workspaceId, async (tx) => {
+    if (!UUID.test(invitationId)) throw noInvitation();
+    const [row] = await tx
+      .select({ invitation: invitations, project: projects })
+      .from(invitations)
+      .innerJoin(projects, eq(projects.id, invitations.projectId))
+      .where(eq(invitations.id, invitationId))
+      .for("update", { of: invitations });
+    if (!row) throw noInvitation();
+
+    const now = app.now();
+    const all = await tx
+      .select()
+      .from(attempts)
+      .where(eq(attempts.invitationId, invitationId))
+      .orderBy(desc(attempts.createdAt))
+      .for("update");
+    const latest = all[0] && (await catchUp(tx, all[0], now));
+    if (!latest || latest.status !== "submitted") throw new HttpError(409, "There is nothing to retake yet.");
+    if (all.length < row.invitation.attemptsAllowed) throw new HttpError(409, "A retake is already allowed.");
+
+    await tx
+      .update(invitations)
+      .set({ attemptsAllowed: row.invitation.attemptsAllowed + 1, expiresAt: new Date(now + row.project.linkDays * DAY_MS) })
+      .where(eq(invitations.id, invitationId));
+    return viewOf(tx, invitationId, now);
   });
 }
