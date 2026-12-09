@@ -8,6 +8,7 @@ import type { Mailer } from "./email/mailer.js";
 import { registerErrorHandling } from "./http/errors.js";
 import { registerAuthRoutes } from "./auth/routes.js";
 import { registerSession } from "./http/session.js";
+import { registerWorkspaceRoutes } from "./workspaces/routes.js";
 
 export interface AppDeps {
   db: Db;
@@ -59,6 +60,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerSession(app);
 
   registerAuthRoutes(app);
+  registerWorkspaceRoutes(app);
   app.get("/api/health", async () => ({ ok: true }));
 
   return app;

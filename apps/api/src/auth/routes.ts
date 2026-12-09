@@ -15,10 +15,16 @@ import {
   type AuthDeps,
 } from "./service.js";
 
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
-const name = z.string().trim().min(1).max(100);
-const password = z.string().min(10).max(200);
-const token = z.string().min(1).max(200);
+export const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+// No control characters (CR/LF would reach mail subjects).
+export const name = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .refine((v) => !/\p{Cc}/u.test(v), "must not contain control characters");
+export const password = z.string().min(10).max(200);
+export const token = z.string().min(1).max(200);
 
 export function registerAuthRoutes(app: FastifyInstance): void {
   const deps = (): AuthDeps => ({

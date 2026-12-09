@@ -108,3 +108,14 @@ export async function clearSession(reply: FastifyReply): Promise<void> {
   }
   reply.clearCookie(SESSION_COOKIE, { path: "/" });
 }
+
+/** Points the request's current session at another workspace. */
+export async function setCurrentWorkspace(req: FastifyRequest, workspaceId: string): Promise<void> {
+  const raw = req.cookies[SESSION_COOKIE];
+  const unsigned = raw ? req.unsignCookie(raw) : null;
+  if (!unsigned?.valid) throw new HttpError(401, "Sign in required");
+  await req.server.db
+    .update(sessions)
+    .set({ currentWorkspaceId: workspaceId })
+    .where(eq(sessions.id, hashToken(unsigned.value)));
+}

@@ -1,0 +1,162 @@
+import { randomUUID } from "node:crypto";
+import { hash } from "@node-rs/argon2";
+import { and, asc, eq } from "drizzle-orm";
+import { findUserByEmail, isUniqueViolation, type AuthDeps } from "../auth/service.js";
+import { consumeEmailToken, createEmailToken, MEMBER_INVITE_TTL_MS, peekEmailToken } from "../auth/tokens.js";
+import { withContext, withUser, withWorkspace } from "../db/client.js";
+import { memberships, users, workspaces } from "../db/schema.js";
+import { memberInvite } from "../email/templates.js";
+import { HttpError } from "../http/errors.js";
+
+const NOT_OWNER = "Only the owner can do this.";
+const NOT_FOUND = "Member not found.";
+
+export async function listMembers(deps: AuthDeps, workspaceId: string) {
+  return withWorkspace(deps.db, workspaceId, (tx) =>
+    tx
+      .select({ userId: users.id, name: users.name, email: users.email, isOwner: memberships.isOwner })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(eq(memberships.workspaceId, workspaceId))
+      .orderBy(asc(memberships.createdAt)),
+  );
+}
+
+export async function inviteMember(
+  deps: AuthDeps,
+  inviter: { id: string; name: string },
+  workspaceId: string,
+  email: string,
+): Promise<void> {
+  const { db } = deps;
+  const [me] = await db.select().from(users).where(eq(users.id, inviter.id));
+  if (!me?.emailVerifiedAt) throw new HttpError(403, "Verify your email first.");
+
+  const existing = await findUserByEmail(db, email);
+  if (existing) {
+    const rows = await withWorkspace(db, workspaceId, (tx) =>
+      tx
+        .select({ userId: memberships.userId })
+        .from(memberships)
+        .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, existing.id))),
+    );
+    if (rows.length > 0) throw new HttpError(409, "This person is already a member.");
+  }
+
+  const [ws] = await withWorkspace(db, workspaceId, (tx) =>
+    tx.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, workspaceId)),
+  );
+  if (!ws) throw new HttpError(403, "Not a member of this workspace");
+
+  const token = await createEmailToken(
+    db,
+    "member_invite",
+    { email, workspaceId, invitedBy: inviter.id },
+    MEMBER_INVITE_TTL_MS,
+    deps.now(),
+  );
+  const link = `${deps.appUrl}/join?token=${encodeURIComponent(token)}`;
+  await deps.mailer.send({ to: email, ...memberInvite(ws.name, inviter.name, link) });
+}
+
+/**
+ * Accepts an invitation. `signedInUserId` is the session user, if any.
+ * Nothing is consumed or created unless every check passes.
+ */
+export async function acceptInvite(
+  deps: AuthDeps,
+  signedInUserId: string | null,
+  input: { token: string; name?: string; password?: string },
+): Promise<{ userId: string; workspaceId: string; created: boolean }> {
+  const { db } = deps;
+  const invite = await peekEmailToken(db, "member_invite", input.token, deps.now());
+  const workspaceId = invite.workspaceId;
+  if (!workspaceId) throw new HttpError(400, "This link has expired or was already used.");
+
+  const existing = await findUserByEmail(db, invite.email);
+  let userId: string;
+  let passwordHash: string | undefined;
+  if (existing) {
+    if (!signedInUserId) throw new HttpError(401, `Sign in as ${invite.email} to accept this invitation.`);
+    if (signedInUserId !== existing.id) throw new HttpError(403, "This invitation is for another email address.");
+    userId = existing.id;
+  } else {
+    if (!input.name || !input.password) throw new HttpError(400, "Name and password are required.");
+    passwordHash = await hash(input.password);
+    userId = randomUUID();
+  }
+
+  try {
+    await withContext(db, { workspaceId, userId }, async (tx) => {
+      // Single-use: losing a race here throws and rolls back the user creation too.
+      await consumeEmailToken(tx, "member_invite", input.token, deps.now());
+      if (passwordHash) {
+        await tx.insert(users).values({
+          id: userId,
+          name: input.name!,
+          email: invite.email,
+          passwordHash,
+          emailVerifiedAt: new Date(deps.now()),
+        });
+      }
+      const rows = await tx
+        .select({ userId: memberships.userId })
+        .from(memberships)
+        .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)));
+      if (rows.length === 0) await tx.insert(memberships).values({ workspaceId, userId, isOwner: false });
+    });
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      throw new HttpError(409, "An account with this email already exists. Sign in instead.");
+    }
+    throw err;
+  }
+  return { userId, workspaceId, created: !existing };
+}
+
+export async function removeMember(
+  deps: AuthDeps,
+  caller: { id: string },
+  workspaceId: string,
+  targetId: string,
+): Promise<void> {
+  await withWorkspace(deps.db, workspaceId, async (tx) => {
+    const list = await tx.select().from(memberships).where(eq(memberships.workspaceId, workspaceId));
+    const me = list.find((m) => m.userId === caller.id);
+    const target = list.find((m) => m.userId === targetId);
+    if (!me) throw new HttpError(403, "Not a member of this workspace");
+    if (!me.isOwner && targetId !== caller.id) throw new HttpError(403, NOT_OWNER);
+    if (!target) throw new HttpError(404, NOT_FOUND);
+    if (target.isOwner) throw new HttpError(403, "The owner can't be removed. Hand over ownership first.");
+    await tx
+      .delete(memberships)
+      .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, targetId)));
+  });
+}
+
+export async function isMemberOf(deps: AuthDeps, userId: string, workspaceId: string): Promise<boolean> {
+  const rows = await withUser(deps.db, userId, (tx) =>
+    tx
+      .select({ userId: memberships.userId })
+      .from(memberships)
+      .where(and(eq(memberships.userId, userId), eq(memberships.workspaceId, workspaceId))),
+  );
+  return rows.length > 0;
+}
+
+export async function transferOwnership(
+  deps: AuthDeps,
+  caller: { id: string },
+  workspaceId: string,
+  targetId: string,
+): Promise<void> {
+  await withWorkspace(deps.db, workspaceId, async (tx) => {
+    const list = await tx.select().from(memberships).where(eq(memberships.workspaceId, workspaceId));
+    if (!list.find((m) => m.userId === caller.id)?.isOwner) throw new HttpError(403, NOT_OWNER);
+    if (!list.some((m) => m.userId === targetId)) throw new HttpError(404, NOT_FOUND);
+    if (targetId === caller.id) return;
+    const where = (id: string) => and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, id));
+    await tx.update(memberships).set({ isOwner: false }).where(where(caller.id));
+    await tx.update(memberships).set({ isOwner: true }).where(where(targetId));
+  });
+}

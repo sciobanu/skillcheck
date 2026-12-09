@@ -31,14 +31,14 @@ const getDummyHash = () => (dummyHash ??= hash("dummy-password-for-timing"));
 const link = (deps: AuthDeps, path: string, token: string) =>
   `${deps.appUrl}${path}?token=${encodeURIComponent(token)}`;
 
-function isUniqueViolation(err: unknown): boolean {
+export function isUniqueViolation(err: unknown): boolean {
   for (let e = err as { code?: string; cause?: unknown } | undefined; e; e = e.cause as typeof e) {
     if (e.code === "23505") return true;
   }
   return false;
 }
 
-async function findUserByEmail(db: Db, email: string) {
+export async function findUserByEmail(db: Db, email: string) {
   const [row] = await db.select().from(users).where(eq(users.email, email));
   return row;
 }

@@ -63,3 +63,25 @@ export async function consumeEmailToken(
   if (!row) throw new HttpError(400, "This link has expired or was already used.");
   return row;
 }
+
+/** Reads a live token without using it up; fails exactly like consumeEmailToken. */
+export async function peekEmailToken(
+  db: Db | Tx,
+  purpose: EmailTokenPurpose,
+  raw: string,
+  now: number,
+): Promise<EmailTokenRow> {
+  const [row] = await db
+    .select()
+    .from(emailTokens)
+    .where(
+      and(
+        eq(emailTokens.id, hashToken(raw)),
+        eq(emailTokens.purpose, purpose),
+        isNull(emailTokens.usedAt),
+        gt(emailTokens.expiresAt, new Date(now)),
+      ),
+    );
+  if (!row) throw new HttpError(400, "This link has expired or was already used.");
+  return row;
+}
