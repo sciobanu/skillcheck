@@ -59,8 +59,8 @@ it("the illustrations have text alternatives", () => {
 
 it("/app still opens the app, and unknown paths still go there", async () => {
   const me: Me = {
-    user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
-    workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+    workspaces: [{ id: "w1", name: "Acme", isOwner: true, privacyNotice: "" }],
     currentWorkspaceId: "w1",
     platformAdmin: false,
   };
