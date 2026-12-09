@@ -29,7 +29,8 @@ export function signLink(secret: string, workspaceId: string, invitationId: stri
 export function readLink(secret: string, token: string): { workspaceId: string; invitationId: string } | null {
   if (token.length !== TOKEN_LENGTH || !/^[A-Za-z0-9_-]+$/.test(token)) return null;
   const raw = Buffer.from(token, "base64url");
-  if (raw.length !== 2 * ID_BYTES + MAC_BYTES) return null;
+  // Only the canonical spelling is a valid link: spare bits in the last character must not vary the token.
+  if (raw.length !== 2 * ID_BYTES + MAC_BYTES || raw.toString("base64url") !== token) return null;
   const payload = raw.subarray(0, 2 * ID_BYTES);
   if (!timingSafeEqual(raw.subarray(2 * ID_BYTES), mac(secret, payload))) return null;
   return { workspaceId: idString(payload.subarray(0, ID_BYTES)), invitationId: idString(payload.subarray(ID_BYTES)) };
