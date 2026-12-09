@@ -56,8 +56,8 @@ function setup() {
       urls.push(`${init?.method ?? "GET"} ${url}`);
       if (url === "/api/me")
         return json({
-          user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+          user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true, privacyNotice: "Acme keeps your answers for six months." }],
           currentWorkspaceId: "w1",
         });
       if (url === "/api/projects/p1") return json(detail());
@@ -105,6 +105,12 @@ it("preview runs without the server and shows the result", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Preview again" }));
   expect(await screen.findByRole("button", { name: "Begin assessment" })).toBeVisible();
+});
+
+it("the preview intro shows the workspace's privacy notice", async () => {
+  setup();
+  await screen.findByRole("heading", { name: "Java basics" });
+  expect(screen.getByText("Acme keeps your answers for six months.")).toBeInTheDocument();
 });
 
 it("skip moves to the next section and finish now ends the preview", async () => {

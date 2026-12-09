@@ -44,7 +44,8 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   return data as T;
 }
 
-export type Workspace = { id: string; name: string; isOwner: boolean };
+/** `privacyNotice`: what the workspace's candidates are shown (the default text when the workspace has none). */
+export type Workspace = { id: string; name: string; isOwner: boolean; privacyNotice: string };
 export type Me = {
   user: { id: string; name: string; email: string; emailVerified: boolean };
   workspaces: Workspace[];
@@ -160,6 +161,8 @@ export type TakeView = {
   intro: PublicIntro | null;
   submittedAt: number | null;
   autoSubmitted: boolean;
+  /** When the submitted attempt started: names it among the invitation's attempts. */
+  startedAt: number | null;
 };
 
 export const getUsage = () => request<Usage>("GET", "/api/usage");
@@ -189,6 +192,8 @@ export type AttemptView = {
   flags: string[];
   submittedAt: number | null;
   autoSubmitted: boolean;
+  /** When the attempt started (server time): names this attempt among the invitation's attempts. */
+  startedAt: number;
 };
 export type ActivityEvent = { t: number; k: "leave" | "return" | "copy" | "paste" };
 export type SaveAnswersResult = { accepted: string[]; rejected: string[]; view: AttemptView };

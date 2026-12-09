@@ -23,7 +23,8 @@ export function PreviewPage() {
   const { projectId = "" } = useParams();
   const project = useQuery({ queryKey: ["project", projectId], queryFn: () => getProject(projectId) });
   const me = useMe().data;
-  const company = me?.workspaces.find((w) => w.id === me.currentWorkspaceId)?.name ?? "";
+  const workspace = me?.workspaces.find((w) => w.id === me.currentWorkspaceId);
+  const company = workspace?.name ?? "";
   const [attempt, setAttempt] = useState<LocalAttempt | null>(null);
   // Skipping changes the attempt behind the test page's back: a new key makes it load the attempt again.
   const [round, setRound] = useState(0);
@@ -82,11 +83,12 @@ export function PreviewPage() {
           candidateName: "",
           state: "available",
           welcome: project.data.welcome,
-          privacyNotice: "The privacy notice of your company is shown here.",
+          privacyNotice: workspace?.privacyNotice ?? "",
           timeFactor: 1,
           intro,
           submittedAt: null,
           autoSubmitted: false,
+          startedAt: null,
         }}
         preview={() => setAttempt(localDriver(file, () => setTick((n) => n + 1)))}
       />

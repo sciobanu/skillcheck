@@ -48,6 +48,7 @@ export function localDriver(file: AssessmentFile, onChange: () => void = () => {
       sectionIndex: clock.sectionIndex,
       submittedAt: clock.submittedAt ?? null,
       autoSubmitted: clock.autoSubmitted ?? false,
+      startedAt: clock.startedAt,
     };
     if (clock.status === "submitted") return { ...base, section: null, deadlines: null, answers: {}, flags: [] };
     const ids = drawn.sections[clock.sectionIndex]!.questions.map((q) => q.id);

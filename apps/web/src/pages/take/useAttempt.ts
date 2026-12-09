@@ -38,11 +38,16 @@ export const serverDriver = (token: string): AttemptDriver => ({
   events: (e) => sendEvents(token, e),
   next: (i) => nextSection(token, i),
   submit: (i) => submitAttempt(token, i),
-  queueKey: `vettora-answers:${token}`,
+  queueKey: queueKeyOf(token),
 });
+
+/** Where a candidate link keeps the answers not yet saved. */
+export const queueKeyOf = (token: string) => `vettora-answers:${token}`;
 
 /** Answers of one section waiting to be saved, with the time spent and the question numbers the candidate saw. */
 type Entry = {
+  /** The attempt the answers belong to (its `startedAt`): a retake on the same link must not pick them up. */
+  attempt: number;
   sectionIndex: number;
   answers: Record<string, string[]>;
   times: Record<string, number>;
@@ -62,6 +67,7 @@ function merge(queue: Entry[], e: Entry): Entry[] {
   const times = { ...old.times };
   for (const [id, ms] of Object.entries(e.times)) times[id] = Math.min(MAX_QUESTION_MS, (times[id] ?? 0) + ms);
   const merged: Entry = {
+    attempt: e.attempt,
     sectionIndex: e.sectionIndex,
     answers: { ...old.answers, ...e.answers },
     times,
@@ -90,6 +96,7 @@ const isNumber = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 function isEntry(x: unknown): x is Entry {
   return (
     isRecord(x) &&
+    isNumber(x.attempt) &&
     Number.isInteger(x.sectionIndex) &&
     (x.sectionIndex as number) >= 0 &&
     recordOf(x.answers, (v) => Array.isArray(v) && v.every((o) => typeof o === "string")) &&
@@ -106,6 +113,29 @@ function writeQueue(key: string | undefined, q: Entry[]) {
   } catch {
     // Storage full or blocked: the answers still live in memory until they are saved.
   }
+}
+
+/** Forgets whatever an earlier attempt left on the device for this link (a new attempt starts clean). */
+export const forgetStored = (token: string) => writeQueue(queueKeyOf(token), []);
+
+/**
+ * Sends the answers this device still holds for a submitted attempt (the page was closed while offline), with the
+ * offline grace; the server decides whether they still count. Entries of other attempts are dropped; entries that
+ * could not reach the server stay for the next visit.
+ */
+export async function sendStored(driver: AttemptDriver, attempt: number): Promise<void> {
+  const key = driver.queueKey;
+  const stored = readQueue(key).filter((e) => e.attempt === attempt);
+  writeQueue(key, []); // taken: a second call (another render) finds nothing to send
+  const left: Entry[] = [];
+  for (const e of stored) {
+    try {
+      await driver.save({ sectionIndex: e.sectionIndex, offline: true, answers: e.answers, times: e.times });
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status >= 400 && err.status < 500)) left.push(e);
+    }
+  }
+  if (left.length) writeQueue(key, mergeAll(readQueue(key), left));
 }
 
 export function lateNotice(numbers: number[]): string {
@@ -134,7 +164,8 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
   const r = useRef({
     view: null as AttemptView | null,
     offset: 0,
-    queue: readQueue(driver.queueKey),
+    /** Filled from the device once the first view names the attempt (see the first load). */
+    queue: [] as Entry[],
     inflight: [] as Entry[],
     chain: Promise.resolve(),
     offline: false,
@@ -170,10 +201,15 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
   /**
    * Takes a view from the server; `timed` views may have moved on because time ran out.
    * A flag response (`flagOnly`) may have been overtaken by a save, so its answers are ignored while the section is the same.
+   * A view older than the one shown (a slow response) is dropped: it could bring back a section that has ended.
    */
   const apply = useCallback((v: AttemptView, timed: boolean, flagOnly = false) => {
     const s = r.current;
     const prev = s.view;
+    if (prev && v.serverNow < prev.serverNow) {
+      showFlags(); // a settled flag request may still need to leave the display
+      return;
+    }
     s.offset = v.serverNow - Date.now();
     s.view = v;
     if (timed && prev?.status === "in_progress") {
@@ -274,6 +310,7 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
       s.times = {};
       const number = v.section.questions.findIndex((q) => q.id === id) + 1;
       s.queue = merge(s.queue, {
+        attempt: v.startedAt,
         sectionIndex: v.sectionIndex,
         answers: { [id]: values },
         times,
@@ -330,12 +367,15 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
     [apply, flush],
   );
 
-  // First load: the server view merged with what this device still has to send.
+  // First load: the server view merged with what this device still has to send for this attempt.
   useEffect(() => {
     let live = true;
     io.current.driver.load().then(
       (v) => {
         if (!live) return;
+        const s = r.current;
+        s.queue = mergeAll(readQueue(io.current.driver.queueKey).filter((e) => e.attempt === v.startedAt), s.queue);
+        persist(); // drops what other attempts left behind
         apply(v, false);
         if (r.current.queue.length) void flush();
       },

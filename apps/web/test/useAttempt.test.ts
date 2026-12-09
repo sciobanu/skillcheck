@@ -5,6 +5,7 @@ import { serverDriver, useAttempt } from "../src/pages/take/useAttempt";
 
 const NOW = Date.UTC(2026, 11, 9, 10, 0, 0);
 const MIN = 60_000;
+const STARTED = NOW - 5 * MIN;
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -29,6 +30,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   flags: [],
   submittedAt: null,
   autoSubmitted: false,
+  startedAt: STARTED,
   ...over,
 });
 
@@ -79,7 +81,7 @@ it("queues answers while offline and sends them with offline true", async () => 
   expect(result.current.offline).toBe(true);
   expect(saves(calls)).toHaveLength(0);
   expect(JSON.parse(localStorage.getItem("vettora-answers:tok123") ?? "[]")).toEqual([
-    expect.objectContaining({ sectionIndex: 0, answers: { q1: ["7"] } }),
+    expect.objectContaining({ attempt: STARTED, sectionIndex: 0, answers: { q1: ["7"] } }),
   ]);
 
   online = true;
@@ -122,7 +124,7 @@ it("retries a failed save every 5 seconds", async () => {
 it("merges the local queue over the server view on reload", async () => {
   localStorage.setItem(
     "vettora-answers:tok123",
-    JSON.stringify([{ sectionIndex: 0, answers: { q2: ["2", "4"] }, times: {}, numbers: { q2: 2 } }]),
+    JSON.stringify([{ attempt: STARTED, sectionIndex: 0, answers: { q2: ["2", "4"] }, times: {}, numbers: { q2: 2 } }]),
   );
   online = false;
   const calls = server(() => attempt({ answers: { q1: ["4"], q2: ["1"] } }));
@@ -137,7 +139,7 @@ it("merges the local queue over the server view on reload", async () => {
 it("sends answers restored after a reload with offline true", async () => {
   localStorage.setItem(
     "vettora-answers:tok123",
-    JSON.stringify([{ sectionIndex: 0, answers: { q1: ["7"] }, times: {}, numbers: { q1: 1 } }]),
+    JSON.stringify([{ attempt: STARTED, sectionIndex: 0, answers: { q1: ["7"] }, times: {}, numbers: { q1: 1 } }]),
   );
   const calls = server(() => attempt());
   const { result } = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
@@ -146,14 +148,67 @@ it("sends answers restored after a reload with offline true", async () => {
   await waitFor(() => expect(result.current.offline).toBe(false));
 });
 
+it("answers left on the device by another attempt are neither shown nor sent", async () => {
+  // A retake on the same link: the earlier attempt's answers are still on the device.
+  localStorage.setItem(
+    "vettora-answers:tok123",
+    JSON.stringify([
+      { attempt: STARTED - 3 * 86_400_000, sectionIndex: 0, answers: { q1: ["7"] }, times: {}, numbers: { q1: 1 } },
+      { sectionIndex: 0, answers: { q2: ["2"] }, times: {}, numbers: { q2: 2 } },
+    ]),
+  );
+  const calls = server(() => attempt());
+  const { result } = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(result.current.view).not.toBeNull());
+  await act(() => vi.advanceTimersByTimeAsync(6000));
+
+  expect(result.current.answers).toEqual({});
+  expect(saves(calls)).toHaveLength(0);
+  expect(localStorage.getItem("vettora-answers:tok123")).toBeNull();
+});
+
+it("a response older than the view already shown is ignored", async () => {
+  // A save answered slowly from before the section ended must not bring the ended section back.
+  const s2 = { ...attempt().section!, index: 1, id: "s2", title: "Code" };
+  let release: (() => void) | null = null;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith("/answers")) {
+        const old = attempt({ serverNow: Date.now(), answers: { q1: ["7"] } });
+        return new Promise<Response>((res) => {
+          release = () => res(json({ accepted: ["q1"], rejected: [], view: old }));
+        });
+      }
+      if (init?.method && init.method !== "GET") return new Response(null, { status: 204 });
+      return json(
+        Date.now() < NOW + 10 * MIN
+          ? attempt()
+          : attempt({ sectionIndex: 1, section: s2, deadlines: { section: NOW + 40 * MIN, total: NOW + 40 * MIN } }),
+      );
+    }),
+  );
+  const { result } = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(result.current.view).not.toBeNull());
+
+  act(() => result.current.answer("q1", ["7"]));
+  await waitFor(() => expect(release).not.toBeNull());
+  await act(() => vi.advanceTimersByTimeAsync(10 * MIN + 1000));
+  await waitFor(() => expect(result.current.view!.sectionIndex).toBe(1));
+
+  await act(async () => release!());
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(result.current.view!.sectionIndex).toBe(1);
+});
+
 it("drops malformed entries found on the device", async () => {
   localStorage.setItem(
     "vettora-answers:tok123",
     JSON.stringify([
-      { sectionIndex: 0, answers: { q1: "7" }, times: {}, numbers: {} },
+      { attempt: STARTED, sectionIndex: 0, answers: { q1: "7" }, times: {}, numbers: {} },
       { sectionIndex: "x" },
       null,
-      { sectionIndex: 0, answers: { q2: ["2"] }, times: { q2: 100 }, numbers: { q2: 2 } },
+      { attempt: STARTED, sectionIndex: 0, answers: { q2: ["2"] }, times: { q2: 100 }, numbers: { q2: 2 } },
     ]),
   );
   const calls = server(() => attempt());

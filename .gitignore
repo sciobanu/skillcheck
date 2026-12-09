@@ -4,6 +4,7 @@ dist
 coverage
 .claude/
 .superpowers/
+.playwright-mcp/
 infra/.terraform/
 *.tfstate*
 *.tfvars

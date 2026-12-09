@@ -5,6 +5,7 @@ import { ApiError, beginAttempt, type TakeView } from "../../api";
 import { FormError } from "../AuthCard";
 import { Hero } from "./Hero";
 import { minutes, plural } from "./format";
+import { forgetStored } from "./useAttempt";
 
 const PRACTICE = {
   title: "Practice: which of these is a day of the week?",
@@ -35,6 +36,7 @@ export function Intro({ token, take, preview }: Props) {
   const begin = useMutation({
     mutationFn: () => beginAttempt(token, { fields: values, consent: true }),
     onSuccess: () => {
+      forgetStored(token); // a retake on this link never shows or sends the earlier attempt's answers
       qc.removeQueries({ queryKey: ["take", token] });
       navigate(`/a/${encodeURIComponent(token)}/test`);
     },

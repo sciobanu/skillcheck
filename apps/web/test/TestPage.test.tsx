@@ -35,6 +35,7 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
   flags: [],
   submittedAt: null,
   autoSubmitted: false,
+  startedAt: NOW - 5 * MIN,
   ...over,
 });
 
@@ -49,6 +50,7 @@ const take: TakeView = {
   intro: null,
   submittedAt: null,
   autoSubmitted: false,
+  startedAt: null,
 };
 
 let online = true;

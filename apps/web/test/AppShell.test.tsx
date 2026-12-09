@@ -52,7 +52,7 @@ function setup(
   return fetchMock;
 }
 
-const ws = (id: string, name: string, isOwner: boolean) => ({ id, name, isOwner });
+const ws = (id: string, name: string, isOwner: boolean) => ({ id, name, isOwner, privacyNotice: "" });
 
 it("owner sees members with owner actions, the invite form and the unverified banner", async () => {
   setup("/app/members", () => ({

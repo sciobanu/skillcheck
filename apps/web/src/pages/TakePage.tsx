@@ -1,13 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { getTake } from "../api";
 import { AuthCard, FormError } from "./AuthCard";
 import { Intro } from "./take/Intro";
 import { ThankYou } from "./take/ThankYou";
+import { sendStored, serverDriver } from "./take/useAttempt";
 
 export function TakePage() {
   const { token = "" } = useParams();
   const take = useQuery({ queryKey: ["take", token], queryFn: () => getTake(token), retry: false });
+  const submittedStart = take.data?.state === "submitted" ? take.data.startedAt : null;
+
+  // Closed while offline and reopened after the time ran out: what the device still holds goes out now.
+  useEffect(() => {
+    if (submittedStart !== null) void sendStored(serverDriver(token), submittedStart);
+  }, [token, submittedStart]);
 
   if (take.isError) {
     return (

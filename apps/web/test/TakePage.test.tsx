@@ -6,7 +6,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { TakeView } from "../src/api";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -40,6 +43,7 @@ const view = (state: TakeView["state"]): TakeView => ({
   intro: null,
   submittedAt: null,
   autoSubmitted: false,
+  startedAt: null,
 });
 
 it("says the link has expired", async () => {
@@ -179,6 +183,46 @@ it("submitted shows the thank-you screen", async () => {
   open(json({ ...view("submitted"), submittedAt: 1 }));
   expect(await screen.findByRole("heading", { name: "Thank you, Ana!" })).toBeVisible();
   expect(screen.getByText("Your answers were submitted. The hiring team will review them and contact you.")).toBeVisible();
+});
+
+it("answers still on the device are sent when the link reopens after the time ran out", async () => {
+  // Offline at the total deadline, page closed, link reopened within the offline grace.
+  const started = 1_000_000;
+  localStorage.setItem(
+    "vettora-answers:tok123",
+    JSON.stringify([
+      { attempt: started, sectionIndex: 1, answers: { q4: ["B"] }, times: { q4: 3000 }, numbers: { q4: 4 } },
+      { attempt: started - 1, sectionIndex: 0, answers: { q1: ["A"] }, times: {}, numbers: { q1: 1 } },
+    ]),
+  );
+  const fetchMock = open((_u, init) =>
+    init?.method === "PUT"
+      ? json({ accepted: ["q4"], rejected: [], view: {} })
+      : json({ ...view("submitted"), submittedAt: 2, autoSubmitted: true, startedAt: started }),
+  );
+  expect(await screen.findByRole("heading", { name: "Thank you, Ana!" })).toBeVisible();
+  await waitFor(() => expect(localStorage.getItem("vettora-answers:tok123")).toBeNull());
+  const puts = fetchMock.mock.calls.filter(([, i]) => i?.method === "PUT");
+  expect(puts).toHaveLength(1);
+  expect(puts[0]![0]).toBe("/api/take/tok123/answers");
+  expect(JSON.parse(puts[0]![1]!.body as string)).toEqual({
+    sectionIndex: 1,
+    offline: true,
+    answers: { q4: ["B"] },
+    times: { q4: 3000 },
+  });
+});
+
+it("begin forgets answers an earlier attempt left on the device", async () => {
+  localStorage.setItem(
+    "vettora-answers:tok123",
+    JSON.stringify([{ attempt: 1, sectionIndex: 0, answers: { q1: ["A"] }, times: {}, numbers: { q1: 1 } }]),
+  );
+  open((_url, init) => (init?.method === "POST" ? json({ attemptId: "a2" }, 201) : json(available())));
+  await userEvent.click(await screen.findByLabelText(/I have read the privacy notice/));
+  await userEvent.click(screen.getByRole("button", { name: "Begin assessment" }));
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test"));
+  expect(localStorage.getItem("vettora-answers:tok123")).toBeNull();
 });
 
 it("the thank-you screen says when the time ran out", async () => {
