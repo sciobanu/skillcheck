@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { ApiError, switchWorkspace } from "../api";
 import { useMe } from "../shell/useMe";
+import { ROLE_LABEL } from "./roles";
 import { AuthCard, FormError, safeNext } from "./AuthCard";
 
 /** After sign-in, someone in two or more organizations picks the one to open. */
@@ -33,7 +34,7 @@ export function ChooseWorkspace() {
             <button className="btn outlined wide" type="button" disabled={choose.isPending} onClick={() => choose.mutate(w.id)}>
               <span>{w.name}</span>
               <small className="muted">
-                {w.isOwner ? "Owner" : "Member"}
+                {ROLE_LABEL[w.role]}
                 {w.id === me.data.currentWorkspaceId ? " · last used" : ""}
               </small>
             </button>

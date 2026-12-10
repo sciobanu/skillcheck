@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import type { Me, WorkspaceSettings } from "../src/api";
+import type { Me, Role, WorkspaceSettings } from "../src/api";
 import { palette } from "../src/theme/palette";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -21,14 +21,14 @@ const settings = (over: Partial<WorkspaceSettings> = {}): WorkspaceSettings => (
   privacyNotice: "",
   defaultPrivacyNotice: "Your answers are shared only with the hiring team.",
   retentionMonths: 6,
-  isOwner: true,
+  role: "owner",
   notifySubmissions: true,
   ...over,
 });
 
-const me = (isOwner: boolean): Me => ({
+const me = (role: Role): Me => ({
   user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
-  workspaces: [{ id: "w1", name: "Acme", isOwner, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true }],
+  workspaces: [{ id: "w1", name: "Acme", role, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true }],
   currentWorkspaceId: "w1",
   platformAdmin: false,
   blockedOwned: [],
@@ -43,7 +43,7 @@ function setup(initial: WorkspaceSettings) {
       const method = init?.method ?? "GET";
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ method, url, body });
-      if (url === "/api/me") return json(me(current.isOwner));
+      if (url === "/api/me") return json(me(current.role));
       if (url === "/api/settings" && method === "GET") return json(current);
       if (url === "/api/settings" && method === "PATCH") return json((current = { ...current, ...body }));
       if (url === "/api/settings/logo" && method === "PUT") return json((current = { ...current, logoUrl: LOGO }));
@@ -166,9 +166,9 @@ it("a non-image or too large logo is refused before upload", async () => {
   expect(writes(calls)).toEqual([]);
 });
 
-it("a member who isn't the owner sees read-only settings", async () => {
-  setup(settings({ isOwner: false, logoUrl: LOGO, privacyNotice: "Our own notice." }));
-  expect(await screen.findByText("Only the organization owner can change these settings.")).toBeVisible();
+it("a member sees read-only settings", async () => {
+  setup(settings({ role: "member", logoUrl: LOGO, privacyNotice: "Our own notice." }));
+  expect(await screen.findByText("Only admins can change these settings.")).toBeVisible();
   expect(screen.getByLabelText("Organization name")).toHaveValue("Acme");
   expect(screen.getByLabelText("Organization name")).toBeDisabled();
   expect(screen.getByLabelText("Notice text")).toHaveValue("Our own notice.");
@@ -189,7 +189,7 @@ it("says older candidate data is deleted every hour", async () => {
 });
 
 it("the notification switch saves", async () => {
-  const calls = setup(settings({ isOwner: false }));
+  const calls = setup(settings({ role: "member" }));
   const box = await screen.findByRole("checkbox", { name: "Email me when a candidate submits" });
   expect(screen.getByRole("heading", { name: "Your notifications" })).toBeVisible();
   expect(box).toBeChecked();
@@ -225,8 +225,20 @@ it("deleting the workspace needs its name", async () => {
   expect(writes(calls)).toEqual([{ method: "DELETE", url: "/api/workspaces/current", body: { confirmName: "Acme" } }]);
 });
 
-it("a member who isn't the owner has no delete section", async () => {
-  setup(settings({ isOwner: false }));
+it("an admin edits the settings but has no delete section", async () => {
+  const calls = setup(settings({ role: "admin" }));
+  const name = await screen.findByLabelText("Organization name");
+  expect(screen.queryByText("Only admins can change these settings.")).toBeNull();
+  expect(name).toBeEnabled();
+  await userEvent.clear(name);
+  await userEvent.type(name, "Acme Two");
+  await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+  await waitFor(() => expect(writes(calls)).toEqual([expect.objectContaining({ method: "PATCH", url: "/api/settings" })]));
+  expect(screen.queryByRole("heading", { name: "Delete organization" })).toBeNull();
+});
+
+it("a member has no delete section", async () => {
+  setup(settings({ role: "member" }));
   await screen.findByLabelText("Organization name");
   expect(screen.queryByRole("heading", { name: "Delete organization" })).toBeNull();
 });
@@ -251,10 +263,10 @@ it("unsaved changes are dropped when the workspace changes", async () => {
       calls.push({ method, url, body });
       if (url === "/api/me")
         return json({
-          ...me(true),
+          ...me("owner"),
           workspaces: [
-            { id: "w1", name: "Acme", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true },
-            { id: "w2", name: "Globex", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true },
+            { id: "w1", name: "Acme", role: "owner", privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true },
+            { id: "w2", name: "Globex", role: "owner", privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true },
           ],
           currentWorkspaceId: currentId,
           blockedOwned: [],

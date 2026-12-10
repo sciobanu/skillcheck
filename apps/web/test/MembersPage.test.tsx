@@ -1,0 +1,118 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import type { Me, Member } from "../src/api";
+import { Members } from "../src/pages/Members";
+import { useMe } from "../src/shell/useMe";
+
+/** Members reads the signed-in user, which the app shell loads first. */
+function Loaded() {
+  return useMe().data ? <Members /> : null;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+const MEMBERS: Member[] = [
+  { userId: "u1", name: "Ada Owner", email: "ada@example.com", role: "owner", joinedAt: "2026-11-03T12:00:00Z" },
+  { userId: "u2", name: "Bob Admin", email: "bob@example.com", role: "admin", joinedAt: "2026-11-18T12:00:00Z" },
+  { userId: "u3", name: "Cy Member", email: "cy@example.com", role: "member", joinedAt: "2026-12-02T12:00:00Z" },
+];
+
+/** Signs in as the member with `userId`; their role in the organization comes from MEMBERS. */
+function setup(userId: string) {
+  const mine = MEMBERS.find((m) => m.userId === userId)!;
+  const me: Me = {
+    user: { id: userId, name: mine.name, email: mine.email, emailVerified: true },
+    workspaces: [
+      { id: "w1", name: "Acme", role: mine.role, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true },
+    ],
+    currentWorkspaceId: "w1",
+    platformAdmin: false,
+    blockedOwned: [],
+  };
+  const writes: { method: string; url: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      if (method !== "GET") writes.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (url === "/api/me") return json(me);
+      if (url === "/api/members" && method === "GET") return json(MEMBERS);
+      if (method !== "GET") return new Response(null, { status: 204 });
+      return json({ error: "unexpected " + url }, 500);
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Loaded />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return writes;
+}
+
+const row = (name: string) => screen.getByRole("row", { name: new RegExp(name) });
+const menuOf = (name: string) => within(row(name)).queryByRole("button", { name: `Actions for ${name}` });
+const itemsOf = async (name: string) => {
+  await userEvent.click(menuOf(name)!);
+  return screen.getAllByRole("menuitem").map((i) => i.textContent);
+};
+
+it("lists members with a role pill, joined date and (you)", async () => {
+  setup("u1");
+  expect(await screen.findByRole("heading", { name: /Members\s*· 3/ })).toBeVisible();
+  expect(screen.getByText("People who can manage projects and candidates in Acme.")).toBeVisible();
+  expect(within(row("Ada Owner")).getByText("(you)")).toBeVisible();
+  expect(within(row("Ada Owner")).getByText("Owner")).toBeVisible();
+  expect(within(row("Ada Owner")).getByText("3 Nov 2026")).toBeVisible();
+  expect(within(row("Bob Admin")).getByText("Admin")).toBeVisible();
+  expect(within(row("Cy Member")).getByText("Member")).toBeVisible();
+});
+
+it("the owner has no menu on their own row and a full menu on the others", async () => {
+  setup("u1");
+  await screen.findByText("Bob Admin");
+  expect(menuOf("Ada Owner")).toBeNull();
+  expect(await itemsOf("Bob Admin")).toEqual(["Make member", "Make owner", "Remove"]);
+});
+
+it("an admin can make a member an admin and remove them, but not hand over ownership", async () => {
+  const writes = setup("u2");
+  await screen.findByText("Cy Member");
+  expect(menuOf("Ada Owner")).toBeNull();
+  expect(await itemsOf("Cy Member")).toEqual(["Make admin", "Remove"]);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Make admin" }));
+  await waitFor(() => expect(writes).toEqual([{ method: "PATCH", url: "/api/members/u3", body: { role: "admin" } }]));
+  expect(await screen.findByText("Cy Member is now an admin.")).toBeVisible();
+});
+
+it("a member only gets Leave on their own row", async () => {
+  const writes = setup("u3");
+  await screen.findByText("Bob Admin");
+  expect(menuOf("Ada Owner")).toBeNull();
+  expect(menuOf("Bob Admin")).toBeNull();
+  expect(await itemsOf("Cy Member")).toEqual(["Leave"]);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Leave" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Leave" }));
+  await waitFor(() => expect(writes).toEqual([{ method: "DELETE", url: "/api/members/u3", body: undefined }]));
+});
+
+it("Make owner and Remove ask first", async () => {
+  const writes = setup("u1");
+  await screen.findByText("Bob Admin");
+  await itemsOf("Bob Admin");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Make owner" }));
+  expect(screen.getByText("Make Bob Admin the owner? You will become an admin.")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(writes).toEqual([]);
+  await userEvent.click(menuOf("Cy Member")!);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
+  await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(writes).toEqual([{ method: "DELETE", url: "/api/members/u3", body: undefined }]));
+});

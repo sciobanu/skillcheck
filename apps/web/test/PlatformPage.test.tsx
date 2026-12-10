@@ -58,7 +58,7 @@ function setup(companies: PlatformCompany[], platformAdmin = true, funnel: Funne
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ops", email: "ops@example.test", emailVerified: true },
-          workspaces: [{ id: "w0", name: "Vettora Ops", isOwner: true, dpaAccepted: true }],
+          workspaces: [{ id: "w0", name: "Vettora Ops", role: "owner", dpaAccepted: true }],
           currentWorkspaceId: "w0",
           platformAdmin,
           blockedOwned: [],

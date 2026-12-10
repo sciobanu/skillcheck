@@ -29,7 +29,7 @@ const draftOf = (s: WorkspaceSettings): Draft => ({
   retentionMonths: s.retentionMonths,
 });
 
-/** The workspace's brand, privacy notice and data retention; only the owner can change them. */
+/** The workspace's brand, privacy notice and data retention; owner and admins can change them. */
 export function SettingsPage() {
   const workspaceId = useMe().data?.currentWorkspaceId;
   // Each workspace gets a fresh form: unsaved changes never carry over to another workspace.
@@ -72,7 +72,8 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
 
   const s = settings.data;
   const d = draft ?? draftOf(s);
-  const owner = s.isOwner;
+  const canManage = s.role !== "member";
+  const isOwner = s.role === "owner";
   const edit = (patch: SettingsPatch) => {
     setDraft({ ...d, ...patch });
     setSavedNote(false);
@@ -105,16 +106,16 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
           <p className="muted">Your brand on the candidate pages, the invitation emails and the PDF reports.</p>
         </div>
       </div>
-      {!owner && (
+      {!canManage && (
         <p className="banner" role="status">
-          Only the organization owner can change these settings.
+          Only admins can change these settings.
         </p>
       )}
       <form className="card" onSubmit={submit}>
         <h2>Brand</h2>
         <label className="tf" style={{ marginTop: 16 }}>
           <span>Organization name</span>
-          <input value={d.name} maxLength={100} required disabled={!owner} onChange={(e) => edit({ name: e.target.value })} />
+          <input value={d.name} maxLength={100} required disabled={!canManage} onChange={(e) => edit({ name: e.target.value })} />
         </label>
 
         <fieldset className="tf">
@@ -128,7 +129,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
                 style={{ background: c }}
                 aria-pressed={d.brandColor.toLowerCase() === c}
                 aria-label={`Colour ${c}`}
-                disabled={!owner}
+                disabled={!canManage}
                 onClick={() => edit({ brandColor: c })}
               />
             ))}
@@ -136,7 +137,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
               type="color"
               aria-label="Custom colour"
               value={d.brandColor.toLowerCase()}
-              disabled={!owner}
+              disabled={!canManage}
               onChange={(e) => edit({ brandColor: e.target.value })}
             />
           </div>
@@ -149,7 +150,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
             <div className="logoprev">
               {s.logoUrl ? <img src={s.logoUrl} alt="Logo preview" /> : <span className="muted small">No logo</span>}
             </div>
-            {owner && (
+            {canManage && (
               <>
                 <input
                   ref={file}
@@ -204,7 +205,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
             maxLength={3000}
             value={d.privacyNotice}
             placeholder={s.defaultPrivacyNotice}
-            disabled={!owner}
+            disabled={!canManage}
             onChange={(e) => edit({ privacyNotice: e.target.value })}
           />
         </label>
@@ -214,7 +215,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
           <span>Keep candidate data for</span>
           <select
             value={d.retentionMonths}
-            disabled={!owner}
+            disabled={!canManage}
             onChange={(e) => edit({ retentionMonths: Number(e.target.value) })}
           >
             {MONTHS.map((n) => (
@@ -228,7 +229,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
 
         <FormError message={save.error?.message} />
         {savedNote && <p role="status">Settings saved.</p>}
-        {owner && (
+        {canManage && (
           <div className="row end">
             <button
               type="button"
@@ -263,7 +264,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
         <FormError message={notify.error?.message} />
       </section>
 
-      {owner && <DeleteWorkspace name={s.name} />}
+      {isOwner && <DeleteWorkspace name={s.name} />}
     </>
   );
 }

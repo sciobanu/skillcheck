@@ -181,7 +181,7 @@ export function AppShell() {
         <div className="page">
           {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}
           {!data.user.emailVerified && <VerifyBanner email={data.user.email} />}
-          {current?.isOwner && !current.dpaAccepted && <DpaBanner workspace={current.name} />}
+          {current?.role === "owner" && !current.dpaAccepted && <DpaBanner workspace={current.name} />}
           {body}
         </div>
       </div>

@@ -54,10 +54,11 @@ export async function request<T>(method: string, path: string, body?: unknown, i
 }
 
 /** `privacyNotice`: what the workspace's candidates are shown (the default text when the workspace has none). */
+export type Role = "owner" | "admin" | "member";
 export type Workspace = {
   id: string;
   name: string;
-  isOwner: boolean;
+  role: Role;
   privacyNotice: string;
   brandColor: string;
   logoUrl: string | null;
@@ -72,7 +73,7 @@ export type Me = {
   /** Blocked companies the user owns: they can still erase candidates there, and nothing else. */
   blockedOwned: { id: string; name: string }[];
 };
-export type Member = { userId: string; name: string; email: string; isOwner: boolean };
+export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string };
 
 export const signUp = (b: { companyName: string; name: string; email: string; password: string; acceptDpa: true }) =>
   request<{ userId: string; workspaceId: string }>("POST", "/api/auth/signup", b);
@@ -91,6 +92,8 @@ export const inviteMember = (email: string) => request<{ ok: true }>("POST", "/a
 export const acceptInvite = (b: { token: string; name?: string; password?: string }) =>
   request<{ workspaceId: string }>("POST", "/api/members/accept", b);
 export const removeMember = (userId: string) => request<void>("DELETE", `/api/members/${userId}`);
+export const changeRole = (b: { userId: string; role: "admin" | "member" }) =>
+  request<void>("PATCH", `/api/members/${b.userId}`, { role: b.role });
 export const switchWorkspace = (workspaceId: string) =>
   request<{ ok: true }>("POST", "/api/workspaces/current", { workspaceId });
 export const transferOwnership = (userId: string) => request<{ ok: true }>("POST", "/api/workspaces/owner", { userId });
@@ -106,7 +109,7 @@ export type WorkspaceSettings = {
   privacyNotice: string;
   defaultPrivacyNotice: string;
   retentionMonths: number;
-  isOwner: boolean;
+  role: Role;
   /** The caller's own switch for the submission emails. */
   notifySubmissions: boolean;
 };

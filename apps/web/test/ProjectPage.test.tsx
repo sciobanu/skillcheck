@@ -79,7 +79,7 @@ function setup(
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
+          workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
         });
@@ -379,7 +379,7 @@ it("a missing project shows the error and a way back", async () => {
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
+          workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
         });

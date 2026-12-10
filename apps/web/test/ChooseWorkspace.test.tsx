@@ -19,8 +19,9 @@ const me = (workspaces: Me["workspaces"]): Me => ({
   platformAdmin: false,
   blockedOwned: [],
 });
-const ACME = { id: "w1", name: "Acme", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };
-const GLOBEX = { id: "w2", name: "Globex", isOwner: false, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };
+const ACME = { id: "w1", name: "Acme", role: "owner" as const, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };
+const GLOBEX = { id: "w2", name: "Globex", role: "member" as const, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };
+const INITECH = { id: "w3", name: "Initech", role: "admin" as const, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };
 
 function Probe() {
   const l = useLocation();
@@ -53,7 +54,7 @@ async function signInAs() {
 it("someone in two organizations chooses one after signing in, then goes on to where they were heading", async () => {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     if (url === "/api/auth/signin") return json({ ok: true });
-    if (url === "/api/me") return json(me([ACME, GLOBEX]));
+    if (url === "/api/me") return json(me([ACME, GLOBEX, INITECH]));
     if (url === "/api/workspaces/current") return json({ ok: true });
     return json({ error: "unexpected " + url + " " + init?.method }, 500);
   });
@@ -65,6 +66,7 @@ it("someone in two organizations chooses one after signing in, then goes on to w
   const list = await screen.findByRole("list", { name: "Organizations" });
   expect(screen.getByRole("heading", { name: "Choose an organization" })).toBeVisible();
   expect(within(list).getByRole("button", { name: /Acme.*Owner · last used/ })).toBeVisible();
+  expect(within(list).getByRole("button", { name: /Initech.*Admin/ })).toBeVisible();
   await user.click(within(list).getByRole("button", { name: /Globex.*Member/ }));
 
   await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app\/candidates$/));

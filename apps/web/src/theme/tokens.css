@@ -243,3 +243,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--sc)}
 .ab{display:inline-flex;gap:4px;justify-content:flex-end}.tb{position:relative;width:36px;height:36px;border:0;border-radius:18px;background:none;color:var(--ink2);display:inline-grid;place-items:center;cursor:pointer;flex:none}.tb:hover{background:var(--sc)}.tb.dz{color:var(--err)}.tb.ok{color:var(--ok)}.tb.gap{visibility:hidden}.tb:disabled{opacity:.5;cursor:default}
 .tb::after{content:attr(aria-label);position:absolute;bottom:calc(100% + 6px);right:50%;transform:translateX(50%);padding:5px 8px;border-radius:6px;background:#121a33;color:#f5f7ff;font:500 12px Roboto,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}.tb:hover::after,.tb:focus-visible::after{opacity:1}
 td.act,th.act{text-align:right;white-space:nowrap}
+.card.flush{padding:0;overflow-x:auto}.card.flush table{min-width:560px}.card.flush th,.card.flush td{padding:12px 16px}.card.flush tr:last-child td{border-bottom:0}
+.mh{margin:0 0 12px;font:500 16px Roboto,sans-serif}.mh .muted{font-weight:400}.mem-name{font-weight:500}.mem-mail{font-size:13px}
+.role-pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;background:#f0f4f9;color:#444746}
+.role-pill.owner{background:#f1e3ff;color:#2c0b4d}.role-pill.admin{background:#c2e7ff;color:#001d35}

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import type { Me } from "../src/api";
+import type { Me, Role } from "../src/api";
 import { palette } from "../src/theme/palette";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -33,8 +33,8 @@ function setup(
     if (url === "/api/projects" || url === "/api/templates") return json([]);
     if (url === "/api/members")
       return json([
-        { userId: "u1", name: "Ada Owner", email: "ada@example.com", isOwner: true },
-        { userId: "u2", name: "Bob Member", email: "bob@example.com", isOwner: false },
+        { userId: "u1", name: "Ada Owner", email: "ada@example.com", role: "owner", joinedAt: "2026-11-03T09:00:00Z" },
+        { userId: "u2", name: "Bob Member", email: "bob@example.com", role: "member", joinedAt: "2026-12-02T09:00:00Z" },
       ]);
     if (url === "/api/workspaces/current" && init?.method === "POST") {
       onSwitch((JSON.parse(String(init.body)) as { workspaceId: string }).workspaceId);
@@ -54,10 +54,10 @@ function setup(
   return fetchMock;
 }
 
-const ws = (id: string, name: string, isOwner: boolean) => ({
+const ws = (id: string, name: string, owner: boolean) => ({
   id,
   name,
-  isOwner,
+  role: (owner ? "owner" : "member") as Role,
   privacyNotice: "",
   brandColor: "#0b57d0",
   logoUrl: null as string | null,
@@ -75,8 +75,9 @@ it("owner sees members with owner actions, the invite form and the unverified ba
 
   expect(await screen.findByText("Bob Member")).toBeVisible();
   expect(screen.getByText(/Verify your email/)).toBeVisible();
-  expect(screen.getByRole("button", { name: "Remove" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Make owner" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Actions for Bob Member" }));
+  expect(screen.getByRole("menuitem", { name: "Remove" })).toBeVisible();
+  expect(screen.getByRole("menuitem", { name: "Make owner" })).toBeVisible();
   expect(screen.getByRole("button", { name: "Send invitation" })).toBeEnabled();
 });
 
@@ -91,9 +92,9 @@ it("a non-owner can invite but has no owner actions and can leave", async () => 
 
   expect(await screen.findByText("Ada Owner")).toBeVisible();
   expect(screen.getByRole("button", { name: "Send invitation" })).toBeEnabled();
-  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Make owner" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Leave organization" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Actions for Ada Owner" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Actions for Bob Member" }));
+  expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Leave"]);
 });
 
 const unverified = (): Me => ({
