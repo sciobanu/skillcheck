@@ -17,10 +17,11 @@ export type NotifyDeps = { db: Db; mailer: Mailer; appUrl: string; now: () => nu
  * (a conditional UPDATE), so parallel calls send it once. Returns the number of emails sent.
  */
 export async function notifySubmission(deps: NotifyDeps, workspaceId: string, attemptId: string): Promise<number> {
+  const claimedAt = new Date(deps.now());
   const info = await withWorkspace(deps.db, workspaceId, async (tx) => {
     const [claimed] = await tx
       .update(attempts)
-      .set({ submissionNotifiedAt: new Date(deps.now()) })
+      .set({ submissionNotifiedAt: claimedAt })
       .where(and(eq(attempts.id, attemptId), eq(attempts.status, "submitted"), isNull(attempts.submissionNotifiedAt)))
       .returning({ invitationId: attempts.invitationId, score: attempts.score, clock: attempts.clock });
     if (!claimed) return null;
@@ -58,6 +59,16 @@ export async function notifySubmission(deps: NotifyDeps, workspaceId: string, at
       const { code, responseCode } = err as { code?: unknown; responseCode?: unknown };
       deps.log.error({ code, responseCode, workspaceId }, "submission email failed");
     }
+  }
+  // Trade-off: only a send that failed for every member is retried (by the next sweep); a partial failure or a
+  // crash between the claim and the sends stays at most once, rather than tracking each recipient.
+  if (sent === 0 && info.emails.length > 0) {
+    await withWorkspace(deps.db, workspaceId, (tx) =>
+      tx
+        .update(attempts)
+        .set({ submissionNotifiedAt: null })
+        .where(and(eq(attempts.id, attemptId), eq(attempts.submissionNotifiedAt, claimedAt))),
+    );
   }
   return sent;
 }

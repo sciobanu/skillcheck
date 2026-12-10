@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { JobLog } from "../src/attempts/notify.js";
+import type { Mailer } from "../src/email/mailer.js";
 import { attempts, memberships, users, workspaces } from "../src/db/schema.js";
 import { runSweep } from "../src/jobs/sweep.js";
 import { testApp } from "./helpers/app.js";
@@ -89,5 +90,29 @@ describe("the sweep", () => {
     expect(t.mailer.sent).toHaveLength(sent);
     expect(mailsTo(s.owner)).toHaveLength(1);
     expect(errors).toEqual([]);
+  });
+
+  it("a submission email that failed for every member is retried by the next sweep", async () => {
+    const s = await started();
+    t.clock.now += 30 * MIN;
+    const down: Mailer = {
+      send: () => Promise.reject(Object.assign(new Error("connection refused"), { code: "ECONNREFUSED" })),
+    };
+    const failed: object[] = [];
+    const failing = await runSweep({
+      db: t.db,
+      mailer: down,
+      appUrl: "http://localhost:5173",
+      now: () => t.clock.now,
+      log: { info: () => {}, error: (fields) => failed.push(fields) },
+    });
+    expect(failing).toMatchObject({ submitted: 1, notified: 0, failed: 0 });
+    expect(failed).toEqual([{ code: "ECONNREFUSED", responseCode: undefined, workspaceId: s.workspaceId }]);
+    expect((await row(s.id)).submissionNotifiedAt).toBeNull();
+
+    t.clock.now += 60 * MIN;
+    expect(await sweep()).toMatchObject({ submitted: 0, notified: 1 });
+    expect(mailsTo(s.owner)).toHaveLength(1);
+    expect((await row(s.id)).submissionNotifiedAt?.getTime()).toBe(t.clock.now);
   });
 });
