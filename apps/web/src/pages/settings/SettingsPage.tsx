@@ -107,13 +107,13 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
       </div>
       {!owner && (
         <p className="banner" role="status">
-          Only the workspace owner can change these settings.
+          Only the organization owner can change these settings.
         </p>
       )}
       <form className="card" onSubmit={submit}>
         <h2>Brand</h2>
         <label className="tf" style={{ marginTop: 16 }}>
-          <span>Organisation name</span>
+          <span>Organization name</span>
           <input value={d.name} maxLength={100} required disabled={!owner} onChange={(e) => edit({ name: e.target.value })} />
         </label>
 
@@ -286,7 +286,7 @@ function DeleteWorkspace({ name }: { name: string }) {
   };
   return (
     <section className="card" style={{ marginTop: 16 }}>
-      <h2>Delete workspace</h2>
+      <h2>Delete organization</h2>
       <form onSubmit={submit}>
         <p className="muted small">Deletes all projects, candidates, results and members of {name}. This can't be undone.</p>
         <label className="tf">
@@ -297,7 +297,7 @@ function DeleteWorkspace({ name }: { name: string }) {
         <div className="row end">
           <button type="submit" className="btn filled danger" disabled={typed !== name || remove.isPending}>
             <Icon name="delete_forever" />
-            Delete workspace
+            Delete organization
           </button>
         </div>
       </form>

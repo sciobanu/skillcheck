@@ -30,7 +30,7 @@ import { countStart, getUsage, notifyCapReached } from "../usage/service.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 
 export const DEFAULT_PRIVACY_NOTICE =
-  "Your answers, the time you spend and whether you leave this page during the assessment are recorded. They are shared only with the hiring team for this role, used only to evaluate your application, and deleted when the hiring process ends. You can ask the hiring team for a copy or for deletion at any time.";
+  "Your answers, the time you spend and whether you leave this page during the assessment are recorded. They are shared only with the hiring team for this role, used only to evaluate your application, and kept for the period the company has set, then deleted. You can ask the hiring team for a copy or for deletion at any time.";
 
 export type AttemptRow = typeof attempts.$inferSelect;
 export type TakeState = "available" | "in_progress" | "submitted" | "expired" | "closed" | "unavailable";

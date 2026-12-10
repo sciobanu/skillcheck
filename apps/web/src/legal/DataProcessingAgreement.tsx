@@ -38,7 +38,7 @@ export function DataProcessingAgreement({ subprocessorsHref = "/subprocessors" }
 
       <h2>Deletion</h2>
       <p>
-        Candidate data is deleted when the workspace is deleted and when the retention period the company chose has passed.
+        Candidate data is deleted when the organization is deleted and when the retention period the company chose has passed.
         Backups expire within 30 days. If a backup is restored, the deletions are run again before the data is used.
       </p>
 

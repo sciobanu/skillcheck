@@ -206,7 +206,7 @@ describe("members and workspaces", () => {
     const b = await signup("b5@example.com", { companyName: "Bravo" });
     const res = await call("POST", "/api/workspaces/current", a.cookie, { workspaceId: b.workspaceId });
     expect(res.statusCode).toBe(403);
-    expect(res.json().error).toBe("You are not a member of this workspace.");
+    expect(res.json().error).toBe("You are not a member of this organization.");
     expect((await me(a.cookie)).currentWorkspaceId).toBe(a.workspaceId);
     const list = (await call("GET", "/api/members", a.cookie)).json();
     expect(list.map((x: { email: string }) => x.email)).toEqual(["a5@example.com"]);

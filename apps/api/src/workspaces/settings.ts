@@ -26,7 +26,7 @@ async function read(tx: Tx, workspaceId: string, userId: string): Promise<Worksp
     .from(workspaces)
     .innerJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.userId, userId)))
     .where(eq(workspaces.id, workspaceId));
-  if (!row) throw new HttpError(403, "Not a member of this workspace");
+  if (!row) throw new HttpError(403, "Not a member of this organization");
   const w = row.workspace;
   return {
     name: w.name,
@@ -76,7 +76,7 @@ export async function setNotifications(
       .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)))
       .returning({ submissions: memberships.notifySubmissions }),
   );
-  if (!row) throw new HttpError(403, "Not a member of this workspace");
+  if (!row) throw new HttpError(403, "Not a member of this organization");
   return row;
 }
 

@@ -139,6 +139,16 @@ describe("platform admin", () => {
     expect(res.json()).toMatchObject({ id: c.workspaceId, started: 0, invitesSent: 0 });
   });
 
+  it("reset usage of a deleted company is rejected with 409", async () => {
+    const d = await signup("reset-d@example.test", "Reset D");
+    await t.adminDb.insert(usage).values({ workspaceId: d.workspaceId, month: "2026-12", started: 3, invitesSent: 9 });
+    await t.adminDb.update(workspaces).set({ status: "deleted" }).where(eq(workspaces.id, d.workspaceId));
+    const res = await reset(d.workspaceId, ops.cookie);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: "This company is deleted." });
+    expect(await usageRow(d.workspaceId, "2026-12")).toMatchObject({ started: 3, invitesSent: 9 });
+  });
+
   it("non platform admins get 403", async () => {
     const admin = await signup("company-admin@example.test", "Plain Co");
     await verify(admin.userId);

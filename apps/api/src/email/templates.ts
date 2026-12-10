@@ -43,7 +43,7 @@ export const memberInvite = (workspaceName: string, inviterName: string, link: s
   build(
     `${inviterName} invited you to ${workspaceName} on Vettora`,
     `${inviterName} invited you to join ${workspaceName} on Vettora.`,
-    "Join the workspace",
+    "Join the organization",
     link,
     "This invitation works for 7 days.",
   );

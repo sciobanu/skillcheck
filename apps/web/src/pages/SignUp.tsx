@@ -26,7 +26,7 @@ export function SignUp() {
   };
 
   return (
-    <AuthCard title="Create your account" intro="Set up a workspace for your hiring team.">
+    <AuthCard title="Create your account" intro="Set up an organization for your hiring team.">
       <form onSubmit={submit}>
         <FormError message={m.error?.message} />
         <Field label="Company name" autoComplete="organization" required maxLength={100} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />

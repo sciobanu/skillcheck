@@ -111,7 +111,7 @@ describe("sessions and guards", () => {
     const other = await login(wsB);
     const no = await t.app.inject({ method: "GET", url: "/api/test/ws", headers: { cookie: cookieOf(other) } });
     expect(no.statusCode).toBe(403);
-    expect(no.json()).toEqual({ error: "Not a member of this workspace" });
+    expect(no.json()).toEqual({ error: "Not a member of this organization" });
 
     const none = await login();
     const noWs = await t.app.inject({ method: "GET", url: "/api/test/ws", headers: { cookie: cookieOf(none) } });

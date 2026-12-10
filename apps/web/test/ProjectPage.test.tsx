@@ -131,7 +131,7 @@ it("shows the file summary", async () => {
   expect(within(rowA).getByText("3 min")).toBeVisible();
   expect(rowB).toHaveTextContent("B · Design");
   expect(within(rowB).getByText("—")).toBeVisible();
-  expect(screen.getByText("Thresholds (visible to admins only)")).toBeVisible();
+  expect(screen.getByText("Thresholds (not shown to candidates)")).toBeVisible();
   expect(screen.getByText("Minimum total: 3 of 4 points")).toBeVisible();
   expect(screen.getByText("Replace the assessment")).toBeVisible();
 });

@@ -74,7 +74,7 @@ export async function requireUser(req: FastifyRequest): Promise<void> {
 export async function requireMember(req: FastifyRequest): Promise<void> {
   if (!req.user) throw new HttpError(401, "Sign in required");
   const workspaceId = req.workspaceId;
-  if (!workspaceId) throw new HttpError(403, "Not a member of this workspace");
+  if (!workspaceId) throw new HttpError(403, "Not a member of this organization");
   const userId = req.user.id;
   const rows = await withContext(req.server.db, { workspaceId, userId }, (tx) =>
     tx
@@ -82,7 +82,7 @@ export async function requireMember(req: FastifyRequest): Promise<void> {
       .from(memberships)
       .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId))),
   );
-  if (rows.length === 0) throw new HttpError(403, "Not a member of this workspace");
+  if (rows.length === 0) throw new HttpError(403, "Not a member of this organization");
   // For the funnel's "active in week N"; a failure here must never fail the member's request.
   try {
     await recordActivity(req.server.db, workspaceId, req.server.now());

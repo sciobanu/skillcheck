@@ -38,7 +38,7 @@ export function Members() {
       <FormError message={error?.message} />
       <div className="card">
         <table>
-          <caption className="visually-hidden">Workspace members</caption>
+          <caption className="visually-hidden">Organization members</caption>
           <thead>
             <tr><th>Name</th><th>Email</th><th>Role</th><th><span className="visually-hidden">Actions</span></th></tr>
           </thead>
@@ -64,7 +64,7 @@ export function Members() {
                           className="btn text danger"
                           type="button"
                           disabled={remove.isPending}
-                          onClick={() => window.confirm(`Remove ${m.name} from this workspace?`) && remove.mutate(m.userId)}
+                          onClick={() => window.confirm(`Remove ${m.name} from this organization?`) && remove.mutate(m.userId)}
                         >
                           Remove
                         </button>
@@ -75,9 +75,9 @@ export function Members() {
                         className="btn text danger"
                         type="button"
                         disabled={remove.isPending}
-                        onClick={() => window.confirm("Leave this workspace?") && remove.mutate(m.userId)}
+                        onClick={() => window.confirm("Leave this organization?") && remove.mutate(m.userId)}
                       >
-                        Leave workspace
+                        Leave organization
                       </button>
                     )}
                   </div>

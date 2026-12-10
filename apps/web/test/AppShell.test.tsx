@@ -93,7 +93,7 @@ it("a non-owner can invite but has no owner actions and can leave", async () => 
   expect(screen.getByRole("button", { name: "Send invitation" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Make owner" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Leave workspace" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Leave organization" })).toBeVisible();
 });
 
 const unverified = (): Me => ({

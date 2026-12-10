@@ -73,9 +73,10 @@ export async function getCompany(tx: Tx, workspaceId: string, now: number): Prom
   return company;
 }
 
-/** Zeroes the company's counts for the current month; with no usage row there is nothing to change. */
+/** Zeroes the company's counts for the current month; with no usage row there is nothing to change. A deleted company has none to reset. */
 export async function resetUsage(tx: Tx, workspaceId: string, now: number): Promise<PlatformCompany> {
   const company = await getCompany(tx, workspaceId, now);
+  if (company.deleted) throw new HttpError(409, "This company is deleted.");
   await tx
     .update(usage)
     .set({ started: 0, invitesSent: 0, capNotifiedAt: null })

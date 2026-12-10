@@ -102,11 +102,20 @@ it("lists companies", async () => {
   expect(within(row).getByText("gina@example.test")).toBeVisible();
   expect(within(row).getByText("25 / 25")).toBeVisible();
   expect(within(row).getByText("250 / 250")).toBeVisible();
-  expect(within(row).getByRole("button", { name: "Reset" })).toBeEnabled();
+  expect(within(row).getByRole("button", { name: "Reset usage" })).toBeEnabled();
   expect(within(screen.getByText("Acme").closest("tr")!).getByText("12 / 25")).toBeVisible();
   for (const h of ["Company", "Owner", "Created", "Candidates", "Emails"]) {
     expect(screen.getByRole("columnheader", { name: h })).toBeVisible();
   }
+});
+
+it("platform companies table shows a Status column", async () => {
+  setup([acme, { ...globex, blocked: true }, company({ id: "w3", name: "Initech", deleted: true })]);
+  const table = (await screen.findByText("Acme")).closest("table")!;
+  expect(within(table).getByRole("columnheader", { name: "Status" })).toBeVisible();
+  expect(within(screen.getByText("Acme").closest("tr")!).getByText("Active")).toBeVisible();
+  expect(within(screen.getByText("Globex").closest("tr")!).getByText("Blocked")).toBeVisible();
+  expect(within(screen.getByText("Initech").closest("tr")!).getByText("Deleted")).toBeVisible();
 });
 
 it("shows the funnel with percentages and dashes", async () => {
@@ -178,7 +187,7 @@ it("reset asks, calls the API and shows the status", async () => {
   const calls = setup([acme, globex]);
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
-  await userEvent.click(within(row).getByRole("button", { name: "Reset" }));
+  await userEvent.click(within(row).getByRole("button", { name: "Reset usage" }));
 
   expect(confirm).toHaveBeenCalledWith(
     "Reset Globex's counts for December 2026? Candidates started and invitation emails go back to 0.",
@@ -193,7 +202,7 @@ it("reset does nothing when not confirmed", async () => {
   const calls = setup([acme, globex]);
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
-  await userEvent.click(within(row).getByRole("button", { name: "Reset" }));
+  await userEvent.click(within(row).getByRole("button", { name: "Reset usage" }));
 
   expect(calls).toEqual([]);
 });
@@ -210,19 +219,20 @@ it("a blocked company shows a Blocked chip and an Unblock button", async () => {
   setup([acme, { ...globex, blocked: true }]);
   const blocked = (await screen.findByText("Globex")).closest("tr")!;
   expect(within(blocked).getByText("Blocked")).toBeVisible();
-  expect(within(blocked).getByRole("button", { name: "Unblock" })).toBeEnabled();
-  expect(within(blocked).queryByRole("button", { name: "Block" })).toBeNull();
+  expect(within(blocked).getByRole("button", { name: "Unblock company" })).toBeEnabled();
+  expect(within(blocked).queryByRole("button", { name: "Block company" })).toBeNull();
   const active = screen.getByText("Acme").closest("tr")!;
   expect(within(active).queryByText("Blocked")).toBeNull();
-  expect(within(active).getByRole("button", { name: "Block" })).toBeEnabled();
+  expect(within(active).getByRole("button", { name: "Block company" })).toBeEnabled();
 });
 
 it("a deleted company shows a Deleted chip and can't be blocked", async () => {
   setup([acme, { ...globex, ownerEmail: null, deleted: true }]);
   const deleted = (await screen.findByText("Globex")).closest("tr")!;
   expect(within(deleted).getByText("Deleted")).toBeVisible();
-  expect(within(deleted).queryByRole("button", { name: "Block" })).toBeNull();
-  expect(within(deleted).queryByRole("button", { name: "Unblock" })).toBeNull();
+  expect(within(deleted).queryByRole("button", { name: "Reset usage" })).toBeNull();
+  expect(within(deleted).queryByRole("button", { name: "Block company" })).toBeNull();
+  expect(within(deleted).queryByRole("button", { name: "Unblock company" })).toBeNull();
   expect(within(screen.getByText("Acme").closest("tr")!).queryByText("Deleted")).toBeNull();
 });
 
@@ -230,7 +240,7 @@ it("block asks for confirmation in a dialog, then blocks", async () => {
   const calls = setup([acme, globex]);
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
-  await userEvent.click(within(row).getByRole("button", { name: "Block" }));
+  await userEvent.click(within(row).getByRole("button", { name: "Block company" }));
   const dlg = screen.getByRole("dialog", { name: "Block Globex?" });
   expect(within(dlg).getByText(/No member of Globex can use it while it is blocked/)).toBeVisible();
   expect(calls).toEqual([]);
@@ -240,7 +250,7 @@ it("block asks for confirmation in a dialog, then blocks", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(calls).toEqual([]);
 
-  await userEvent.click(within(row).getByRole("button", { name: "Block" }));
+  await userEvent.click(within(row).getByRole("button", { name: "Block company" }));
   await userEvent.click(within(screen.getByRole("dialog", { name: "Block Globex?" })).getByRole("button", { name: "Block" }));
 
   expect(await screen.findByText("Globex is blocked.")).toBeVisible();
@@ -253,9 +263,9 @@ it("unblock calls the API right away", async () => {
   const calls = setup([acme, { ...globex, blocked: true }]);
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
-  await userEvent.click(within(row).getByRole("button", { name: "Unblock" }));
+  await userEvent.click(within(row).getByRole("button", { name: "Unblock company" }));
 
   expect(await screen.findByText("Globex is unblocked.")).toBeVisible();
   expect(calls).toEqual([{ method: "POST", url: "/api/platform/companies/w2/unblock" }]);
-  expect(await within(screen.getByText("Globex").closest("tr")!).findByRole("button", { name: "Block" })).toBeVisible();
+  expect(await within(screen.getByText("Globex").closest("tr")!).findByRole("button", { name: "Block company" })).toBeVisible();
 });

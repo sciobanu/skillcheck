@@ -70,7 +70,7 @@ const writes = (calls: { method: string }[]) => calls.filter((c) => c.method !==
 
 it("the owner saves name, colour, notice and retention", async () => {
   const calls = setup(settings());
-  const name = await screen.findByLabelText("Organisation name");
+  const name = await screen.findByLabelText("Organization name");
   expect(name).toHaveValue("Acme");
   expect(screen.getByText("Your brand on the candidate pages, the invitation emails and the PDF reports.")).toBeVisible();
   expect(screen.getByLabelText("Notice text")).toHaveAttribute(
@@ -100,12 +100,12 @@ it("the owner saves name, colour, notice and retention", async () => {
       },
     },
   ]);
-  expect(screen.getByLabelText("Organisation name")).toHaveValue("Acme Hiring");
+  expect(screen.getByLabelText("Organization name")).toHaveValue("Acme Hiring");
 });
 
 it("discard puts the saved values back", async () => {
   const calls = setup(settings());
-  const name = await screen.findByLabelText("Organisation name");
+  const name = await screen.findByLabelText("Organization name");
   await userEvent.type(name, " Ltd");
   await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
   expect(name).toHaveValue("Acme");
@@ -131,7 +131,7 @@ const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3];
 it("uploading a logo sends it and shows it", async () => {
   vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 400, height: 100, close: () => {} })));
   const calls = setup(settings());
-  await screen.findByLabelText("Organisation name");
+  await screen.findByLabelText("Organization name");
   expect(screen.getByText("No logo")).toBeVisible();
 
   await userEvent.upload(screen.getByLabelText("Logo file"), new File([new Uint8Array(PNG)], "logo.png", { type: "image/png" }));
@@ -155,7 +155,7 @@ it("a non-image or too large logo is refused before upload", async () => {
   vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 400, height: 100, close: () => {} })));
   const user = userEvent.setup({ applyAccept: false });
   const calls = setup(settings());
-  await screen.findByLabelText("Organisation name");
+  await screen.findByLabelText("Organization name");
 
   await user.upload(screen.getByLabelText("Logo file"), new File(["hello"], "notes.txt", { type: "text/plain" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Choose a PNG, JPEG or WebP image.");
@@ -168,9 +168,9 @@ it("a non-image or too large logo is refused before upload", async () => {
 
 it("a member who isn't the owner sees read-only settings", async () => {
   setup(settings({ isOwner: false, logoUrl: LOGO, privacyNotice: "Our own notice." }));
-  expect(await screen.findByText("Only the workspace owner can change these settings.")).toBeVisible();
-  expect(screen.getByLabelText("Organisation name")).toHaveValue("Acme");
-  expect(screen.getByLabelText("Organisation name")).toBeDisabled();
+  expect(await screen.findByText("Only the organization owner can change these settings.")).toBeVisible();
+  expect(screen.getByLabelText("Organization name")).toHaveValue("Acme");
+  expect(screen.getByLabelText("Organization name")).toBeDisabled();
   expect(screen.getByLabelText("Notice text")).toHaveValue("Our own notice.");
   expect(screen.getByLabelText("Notice text")).toBeDisabled();
   expect(screen.getByLabelText("Keep candidate data for")).toBeDisabled();
@@ -206,12 +206,12 @@ it("the notification switch saves", async () => {
 
 it("deleting the workspace needs its name", async () => {
   const calls = setup(settings());
-  const section = (await screen.findByRole("heading", { name: "Delete workspace" })).closest("section")!;
+  const section = (await screen.findByRole("heading", { name: "Delete organization" })).closest("section")!;
   expect(
     within(section).getByText("Deletes all projects, candidates, results and members of Acme. This can't be undone."),
   ).toBeVisible();
   const confirm = within(section).getByLabelText("Type Acme to confirm");
-  const button = within(section).getByRole("button", { name: "Delete workspace" });
+  const button = within(section).getByRole("button", { name: "Delete organization" });
   expect(button).toBeDisabled();
   await userEvent.type(confirm, "acme");
   expect(button).toBeDisabled();
@@ -227,13 +227,13 @@ it("deleting the workspace needs its name", async () => {
 
 it("a member who isn't the owner has no delete section", async () => {
   setup(settings({ isOwner: false }));
-  await screen.findByLabelText("Organisation name");
-  expect(screen.queryByRole("heading", { name: "Delete workspace" })).toBeNull();
+  await screen.findByLabelText("Organization name");
+  expect(screen.queryByRole("heading", { name: "Delete organization" })).toBeNull();
 });
 
 it("every input has a label", async () => {
   setup(settings());
-  const form = (await screen.findByLabelText("Organisation name")).closest("form")!;
+  const form = (await screen.findByLabelText("Organization name")).closest("form")!;
   const controls = form.querySelectorAll(":is(input, select, textarea, button):not([hidden])");
   expect(controls.length).toBeGreaterThan(10);
   for (const c of controls) expect(c).toHaveAccessibleName();
@@ -276,13 +276,13 @@ it("unsaved changes are dropped when the workspace changes", async () => {
     </QueryClientProvider>,
   );
 
-  const name = await screen.findByLabelText("Organisation name");
+  const name = await screen.findByLabelText("Organization name");
   await userEvent.type(name, " Ltd");
   await userEvent.click(screen.getByRole("button", { name: "Colour #d81b60" }));
   await userEvent.click(screen.getByRole("button", { name: /^Account/ }));
   await userEvent.click(screen.getByRole("menuitemradio", { name: "Globex" }));
 
-  await waitFor(() => expect(screen.getByLabelText("Organisation name")).toHaveValue("Globex"));
+  await waitFor(() => expect(screen.getByLabelText("Organization name")).toHaveValue("Globex"));
   expect(screen.getByRole("button", { name: "Colour #0b57d0" })).toHaveAttribute("aria-pressed", "true");
   await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
   await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));

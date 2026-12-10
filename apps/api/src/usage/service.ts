@@ -93,7 +93,7 @@ export async function countInviteEmail(tx: Tx, workspaceId: string, now: number)
     const nextMonthName = MONTH_NAMES[(new Date(now).getUTCMonth() + 1) % 12]!;
     throw new HttpError(
       429,
-      `This workspace has sent this month's maximum of ${limit} invitation emails. You can send more from 1 ${nextMonthName}.`,
+      `This organization has sent this month's maximum of ${limit} invitation emails. You can send more from 1 ${nextMonthName}.`,
     );
   }
 }

@@ -48,7 +48,7 @@ export async function inviteMember(
   const [ws] = await withWorkspace(db, workspaceId, (tx) =>
     tx.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, workspaceId)),
   );
-  if (!ws) throw new HttpError(403, "Not a member of this workspace");
+  if (!ws) throw new HttpError(403, "Not a member of this organization");
 
   const token = await createEmailToken(
     db,
@@ -127,7 +127,7 @@ export async function removeMember(
     const list = await tx.select().from(memberships).where(eq(memberships.workspaceId, workspaceId)).for("update");
     const me = list.find((m) => m.userId === caller.id);
     const target = list.find((m) => m.userId === targetId);
-    if (!me) throw new HttpError(403, "Not a member of this workspace");
+    if (!me) throw new HttpError(403, "Not a member of this organization");
     if (!me.isOwner && targetId !== caller.id) throw new HttpError(403, NOT_OWNER);
     if (!target) throw new HttpError(404, NOT_FOUND);
     if (target.isOwner) throw new HttpError(403, "The owner can't be removed. Hand over ownership first.");
@@ -184,9 +184,9 @@ export async function deleteWorkspace(
       .innerJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.userId, caller.id)))
       .where(eq(workspaces.id, workspaceId))
       .for("update");
-    if (!row) throw new HttpError(403, "Not a member of this workspace");
+    if (!row) throw new HttpError(403, "Not a member of this organization");
     if (!row.isOwner) throw new HttpError(403, NOT_OWNER);
-    if (confirmName.trim() !== row.name) throw new HttpError(400, "Type the workspace name to confirm.");
+    if (confirmName.trim() !== row.name) throw new HttpError(400, "Type the organization name to confirm.");
     await tx.delete(candidates).where(eq(candidates.workspaceId, workspaceId));
     await tx.delete(projects).where(eq(projects.workspaceId, workspaceId));
     await tx.delete(usage).where(eq(usage.workspaceId, workspaceId));

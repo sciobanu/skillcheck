@@ -51,6 +51,10 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
 
   await test.step("copy the Customer support template", async () => {
     await page.getByRole("button", { name: "New project" }).click();
+    const toggle = page.getByRole("button", { name: /Start from a template/ });
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByRole("button", { name: `Use template ${TEMPLATE}` })).toHaveCount(0);
+    await toggle.click();
     await page.getByRole("button", { name: `Use template ${TEMPLATE}` }).click();
     await expect(page.getByRole("heading", { name: TEMPLATE, exact: true })).toBeVisible();
     projectUrl = page.url();

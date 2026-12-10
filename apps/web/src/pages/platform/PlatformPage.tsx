@@ -11,6 +11,7 @@ import {
   type PlatformCompany,
 } from "../../api";
 import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/Icon";
 
 /** `2026-12` → `December 2026`. */
 const monthLabel = (month: string) => {
@@ -145,58 +146,70 @@ export function PlatformPage() {
               <thead>
                 <tr>
                   <th>Company</th>
+                  <th>Status</th>
                   <th>Owner</th>
                   <th>Created</th>
                   <th>Candidates</th>
                   <th>Emails</th>
                   <th>Last active</th>
-                  <th>Actions</th>
+                  <th className="act">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 {shown.map((c) => (
                   <tr key={c.id}>
+                    <td>{c.name}</td>
                     <td>
-                      {c.name} {c.blocked && <span className="chip fail s">Blocked</span>}
-                      {c.deleted && <span className="chip s">Deleted</span>}
+                      {c.deleted ? (
+                        <span className="chip s">Deleted</span>
+                      ) : c.blocked ? (
+                        <span className="chip fail s">Blocked</span>
+                      ) : (
+                        <span className="chip ok s">Active</span>
+                      )}
                     </td>
                     <td>{c.ownerEmail ?? "—"}</td>
                     <td>{day(c.createdAt)}</td>
                     <td>{c.started} / {c.cap}</td>
                     <td>{c.invitesSent} / {c.inviteLimit}</td>
                     <td>{c.lastActiveAt === null ? "—" : utcDay(c.lastActiveAt)}</td>
-                    <td>
-                      <button
-                        className="btn text danger"
-                        type="button"
-                        disabled={reset.isPending}
-                        onClick={() =>
-                          window.confirm(
-                            `Reset ${c.name}'s counts for ${monthLabel(c.month)}? Candidates started and invitation emails go back to 0.`,
-                          ) && reset.mutate(c)
-                        }
-                      >
-                        Reset
-                      </button>
-                      {c.deleted ? null : c.blocked ? (
-                        <button
-                          className="btn text"
-                          type="button"
-                          disabled={blocking.isPending}
-                          onClick={() => blocking.mutate({ c, blocked: false })}
-                        >
-                          Unblock
-                        </button>
-                      ) : (
-                        <button
-                          className="btn text danger"
-                          type="button"
-                          disabled={blocking.isPending}
-                          onClick={() => setToBlock(c)}
-                        >
-                          Block
-                        </button>
-                      )}
+                    <td className="act">
+                      <span className="ab">
+                        {c.deleted ? (
+                          <span className="tb gap" aria-hidden="true" />
+                        ) : (
+                          <button
+                            className="tb dz"
+                            type="button"
+                            aria-label="Reset usage"
+                            disabled={reset.isPending}
+                            onClick={() =>
+                              window.confirm(
+                                `Reset ${c.name}'s counts for ${monthLabel(c.month)}? Candidates started and invitation emails go back to 0.`,
+                              ) && reset.mutate(c)
+                            }
+                          >
+                            <Icon name="restart_alt" />
+                          </button>
+                        )}
+                        {c.deleted ? (
+                          <span className="tb gap" aria-hidden="true" />
+                        ) : c.blocked ? (
+                          <button
+                            className="tb ok"
+                            type="button"
+                            aria-label="Unblock company"
+                            disabled={blocking.isPending}
+                            onClick={() => blocking.mutate({ c, blocked: false })}
+                          >
+                            <Icon name="lock_open" />
+                          </button>
+                        ) : (
+                          <button className="tb dz" type="button" aria-label="Block company" disabled={blocking.isPending} onClick={() => setToBlock(c)}>
+                            <Icon name="block" />
+                          </button>
+                        )}
+                      </span>
                     </td>
                   </tr>
                 ))}

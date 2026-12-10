@@ -83,7 +83,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     { preHandler: requireUser, schema: { body: z.object({ workspaceId: z.uuid() }) } },
     async (req, reply) => {
       if (!(await isMemberOf(deps(), req.user!.id, req.body.workspaceId))) {
-        throw new HttpError(403, "You are not a member of this workspace.");
+        throw new HttpError(403, "You are not a member of this organization.");
       }
       if (!(await isWorkspaceActive(app.db, req.body.workspaceId))) throw new HttpError(403, WORKSPACE_BLOCKED);
       await setCurrentWorkspace(req, req.body.workspaceId);

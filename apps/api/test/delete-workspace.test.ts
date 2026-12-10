@@ -86,7 +86,7 @@ describe("deleting a workspace", () => {
     for (const name of ["Kept", "kept co", ""]) {
       const res = await remove(owner.cookie, name);
       expect(res.statusCode).toBe(400);
-      expect(res.json()).toEqual({ error: "Type the workspace name to confirm." });
+      expect(res.json()).toEqual({ error: "Type the organization name to confirm." });
     }
     expect(await row(owner.workspaceId)).toMatchObject({ status: "active", deletedAt: null });
     expect(await t.adminDb.select().from(projects).where(eq(projects.workspaceId, owner.workspaceId))).toHaveLength(1);

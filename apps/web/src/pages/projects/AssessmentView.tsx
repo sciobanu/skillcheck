@@ -72,7 +72,7 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit:
         </table>
         {lines.length > 0 && (
           <>
-            <h3>Thresholds (visible to admins only)</h3>
+            <h3>Thresholds (not shown to candidates)</h3>
             <ul className="checks">
               {lines.map((l) => (
                 <li key={l} className="c-info"><Icon name="info" />{l}</li>

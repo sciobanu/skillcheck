@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { createFromTemplate, createProject, getTemplates, updateProject, type ProjectDetail } from "../../api";
 import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/Icon";
 import { FormError } from "../AuthCard";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -27,6 +28,9 @@ export function ProjectDialog({
   const [welcome, setWelcome] = useState(project?.welcome ?? "");
   const [linkDays, setLinkDays] = useState(String(project?.linkDays ?? 14));
   const [error, setError] = useState<string>();
+  const [tplOpen, setTplOpen] = useState(false);
+  const descId = useId();
+  const hintId = useId();
 
   const save = useMutation({
     mutationFn: (b: { name: string; description: string; welcome: string; linkDays?: number }) =>
@@ -56,21 +60,29 @@ export function ProjectDialog({
     <Dialog open title={project ? "Edit project" : "New project"} onClose={onClose}>
       {!project && templates.data && templates.data.length > 0 && (
         <section aria-labelledby="tpl-h" className="tpl">
-          <h3 id="tpl-h">Start from a template</h3>
-          <ul className="tpl-list">
-            {templates.data.map((t) => (
-              <li key={t.id} className="tpl-row">
-                <span className="tpl-t">
-                  <b>{t.title}</b>
-                  <small className="muted">{plural(t.questionCount, "question")} · {t.totalTimeMinutes} min</small>
-                  <small className="muted tpl-d">{t.description}</small>
-                </span>
-                <button className="btn tonal" type="button" disabled={busy} aria-label={`Use template ${t.title}`} onClick={() => fromTemplate.mutate(t.id)}>
-                  Use
-                </button>
-              </li>
-            ))}
-          </ul>
+          <h3 id="tpl-h">
+            <button type="button" className="tpl-toggle" aria-expanded={tplOpen} aria-controls="tpl-list" onClick={() => setTplOpen((o) => !o)}>
+              <span>Start from a template</span>
+              <small>{plural(templates.data.length, "template")}</small>
+              <Icon name="chevron_down" size={20} className={tplOpen ? "open" : ""} />
+            </button>
+          </h3>
+          {tplOpen && (
+            <ul id="tpl-list" className="tpl-list">
+              {templates.data.map((t) => (
+                <li key={t.id} className="tpl-row">
+                  <span className="tpl-t">
+                    <b>{t.title}</b>
+                    <small className="muted">{plural(t.questionCount, "question")} · {t.totalTimeMinutes} min</small>
+                    <small className="muted tpl-d">{t.description}</small>
+                  </span>
+                  <button className="btn tonal" type="button" disabled={busy} aria-label={`Use template ${t.title}`} onClick={() => fromTemplate.mutate(t.id)}>
+                    Use
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           <h3 className="tpl-or">Or start with a blank project</h3>
         </section>
       )}
@@ -79,10 +91,11 @@ export function ProjectDialog({
           <span>Name</span>
           <input value={name} maxLength={80} placeholder="e.g. Backend developer, spring round" onChange={(e) => setName(e.target.value)} />
         </label>
-        <label className="tf">
-          <span>Description (admins only)</span>
-          <input value={description} maxLength={300} onChange={(e) => setDescription(e.target.value)} />
-        </label>
+        <div className="tf">
+          <label htmlFor={descId}>Description (internal)</label>
+          <input id={descId} aria-describedby={hintId} value={description} maxLength={300} onChange={(e) => setDescription(e.target.value)} />
+          <small id={hintId} className="tf-hint">Only members of your organization see this, never candidates.</small>
+        </div>
         <label className="tf">
           <span>Welcome message for candidates</span>
           <textarea

@@ -70,25 +70,25 @@ const FAIR_POINTS: Point[] = [
   {
     icon: "shield",
     title: "Each company's data kept apart",
-    text: "Your workspace's data is separated from other companies' by the server, and again by the database itself.",
+    text: "Your organization's data is separated from other companies' by the server, and again by the database itself.",
   },
 ];
 
 const TEAM_POINTS: Point[] = [
   {
     icon: "building",
-    title: "A workspace for your company",
-    text: "Signing up creates your company's workspace. Confirm your email address, and you can invite candidates.",
+    title: "An organization for your company",
+    text: "Signing up creates your company's organization. Confirm your email address, and you can invite candidates.",
   },
   {
     icon: "users",
     title: "Your colleagues, by invitation",
-    text: "Invite team members by email. They join your workspace and work on the same projects and candidates.",
+    text: "Invite team members by email. They join your organization and work on the same projects and candidates.",
   },
   {
     icon: "swap",
-    title: "More than one workspace",
-    text: "One person can belong to several workspaces and switch between them. The owner can hand over ownership.",
+    title: "More than one organization",
+    text: "One person can belong to several organizations and switch between them. The owner can hand over ownership.",
   },
 ];
 
@@ -343,12 +343,12 @@ export function Landing({ appUrl }: { appUrl: string }) {
               <p className="lp-price-label">Early access</p>
               <p className="lp-price-big">Free</p>
               <p className="lp-price-cap">
-                Up to <strong>25 candidates</strong> started per month, per workspace
+                Up to <strong>25 candidates</strong> started per month, per organization
               </p>
               <Checks
                 items={[
                   "Everything described on this page",
-                  "Invite colleagues to your workspace",
+                  "Invite colleagues to your organization",
                   "No card needed to sign up",
                 ]}
               />
@@ -363,7 +363,7 @@ export function Landing({ appUrl }: { appUrl: string }) {
             <img className="lp-final-mark" src="/brand/vettora-icon.svg" alt="" width="350" height="244" />
             <h2 id="final-title">Set up your first assessment</h2>
             <p className="lp-sub">
-              Create your workspace, start from a template or upload your own questions, and send the first invitation.
+              Create your organization, start from a template or upload your own questions, and send the first invitation.
             </p>
             <div className="lp-ctas lp-ctas-center">
               <SignUpLink appUrl={appUrl} />

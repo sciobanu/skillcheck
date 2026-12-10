@@ -127,24 +127,32 @@ it("shows the empty state, without the templates on the page", async () => {
   expect(screen.queryByText("Start from a template")).toBeNull();
 });
 
-it("the New project dialog offers the templates above the blank form", async () => {
+it("new project dialog hides templates until \"Start from a template\" is expanded", async () => {
   setup([], [template({})]);
   await userEvent.click(await screen.findByRole("button", { name: "New project" }));
 
   const dialog = screen.getByRole("dialog", { name: "New project" });
-  expect(await within(dialog).findByRole("heading", { name: "Start from a template" })).toBeVisible();
+  const toggle = await within(dialog).findByRole("button", { name: /Start from a template/ });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(toggle).toHaveTextContent("1 template");
+  expect(within(dialog).queryByText("Customer support")).toBeNull();
+  await userEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(within(dialog).getByText("Customer support")).toBeVisible();
   expect(within(dialog).getByText("For support agents.")).toBeVisible();
   expect(within(dialog).getByText("20 questions · 45 min")).toBeVisible();
   expect(within(dialog).getByRole("heading", { name: "Or start with a blank project" })).toBeVisible();
   expect(within(dialog).getByLabelText("Name")).toBeVisible();
+  expect(within(dialog).getByLabelText("Description (internal)")).toHaveAccessibleDescription(
+    "Only members of your organization see this, never candidates.",
+  );
 });
 
 it("creates a project and opens it", async () => {
   const posts = setup([]);
   await userEvent.click(await screen.findByRole("button", { name: "New project" }));
   await userEvent.type(screen.getByLabelText("Name"), "  Sales round ");
-  await userEvent.type(screen.getByLabelText("Description (admins only)"), " Internal ");
+  await userEvent.type(screen.getByLabelText("Description (internal)"), " Internal ");
   await userEvent.type(screen.getByLabelText("Welcome message for candidates"), " Hello ");
   await userEvent.click(screen.getByRole("button", { name: "Create" }));
 
@@ -166,6 +174,7 @@ it("asks for a name", async () => {
 it("uses a template", async () => {
   const posts = setup([], [template({})]);
   await userEvent.click(await screen.findByRole("button", { name: "New project" }));
+  await userEvent.click(await screen.findByRole("button", { name: /Start from a template/ }));
   await userEvent.click(await screen.findByRole("button", { name: "Use template Customer support" }));
 
   expect(await screen.findByRole("heading", { name: "Opened" })).toBeVisible();

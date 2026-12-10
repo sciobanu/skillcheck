@@ -10,7 +10,7 @@ export function TermsOfService() {
       </p>
 
       <h2>Monthly limit</h2>
-      <p>Each workspace can test a limited number of candidates each month. The limit is shown in the app.</p>
+      <p>Each organization can test a limited number of candidates each month. The limit is shown in the app.</p>
 
       <h2>Acceptable use</h2>
       <ul>
@@ -30,7 +30,7 @@ export function TermsOfService() {
 
       <h2>Suspension and deletion</h2>
       <p>
-        We may suspend an account that breaks these terms. You can delete your workspace at any time. When a workspace is deleted,
+        We may suspend an account that breaks these terms. You can delete your organization at any time. When an organization is deleted,
         its data is deleted too.
       </p>
 

@@ -135,7 +135,7 @@ export function AppShell() {
   ) : first ? (
     <>
       {blockedErase}
-      <p role="status">Switching workspace…</p>
+      <p role="status">Switching organization…</p>
     </>
   ) : (
     <>
