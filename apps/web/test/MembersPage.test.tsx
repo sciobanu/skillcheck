@@ -145,8 +145,8 @@ it("shows no Invitations section without invitations", async () => {
   expect(screen.queryByRole("heading", { name: /Invitations/ })).toBeNull();
 });
 
-it("renders a not-sent invitation past its expiry as expired, without Copy link", async () => {
-  setup("u1", [invitation({ state: "not_sent", sentAt: null, expiresAt: new Date(Date.now() - 2 * day).toISOString() })]);
+it("renders a never-sent invitation the server reports as expired, without Copy link", async () => {
+  setup("u1", [invitation({ state: "expired", sentAt: null, expiresAt: new Date(Date.now() - 2 * day).toISOString() })]);
   const r = await screen.findByRole("row", { name: /new@example.com/ });
   expect(within(r).getByText(/Expired \d{1,2} [A-Z][a-z]{2}/)).toBeVisible();
   expect(within(r).getByRole("button", { name: "Resend" })).toBeVisible();

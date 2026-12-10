@@ -39,9 +39,8 @@ export function InvitationsTable({
           <tbody>
             {invitations.map((i) => {
               const expiry = new Date(i.expiresAt);
-              // The server reports a never-sent invitation as not sent even after it ran out; show it as expired.
-              const expired = i.state === "expired" || expiry.getTime() < now;
-              const notSent = i.state === "not_sent" && !expired;
+              const expired = i.state === "expired";
+              const notSent = i.state === "not_sent";
               const days = Math.max(1, Math.ceil((expiry.getTime() - now) / DAY_MS));
               const allowed = canAct(i, me);
               return (

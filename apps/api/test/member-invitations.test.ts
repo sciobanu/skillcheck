@@ -448,6 +448,25 @@ describe("member invitations", () => {
     expect((await preview(signInviteLink(SECRET, b.workspaceId, id))).json()).toEqual(GONE);
   });
 
+  it("a never-sent invitation past its expiry is listed as expired and its link is gone", async () => {
+    const owner = await signup();
+    mailer.failing = true;
+    let id: string;
+    try {
+      id = (await invite(owner.cookie, "unsent-old@example.test")).json().invitation.id as string;
+    } finally {
+      mailer.failing = false;
+    }
+    expect((await list(owner.cookie)).map((i) => i.state)).toEqual(["not_sent"]);
+    t.clock.now += MEMBER_INVITE_TTL_MS + 1000;
+    expect((await list(owner.cookie)).map((i) => i.state)).toEqual(["expired"]);
+    const res = await call("GET", `/api/members/invitations/${id}/link`, owner.cookie);
+    expect(res.statusCode).toBe(410);
+    expect(res.json()).toEqual(GONE);
+    // Resend still works on an expired row.
+    expect((await call("POST", `/api/members/invitations/${id}/resend`, owner.cookie)).statusCode).toBe(200);
+  });
+
   it("expired invitations are listed for 30 days", async () => {
     const owner = await signup();
     const id = (await invite(owner.cookie, "old30@example.test")).json().invitation.id as string;

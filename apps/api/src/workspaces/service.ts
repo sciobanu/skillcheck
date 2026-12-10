@@ -82,7 +82,7 @@ function view(row: InvitationRow, inviterName: string, now: number): Invitation 
     invitedBy: { id: row.invitedBy, name: inviterName },
     sentAt: row.sentAt?.toISOString() ?? null,
     expiresAt: row.expiresAt.toISOString(),
-    state: !row.sentAt ? "not_sent" : row.expiresAt.getTime() < now ? "expired" : "pending",
+    state: row.expiresAt.getTime() < now ? "expired" : !row.sentAt ? "not_sent" : "pending",
   };
 }
 
@@ -267,7 +267,8 @@ export async function invitationLink(
   workspaceId: string,
   id: string,
 ): Promise<{ link: string }> {
-  await withWorkspace(deps.db, workspaceId, (tx) => ownInvitation(tx, workspaceId, caller.id, id));
+  const row = await withWorkspace(deps.db, workspaceId, (tx) => ownInvitation(tx, workspaceId, caller.id, id));
+  if (row.expiresAt.getTime() < deps.now()) throw gone();
   return { link: linkOf(deps, workspaceId, id) };
 }
 
