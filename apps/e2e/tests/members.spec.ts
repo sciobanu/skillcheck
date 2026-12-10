@@ -54,9 +54,10 @@ test("owner, admin and member see different things on the members page and in se
 
   await page.goto("/app/members");
   for (const email of [ADMIN, MEMBER]) {
+    await page.getByRole("button", { name: "Invite member" }).click();
     await page.getByLabel("Email").fill(email);
     await page.getByRole("button", { name: "Send invitation" }).click();
-    await expect(page.getByText(`Invitation sent to ${email}.`)).toBeVisible();
+    await expect(page.getByText(`Invitation sent to ${email}`)).toBeVisible();
   }
   const adminPage = await joinAs(browser, request, ADMIN, "Ana Admin");
   const memberPage = await joinAs(browser, request, MEMBER, "Max Member");
@@ -96,6 +97,10 @@ test("owner, admin and member see different things on the members page and in se
     await expect(menuOf(memberPage, "Olga Owner")).toHaveCount(0);
     await expect(menuOf(memberPage, "Ana Admin")).toHaveCount(0);
     expect(await itemsOf(memberPage, "Max Member")).toEqual(["Leave"]);
+    await memberPage.getByRole("button", { name: "Invite member" }).click();
+    await expect(memberPage.getByRole("dialog").getByText("They join as a member.")).toBeVisible();
+    await expect(memberPage.getByRole("radio")).toHaveCount(0);
+    await memberPage.getByRole("button", { name: "Cancel" }).click();
     await memberPage.goto("/app/settings");
     await expect(memberPage.getByText("Only admins can change these settings.")).toBeVisible();
     await expect(memberPage.getByLabel("Organization name")).toBeDisabled();
@@ -104,5 +109,102 @@ test("owner, admin and member see different things on the members page and in se
   await test.step("the owner sees the delete section", async () => {
     await page.goto("/app/settings");
     await expect(page.getByRole("heading", { name: "Delete organization" })).toBeVisible();
+  });
+});
+
+test("invitations: dialog, list, not sent, expired, cancel and the join page", async ({ page, browser, request }) => {
+  const owner = "invites-owner@example.test";
+  const invitee = "invites-lena@example.test";
+  const failing = "invites-tom@example.test";
+  await page.goto("/signup");
+  await page.getByLabel("Company name").fill("Invites Hiring");
+  await page.getByLabel("Your name").fill("Olga Owner");
+  await page.getByLabel("Email").fill(owner);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+  await page.goto(await linkTo(request, owner));
+  await page.getByRole("link", { name: "Continue" }).click();
+  await page.goto("/app/members");
+  await expect(page.getByRole("heading", { name: /Invitations/ })).toHaveCount(0);
+
+  await test.step("the dialog has role cards with Member preselected and the 7-day line", async () => {
+    await page.getByRole("button", { name: "Invite member" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("radio", { name: /Member/ })).toBeChecked();
+    await expect(dialog.getByRole("radio", { name: /Admin/ })).not.toBeChecked();
+    await expect(dialog.getByText(/The link works for 7 days, until \d{1,2} [A-Z][a-z]{2} \d{4}\./)).toBeVisible();
+    await dialog.getByLabel("Email").fill(invitee);
+    await dialog.getByRole("button", { name: "Send invitation" }).click();
+    await expect(page.getByText(`Invitation sent to ${invitee}`)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Copy link" })).toBeVisible();
+  });
+
+  await test.step("the list shows email, role, sender and expiry", async () => {
+    await expect(page.getByRole("heading", { name: "Invitations · 1" })).toBeVisible();
+    const row = rowOf(page, invitee);
+    await expect(row).toContainText("Member");
+    await expect(row).toContainText(/Invited \d{1,2} [A-Z][a-z]{2} \d{4}/);
+    await expect(row).toContainText("by Olga Owner");
+    await expect(row).toContainText(/in [67] days/);
+  });
+
+  await test.step("the join page names the organization, the inviter and the role, with the email read-only", async () => {
+    const guest = await (await browser.newContext()).newPage();
+    await guest.goto(await linkTo(request, invitee));
+    await expect(guest.getByText(/Olga Owner invited you to join\s+Invites Hiring\s+as a member\./)).toBeVisible();
+    await expect(guest.getByLabel("Email")).toHaveValue(invitee);
+    await expect(guest.getByLabel("Email")).toHaveAttribute("readonly", "");
+    await guest.context().close();
+  });
+
+  await test.step("an error shows inside the dialog and keeps the email", async () => {
+    await page.getByRole("button", { name: "Invite member" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Email").fill(owner);
+    await dialog.getByRole("button", { name: "Send invitation" }).click();
+    await expect(dialog.getByRole("alert")).toBeVisible();
+    await expect(dialog.getByLabel("Email")).toHaveValue(owner);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+  });
+
+  await test.step("a failed email keeps the invitation as Not sent", async () => {
+    await request.post("/__e2e/mail-fail?on=1");
+    await page.getByRole("button", { name: "Invite member" }).click();
+    await page.getByRole("dialog").getByLabel("Email").fill(failing);
+    await page.getByRole("button", { name: "Send invitation" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await request.post("/__e2e/mail-fail?on=0");
+    await expect(page.getByText("Invitation saved, but the email couldn't be sent. Resend it or copy the link and send it yourself.")).toBeVisible();
+    await expect(rowOf(page, failing)).toContainText("Not sent");
+    await expect(rowOf(page, failing).getByRole("button", { name: "Resend" })).toBeVisible();
+  });
+
+  await test.step("resending a not-sent invitation sends it", async () => {
+    await rowOf(page, failing).getByRole("button", { name: "Resend" }).click();
+    await expect(page.getByText(`Invitation sent to ${failing}`)).toBeVisible();
+    await expect(rowOf(page, failing)).not.toContainText("Not sent");
+  });
+
+  await test.step("an expired invitation shows the pill and Resend", async () => {
+    await request.post(`/__e2e/expire-invitation?email=${encodeURIComponent(invitee)}`);
+    await page.reload();
+    const row = rowOf(page, invitee);
+    await expect(row).toContainText(/Expired \d{1,2} [A-Z][a-z]{2}/);
+    await expect(row.getByRole("button", { name: "Resend" })).toBeVisible();
+  });
+
+  await test.step("cancelling removes the row and kills the link", async () => {
+    const link = await linkTo(request, failing);
+    await page.getByRole("button", { name: `More actions for ${failing}` }).click();
+    await page.getByRole("menuitem", { name: "Cancel invitation" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel invitation" }).click();
+    await expect(rowOf(page, failing)).toHaveCount(0);
+    const guest = await (await browser.newContext()).newPage();
+    await guest.goto(link);
+    await expect(guest.getByText("This invitation is no longer valid.")).toBeVisible();
+    await expect(guest.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await guest.context().close();
   });
 });

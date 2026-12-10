@@ -1,19 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { changeRole, getMembers, inviteMember, removeMember, transferOwnership, type Member } from "../api";
+import { useState } from "react";
+import {
+  cancelMemberInvitation,
+  changeRole,
+  getMembers,
+  listMemberInvitations,
+  memberInvitationLink,
+  removeMember,
+  resendMemberInvitation,
+  transferOwnership,
+  type Member,
+  type MemberInvitation,
+} from "../api";
 import { useMe } from "../shell/useMe";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { writeClipboardText } from "../ui/clipboard";
+import { Icon } from "../ui/Icon";
 import { MenuButton, initials, type MenuItem } from "../ui/MenuButton";
 import { Toast, type ToastMessage } from "../ui/Toast";
-import { Field, FormError } from "./AuthCard";
+import { FormError } from "./AuthCard";
+import { dmy } from "./members/dates";
+import { InvitationsTable } from "./members/InvitationsTable";
+import { InviteDialog, type Sent } from "./members/InviteDialog";
 import { ROLE_LABEL } from "./roles";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "3 Nov 2026" */
-const joined = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-};
+const joined = (iso: string) => dmy(new Date(iso));
+
+const NOT_SENT = "Invitation saved, but the email couldn't be sent. Resend it or copy the link and send it yourself.";
 
 type Asking = { title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void };
 
@@ -23,20 +36,45 @@ export function Members() {
   const workspaceId = me.currentWorkspaceId;
   const workspace = me.workspaces.find((w) => w.id === workspaceId);
   const myRole = workspace?.role ?? "member";
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState<string | null>(null);
+  const [inviting, setInviting] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
   const [message, setMessage] = useState<ToastMessage | null>(null);
 
   const members = useQuery({ queryKey: ["members", workspaceId], queryFn: getMembers });
+  const invitations = useQuery({ queryKey: ["member-invitations", workspaceId], queryFn: listMemberInvitations });
   const refresh = () => qc.invalidateQueries();
   const tell = (text: string) => setMessage({ text, at: Date.now(), tone: "success" });
+  const copyLink = (getLink: () => Promise<string>, done: string) =>
+    writeClipboardText(getLink).then(
+      () => tell(done),
+      () => setMessage({ text: "The link couldn't be copied.", at: Date.now(), tone: "info" }),
+    );
 
-  const invite = useMutation({
-    mutationFn: (invited: string) => inviteMember(invited),
-    onSuccess: (_r, invited) => {
-      setSent(invited);
-      setEmail("");
+  const onSent = (s: Sent) => {
+    void refresh();
+    const action = { label: "Copy link", onClick: () => void copyLink(() => Promise.resolve(s.link), "Link copied") };
+    setMessage(
+      s.emailSent
+        ? { text: `Invitation sent to ${s.email}`, at: Date.now(), tone: "success", action }
+        : { text: NOT_SENT, at: Date.now(), tone: "info", action },
+    );
+  };
+  const resend = useMutation({
+    mutationFn: (i: MemberInvitation) => resendMemberInvitation(i.id),
+    onSuccess: (r) => {
+      void refresh();
+      setMessage(
+        r.emailSent
+          ? { text: `Invitation sent to ${r.invitation.email}`, at: Date.now(), tone: "success" }
+          : { text: NOT_SENT, at: Date.now(), tone: "info" },
+      );
+    },
+  });
+  const cancel = useMutation({
+    mutationFn: (i: MemberInvitation) => cancelMemberInvitation(i.id),
+    onSuccess: (_r, i) => {
+      void refresh();
+      tell(`Invitation to ${i.email} canceled.`);
     },
   });
   const remove = useMutation({
@@ -60,13 +98,7 @@ export function Members() {
       tell(`${members.data?.find((m) => m.userId === v.userId)?.name ?? "The member"} is now ${v.role === "admin" ? "an admin" : "a member"}.`);
     },
   });
-  const error = remove.error ?? handOver.error ?? setRole.error ?? members.error;
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    setSent(null);
-    invite.mutate(email);
-  };
+  const error = remove.error ?? handOver.error ?? setRole.error ?? resend.error ?? cancel.error ?? members.error ?? invitations.error;
 
   const menuFor = (m: Member): MenuItem[] => {
     if (m.userId === me.user.id) {
@@ -119,9 +151,13 @@ export function Members() {
           <h1>Members</h1>
           <p className="muted">People who can manage projects and candidates in {workspace?.name}.</p>
         </div>
+        <button type="button" className="btn filled" onClick={() => setInviting(true)}>
+          <Icon name="person_add" />
+          Invite member
+        </button>
       </div>
       <FormError message={error?.message} />
-      <section aria-labelledby="members-h">
+      <section aria-labelledby="members-h" className="mem-sec">
         <h2 id="members-h" className="mh">
           Members <span className="muted">· {members.data?.length ?? 0}</span>
         </h2>
@@ -160,13 +196,26 @@ export function Members() {
           </table>
         </div>
       </section>
-      <form className="card" onSubmit={submit}>
-        <h2>Invite a colleague</h2>
-        <FormError message={invite.error?.message} />
-        {sent && <p role="status">Invitation sent to {sent}.</p>}
-        <Field label="Email" type="email" autoComplete="off" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <button className="btn filled" type="submit" disabled={invite.isPending}>Send invitation</button>
-      </form>
+      {invitations.data && invitations.data.length > 0 && (
+        <InvitationsTable
+          invitations={invitations.data}
+          me={{ id: me.user.id, role: myRole }}
+          onCopy={(i) => void copyLink(() => memberInvitationLink(i.id).then((r) => r.link), "Link copied")}
+          onResend={(i) => resend.mutate(i)}
+          onCancel={(i) =>
+            setAsking({
+              title: "Cancel invitation",
+              text: `Cancel the invitation to ${i.email}? The link stops working.`,
+              confirmLabel: "Cancel invitation",
+              danger: true,
+              onConfirm: () => cancel.mutate(i),
+            })
+          }
+        />
+      )}
+      {inviting && (
+        <InviteDialog organization={workspace?.name} canInviteAdmins={myRole !== "member"} onSent={onSent} onClose={() => setInviting(false)} />
+      )}
       {asking && <ConfirmDialog {...asking} onClose={() => setAsking(null)} />}
       <Toast message={message} />
     </>

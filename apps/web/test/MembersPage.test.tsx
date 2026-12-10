@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
-import type { Me, Member } from "../src/api";
+import type { Me, Member, MemberInvitation } from "../src/api";
 import { Members } from "../src/pages/Members";
 import { useMe } from "../src/shell/useMe";
 
@@ -24,7 +24,7 @@ const MEMBERS: Member[] = [
 ];
 
 /** Signs in as the member with `userId`; their role in the organization comes from MEMBERS. */
-function setup(userId: string) {
+function setup(userId: string, invitations: MemberInvitation[] = []) {
   const mine = MEMBERS.find((m) => m.userId === userId)!;
   const me: Me = {
     user: { id: userId, name: mine.name, email: mine.email, emailVerified: true },
@@ -43,6 +43,7 @@ function setup(userId: string) {
       if (method !== "GET") writes.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       if (url === "/api/me") return json(me);
       if (url === "/api/members" && method === "GET") return json(MEMBERS);
+      if (url === "/api/members/invitations" && method === "GET") return json(invitations);
       if (method !== "GET") return new Response(null, { status: 204 });
       return json({ error: "unexpected " + url }, 500);
     }),
@@ -115,4 +116,66 @@ it("Make owner and Remove ask first", async () => {
   await userEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
   await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));
   await waitFor(() => expect(writes).toEqual([{ method: "DELETE", url: "/api/members/u3", body: undefined }]));
+});
+
+const day = 24 * 60 * 60 * 1000;
+const invitation = (over: Partial<MemberInvitation>): MemberInvitation => ({
+  id: "i1",
+  email: "new@example.com",
+  role: "member",
+  invitedBy: { id: "u1", name: "Ada Owner" },
+  sentAt: new Date(Date.now() - day).toISOString(),
+  expiresAt: new Date(Date.now() + 6 * day).toISOString(),
+  state: "pending",
+  ...over,
+});
+
+it("lists invitations with sender, expiry and actions, and hides the section when there are none", async () => {
+  setup("u1", [invitation({})]);
+  const r = await screen.findByRole("row", { name: /new@example.com/ });
+  expect(screen.getByRole("heading", { name: /Invitations\s*· 1/ })).toBeVisible();
+  expect(within(r).getByText("by Ada Owner")).toBeVisible();
+  expect(within(r).getByText(/in [56] days/)).toBeVisible();
+  expect(within(r).getByRole("button", { name: /Copy invitation link/ })).toBeVisible();
+});
+
+it("shows no Invitations section without invitations", async () => {
+  setup("u1");
+  await screen.findByText("Bob Admin");
+  expect(screen.queryByRole("heading", { name: /Invitations/ })).toBeNull();
+});
+
+it("renders a not-sent invitation past its expiry as expired, without Copy link", async () => {
+  setup("u1", [invitation({ state: "not_sent", sentAt: null, expiresAt: new Date(Date.now() - 2 * day).toISOString() })]);
+  const r = await screen.findByRole("row", { name: /new@example.com/ });
+  expect(within(r).getByText(/Expired \d{1,2} [A-Z][a-z]{2}/)).toBeVisible();
+  expect(within(r).getByRole("button", { name: "Resend" })).toBeVisible();
+  expect(within(r).queryByRole("button", { name: /Copy invitation link/ })).toBeNull();
+});
+
+it("a member acts only on member-role invitations they sent", async () => {
+  setup("u3", [
+    invitation({ id: "i1", email: "mine@example.com", invitedBy: { id: "u3", name: "Cy Member" } }),
+    invitation({ id: "i2", email: "theirs@example.com" }),
+    invitation({ id: "i3", email: "admin@example.com", role: "admin", invitedBy: { id: "u3", name: "Cy Member" } }),
+  ]);
+  const mine = await screen.findByRole("row", { name: /mine@example.com/ });
+  expect(within(mine).getByRole("button", { name: /More actions/ })).toBeVisible();
+  expect(within(screen.getByRole("row", { name: /theirs@example.com/ })).queryByRole("button")).toBeNull();
+  expect(within(screen.getByRole("row", { name: /admin@example.com/ })).queryByRole("button")).toBeNull();
+});
+
+it("the invite dialog offers the Admin role to admins and not to members", async () => {
+  setup("u2");
+  await userEvent.click(await screen.findByRole("button", { name: "Invite member" }));
+  expect(within(screen.getByRole("dialog")).getByRole("radio", { name: /Member/ })).toBeChecked();
+  expect(within(screen.getByRole("dialog")).getByRole("radio", { name: /Admin/ })).toBeVisible();
+  expect(screen.getByText(/The link works for 7 days, until \d{1,2} [A-Z][a-z]{2} \d{4}\./)).toBeVisible();
+});
+
+it("the invite dialog gives a member no role choice", async () => {
+  setup("u3");
+  await userEvent.click(await screen.findByRole("button", { name: "Invite member" }));
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(screen.getByText("They join as a member.")).toBeVisible();
 });

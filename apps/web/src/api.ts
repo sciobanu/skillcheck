@@ -99,6 +99,16 @@ export type MemberInvitation = {
 };
 export const inviteMember = (email: string, role: "admin" | "member" = "member") =>
   request<{ invitation: MemberInvitation; link: string; emailSent: boolean }>("POST", "/api/members/invite", { email, role });
+export const listMemberInvitations = () => request<MemberInvitation[]>("GET", "/api/members/invitations");
+export const memberInvitationLink = (id: string) =>
+  request<{ link: string }>("GET", `/api/members/invitations/${encodeURIComponent(id)}/link`);
+export const resendMemberInvitation = (id: string) =>
+  request<{ invitation: MemberInvitation; emailSent: boolean }>("POST", `/api/members/invitations/${encodeURIComponent(id)}/resend`);
+export const cancelMemberInvitation = (id: string) =>
+  request<void>("DELETE", `/api/members/invitations/${encodeURIComponent(id)}`);
+export type JoinPreview = { organization: string; inviter: string; role: "admin" | "member"; email: string };
+export const getJoinPreview = (token: string) =>
+  request<JoinPreview>("GET", `/api/members/join-preview?token=${encodeURIComponent(token)}`);
 export const acceptInvite = (b: { token: string; name?: string; password?: string }) =>
   request<{ workspaceId: string }>("POST", "/api/members/accept", b);
 export const removeMember = (userId: string) => request<void>("DELETE", `/api/members/${userId}`);

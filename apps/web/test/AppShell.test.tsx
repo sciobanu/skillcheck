@@ -31,6 +31,7 @@ function setup(
     if (url === "/api/auth/verify/resend" && init?.method === "POST") return resend();
     if (url === "/api/auth/signout" && init?.method === "POST") return json({ ok: true });
     if (url === "/api/projects" || url === "/api/templates") return json([]);
+    if (url === "/api/members/invitations") return json([]);
     if (url === "/api/members")
       return json([
         { userId: "u1", name: "Ada Owner", email: "ada@example.com", role: "owner", joinedAt: "2026-11-03T09:00:00Z" },
@@ -64,7 +65,7 @@ const ws = (id: string, name: string, owner: boolean) => ({
   dpaAccepted: true,
 });
 
-it("owner sees members with owner actions, the invite form and the unverified banner", async () => {
+it("owner sees members with owner actions, the invite button and the unverified banner", async () => {
   setup("/app/members", () => ({
     user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: false },
     workspaces: [ws("w1", "Acme", true)],
@@ -78,7 +79,7 @@ it("owner sees members with owner actions, the invite form and the unverified ba
   await userEvent.click(screen.getByRole("button", { name: "Actions for Bob Member" }));
   expect(screen.getByRole("menuitem", { name: "Remove" })).toBeVisible();
   expect(screen.getByRole("menuitem", { name: "Make owner" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Send invitation" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Invite member" })).toBeEnabled();
 });
 
 it("a non-owner can invite but has no owner actions and can leave", async () => {
@@ -91,7 +92,7 @@ it("a non-owner can invite but has no owner actions and can leave", async () => 
   }));
 
   expect(await screen.findByText("Ada Owner")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Send invitation" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "Invite member" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "Actions for Ada Owner" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Actions for Bob Member" }));
   expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Leave"]);
