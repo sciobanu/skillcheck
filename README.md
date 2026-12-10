@@ -237,7 +237,7 @@ Two-step sign-in is not there yet, so give this account a strong password that y
 
 ## Deploy to Google Cloud
 
-One command puts the hosted version on Google Cloud: one Docker image on Cloud Run, PostgreSQL on Cloud SQL, and email through any SMTP provider, all in one EU region. The infrastructure is Terraform in `infra/`; `scripts/deploy.sh` ties it together.
+One command puts the hosted version on Google Cloud: one Docker image on Cloud Run, PostgreSQL on Cloud SQL, and email through any SMTP provider or a Microsoft 365 mailbox, all in one EU region. The infrastructure is Terraform in `infra/`; `scripts/deploy.sh` ties it together.
 
 There are two addresses:
 
@@ -276,6 +276,47 @@ The bucket holds the Terraform state; it stays private and versioned.
 
 Choose an SMTP email provider (Brevo, for example), verify the sending address or domain there, and note its SMTP URL and the sender address. The sender address becomes `SKILLCHECK_MAIL_FROM`. For a first test you can use a Gmail account with an app password instead; that is for testing only, until you have a real provider and your own domain.
 
+#### Sending from Microsoft 365 (Exchange Online)
+
+Exchange Online no longer accepts password sign-ins over SMTP, so for a Microsoft 365 mailbox the app sends through Microsoft Graph instead, as the mailbox of `SKILLCHECK_MAIL_FROM` (Graph shows the mailbox's own display name; only the address is used). An administrator of the Microsoft 365 organization does this once:
+
+1. In the Microsoft Entra admin center, **App registrations › New registration**: single tenant, no redirect URI. Note the **Directory (tenant) ID** and the **Application (client) ID**.
+2. Give it the Microsoft Graph **application** permission `Mail.Send` and **Grant admin consent**. On its own, that lets the app send as any mailbox in the organization, so limit it to the one mailbox, in Exchange Online PowerShell (`Connect-ExchangeOnline`), in one of two ways:
+   - **RBAC for Applications** (Microsoft's current way). Here the Exchange role grants the permission, so remove the `Mail.Send` permission from the app registration again (step 2's grant applies to every mailbox and adds to the role's). `<object id>` is the Object ID of the app under **Enterprise applications**:
+
+     ```powershell
+     New-ServicePrincipal -AppId <client id> -ObjectId <object id> -DisplayName "Vettora mail"
+     New-ManagementScope -Name "Vettora sender" -RecipientRestrictionFilter "PrimarySmtpAddress -eq 'hello@example.test'"
+     New-ManagementRoleAssignment -App <client id> -Role "Application Mail.Send" -CustomResourceScope "Vettora sender"
+     Test-ServicePrincipalAuthorization -Identity <client id> -Resource hello@example.test
+     ```
+
+   - **An application access policy** (the older way), which keeps step 2's grant and restricts it to the members of a mail-enabled security group that holds only the sending mailbox:
+
+     ```powershell
+     New-ApplicationAccessPolicy -AppId <client id> -PolicyScopeGroupId vettora-senders@example.test -AccessRight RestrictAccess -Description "Vettora sends only as hello@example.test"
+     Test-ApplicationAccessPolicy -Identity hello@example.test -AppId <client id>
+     ```
+
+   Either can take up to an hour or so to apply.
+3. **Certificates & secrets › New client secret**. Copy its **Value** (not the Secret ID); it is shown once. Note when it expires: before then, create a new one and add it as described below.
+
+Then deploy with the two IDs as well. They are not secret, but keep them out of the repository:
+
+```bash
+export SKILLCHECK_MAIL_FROM='Vettora <hello@example.test>'
+export SKILLCHECK_MS_TENANT_ID=<directory (tenant) id>
+export SKILLCHECK_MS_CLIENT_ID=<application (client) id>
+```
+
+With these set, `scripts/deploy.sh` needs no SMTP URL; it stops instead until the client secret is in Secret Manager, which you add in your own terminal:
+
+```bash
+bash -c 'read -rsp "Client secret: " u && printf %s "$u" | gcloud secrets versions add skillcheck-ms-client-secret --project my-project --data-file=-'
+```
+
+The server reads the secret when it starts, so after adding a new value run `scripts/deploy.sh` again (the sweep job reads it on its next run). Without the two variables, email goes through SMTP as below. Locally, the same works with `MS_TENANT_ID`, `MS_CLIENT_ID` and `MS_CLIENT_SECRET` in `.env` (all three, or none for `SMTP_URL`).
+
 ### 3. First deploy
 
 ```bash
@@ -287,6 +328,7 @@ export SKILLCHECK_MAIL_FROM='Vettora <no-reply@example.com>'
 #           SKILLCHECK_SITE_DOMAIN (the landing page, see Custom domains below),
 #           SKILLCHECK_PLATFORM_ADMINS (see Platform admin above),
 #           SKILLCHECK_ALERT_EMAIL (see Background jobs and alerts below)
+#           SKILLCHECK_MS_TENANT_ID, SKILLCHECK_MS_CLIENT_ID (see Sending from Microsoft 365 above)
 
 scripts/deploy.sh
 ```
@@ -324,7 +366,8 @@ Open `<url>/signup`, sign up, and wait for the verification email.
     -var "project_id=$SKILLCHECK_PROJECT" -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT" \
     -var "mail_from=$SKILLCHECK_MAIL_FROM" -var "region=${SKILLCHECK_REGION:-europe-west1}" \
     -var "domain=${SKILLCHECK_DOMAIN:-}" -var "site_domain=$SKILLCHECK_SITE_DOMAIN" \
-    -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
+    -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}" \
+    -var "ms_tenant_id=${SKILLCHECK_MS_TENANT_ID:-}" -var "ms_client_id=${SKILLCHECK_MS_CLIENT_ID:-}"
   terraform -chdir=infra output site_dns_records
   ```
 

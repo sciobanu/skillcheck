@@ -25,6 +25,7 @@ cat > "$WORK/bin/gcloud" <<'STUB'
 #!/usr/bin/env bash
 echo "gcloud $*" >> "$STUB_LOG"
 case "$*" in
+  *"secrets versions list skillcheck-ms-client-secret"*) [ -n "${STUB_MS_EMPTY:-}" ] || echo 1 ;;
   *"secrets versions list"*) [ -n "${STUB_SMTP_EMPTY:-}" ] || echo 1 ;;
   *"run jobs execute"*) [ -z "${STUB_JOB_FAIL:-}" ] || exit 1 ;;
   *"auth print-access-token"*) echo STUB-SECRET-TOKEN ;;
@@ -139,6 +140,30 @@ check "exactly one apply, limited to targets" \
 check "no build without the SMTP URL" not_called "docker build"
 check "no rollout without the SMTP URL" not_called "run deploy"
 
+MS_VARS=(SKILLCHECK_MS_TENANT_ID=00000000-0000-0000-0000-000000000001 SKILLCHECK_MS_CLIENT_ID=00000000-0000-0000-0000-000000000002)
+
+run "Microsoft Graph tenant without a client ID" 1 "SKILLCHECK_MS_CLIENT_ID is missing" \
+  SKILLCHECK_MS_TENANT_ID=00000000-0000-0000-0000-000000000001
+check "nothing ran with only the tenant ID" nothing_ran
+run "Microsoft Graph client ID without a tenant" 1 "SKILLCHECK_MS_TENANT_ID is missing" \
+  SKILLCHECK_MS_CLIENT_ID=00000000-0000-0000-0000-000000000002
+check "nothing ran with only the client ID" nothing_ran
+
+run "missing Microsoft Graph secret version" 1 \
+  "gcloud secrets versions add skillcheck-ms-client-secret --project my-project --data-file=-" \
+  "${MS_VARS[@]}" STUB_MS_EMPTY=1
+check "the Graph secret prompt reads the value hidden" bash -c 'grep -qF "read -rsp \"Client secret: \" u" "$OUT_LOG"'
+check "with Graph the SMTP secret is not checked" not_called "skillcheck-smtp-url"
+check "no build without the Graph secret" not_called "docker build"
+check "no second apply without the Graph secret" \
+  bash -c '[ "$(grep -c "^terraform .* apply" "$STUB_LOG")" = 1 ]'
+
+run "Microsoft Graph without an SMTP URL" 0 "https://example.test" "${MS_VARS[@]}" STUB_SMTP_EMPTY=1
+check "the Graph secret is checked" called "gcloud secrets versions list skillcheck-ms-client-secret"
+check "the Graph IDs reach both applies" \
+  bash -c '[ "$(grep -c -- "-var ms_tenant_id=00000000-0000-0000-0000-000000000001 -var ms_client_id=00000000-0000-0000-0000-000000000002" "$STUB_LOG")" = 2 ]'
+check "with Graph the server is deployed" called "run deploy skillcheck"
+
 run "migration failure stops before the rollout" 1 "Migration failed" STUB_JOB_FAIL=1
 check "migration was attempted" called "run jobs execute"
 check "server was not redeployed" not_called "run deploy"
@@ -176,6 +201,9 @@ check "no platform admins by default" called "-var platform_admin_emails= -var"
 check "no alert email by default" called "-var alert_email= "
 check "no landing page by default" bash -c '! grep -qE "^(pnpm|node) " "$STUB_LOG"'
 check "empty site domain reaches Terraform" called "-var site_domain= "
+check "no Microsoft Graph by default" called "-var ms_tenant_id= -var ms_client_id= "
+check "SMTP secret is checked by default" called "gcloud secrets versions list skillcheck-smtp-url"
+check "Graph secret is not checked by default" not_called "versions list skillcheck-ms-client-secret"
 check "no site DNS records without a site domain" bash -c '! grep -qF STUB-SITE-DNS-RECORD "$OUT_LOG"'
 
 run "platform admins" 0 "https://example.test" SKILLCHECK_PLATFORM_ADMINS=ops@example.test,second@example.test

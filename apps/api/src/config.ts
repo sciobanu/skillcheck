@@ -3,6 +3,8 @@ import { z } from "zod";
 // The value shipped in .env.example; running with it would make session cookies forgeable.
 const PLACEHOLDER_SECRET = "change-me-to-32-or-more-random-characters";
 
+const optionalText = z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional());
+
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1).optional(),
   DB_HOST: z.string().min(1).optional(),
@@ -15,7 +17,8 @@ const envSchema = z.object({
     .min(32, "must be at least 32 characters")
     .refine((v) => v !== PLACEHOLDER_SECRET, "must be changed from the .env.example placeholder"),
   APP_URL: z.string().min(1),
-  SMTP_URL: z.string().min(1),
+  // Not needed when email goes through Microsoft Graph (MS_*).
+  SMTP_URL: z.string().min(1).optional(),
   MAIL_FROM: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(3000),
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
@@ -25,7 +28,13 @@ const envSchema = z.object({
   WEB_DIST: z.string().min(1).optional(),
   // Comma-separated emails of the Vettora operators (platform admins); empty means none.
   PLATFORM_ADMIN_EMAILS: z.string().default(""),
+  // All three send through Microsoft Graph (Exchange Online) instead of SMTP; empty counts as unset.
+  MS_TENANT_ID: optionalText,
+  MS_CLIENT_ID: optionalText,
+  MS_CLIENT_SECRET: optionalText,
 });
+
+const GRAPH_KEYS = ["MS_TENANT_ID", "MS_CLIENT_ID", "MS_CLIENT_SECRET"] as const;
 
 export interface DatabaseUrlParts {
   host: string;
@@ -50,7 +59,9 @@ export interface Config {
   databaseUrl: string;
   sessionSecret: string;
   appUrl: string;
-  smtpUrl: string;
+  /** Exactly one of smtpUrl and graph is set. */
+  smtpUrl?: string;
+  graph?: { tenantId: string; clientId: string; clientSecret: string };
   mailFrom: string;
   port: number;
   authRateLimitPerMin: number;
@@ -84,11 +95,23 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
       password: e.DB_PASSWORD!,
     });
   }
+  const graphSet = GRAPH_KEYS.filter((k) => e[k] !== undefined);
+  if (graphSet.length > 0 && graphSet.length < GRAPH_KEYS.length) {
+    const missing = GRAPH_KEYS.filter((k) => e[k] === undefined);
+    throw new Error(
+      `Invalid configuration: set all of MS_TENANT_ID, MS_CLIENT_ID, MS_CLIENT_SECRET to send through Microsoft Graph, or none of them (missing: ${missing.join(", ")})`,
+    );
+  }
+  const graph =
+    graphSet.length > 0 ? { tenantId: e.MS_TENANT_ID!, clientId: e.MS_CLIENT_ID!, clientSecret: e.MS_CLIENT_SECRET! } : undefined;
+  if (graph === undefined && e.SMTP_URL === undefined) {
+    throw new Error("Invalid configuration: SMTP_URL: required unless MS_TENANT_ID, MS_CLIENT_ID and MS_CLIENT_SECRET are set");
+  }
   return {
     databaseUrl,
     sessionSecret: e.SESSION_SECRET,
     appUrl: e.APP_URL,
-    smtpUrl: e.SMTP_URL,
+    ...(graph === undefined ? { smtpUrl: e.SMTP_URL } : { graph }),
     mailFrom: e.MAIL_FROM,
     port: e.PORT,
     authRateLimitPerMin: e.AUTH_RATE_LIMIT_PER_MIN,

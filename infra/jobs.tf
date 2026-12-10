@@ -64,12 +64,22 @@ resource "google_cloud_run_v2_job" "sweep" {
             }
           }
         }
-        env {
-          name = "SMTP_URL"
-          value_source {
-            secret_key_ref {
-              secret  = google_secret_manager_secret.this["smtp_url"].secret_id
-              version = "latest"
+        dynamic "env" {
+          for_each = local.mail_env
+          content {
+            name  = env.key
+            value = env.value
+          }
+        }
+        dynamic "env" {
+          for_each = local.mail_secret_env
+          content {
+            name = env.key
+            value_source {
+              secret_key_ref {
+                secret  = google_secret_manager_secret.this[env.value].secret_id
+                version = "latest"
+              }
             }
           }
         }

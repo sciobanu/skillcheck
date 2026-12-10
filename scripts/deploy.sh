@@ -19,6 +19,11 @@
 #                               (Vettora operators), default none
 #   SKILLCHECK_ALERT_EMAIL      email address that receives the alerts (errors,
 #                               job failures, uptime), default none: no notifications
+#   SKILLCHECK_MS_TENANT_ID     with SKILLCHECK_MS_CLIENT_ID: send the emails
+#   SKILLCHECK_MS_CLIENT_ID     through Microsoft Graph (Exchange Online) as the
+#                               SKILLCHECK_MAIL_FROM mailbox, with this Entra app
+#                               registration and the client secret in
+#                               skillcheck-ms-client-secret, instead of SMTP
 #   SKILLCHECK_AUTO_APPROVE=1   apply Terraform without asking for approval
 #
 # Usage: scripts/deploy.sh
@@ -32,6 +37,15 @@ for v in SKILLCHECK_PROJECT SKILLCHECK_BILLING_ACCOUNT SKILLCHECK_STATE_BUCKET S
 done
 if [ -n "$missing" ]; then
   echo "Missing environment variables:$missing" >&2
+  exit 1
+fi
+
+if [ -n "${SKILLCHECK_MS_TENANT_ID:-}" ] && [ -z "${SKILLCHECK_MS_CLIENT_ID:-}" ]; then
+  echo "SKILLCHECK_MS_TENANT_ID is set but SKILLCHECK_MS_CLIENT_ID is missing: set both to send through Microsoft Graph, or neither for SMTP." >&2
+  exit 1
+fi
+if [ -z "${SKILLCHECK_MS_TENANT_ID:-}" ] && [ -n "${SKILLCHECK_MS_CLIENT_ID:-}" ]; then
+  echo "SKILLCHECK_MS_CLIENT_ID is set but SKILLCHECK_MS_TENANT_ID is missing: set both to send through Microsoft Graph, or neither for SMTP." >&2
   exit 1
 fi
 
@@ -67,13 +81,15 @@ TF_VARS=(
   -var "region=$REGION"
   -var "domain=$DOMAIN"
   -var "site_domain=$SITE_DOMAIN"
+  -var "ms_tenant_id=${SKILLCHECK_MS_TENANT_ID:-}"
+  -var "ms_client_id=${SKILLCHECK_MS_CLIENT_ID:-}"
 )
 
 echo "==> Terraform init"
 "${TF[@]}" init -input=false -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
 
-# The server cannot be created until the SMTP secret has a value, so the APIs
-# and the secrets come first.
+# The server cannot be created until the email secret (the SMTP URL, or the
+# Microsoft Graph client secret) has a value, so the APIs and the secrets come first.
 echo "==> Terraform apply, part 1: project APIs and secrets"
 "${TF[@]}" apply "${TF_VARS[@]}" ${APPLY_ARGS[@]+"${APPLY_ARGS[@]}"} \
   -target=google_project_service.this \
@@ -82,19 +98,41 @@ echo "==> Terraform apply, part 1: project APIs and secrets"
   -target=google_secret_manager_secret_version.db_app_password \
   -target=google_secret_manager_secret_version.session_secret
 
+if [ -n "${SKILLCHECK_MS_TENANT_ID:-}" ]; then
+  mail_secret=skillcheck-ms-client-secret
+else
+  mail_secret=skillcheck-smtp-url
+fi
+
 # Right after the APIs are enabled, Secret Manager can take a moment to answer.
-smtp_version=""
+mail_version=""
 listed=0
 for _ in 1 2 3 4 5 6; do
-  if smtp_version="$(gcloud secrets versions list skillcheck-smtp-url --project "$PROJECT" \
+  if mail_version="$(gcloud secrets versions list "$mail_secret" --project "$PROJECT" \
     --filter=state:enabled --limit=1 --format='value(name)')"; then
     listed=1
     break
   fi
   sleep 10
 done
-[ "$listed" = 1 ] || fail "could not list the versions of skillcheck-smtp-url; check that you are signed in (gcloud auth login) and that project $PROJECT exists, then run again"
-if [ -z "$smtp_version" ]; then
+[ "$listed" = 1 ] || fail "could not list the versions of $mail_secret; check that you are signed in (gcloud auth login) and that project $PROJECT exists, then run again"
+if [ -z "$mail_version" ] && [ "$mail_secret" = skillcheck-ms-client-secret ]; then
+  cat >&2 <<EOF
+
+The secret skillcheck-ms-client-secret has no value yet. Add it in your own
+terminal (it reads the value without showing it, so it stays out of the screen
+and the shell history):
+
+  bash -c 'read -rsp "Client secret: " u && printf %s "\$u" | gcloud secrets versions add skillcheck-ms-client-secret --project $PROJECT --data-file=-'
+
+The value is the client secret's Value (not its Secret ID) from the app
+registration's Certificates & secrets page in the Microsoft Entra admin center.
+
+Then run scripts/deploy.sh again.
+EOF
+  exit 1
+fi
+if [ -z "$mail_version" ]; then
   cat >&2 <<EOF
 
 The secret skillcheck-smtp-url has no value yet. Add it in your own terminal

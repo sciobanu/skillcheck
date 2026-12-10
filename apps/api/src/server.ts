@@ -1,7 +1,7 @@
 import { buildApp } from "./app.js";
 import { loadConfig } from "./config.js";
 import { createDb, SERVER_POOL_MAX } from "./db/client.js";
-import { SmtpMailer } from "./email/mailer.js";
+import { createMailer } from "./email/create.js";
 import { errorReport } from "./http/logging.js";
 
 // Cloud Run sends SIGTERM and allows 10 seconds before killing the instance.
@@ -11,7 +11,7 @@ const config = loadConfig();
 const db = createDb(config.databaseUrl, { max: SERVER_POOL_MAX });
 const app = buildApp({
   db,
-  mailer: new SmtpMailer(config.smtpUrl, config.mailFrom),
+  mailer: createMailer(config),
   config,
   logger: true,
 });

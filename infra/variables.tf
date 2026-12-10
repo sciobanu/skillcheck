@@ -13,6 +13,23 @@ variable "mail_from" {
   type        = string
 }
 
+variable "ms_tenant_id" {
+  description = "Microsoft Entra tenant ID of the app registration that sends the emails through Microsoft Graph (Exchange Online); empty to send through SMTP. Set together with ms_client_id."
+  type        = string
+  default     = ""
+}
+
+variable "ms_client_id" {
+  description = "Application (client) ID of that app registration; empty to send through SMTP. Set together with ms_tenant_id."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = (var.ms_client_id == "") == (var.ms_tenant_id == "")
+    error_message = "Set both ms_tenant_id and ms_client_id (email through Microsoft Graph) or neither (email through SMTP)."
+  }
+}
+
 variable "platform_admin_emails" {
   description = "Comma-separated emails of the platform admins (Vettora operators); each must also be verified in the app. Empty means none."
   type        = string

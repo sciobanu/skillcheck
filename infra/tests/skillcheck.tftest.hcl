@@ -620,3 +620,92 @@ run "request_logs_with_link_tokens_are_not_kept" {
     error_message = "The exclusion must not hide the sweep job's logs."
   }
 }
+
+run "email_through_smtp_by_default" {
+  command = plan
+
+  assert {
+    condition = length([
+      for e in concat(
+        tolist(google_cloud_run_v2_service.server.template[0].containers[0].env),
+        tolist(google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env),
+      ) : e if startswith(e.name, "MS_")
+    ]) == 0
+    error_message = "Without the Microsoft Graph variables the server and the sweep job must get no MS_* setting."
+  }
+
+  assert {
+    condition = (
+      length([
+        for b in google_secret_manager_secret_iam_member.access : b
+        if b.secret_id == "skillcheck-smtp-url" && b.member == "serviceAccount:skillcheck-run@test-project.iam.gserviceaccount.com"
+      ]) == 1 &&
+      length([
+        for b in google_secret_manager_secret_iam_member.access : b if b.secret_id == "skillcheck-ms-client-secret"
+      ]) == 0
+    )
+    error_message = "With SMTP the server account must read the SMTP URL and nobody the Graph client secret."
+  }
+
+  assert {
+    condition     = google_secret_manager_secret.this["ms_client_secret"].secret_id == "skillcheck-ms-client-secret"
+    error_message = "The Graph client secret must exist even with SMTP, so it can be filled in before switching."
+  }
+}
+
+run "email_through_microsoft_graph" {
+  command = plan
+
+  variables {
+    ms_tenant_id = "00000000-0000-0000-0000-000000000001"
+    ms_client_id = "00000000-0000-0000-0000-000000000002"
+  }
+
+  assert {
+    condition = alltrue([
+      for env in [
+        google_cloud_run_v2_service.server.template[0].containers[0].env,
+        google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env,
+      ] :
+      sort([for e in env : e.name if length(e.value_source) > 0]) == tolist(["DB_PASSWORD", "MS_CLIENT_SECRET", "SESSION_SECRET"]) &&
+      one([for e in env : e.value if e.name == "MS_TENANT_ID"]) == "00000000-0000-0000-0000-000000000001" &&
+      one([for e in env : e.value if e.name == "MS_CLIENT_ID"]) == "00000000-0000-0000-0000-000000000002"
+    ])
+    error_message = "With Graph the server and the sweep job must get MS_TENANT_ID and MS_CLIENT_ID as values and MS_CLIENT_SECRET, not SMTP_URL, as a secret."
+  }
+
+  assert {
+    condition = one([
+      for e in google_cloud_run_v2_service.server.template[0].containers[0].env : e.value_source[0].secret_key_ref[0].secret
+      if e.name == "MS_CLIENT_SECRET"
+    ]) == "skillcheck-ms-client-secret"
+    error_message = "MS_CLIENT_SECRET must come from skillcheck-ms-client-secret."
+  }
+
+  assert {
+    condition = (
+      length([
+        for b in google_secret_manager_secret_iam_member.access : b
+        if b.secret_id == "skillcheck-ms-client-secret" && b.member == "serviceAccount:skillcheck-run@test-project.iam.gserviceaccount.com"
+      ]) == 1 &&
+      length([
+        for b in google_secret_manager_secret_iam_member.access : b if b.secret_id == "skillcheck-smtp-url"
+      ]) == 0 &&
+      length([
+        for b in google_secret_manager_secret_iam_member.access : b
+        if b.secret_id == "skillcheck-ms-client-secret" && b.member != "serviceAccount:skillcheck-run@test-project.iam.gserviceaccount.com"
+      ]) == 0
+    )
+    error_message = "With Graph only the server account may read the Graph client secret, and nobody the SMTP URL."
+  }
+}
+
+run "microsoft_graph_needs_both_ids" {
+  command = plan
+
+  variables {
+    ms_tenant_id = "00000000-0000-0000-0000-000000000001"
+  }
+
+  expect_failures = [var.ms_client_id]
+}

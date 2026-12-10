@@ -2,7 +2,7 @@
 import type { JobLog } from "./attempts/notify.js";
 import { loadConfig } from "./config.js";
 import { createDb } from "./db/client.js";
-import { SmtpMailer } from "./email/mailer.js";
+import { createMailer } from "./email/create.js";
 import { runSweep } from "./jobs/sweep.js";
 
 /** One JSON line per entry, in the shape Cloud Logging reads (severity, message). */
@@ -15,7 +15,7 @@ const db = createDb(config.databaseUrl, { max: 2 });
 try {
   const report = await runSweep({
     db,
-    mailer: new SmtpMailer(config.smtpUrl, config.mailFrom),
+    mailer: createMailer(config),
     appUrl: config.appUrl,
     now: Date.now,
     log,

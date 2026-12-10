@@ -73,5 +73,38 @@ describe("parseConfig", () => {
       ).toEqual(["ops@example.test", "second@example.test"]));
   });
 
+  describe("Microsoft Graph email", () => {
+    const graph = { MS_TENANT_ID: "tenant-0000", MS_CLIENT_ID: "client-0000", MS_CLIENT_SECRET: "secret-0000" };
+    it("uses SMTP without the MS_* variables", () => {
+      const c = parseConfig(env);
+      expect(c.smtpUrl).toBe("smtp://localhost:1025");
+      expect(c.graph).toBeUndefined();
+    });
+    it("uses Graph when all three are set, without SMTP_URL", () => {
+      const { SMTP_URL: _omit, ...rest } = env;
+      const c = parseConfig({ ...rest, ...graph });
+      expect(c.graph).toEqual({ tenantId: "tenant-0000", clientId: "client-0000", clientSecret: "secret-0000" });
+      expect(c.smtpUrl).toBeUndefined();
+    });
+    it("prefers Graph when SMTP_URL is also set", () => {
+      const c = parseConfig({ ...env, ...graph });
+      expect(c.graph).toBeDefined();
+      expect(c.smtpUrl).toBeUndefined();
+    });
+    it("names the missing MS_* variable of a partial set", () => {
+      expect(() => parseConfig({ ...env, MS_TENANT_ID: "t", MS_CLIENT_ID: "c" })).toThrow(/missing: MS_CLIENT_SECRET\)/);
+      expect(() => parseConfig({ ...env, MS_CLIENT_SECRET: "s" })).toThrow(/missing: MS_TENANT_ID, MS_CLIENT_ID\)/);
+    });
+    it("treats empty MS_* values as unset", () => {
+      expect(parseConfig({ ...env, MS_TENANT_ID: "", MS_CLIENT_ID: "", MS_CLIENT_SECRET: "" }).graph).toBeUndefined();
+      expect(() => parseConfig({ ...env, ...graph, MS_CLIENT_SECRET: "" })).toThrow(/missing: MS_CLIENT_SECRET/);
+    });
+    it("never puts the secret in the error", () => {
+      expect(() => parseConfig({ ...env, MS_TENANT_ID: "t", MS_CLIENT_SECRET: "secret-0000" })).toThrow(
+        expect.objectContaining({ message: expect.not.stringContaining("secret-0000") }),
+      );
+    });
+  });
+
   it("passes WEB_DIST through", () => expect(parseConfig({ ...env, WEB_DIST: "/srv/web" }).webDist).toBe("/srv/web"));
 });

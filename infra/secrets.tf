@@ -18,7 +18,19 @@ locals {
     db_app_password   = "skillcheck-db-app-password"
     session_secret    = "skillcheck-session-secret"
     smtp_url          = "skillcheck-smtp-url"
+    ms_client_secret  = "skillcheck-ms-client-secret"
   }
+
+  # Email goes through Microsoft Graph when its app registration is given, otherwise through SMTP.
+  use_graph = var.ms_tenant_id != ""
+
+  # The server and the sweep job get only the settings of the email route in use:
+  # a secret reference without a version would stop them from starting.
+  mail_env = local.use_graph ? {
+    MS_TENANT_ID = var.ms_tenant_id
+    MS_CLIENT_ID = var.ms_client_id
+  } : {}
+  mail_secret_env = local.use_graph ? { MS_CLIENT_SECRET = "ms_client_secret" } : { SMTP_URL = "smtp_url" }
 }
 
 resource "google_secret_manager_secret" "this" {
@@ -53,5 +65,6 @@ resource "google_secret_manager_secret_version" "session_secret" {
   secret_data = random_password.session.result
 }
 
-# skillcheck-smtp-url gets no version here: the owner adds it with
-# gcloud secrets versions add, so the value never enters the Terraform state.
+# skillcheck-smtp-url and skillcheck-ms-client-secret get no version here: the
+# owner adds the one in use with gcloud secrets versions add, so the value never
+# enters the Terraform state.
