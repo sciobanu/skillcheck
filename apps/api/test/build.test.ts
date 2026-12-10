@@ -103,6 +103,7 @@ describe("production build", () => {
       submitted: 0,
       notified: 0,
       deleted: 0,
+      memberInvitationsDeleted: 0,
       failed: 0,
     });
   });

@@ -33,7 +33,7 @@ describe("the data-processing agreement", () => {
     await t.adminDb.update(users).set({ emailVerifiedAt: new Date(t.clock.now) }).where(eq(users.id, owner.userId));
     await t.adminDb.update(workspaces).set({ dpaAcceptedAt: null, dpaVersion: null }).where(eq(workspaces.id, owner.workspaceId));
     const memberEmail = `dpa-member${n}@example.test`;
-    expect((await call("POST", "/api/members/invite", owner.cookie, { email: memberEmail })).statusCode).toBe(202);
+    expect((await call("POST", "/api/members/invite", owner.cookie, { email: memberEmail })).statusCode).toBe(201);
     const mail = t.mailer.sent.filter((m) => m.to === memberEmail).at(-1)!;
     const joined = await call("POST", "/api/members/accept", undefined, { token: tokenIn(mail.text), name: "Max", password: PASSWORD });
     expect(joined.statusCode).toBe(200);

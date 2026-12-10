@@ -55,9 +55,16 @@ describe("invite rate limit", () => {
     const b = await signup("inv-b@example.com");
     const send = (cookie: string, n: number) =>
       t.app.inject({ method: "POST", url: "/api/members/invite", headers: { cookie }, payload: { email: `x${n}@example.com` } });
-    expect([(await send(a, 1)).statusCode, (await send(a, 2)).statusCode]).toEqual([202, 202]);
+    expect([(await send(a, 1)).statusCode, (await send(a, 2)).statusCode]).toEqual([201, 201]);
     expect((await send(a, 3)).statusCode).toBe(429);
     // Another user from the same IP has their own allowance.
-    expect((await send(b, 4)).statusCode).toBe(202);
+    const first = await send(b, 4);
+    expect(first.statusCode).toBe(201);
+    // A resend sends mail too: it counts against the same allowance.
+    const resend = () =>
+      t.app.inject({ method: "POST", url: `/api/members/invitations/${first.json().invitation.id}/resend`, headers: { cookie: b } });
+    expect((await resend()).statusCode).toBe(200);
+    expect((await resend()).statusCode).toBe(429);
+    expect((await send(a, 5)).statusCode).toBe(429);
   });
 });

@@ -88,7 +88,17 @@ export const confirmPasswordReset = (b: { token: string; password: string }) =>
 
 export const getMe = () => request<Me>("GET", "/api/me");
 export const getMembers = () => request<Member[]>("GET", "/api/members");
-export const inviteMember = (email: string) => request<{ ok: true }>("POST", "/api/members/invite", { email });
+export type MemberInvitation = {
+  id: string;
+  email: string;
+  role: "admin" | "member";
+  invitedBy: { id: string; name: string };
+  sentAt: string | null;
+  expiresAt: string;
+  state: "pending" | "not_sent" | "expired";
+};
+export const inviteMember = (email: string, role: "admin" | "member" = "member") =>
+  request<{ invitation: MemberInvitation; link: string; emailSent: boolean }>("POST", "/api/members/invite", { email, role });
 export const acceptInvite = (b: { token: string; name?: string; password?: string }) =>
   request<{ workspaceId: string }>("POST", "/api/members/accept", b);
 export const removeMember = (userId: string) => request<void>("DELETE", `/api/members/${userId}`);

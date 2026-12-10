@@ -59,7 +59,7 @@ describe("platform admin blocks a company", () => {
     (await t.adminDb.select().from(workspaces).where(eq(workspaces.id, workspaceId)))[0]!.status;
   /** Invites `email` into the owner's workspace and returns the invitation token. */
   async function inviteToken(ownerCookie: string, email: string) {
-    expect((await call("POST", "/api/members/invite", ownerCookie, { email })).statusCode).toBe(202);
+    expect((await call("POST", "/api/members/invite", ownerCookie, { email })).statusCode).toBe(201);
     return tokenIn(lastMailTo(email).text);
   }
 

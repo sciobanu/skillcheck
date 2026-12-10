@@ -1,14 +1,24 @@
 import { randomUUID } from "node:crypto";
 import { hash } from "@node-rs/argon2";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, or } from "drizzle-orm";
 import { findUserByEmail, isUniqueViolation, type AuthDeps } from "../auth/service.js";
-import { consumeEmailToken, createEmailToken, MEMBER_INVITE_TTL_MS, peekEmailToken } from "../auth/tokens.js";
-import { withContext, withUser, withWorkspace, type Db } from "../db/client.js";
-import { candidates, emailTokens, memberships, projects, usage, users, workspaces } from "../db/schema.js";
+import { consumeEmailToken, MEMBER_INVITE_TTL_MS, peekEmailToken } from "../auth/tokens.js";
+import { withContext, withUser, withWorkspace, type Db, type Tx } from "../db/client.js";
+import {
+  candidates,
+  emailTokens,
+  memberInvitations,
+  memberships,
+  projects,
+  usage,
+  users,
+  workspaces,
+} from "../db/schema.js";
 import { eraseCandidate } from "../candidates/service.js";
 import { memberInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { isWorkspaceActive, NOT_ADMIN, roleOf, WORKSPACE_BLOCKED, type Role } from "../http/session.js";
+import { inviteUrl, readInviteLink, signInviteLink } from "./invite-links.js";
 
 const NOT_OWNER = "Only the owner can do this.";
 const NOT_FOUND = "Member not found.";
@@ -34,56 +44,339 @@ export async function listMembers(deps: AuthDeps, workspaceId: string): Promise<
   return rows.map((m) => ({ ...m, role: roleOf(m), joinedAt: m.joinedAt.toISOString() }));
 }
 
-export async function inviteMember(
-  deps: AuthDeps,
-  inviter: { id: string; name: string },
-  workspaceId: string,
-  email: string,
-): Promise<void> {
-  const { db } = deps;
-  const [me] = await db.select().from(users).where(eq(users.id, inviter.id));
-  if (!me?.emailVerifiedAt) throw new HttpError(403, "Verify your email first.");
+const DAY_MS = 24 * 3600 * 1000;
+/** Expired invitations stay listed (with Resend) this long; the sweep deletes them, and used ones, after it. */
+const INVITATION_KEEP_MS = 30 * DAY_MS;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  const existing = await findUserByEmail(db, email);
-  if (existing) {
-    const rows = await withWorkspace(db, workspaceId, (tx) =>
-      tx
-        .select({ userId: memberships.userId })
-        .from(memberships)
-        .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, existing.id))),
-    );
-    if (rows.length > 0) throw new HttpError(409, "This person is already a member.");
+const NO_INVITATION = "Invitation not found.";
+const NOT_YOURS = "Only admins can change invitations sent by others.";
+
+export type InviteRole = "admin" | "member";
+
+/** The invitation services also sign links (with the session secret) and log failed sends. */
+export type InviteDeps = AuthDeps & { secret: string; log: { error(fields: object, message: string): void } };
+
+export type Invitation = {
+  id: string;
+  email: string;
+  role: InviteRole;
+  invitedBy: { id: string; name: string };
+  sentAt: string | null;
+  expiresAt: string;
+  state: "pending" | "not_sent" | "expired";
+};
+
+type InvitationRow = typeof memberInvitations.$inferSelect;
+
+const roleOfInvitation = (row: { role: string }): InviteRole => (row.role === "admin" ? "admin" : "member");
+
+/** Neither accepted nor cancelled: the only rows that can be listed, sent, copied, cancelled or accepted. */
+const isOpen = () => and(isNull(memberInvitations.acceptedAt), isNull(memberInvitations.revokedAt));
+
+function view(row: InvitationRow, inviterName: string, now: number): Invitation {
+  return {
+    id: row.id,
+    email: row.email,
+    role: roleOfInvitation(row),
+    invitedBy: { id: row.invitedBy, name: inviterName },
+    sentAt: row.sentAt?.toISOString() ?? null,
+    expiresAt: row.expiresAt.toISOString(),
+    state: !row.sentAt ? "not_sent" : row.expiresAt.getTime() < now ? "expired" : "pending",
+  };
+}
+
+const linkOf = (deps: InviteDeps, workspaceId: string, invitationId: string) =>
+  inviteUrl(deps.appUrl, signInviteLink(deps.secret, workspaceId, invitationId));
+
+/** The caller's role, read inside the transaction. */
+async function callerRole(tx: Tx, workspaceId: string, userId: string): Promise<Role> {
+  const [me] = await tx
+    .select({ isOwner: memberships.isOwner, role: memberships.role })
+    .from(memberships)
+    .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)));
+  if (!me) throw new HttpError(403, "Not a member of this organization");
+  return roleOf(me);
+}
+
+/** An open invitation the caller may act on: the owner and admins any, a member only those they sent. */
+async function ownInvitation(tx: Tx, workspaceId: string, callerId: string, id: string): Promise<InvitationRow> {
+  if (!UUID.test(id)) throw new HttpError(404, NO_INVITATION);
+  const [row] = await tx
+    .select()
+    .from(memberInvitations)
+    .where(and(eq(memberInvitations.id, id), isOpen()))
+    .for("update");
+  if (!row) throw new HttpError(404, NO_INVITATION);
+  if (row.invitedBy !== callerId && (await callerRole(tx, workspaceId, callerId)) === "member") {
+    throw new HttpError(403, NOT_YOURS);
   }
+  return row;
+}
 
-  const [ws] = await withWorkspace(db, workspaceId, (tx) =>
-    tx.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, workspaceId)),
-  );
-  if (!ws) throw new HttpError(403, "Not a member of this organization");
+/** What the email needs, gathered in the transaction that wrote the row. */
+type Prepared = { row: InvitationRow; inviterName: string; workspaceName: string };
 
-  const token = await createEmailToken(
-    db,
-    "member_invite",
-    { email, workspaceId, invitedBy: inviter.id },
-    MEMBER_INVITE_TTL_MS,
-    deps.now(),
-  );
-  const link = `${deps.appUrl}/join?token=${encodeURIComponent(token)}`;
-  await deps.mailer.send({ to: email, ...memberInvite(ws.name, inviter.name, link) });
+async function prepare(tx: Tx, workspaceId: string, row: InvitationRow): Promise<Prepared> {
+  const [names] = await tx
+    .select({ inviterName: users.name, workspaceName: workspaces.name })
+    .from(workspaces)
+    .innerJoin(users, eq(users.id, row.invitedBy))
+    .where(eq(workspaces.id, workspaceId));
+  return { row, inviterName: names?.inviterName ?? "", workspaceName: names?.workspaceName ?? "" };
 }
 
 /**
- * Accepts an invitation. `signedInUserId` is the session user, if any.
+ * Sends the invitation outside any transaction. A failed send is logged with its codes only (never the address) and
+ * leaves `sent_at` null, which lists the invitation as "not sent". A bounce after the mail server accepted the
+ * message is not seen here.
+ */
+async function deliver(
+  deps: InviteDeps,
+  workspaceId: string,
+  p: Prepared,
+): Promise<{ invitation: Invitation; emailSent: boolean }> {
+  const { row } = p;
+  try {
+    const link = linkOf(deps, workspaceId, row.id);
+    const mail = memberInvite(p.workspaceName, p.inviterName, roleOfInvitation(row), link, row.expiresAt.getTime());
+    await deps.mailer.send({ to: row.email, ...mail });
+  } catch (err) {
+    const { code, responseCode } = err as { code?: unknown; responseCode?: unknown };
+    deps.log.error({ code, responseCode, invitationId: row.id }, "member invitation email failed");
+    return { invitation: view(row, p.inviterName, deps.now()), emailSent: false };
+  }
+  const sentAt = new Date(deps.now());
+  await withWorkspace(deps.db, workspaceId, (tx) =>
+    tx.update(memberInvitations).set({ sentAt }).where(eq(memberInvitations.id, row.id)),
+  );
+  return { invitation: view({ ...row, sentAt }, p.inviterName, deps.now()), emailSent: true };
+}
+
+/**
+ * Invites `email` with `role`, or, when the address already has an open invitation, updates its role and sends it
+ * again (`created` false). A member may invite members only, and change only invitations they sent.
+ */
+export async function inviteMember(
+  deps: InviteDeps,
+  inviter: { id: string },
+  workspaceId: string,
+  email: string,
+  role: InviteRole,
+): Promise<{ invitation: Invitation; link: string; emailSent: boolean; created: boolean }> {
+  const { db } = deps;
+  const [me] = await db.select().from(users).where(eq(users.id, inviter.id));
+  if (!me?.emailVerifiedAt) throw new HttpError(403, "Verify your email first.");
+  const existing = await findUserByEmail(db, email);
+
+  let created = false;
+  let prepared: Prepared;
+  try {
+    prepared = await withWorkspace(db, workspaceId, async (tx) => {
+      const myRole = await callerRole(tx, workspaceId, inviter.id);
+      if (role === "admin" && myRole === "member") throw new HttpError(403, "Only admins can invite admins.");
+      if (existing) {
+        const rows = await tx
+          .select({ userId: memberships.userId })
+          .from(memberships)
+          .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, existing.id)));
+        if (rows.length > 0) throw new HttpError(409, "This person is already a member.");
+      }
+
+      const now = deps.now();
+      // The expiry counts from this email; "sent" is set only once the mail has gone out.
+      const fields = { role, expiresAt: new Date(now + MEMBER_INVITE_TTL_MS), sentAt: null };
+      const [open] = await tx
+        .select()
+        .from(memberInvitations)
+        .where(and(eq(memberInvitations.workspaceId, workspaceId), eq(memberInvitations.email, email), isOpen()))
+        .for("update");
+      let rows: InvitationRow[];
+      if (open) {
+        // Inviting again keeps the original inviter.
+        if (open.invitedBy !== inviter.id && myRole === "member") throw new HttpError(403, NOT_YOURS);
+        rows = await tx.update(memberInvitations).set(fields).where(eq(memberInvitations.id, open.id)).returning();
+      } else {
+        rows = await tx
+          .insert(memberInvitations)
+          .values({ workspaceId, email, invitedBy: inviter.id, createdAt: new Date(now), ...fields })
+          .returning();
+        created = true;
+      }
+      return prepare(tx, workspaceId, rows[0]!);
+    });
+  } catch (err) {
+    // The same address invited twice at once: the other request won.
+    if (isUniqueViolation(err)) throw new HttpError(409, "This person was just invited.");
+    throw err;
+  }
+  const sent = await deliver(deps, workspaceId, prepared);
+  return { ...sent, link: linkOf(deps, workspaceId, prepared.row.id), created };
+}
+
+/** Open invitations, expired ones included for 30 days after expiry, newest first. Every member may read them. */
+export async function listInvitations(deps: InviteDeps, workspaceId: string): Promise<Invitation[]> {
+  const now = deps.now();
+  const rows = await withWorkspace(deps.db, workspaceId, (tx) =>
+    tx
+      .select({ row: memberInvitations, inviterName: users.name })
+      .from(memberInvitations)
+      .innerJoin(users, eq(users.id, memberInvitations.invitedBy))
+      .where(
+        and(
+          eq(memberInvitations.workspaceId, workspaceId),
+          isOpen(),
+          gt(memberInvitations.expiresAt, new Date(now - INVITATION_KEEP_MS)),
+        ),
+      )
+      .orderBy(desc(memberInvitations.createdAt)),
+  );
+  return rows.map((r) => view(r.row, r.inviterName, now));
+}
+
+/** Sends the invitation again: the link stays the same and works for another 7 days. */
+export async function resendInvitation(
+  deps: InviteDeps,
+  caller: { id: string },
+  workspaceId: string,
+  id: string,
+): Promise<{ invitation: Invitation; emailSent: boolean }> {
+  const prepared = await withWorkspace(deps.db, workspaceId, async (tx) => {
+    await ownInvitation(tx, workspaceId, caller.id, id);
+    const rows = await tx
+      .update(memberInvitations)
+      .set({ expiresAt: new Date(deps.now() + MEMBER_INVITE_TTL_MS), sentAt: null })
+      .where(eq(memberInvitations.id, id))
+      .returning();
+    return prepare(tx, workspaceId, rows[0]!);
+  });
+  return deliver(deps, workspaceId, prepared);
+}
+
+export async function invitationLink(
+  deps: InviteDeps,
+  caller: { id: string },
+  workspaceId: string,
+  id: string,
+): Promise<{ link: string }> {
+  await withWorkspace(deps.db, workspaceId, (tx) => ownInvitation(tx, workspaceId, caller.id, id));
+  return { link: linkOf(deps, workspaceId, id) };
+}
+
+export async function cancelInvitation(
+  deps: InviteDeps,
+  caller: { id: string },
+  workspaceId: string,
+  id: string,
+): Promise<void> {
+  await withWorkspace(deps.db, workspaceId, async (tx) => {
+    await ownInvitation(tx, workspaceId, caller.id, id);
+    await tx.update(memberInvitations).set({ revokedAt: new Date(deps.now()) }).where(eq(memberInvitations.id, id));
+  });
+}
+
+/** For the hourly sweep: deletes invitations accepted, cancelled or expired more than 30 days ago. Returns how many. */
+export async function deleteOldInvitations(tx: Tx, workspaceId: string, now: number): Promise<number> {
+  const before = new Date(now - INVITATION_KEEP_MS);
+  const rows = await tx
+    .delete(memberInvitations)
+    .where(
+      and(
+        eq(memberInvitations.workspaceId, workspaceId),
+        or(
+          lt(memberInvitations.acceptedAt, before),
+          lt(memberInvitations.revokedAt, before),
+          lt(memberInvitations.expiresAt, before),
+        ),
+      ),
+    )
+    .returning({ id: memberInvitations.id });
+  return rows.length;
+}
+
+/** A live invitation behind a join link, and how to use it up inside the accepting transaction. */
+type LiveInvite = {
+  workspaceId: string;
+  email: string;
+  role: InviteRole;
+  invitedBy: string | null;
+  consume(tx: Tx): Promise<void>;
+};
+
+const gone = () => new HttpError(410, "This invitation is no longer valid.");
+
+/**
+ * Resolves a join token: first as an invitation link, then as a legacy emailed `member_invite` token (remove that
+ * path after 2026-12-18, see todo.md). Unknown, expired, cancelled and accepted invitations all fail alike, with 410.
+ */
+async function liveInvite(deps: InviteDeps, token: string): Promise<LiveInvite> {
+  const now = deps.now();
+  const ref = readInviteLink(deps.secret, token);
+  if (ref) {
+    const { workspaceId, invitationId } = ref;
+    const live = () =>
+      and(eq(memberInvitations.id, invitationId), isOpen(), gt(memberInvitations.expiresAt, new Date(now)));
+    const [row] = await withWorkspace(deps.db, workspaceId, (tx) => tx.select().from(memberInvitations).where(live()));
+    if (!row) throw gone();
+    return {
+      workspaceId,
+      email: row.email,
+      role: roleOfInvitation(row),
+      invitedBy: row.invitedBy,
+      async consume(tx) {
+        // Single-use: losing a race here throws and rolls back the account creation too.
+        const used = await tx.update(memberInvitations).set({ acceptedAt: new Date(now) }).where(live()).returning();
+        if (used.length !== 1) throw gone();
+      },
+    };
+  }
+  const legacy = await peekEmailToken(deps.db, "member_invite", token, now).catch(() => null);
+  if (!legacy?.workspaceId) throw gone();
+  return {
+    workspaceId: legacy.workspaceId,
+    email: legacy.email,
+    role: "member",
+    invitedBy: legacy.invitedBy,
+    async consume(tx) {
+      await consumeEmailToken(tx, "member_invite", token, now).catch(() => {
+        throw gone();
+      });
+    },
+  };
+}
+
+/** What the join page shows before accepting. Public: anything but a live invitation is 410, whatever the reason. */
+export async function joinPreview(
+  deps: InviteDeps,
+  token: string,
+): Promise<{ organization: string; inviter: string; role: InviteRole; email: string }> {
+  const invite = await liveInvite(deps, token);
+  const [ws] = await withWorkspace(deps.db, invite.workspaceId, (tx) =>
+    tx
+      .select({ name: workspaces.name, status: workspaces.status })
+      .from(workspaces)
+      .where(eq(workspaces.id, invite.workspaceId)),
+  );
+  if (ws?.status !== "active") throw gone();
+  const [inviter] = invite.invitedBy
+    ? await deps.db.select({ name: users.name }).from(users).where(eq(users.id, invite.invitedBy))
+    : [];
+  return { organization: ws.name, inviter: inviter?.name ?? "", role: invite.role, email: invite.email };
+}
+
+/**
+ * Accepts an invitation. `signedInUserId` is the session user, if any. A new account starts unverified (the route
+ * sends the verification email); a new member gets the invited role, an existing member keeps theirs.
  * Nothing is consumed or created unless every check passes.
  */
 export async function acceptInvite(
-  deps: AuthDeps,
+  deps: InviteDeps,
   signedInUserId: string | null,
   input: { token: string; name?: string; password?: string },
-): Promise<{ userId: string; workspaceId: string; created: boolean }> {
+): Promise<{ userId: string; workspaceId: string; created: boolean; email: string }> {
   const { db } = deps;
-  const invite = await peekEmailToken(db, "member_invite", input.token, deps.now());
-  const workspaceId = invite.workspaceId;
-  if (!workspaceId) throw new HttpError(400, "This link has expired or was already used.");
+  const invite = await liveInvite(deps, input.token);
+  const { workspaceId } = invite;
   if (!(await isWorkspaceActive(db, workspaceId))) throw new HttpError(403, WORKSPACE_BLOCKED);
 
   const existing = await findUserByEmail(db, invite.email);
@@ -101,22 +394,16 @@ export async function acceptInvite(
 
   try {
     await withContext(db, { workspaceId, userId }, async (tx) => {
-      // Single-use: losing a race here throws and rolls back the user creation too.
-      await consumeEmailToken(tx, "member_invite", input.token, deps.now());
-      if (passwordHash) {
-        await tx.insert(users).values({
-          id: userId,
-          name: input.name!,
-          email: invite.email,
-          passwordHash,
-          emailVerifiedAt: new Date(deps.now()),
-        });
-      }
+      await invite.consume(tx);
+      // Unverified: whoever holds a copied link has not shown they read this mailbox.
+      if (passwordHash) await tx.insert(users).values({ id: userId, name: input.name!, email: invite.email, passwordHash });
       const rows = await tx
         .select({ userId: memberships.userId })
         .from(memberships)
         .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)));
-      if (rows.length === 0) await tx.insert(memberships).values({ workspaceId, userId, isOwner: false });
+      if (rows.length === 0) {
+        await tx.insert(memberships).values({ workspaceId, userId, isOwner: false, role: invite.role });
+      }
     });
   } catch (err) {
     if (isUniqueViolation(err)) {
@@ -124,7 +411,7 @@ export async function acceptInvite(
     }
     throw err;
   }
-  return { userId, workspaceId, created: !existing };
+  return { userId, workspaceId, created: !existing, email: invite.email };
 }
 
 export async function removeMember(
@@ -226,7 +513,8 @@ export async function deleteWorkspace(
     await tx.delete(projects).where(eq(projects.workspaceId, workspaceId));
     await tx.delete(usage).where(eq(usage.workspaceId, workspaceId));
     await tx.delete(memberships).where(eq(memberships.workspaceId, workspaceId));
-    // Member invitations (used or not) hold the invitees' email addresses.
+    // Member invitations (used or not) hold the invitees' email addresses; email_tokens holds the legacy ones.
+    await tx.delete(memberInvitations).where(eq(memberInvitations.workspaceId, workspaceId));
     await tx.delete(emailTokens).where(eq(emailTokens.workspaceId, workspaceId));
     await tx
       .update(workspaces)

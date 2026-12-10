@@ -5,6 +5,7 @@ import {
   attempts,
   candidates,
   invitations,
+  memberInvitations,
   memberships,
   projects,
   reviews,
@@ -570,6 +571,80 @@ describe("workspace isolation (RLS)", () => {
         ),
       ).toMatch(RLS);
       expect(await t.adminDb.select().from(workspaceActivity)).toHaveLength(2);
+    });
+  });
+
+  describe("member_invitations", () => {
+    const miA = randomUUID();
+    const miB = randomUUID();
+    const expiresAt = new Date("2030-01-01T00:00:00Z");
+    const row = (workspaceId: string, invitedBy: string, email: string) => ({
+      workspaceId,
+      email,
+      role: "member",
+      invitedBy,
+      expiresAt,
+    });
+
+    beforeAll(async () => {
+      await t.adminDb.insert(memberInvitations).values([
+        { id: miA, ...row(wsA, userA, "mia@example.test") },
+        { id: miB, ...row(wsB, userB, "mib@example.test") },
+      ]);
+    });
+
+    it("member_invitations: row-level security is forced after provisioning", async () => {
+      const [r] = await t.adminDb.execute<{ enabled: boolean; forced: boolean }>(
+        sql`select relrowsecurity as enabled, relforcerowsecurity as forced from pg_class where relname = 'member_invitations'`,
+      );
+      expect(r).toEqual({ enabled: true, forced: true });
+    });
+
+    it("member_invitations: a workspace context sees and writes only its own rows", async () => {
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx.select().from(memberInvitations);
+        expect(rows.map((r) => r.id)).toEqual([miA]);
+        const upd = await tx
+          .update(memberInvitations)
+          .set({ revokedAt: new Date() })
+          .where(eq(memberInvitations.id, miB))
+          .returning();
+        expect(upd).toHaveLength(0);
+        const del = await tx.delete(memberInvitations).where(eq(memberInvitations.id, miB)).returning();
+        expect(del).toHaveLength(0);
+      });
+      const b = await t.adminDb.select().from(memberInvitations).where(eq(memberInvitations.id, miB));
+      expect(b).toEqual([expect.objectContaining({ workspaceId: wsB, revokedAt: null })]);
+    });
+
+    it("member_invitations: inserting a row for another workspace is refused", async () => {
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) => tx.insert(memberInvitations).values(row(wsB, userA, "x@example.test"))),
+        ),
+      ).toMatch(RLS);
+    });
+
+    it("member_invitations: user-only and platform contexts see no rows", async () => {
+      await withUser(t.appDb, userA, async (tx) => {
+        expect(await tx.select().from(memberInvitations)).toHaveLength(0);
+      });
+      await withPlatform(t.appDb, async (tx) => {
+        expect(await tx.select().from(memberInvitations)).toHaveLength(0);
+      });
+    });
+
+    it("member_invitations: one open invitation per address and workspace", async () => {
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) => tx.insert(memberInvitations).values(row(wsA, userA, "MIA@example.test"))),
+        ),
+      ).toMatch(/member_invitations_open_email/);
+      // Once the first is cancelled the address can be invited again.
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        await tx.update(memberInvitations).set({ revokedAt: new Date() }).where(eq(memberInvitations.id, miA));
+        expect(await tx.insert(memberInvitations).values(row(wsA, userA, "mia@example.test")).returning()).toHaveLength(1);
+      });
     });
   });
 });

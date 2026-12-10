@@ -1,6 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { candidates, emailTokens, invitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
+import { createEmailToken, MEMBER_INVITE_TTL_MS } from "../src/auth/tokens.js";
+import { candidates, emailTokens, invitations, memberInvitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 import { PASSWORD } from "./helpers/take.js";
 
@@ -37,7 +38,7 @@ describe("deleting a workspace", () => {
   async function fullWorkspace(name: string) {
     const owner = await signup(name);
     const memberEmail = `del-member${n}@example.test`;
-    expect((await call("POST", "/api/members/invite", owner.cookie, { email: memberEmail })).statusCode).toBe(202);
+    expect((await call("POST", "/api/members/invite", owner.cookie, { email: memberEmail })).statusCode).toBe(201);
     const mail = t.mailer.sent.filter((m) => m.to === memberEmail).at(-1)!;
     const joined = await call("POST", "/api/members/accept", undefined, { token: tokenIn(mail.text), name: "Max", password: PASSWORD });
     expect(joined.statusCode).toBe(200);
@@ -63,14 +64,16 @@ describe("deleting a workspace", () => {
 
   it("the owner deletes the workspace and its data", async () => {
     const { owner } = await fullWorkspace("Gone Co");
-    // A pending invitation besides the used one.
-    expect((await call("POST", "/api/members/invite", owner.cookie, { email: "pending@example.test" })).statusCode).toBe(202);
+    // A pending invitation besides the used one, and a legacy emailed one.
+    expect((await call("POST", "/api/members/invite", owner.cookie, { email: "pending@example.test" })).statusCode).toBe(201);
     const id = owner.workspaceId;
-    expect(await t.adminDb.select().from(emailTokens).where(eq(emailTokens.workspaceId, id))).toHaveLength(2);
+    await createEmailToken(t.adminDb, "member_invite", { email: "legacy@example.test", workspaceId: id }, MEMBER_INVITE_TTL_MS, t.clock.now);
+    expect(await t.adminDb.select().from(memberInvitations).where(eq(memberInvitations.workspaceId, id))).toHaveLength(2);
     t.clock.now += 60_000;
     const res = await remove(owner.cookie, "Gone Co");
     expect(res.statusCode).toBe(204);
 
+    expect(await t.adminDb.select().from(memberInvitations).where(eq(memberInvitations.workspaceId, id))).toEqual([]);
     expect(await t.adminDb.select().from(emailTokens).where(eq(emailTokens.workspaceId, id))).toEqual([]);
     expect(await t.adminDb.select().from(projects).where(eq(projects.workspaceId, id))).toEqual([]);
     expect(await t.adminDb.select().from(candidates).where(eq(candidates.workspaceId, id))).toEqual([]);

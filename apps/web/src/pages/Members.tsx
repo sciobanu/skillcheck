@@ -33,7 +33,7 @@ export function Members() {
   const tell = (text: string) => setMessage({ text, at: Date.now(), tone: "success" });
 
   const invite = useMutation({
-    mutationFn: inviteMember,
+    mutationFn: (invited: string) => inviteMember(invited),
     onSuccess: (_r, invited) => {
       setSent(invited);
       setEmail("");

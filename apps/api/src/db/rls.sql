@@ -36,6 +36,8 @@ ALTER TABLE usage ENABLE ROW LEVEL SECURITY;
 ALTER TABLE usage FORCE ROW LEVEL SECURITY;
 ALTER TABLE workspace_activity ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspace_activity FORCE ROW LEVEL SECURITY;
+ALTER TABLE member_invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE member_invitations FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS ws_select ON workspaces;
 DROP POLICY IF EXISTS ws_write ON workspaces;
@@ -48,6 +50,7 @@ DROP POLICY IF EXISTS at_all ON attempts;
 DROP POLICY IF EXISTS rv_all ON reviews;
 DROP POLICY IF EXISTS us_all ON usage;
 DROP POLICY IF EXISTS wa_all ON workspace_activity;
+DROP POLICY IF EXISTS mi_all ON member_invitations;
 DROP POLICY IF EXISTS pa_ws_read ON workspaces;
 DROP POLICY IF EXISTS pa_ms_read ON memberships;
 DROP POLICY IF EXISTS pa_us_all ON usage;
@@ -107,11 +110,15 @@ CREATE POLICY wa_all ON workspace_activity FOR ALL
   USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
   WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
 
+CREATE POLICY mi_all ON member_invitations FOR ALL
+  USING (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid)
+  WITH CHECK (workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid);
+
 -- Platform admin (the Vettora operator): app.platform_admin = 'on' is set only by
 -- the platform routes after the role check (withPlatform). It opens the company
 -- list, the usage counts and (read-only) the activity days for the funnel; no other
--- table gets a platform policy, so candidates, invitations, attempts, reviews and
--- projects stay closed.
+-- table gets a platform policy, so candidates, invitations, member invitations,
+-- attempts, reviews and projects stay closed.
 CREATE POLICY pa_ws_read ON workspaces FOR SELECT
   USING (current_setting('app.platform_admin', true) = 'on');
 CREATE POLICY pa_ms_read ON memberships FOR SELECT

@@ -99,6 +99,38 @@ export const emailTokens = pgTable("email_tokens", {
   usedAt: timestamp("used_at", { withTimezone: true }),
 });
 
+/**
+ * An invitation to join a workspace. The emailed link carries a MAC over the workspace and row ids (invite-links.ts),
+ * so the same link works again after a resend. Accepted and revoked rows stay until the sweep deletes them.
+ */
+export const memberInvitations = pgTable(
+  "member_invitations",
+  {
+    id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    email: citext("email").notNull(),
+    role: text("role").notNull(),
+    invitedBy: uuid("invited_by")
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    /** When the last email went out; null while it is being sent or after it failed ("not sent"). */
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    // One open invitation per address and workspace; inviting again updates it.
+    uniqueIndex("member_invitations_open_email")
+      .on(t.workspaceId, t.email)
+      .where(sql`${t.acceptedAt} IS NULL AND ${t.revokedAt} IS NULL`),
+    check("member_invitations_role_check", sql`${t.role} IN ('admin', 'member')`),
+  ],
+);
+
 export const projects = pgTable(
   "projects",
   {

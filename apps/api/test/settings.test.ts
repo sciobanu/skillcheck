@@ -44,7 +44,7 @@ describe("workspace settings", () => {
   /** A second person who joins the owner's workspace as a plain member. */
   async function memberOf(ownerCookie: string) {
     const email = `mem${++n}@example.com`;
-    expect((await call("POST", "/api/members/invite", ownerCookie, { email })).statusCode).toBe(202);
+    expect((await call("POST", "/api/members/invite", ownerCookie, { email })).statusCode).toBe(201);
     const acc = await call("POST", "/api/members/accept", undefined, {
       token: tokenIn(lastMailTo(email).text),
       name: "Mo",

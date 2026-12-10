@@ -49,7 +49,7 @@ describe("owner, admin and member roles", () => {
     const owner = { cookie: cookieOf(res), ...(res.json() as { userId: string; workspaceId: string }) };
     const join = async (who: string) => {
       const to = `role-${who}${i}@example.com`;
-      expect((await call("POST", "/api/members/invite", owner.cookie, { email: to })).statusCode).toBe(202);
+      expect((await call("POST", "/api/members/invite", owner.cookie, { email: to })).statusCode).toBe(201);
       const acc = await call("POST", "/api/members/accept", undefined, {
         token: tokenIn(lastMailTo(to).text),
         name: who,
@@ -225,12 +225,13 @@ describe("migration 0009_member_roles", () => {
     const ownerDb = createDb(url.toString());
     const before = mkdtempSync(join(tmpdir(), "vettora-mig-"));
     try {
-      // The schema as it was before roles: every migration up to 0008, then rls.sql as provisioning runs it.
+      // The schema as it was before roles: every migration up to 0008, then rls.sql as provisioning ran it then
+      // (without the later tables' statements).
       cpSync(migrationsFolder, before, { recursive: true });
-      rmSync(join(before, "0009_member_roles.sql"));
       const journalPath = join(before, "meta", "_journal.json");
       const journal = JSON.parse(readFileSync(journalPath, "utf8")) as { entries: Array<{ tag: string }> };
-      journal.entries = journal.entries.filter((e) => e.tag !== "0009_member_roles");
+      for (const e of journal.entries.filter((e) => e.tag >= "0009")) rmSync(join(before, `${e.tag}.sql`));
+      journal.entries = journal.entries.filter((e) => e.tag < "0009");
       writeFileSync(journalPath, JSON.stringify(journal));
       await migrate(ownerDb, { migrationsFolder: before });
       await ownerDb.execute(sql.raw(`
@@ -242,7 +243,9 @@ describe("migration 0009_member_roles", () => {
           ('00000000-0000-4000-8000-0000000000aa', '00000000-0000-4000-8000-000000000001', true),
           ('00000000-0000-4000-8000-0000000000aa', '00000000-0000-4000-8000-000000000002', false);
       `));
-      await ownerDb.execute(sql.raw(rlsSql));
+      await ownerDb.execute(
+        sql.raw(rlsSql.split(";\n").filter((stmt) => !stmt.includes("member_invitations")).join(";\n")),
+      );
 
       await migrate(ownerDb, { migrationsFolder });
       await ownerDb.execute(sql.raw(rlsSql));

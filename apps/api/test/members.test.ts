@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_PRIVACY_NOTICE } from "../src/attempts/service.js";
-import { emailTokens, memberships, users, workspaces } from "../src/db/schema.js";
+import { memberInvitations, memberships, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 import { rejectionText } from "./helpers/db.js";
 
@@ -49,7 +49,7 @@ describe("members and workspaces", () => {
   it("invites a new person who joins with name and password", async () => {
     const owner = await signup("owner1@example.com");
     const res = await invite(owner.cookie, "New.Person@Example.com");
-    expect(res.statusCode).toBe(202);
+    expect(res.statusCode).toBe(201);
     const mail = lastMailTo("new.person@example.com");
     expect(mail.text).toContain("http://localhost:5173/join?token=");
     const token = tokenIn(mail.text);
@@ -66,7 +66,8 @@ describe("members and workspaces", () => {
     expect(acc.json()).toEqual({ workspaceId: owner.workspaceId });
     const cookie = cookieOf(acc);
     const m = await me(cookie);
-    expect(m.user).toMatchObject({ name: "Newbie", email: "new.person@example.com", emailVerified: true });
+    // The account starts unverified: whoever holds the link may not read this mailbox.
+    expect(m.user).toMatchObject({ name: "Newbie", email: "new.person@example.com", emailVerified: false });
     expect(m.currentWorkspaceId).toBe(owner.workspaceId);
     expect(m.workspaces).toEqual([
       {
@@ -132,12 +133,12 @@ describe("members and workspaces", () => {
     const body = { token, name: "Once", password: PASSWORD };
     expect((await call("POST", "/api/members/accept", undefined, body)).statusCode).toBe(200);
     const again = await call("POST", "/api/members/accept", undefined, body);
-    expect(again.statusCode).toBe(400);
-    expect(again.json().error).toBe("This link has expired or was already used.");
+    expect(again.statusCode).toBe(410);
+    expect(again.json().error).toBe("This invitation is no longer valid.");
     const rows = await t.adminDb.select().from(users).where(eq(users.email, "once3@example.com"));
     expect(rows).toHaveLength(1);
     // An unknown token fails the same way.
-    expect((await call("POST", "/api/members/accept", undefined, { ...body, token: "nope" })).statusCode).toBe(400);
+    expect((await call("POST", "/api/members/accept", undefined, { ...body, token: "nope" })).statusCode).toBe(410);
   });
 
   it("an expired invite is rejected", async () => {
@@ -148,7 +149,7 @@ describe("members and workspaces", () => {
     t.clock.now += 8 * 24 * 3600 * 1000;
     try {
       const res = await call("POST", "/api/members/accept", undefined, { token, name: "Late", password: PASSWORD });
-      expect(res.statusCode).toBe(400);
+      expect(res.statusCode).toBe(410);
     } finally {
       t.clock.now = before;
     }
@@ -307,8 +308,8 @@ describe("members and workspaces", () => {
     });
     expect(acc.statusCode).toBe(400);
     // The failed attempt did not use the token up.
-    const rows = await t.adminDb.select().from(emailTokens).where(eq(emailTokens.email, "ctl7@example.com"));
-    expect(rows.every((r) => r.usedAt === null)).toBe(true);
+    const rows = await t.adminDb.select().from(memberInvitations).where(eq(memberInvitations.email, "ctl7@example.com"));
+    expect(rows.map((r) => r.acceptedAt)).toEqual([null]);
   });
 
   it("the database allows only one owner per workspace", async () => {

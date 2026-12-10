@@ -2,8 +2,9 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { email, name, password, token } from "../auth/routes.js";
-import type { AuthDeps } from "../auth/service.js";
+import { sendVerificationEmail, type AuthDeps } from "../auth/service.js";
 import { HttpError } from "../http/errors.js";
+import { errorReport } from "../http/logging.js";
 import {
   isWorkspaceActive,
   issueSession,
@@ -15,14 +16,20 @@ import {
 } from "../http/session.js";
 import {
   acceptInvite,
+  cancelInvitation,
   changeRole,
   deleteWorkspace,
   eraseForBlockedOwner,
+  invitationLink,
   inviteMember,
   isMemberOf,
+  joinPreview,
+  listInvitations,
   listMembers,
   removeMember,
+  resendInvitation,
   transferOwnership,
+  type InviteDeps,
 } from "./service.js";
 import { acceptDpa } from "./dpa.js";
 import { findLogo, getSettings, removeLogo, setLogo, setNotifications, updateSettings } from "./settings.js";
@@ -56,18 +63,59 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
 
   r.get("/api/members", member, async (req) => listMembers(deps(), req.workspaceId!));
 
-  r.post("/api/members/invite", { preHandler: [requireMember, limitInvites], schema: { body: z.object({ email }) } }, async (req, reply) => {
-    await inviteMember(deps(), req.user!, req.workspaceId!, req.body.email);
-    return reply.code(202).send({ ok: true });
+  const inviteDeps = (req: FastifyRequest): InviteDeps => ({ ...deps(), secret: app.config.sessionSecret, log: req.log });
+  const invitationParams = z.object({ id: z.string() });
+
+  // A new invitation is 201; inviting an address with an open invitation updates and resends it (200).
+  r.post(
+    "/api/members/invite",
+    {
+      preHandler: [requireMember, limitInvites],
+      schema: { body: z.object({ email, role: z.enum(["admin", "member"]).default("member") }) },
+    },
+    async (req, reply) => {
+      const { created, ...out } = await inviteMember(inviteDeps(req), req.user!, req.workspaceId!, req.body.email, req.body.role);
+      return reply.code(created ? 201 : 200).send(out);
+    },
+  );
+
+  r.get("/api/members/invitations", member, async (req) => listInvitations(inviteDeps(req), req.workspaceId!));
+
+  r.get("/api/members/invitations/:id/link", { ...member, schema: { params: invitationParams } }, async (req) =>
+    invitationLink(inviteDeps(req), req.user!, req.workspaceId!, req.params.id),
+  );
+
+  r.post(
+    "/api/members/invitations/:id/resend",
+    { preHandler: [requireMember, limitInvites], schema: { params: invitationParams } },
+    async (req) => resendInvitation(inviteDeps(req), req.user!, req.workspaceId!, req.params.id),
+  );
+
+  r.delete("/api/members/invitations/:id", { ...member, schema: { params: invitationParams } }, async (req, reply) => {
+    await cancelInvitation(inviteDeps(req), req.user!, req.workspaceId!, req.params.id);
+    return reply.code(204).send();
   });
+
+  // Public: the join page shows who invited whom before the person signs up or in.
+  r.get("/api/members/join-preview", { schema: { querystring: z.object({ token }) } }, async (req) =>
+    joinPreview(inviteDeps(req), req.query.token),
+  );
 
   r.post(
     "/api/members/accept",
     { schema: { body: z.object({ token, name: name.optional(), password: password.optional() }) } },
     async (req, reply) => {
-      const { userId, workspaceId, created } = await acceptInvite(deps(), req.user?.id ?? null, req.body);
-      if (created) await issueSession(reply, userId, workspaceId);
-      else await setCurrentWorkspace(req, workspaceId);
+      const d = inviteDeps(req);
+      const { userId, workspaceId, created, email } = await acceptInvite(d, req.user?.id ?? null, req.body);
+      if (created) {
+        await issueSession(reply, userId, workspaceId);
+        // The account starts unverified and gets the sign-up verification email; a failed mail must not fail the join.
+        try {
+          await sendVerificationEmail(d, userId, email);
+        } catch (err) {
+          req.log.error(errorReport(err), "failed to send verification email");
+        }
+      } else await setCurrentWorkspace(req, workspaceId);
       return reply.code(200).send({ workspaceId });
     },
   );

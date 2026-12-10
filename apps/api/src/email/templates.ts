@@ -39,15 +39,6 @@ export const resetPassword = (link: string): EmailContent =>
     "This link works for 1 hour and only once. If you did not ask for this, you can ignore this email.",
   );
 
-export const memberInvite = (workspaceName: string, inviterName: string, link: string): EmailContent =>
-  build(
-    `${inviterName} invited you to ${workspaceName} on Vettora`,
-    `${inviterName} invited you to join ${workspaceName} on Vettora.`,
-    "Join the organization",
-    link,
-    "This invitation works for 7 days.",
-  );
-
 export const capReached = (
   workspaceName: string,
   cap: number,
@@ -64,6 +55,21 @@ export const capReached = (
   );
 
 const inviteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+export const memberInvite = (
+  workspaceName: string,
+  inviterName: string,
+  role: "admin" | "member",
+  link: string,
+  expiresAt: number,
+): EmailContent =>
+  build(
+    `${inviterName} invited you to ${workspaceName} on Vettora`,
+    `${inviterName} invited you to join ${workspaceName} on Vettora as ${role === "admin" ? "an admin" : "a member"}.`,
+    "Join the organization",
+    link,
+    `This invitation works until ${inviteDate.format(expiresAt)} (UTC).`,
+  );
 
 export const candidateInvite = (
   workspaceName: string,
