@@ -489,6 +489,7 @@ The same checks, the end-to-end test included, run on GitHub for every push.
 - [Noto Sans and Noto Sans Mono](https://fonts.google.com/noto) by Google, SIL Open Font License 1.1 (`fonts/OFL.txt`). Included as subsets.
 - [jsPDF](https://github.com/parallax/jsPDF) 2.5.1 (MIT), loaded from cdnjs when a PDF is first created.
 - [Roboto, Roboto Mono and Material Symbols](https://fonts.google.com) from Google Fonts (SIL OFL 1.1 and Apache 2.0), loaded from Google's CDN.
+- [Lucide](https://lucide.dev) icons (`lucide-react`, ISC), bundled with the hosted web app.
 
 ## License
 

@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 
 export type ToastMessage = { text: string; at: number };
 
-/** A short message at the bottom of the screen that hides itself. A new `at` shows the same text again. */
+/**
+ * A short message at the bottom of the screen that hides itself. The live region stays in place and its text is
+ * replaced (keyed by `at`), so the same text shown again is announced again.
+ */
 export function Toast({ message }: { message: ToastMessage | null }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -13,7 +16,7 @@ export function Toast({ message }: { message: ToastMessage | null }) {
   }, [message]);
   return (
     <div className={`toast${on ? " on" : ""}`} role="status" aria-live="polite">
-      {message?.text}
+      {message && <span key={message.at}>{message.text}</span>}
     </div>
   );
 }

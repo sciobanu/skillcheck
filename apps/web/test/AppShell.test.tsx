@@ -329,8 +329,9 @@ const two = () => ({
 
 it("the profile menu shows name, email and Sign out", async () => {
   setup("/app", two);
-  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Account: Ada Owner" }));
   const menu = screen.getByRole("menu");
+  expect(menu).toHaveAccessibleName("Account: Ada Owner");
   expect(within(menu).getByText("Ada Owner")).toBeVisible();
   expect(within(menu).getByText("ada@example.test")).toBeVisible();
   expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeVisible();
@@ -338,7 +339,7 @@ it("the profile menu shows name, email and Sign out", async () => {
 
 it("Sign out from the profile menu signs out", async () => {
   const fetchMock = setup("/app", two);
-  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/auth/signout", expect.objectContaining({ method: "POST" })));
   await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/signin"));
@@ -347,7 +348,7 @@ it("Sign out from the profile menu signs out", async () => {
 it("organizations are listed in the profile menu and switching works", async () => {
   const switched: string[] = [];
   setup("/app", two, (id) => switched.push(id));
-  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   expect(screen.getByText("Switch organization")).toBeVisible();
   expect(screen.getByRole("menuitemradio", { name: "Acme" })).toHaveAttribute("aria-checked", "true");
   expect(screen.getByRole("menuitemradio", { name: "Globex" })).toHaveAttribute("aria-checked", "false");
@@ -358,7 +359,7 @@ it("organizations are listed in the profile menu and switching works", async () 
 it("choosing the current organization does not switch", async () => {
   const switched: string[] = [];
   setup("/app", two, (id) => switched.push(id));
-  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   await userEvent.click(screen.getByRole("menuitemradio", { name: "Acme" }));
   expect(screen.queryByRole("menu")).toBeNull();
   await new Promise((r) => setTimeout(r, 50));
@@ -367,13 +368,15 @@ it("choosing the current organization does not switch", async () => {
 
 it("a single organization shows no switcher in the profile menu", async () => {
   setup("/app", () => ({ ...two(), workspaces: [ws("w1", "Acme", true)] }));
-  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   expect(screen.queryByText("Switch organization")).toBeNull();
+  // The heading's own rule separates it from Sign out: no second line.
+  expect(screen.queryByRole("separator")).toBeNull();
 });
 
 it("there is no separate Sign out link or Workspace select", async () => {
   setup("/app", two);
-  await screen.findByRole("button", { name: "Account" });
+  await screen.findByRole("button", { name: /^Account/ });
   expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   expect(screen.queryByRole("combobox")).toBeNull();
 });

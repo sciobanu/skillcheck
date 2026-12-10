@@ -178,7 +178,7 @@ export function Intro({ token, take, preview }: Props) {
           <div className="row end">
             <button className="btn filled" type="submit" disabled={begin.isPending}>
               Begin assessment
-              <Icon name="play_arrow" />
+              <Icon name="play_arrow" className="trail" />
             </button>
           </div>
         </form>

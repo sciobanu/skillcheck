@@ -114,9 +114,9 @@ export function AppShell() {
                   if (w.id !== current?.id) switcher.mutate(w.id);
                 },
               })),
+              { separator: true as const },
             ]
           : []),
-        { separator: true },
         { label: "Sign out", icon: "log_out", disabled: out.isPending, onSelect: () => out.mutate() },
       ]
     : [];
@@ -180,7 +180,7 @@ export function AppShell() {
       <div className="main">
         <header className="top">
           <div className="tb-title">{current?.name ?? "Vettora"}</div>
-          <MenuButton label={data.user.name} variant="profile" align="end" ariaLabel="Account" items={profileItems} />
+          <MenuButton label={data.user.name} variant="profile" align="end" ariaLabel={`Account: ${data.user.name}`} items={profileItems} />
         </header>
         <div className="page">
           {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}

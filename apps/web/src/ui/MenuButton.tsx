@@ -30,6 +30,7 @@ export function MenuButton({
 }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const buttonId = useId();
   const wrap = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -70,12 +71,13 @@ export function MenuButton({
     <div className="mb" ref={wrap}>
       <button
         ref={button}
+        id={buttonId}
         type="button"
         className={variant === "icon" ? "icon-btn" : `mb-${variant}`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? (variant === "icon" ? label : undefined)}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && !open) {
@@ -93,7 +95,7 @@ export function MenuButton({
         {variant !== "icon" && <Icon name="chevron_down" className="mb-chev" />}
       </button>
       {open && (
-        <div id={menuId} ref={menu} role="menu" className={`menu${align === "end" ? " end" : ""}`} onKeyDown={onMenuKey}>
+        <div id={menuId} ref={menu} role="menu" aria-labelledby={buttonId} className={`menu${align === "end" ? " end" : ""}`} onKeyDown={onMenuKey}>
           {items.map((item, i) => {
             if ("separator" in item) return <div key={i} role="separator" className="menu-sep" />;
             if ("heading" in item)

@@ -111,6 +111,18 @@ it("an icon-only button is named by ariaLabel", () => {
   expect(screen.getByRole("button", { name: "More actions" })).toBeInTheDocument();
 });
 
+it("the menu is labelled by its button", async () => {
+  const { user, button } = setup([{ label: "Edit", onSelect: () => {} }], "Row actions");
+  await user.click(button);
+  expect(screen.getByRole("menu")).toHaveAttribute("aria-labelledby", button.id);
+  expect(screen.getByRole("menu")).toHaveAccessibleName("Row actions");
+});
+
+it("an icon-only button without ariaLabel is named by its label", () => {
+  render(<MenuButton label="More" variant="icon" icon="more_vert" items={[]} />);
+  expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
+});
+
 it("an item's count is read apart from its label", async () => {
   const { user, button } = setup([
     { label: "Not invited", count: 1, checked: false, onSelect: () => {} },

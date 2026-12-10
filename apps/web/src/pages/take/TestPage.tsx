@@ -297,7 +297,7 @@ function Test({
           <span className="muted">{`${answered} of ${s.questions.length} answered${flagged ? ` · ${flagged} flagged` : ""}`}</span>
           <button type="button" className="btn filled" onClick={ask}>
             {last ? "Submit assessment" : "Next section"}
-            <Icon name={last ? "send" : "arrow_forward"} />
+            <Icon name={last ? "send" : "arrow_forward"} className="trail" />
           </button>
         </div>
       </main>

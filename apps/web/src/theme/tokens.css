@@ -18,7 +18,7 @@ p{margin:0 0 8px}small{font-size:13px}.muted{color:var(--ink2)}.small{font-size:
 :focus-visible{outline:3px solid var(--pr);outline-offset:2px}
 button,input,select,textarea{font-family:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 24px;border-radius:20px;border:0;font:500 14px/1 Roboto,sans-serif;letter-spacing:.1px;cursor:pointer;position:relative;overflow:hidden;background:none;color:var(--pr);white-space:nowrap;text-decoration:none}
-.btn .ic{width:18px;height:18px}.btn .ic:first-child{margin-left:-8px}.btn .ic:last-child:not(:first-child){margin-right:-8px}.btn:disabled{opacity:.45;cursor:default}
+.btn .ic{width:18px;height:18px}.btn .ic:first-child{margin-left:-8px}.btn .ic:last-child:not(:first-child),.btn .ic.trail{margin:0 -8px 0 0}.btn:disabled{opacity:.45;cursor:default}
 .btn::after,.icon-btn::after,.fab::after,.pcard::after{content:'';position:absolute;inset:0;background:currentColor;opacity:0;transition:opacity .15s;pointer-events:none}
 .btn:not(:disabled):hover::after,.icon-btn:hover::after,.fab:hover::after,.pcard:hover::after{opacity:.08}.btn:active::after{opacity:.12}
 .btn.filled{background:var(--pr);color:var(--onpr)}.btn.tonal{background:var(--sec);color:var(--onsec)}.btn.outlined{border:1px solid var(--ol)}.btn.text{padding:0 12px}

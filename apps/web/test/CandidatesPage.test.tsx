@@ -244,7 +244,50 @@ it("the status filter shows an Invited choice", async () => {
   expect(screen.queryByText("Bob Ionescu")).toBeNull();
 });
 
+/** A browser with ClipboardItem (Safari, Chrome): the link goes in as a promised item, written within the click. */
+function stubClipboardItem() {
+  const items: Record<string, Promise<Blob>>[] = [];
+  class FakeClipboardItem {
+    constructor(readonly data: Record<string, Promise<Blob>>) {
+      items.push(data);
+    }
+  }
+  vi.stubGlobal("ClipboardItem", FakeClipboardItem);
+  const write = vi.fn(async (list: FakeClipboardItem[]) => {
+    await list[0]!.data["text/plain"];
+  });
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { write, writeText } });
+  const copied = async () => {
+    const blob = await items.at(-1)!["text/plain"]!;
+    return new Promise<string>((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result as string);
+      r.readAsText(blob);
+    });
+  };
+  return { write, writeText, copied };
+}
+
 it("copy invitation link copies the link and says so", async () => {
+  const { write, writeText, copied } = stubClipboardItem();
+  setup({
+    candidates: [cara],
+    respond: (c) => (c.url === "/api/invitations/i7/link" ? json({ url: "https://app.example.test/take/abc" }) : undefined),
+  });
+
+  await userEvent.click(await screen.findByRole("button", { name: "Copy invitation link" }));
+
+  const toast = (await screen.findByText("Invitation link copied")).parentElement;
+  expect(toast).toHaveClass("toast", "on");
+  expect(toast).toHaveAttribute("aria-live", "polite");
+  expect(write).toHaveBeenCalledOnce();
+  expect(await copied()).toBe("https://app.example.test/take/abc");
+  expect(writeText).not.toHaveBeenCalled();
+});
+
+it("without ClipboardItem the link is copied as text", async () => {
+  vi.stubGlobal("ClipboardItem", undefined);
   const writeText = vi.fn(async () => {});
   vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
   setup({
@@ -254,15 +297,12 @@ it("copy invitation link copies the link and says so", async () => {
 
   await userEvent.click(await screen.findByRole("button", { name: "Copy invitation link" }));
 
-  const toast = await screen.findByText("Invitation link copied");
-  expect(toast).toHaveClass("toast", "on");
-  expect(toast).toHaveAttribute("aria-live", "polite");
+  expect(await screen.findByText("Invitation link copied")).toBeVisible();
   expect(writeText).toHaveBeenCalledWith("https://app.example.test/take/abc");
 });
 
 it("with two live invitations the copy button asks which project", async () => {
-  const writeText = vi.fn(async () => {});
-  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  const { copied } = stubClipboardItem();
   setup({
     candidates: [ana],
     respond: (c) => (c.url === "/api/invitations/i2/link" ? json({ url: "https://app.example.test/take/sales" }) : undefined),
@@ -273,7 +313,22 @@ it("with two live invitations the copy button asks which project", async () => {
   await userEvent.click(screen.getByRole("menuitem", { name: "Sales round" }));
 
   expect(await screen.findByText("Invitation link copied")).toBeVisible();
-  expect(writeText).toHaveBeenCalledWith("https://app.example.test/take/sales");
+  expect(await copied()).toBe("https://app.example.test/take/sales");
+});
+
+it("a failed action clears the success message", async () => {
+  setup({
+    candidates: [ana],
+    respond: (c) => (c.url === "/api/invitations/i2/resend" ? json(ana.invitations[1]) : json({ error: "Invitation not found." }, 404)),
+  });
+  await openRowMenu("Ana Popescu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Resend invitation for Sales round" }));
+  expect(await screen.findByText("Email sent to ana@example.test.")).toBeVisible();
+
+  await openRowMenu("Ana Popescu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Resend invitation for Backend round" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Invitation not found.");
+  expect(screen.queryByText("Email sent to ana@example.test.")).toBeNull();
 });
 
 it("no copy button for not invited, expired or submitted-only candidates", async () => {

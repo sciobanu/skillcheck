@@ -41,6 +41,17 @@ const FILTER_ORDER: CandidateStatus[] = ["not_invited", "invited", "in_progress"
 /** An invitation whose link works: not expired and not submitted. */
 const live = (i: InvitationView) => i.state === "invited" || i.state === "not_sent" || i.state === "in_progress";
 
+/**
+ * Copies a URL that is still being fetched. Call it synchronously from the click: with `ClipboardItem` the write starts
+ * now and takes the URL when it arrives (Safari rejects a write after an await); without it, writes the text later.
+ */
+function writeLink(url: Promise<string>): Promise<void> {
+  if (typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
+    return navigator.clipboard.write([new ClipboardItem({ "text/plain": url.then((u) => new Blob([u], { type: "text/plain" })) })]);
+  }
+  return url.then((u) => navigator.clipboard.writeText(u));
+}
+
 const monthName = (year: number, monthIndex: number) =>
   new Date(Date.UTC(year, monthIndex, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" });
 
@@ -88,6 +99,7 @@ export function CandidatesPage() {
     setMessage({ text, at: Date.now() });
   };
   const failed = (e: Error) => {
+    setMessage(null);
     setActionError(e.message);
   };
 
@@ -99,11 +111,14 @@ export function CandidatesPage() {
     },
     onError: failed,
   });
+  // The clipboard write starts in the click itself (Safari allows it only inside the user's gesture), so the mutation
+  // only waits for it.
   const copy = useMutation({
-    mutationFn: async (i: InvitationView) => navigator.clipboard.writeText((await getInvitationLink(i.id)).url),
+    mutationFn: (writing: Promise<void>) => writing,
     onSuccess: () => done("Invitation link copied"),
     onError: failed,
   });
+  const copyLink = (i: InvitationView) => copy.mutate(writeLink(getInvitationLink(i.id).then((l) => l.url)));
   const resend = useMutation({
     mutationFn: ({ invitation }: { invitation: InvitationView; candidate: CandidateView }) => resendInvitation(invitation.id),
     onSuccess: (_, { candidate }) => {
@@ -219,7 +234,7 @@ export function CandidatesPage() {
           aria-label="Copy invitation link"
           title="Copy invitation link"
           disabled={busy}
-          onClick={() => copy.mutate(links[0]!)}
+          onClick={() => copyLink(links[0]!)}
         >
           <Icon name="link" />
         </button>
@@ -231,7 +246,7 @@ export function CandidatesPage() {
         label="Copy invitation link"
         ariaLabel="Copy invitation link"
         align="end"
-        items={links.map((i) => ({ label: i.projectName, icon: "folder", disabled: busy, onSelect: () => copy.mutate(i) }))}
+        items={links.map((i) => ({ label: i.projectName, icon: "folder", disabled: busy, onSelect: () => copyLink(i) }))}
       />
     );
   };
