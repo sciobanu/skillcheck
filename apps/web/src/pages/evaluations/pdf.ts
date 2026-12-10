@@ -7,6 +7,7 @@ import type { Decision, EvaluationDetail } from "../../api";
 import { DEFAULT_BRAND, palette } from "../../theme/palette";
 import { dur } from "../take/format";
 import { slug } from "../projects/download";
+import { pct as share, timelineData } from "./Charts";
 import { DECISION_LABEL, RESULT_LABEL, activityText, dt, extraTime, percent, type Result } from "./labels";
 
 export type PdfBrand = { name: string; color: string; logo: { dataUrl: string; width: number; height: number } | null };
@@ -216,6 +217,181 @@ export function buildEvaluationPdf(
       y += 1.5;
     }
     if (d.drawn.hrOnly?.limitations) para(d.drawn.hrOnly.limitations, 8, "normal", C.mut, 1);
+  }
+
+  // Charts: points and time side by side, then the attempt timeline, as on the evaluation page.
+  head("Charts");
+  const bar = (x: number, top: number, w: number, h: number, rgbFill: Rgb) => {
+    if (w <= 0) return;
+    doc.setFillColor(...rgbFill);
+    const r = Math.min(1, w / 2, h / 2);
+    doc.roundedRect(x, top, w, h, r, r, "F");
+  };
+  /** One text line cut to `w` mm. */
+  const fit = (t: string, w: number) => (doc.splitTextToSize(tx(t), w) as string[])[0] ?? "";
+  const minimums = d.drawn.hrOnly?.minimumSectionPoints ?? {};
+  const hasMin = g.sections.some((s) => minimums[s.id] !== undefined);
+  const CHW = (CW - 8) / 2;
+  const BARH = 3.2;
+  const VALW = 26;
+  const capH = 12;
+  const pRow = hasMin ? 11.5 : 9;
+  const tRow = pRow;
+  const caption = (x: number, top: number, t: string, sub: string) => {
+    font(9.5, "bold");
+    col(C.ink);
+    doc.text(tx(t), x, top + 3.4);
+    font(7);
+    col(C.mut);
+    (doc.splitTextToSize(tx(sub), CHW) as string[]).slice(0, 2).forEach((l, i) => doc.text(l, x, top + 7.2 + i * 2.9));
+  };
+  const rowLabel = (x: number, top: number, t: string, flag: string, flagCol: Rgb) => {
+    font(7);
+    const fw = flag ? doc.getTextWidth(flag) + 2 : 0;
+    font(8);
+    col(C.ink);
+    doc.text(fit(t, CHW - fw), x, top + 2.9);
+    if (flag) {
+      font(7, "bold");
+      col(flagCol);
+      doc.text(flag, x + CHW, top + 2.9, { align: "right" });
+    }
+  };
+  ensure(capH + Math.max(g.sections.length * pRow, d.drawn.sections.length * tRow));
+  const ctop = y;
+  {
+    const x = M;
+    const bw = CHW - VALW;
+    caption(x, ctop, "Points by section", "Points out of each section's maximum. The line marks a section's minimum.");
+    g.sections.forEach((s, i) => {
+      const top = ctop + capH + i * pRow;
+      const min = minimums[s.id];
+      const below = min !== undefined && s.points < min;
+      rowLabel(x, top, `${s.id} · ${s.title}`, below ? "below minimum" : "", C.fail);
+      const by = top + 4;
+      bar(x, by, bw, BARH, C.fill);
+      bar(x, by, (bw * share(s.points, s.max)) / 100, BARH, below ? C.fail : C.pr);
+      if (min !== undefined) {
+        const mx = x + (bw * share(min, s.max)) / 100;
+        doc.setDrawColor(...C.ink);
+        doc.setLineWidth(0.4);
+        doc.line(mx, by - 0.8, mx, by + BARH + 0.8);
+        font(6.5);
+        col(C.mut);
+        const ml = `min ${min}`;
+        const lw = doc.getTextWidth(ml);
+        doc.text(ml, Math.min(mx + 1, x + bw - lw), by + BARH + 3.2);
+      }
+      font(8, "bold");
+      col(C.ink);
+      const pv = `${s.points}`;
+      doc.text(pv, x + bw + 3, by + 2.7);
+      const pw = doc.getTextWidth(pv);
+      font(8);
+      col(C.mut);
+      doc.text(`/ ${s.max}`, x + bw + 3 + pw + 1, by + 2.7);
+    });
+  }
+  {
+    const x = M + CHW + 8;
+    const bw = CHW - VALW;
+    caption(x, ctop, "Time used of the limit", "The full track is the section's time limit.");
+    d.drawn.sections.forEach((s, i) => {
+      const top = ctop + capH + i * tRow;
+      const used = c.sectionTimes[s.id];
+      const limit = s.timeLimitMinutes ? s.timeLimitMinutes * MINUTE * factor : undefined;
+      const out = c.timedOut.includes(s.id);
+      rowLabel(x, top, `${s.id} · ${s.title}`, out ? "time out" : "", C.warn);
+      const by = top + 4;
+      bar(x, by, bw, BARH, C.fill);
+      if (used !== undefined && limit !== undefined) bar(x, by, (bw * share(used, limit)) / 100, BARH, out ? C.warn : C.pr);
+      font(8);
+      col(C.ink);
+      const uv = used === undefined ? "-" : dur(used);
+      doc.text(uv, x + bw + 3, by + 2.7);
+      if (limit !== undefined) {
+        const uw = doc.getTextWidth(uv);
+        col(C.mut);
+        doc.text(`of ${dur(limit)}`, x + bw + 3 + uw + 1, by + 2.7);
+      }
+    });
+  }
+  y = ctop + capH + Math.max(g.sections.length * pRow, d.drawn.sections.length * tRow) + 3;
+
+  const tl = timelineData(d);
+  if (tl) {
+    const { segs, away, total, ticks } = tl;
+    const X = (t: number) => M + (CW * share(t, total)) / 100;
+    // Away labels sit above the bar, lifted a row when they would run into the previous one.
+    font(7, "bold");
+    let prev: { left: number; w: number; row: number } | null = null;
+    const awayLbl = away.map((a) => {
+      const t = `away ${dur(a.to - a.from)}`;
+      const w = doc.getTextWidth(t);
+      const left = Math.min(Math.max(X((a.from + a.to) / 2) - w / 2, M), W - M - w);
+      const row = prev && prev.row === 0 && left < prev.left + prev.w + 1.5 ? 1 : 0;
+      prev = { left, w, row };
+      return { a, t, left, row };
+    });
+    const rows = awayLbl.length ? 1 + Math.max(...awayLbl.map((l) => l.row)) : 0;
+    const TLH = 7;
+    ensure(capH + rows * 3.2 + TLH + 6 + 6);
+    font(9.5, "bold");
+    col(C.ink);
+    doc.text("Attempt timeline", M, y + 3.4);
+    font(7);
+    col(C.mut);
+    doc.text(tx(`The ${dur(total)} attempt: sections end to end, with the periods away from the page.`), M, y + 7.2);
+    y += 9.5 + rows * 3.2;
+    const by = y;
+    bar(M, by, CW, TLH, C.fill);
+    for (const s of segs) {
+      const sx = X(s.from);
+      const sw = X(s.to) - sx;
+      bar(sx, by, sw, TLH, C.pr);
+      doc.setDrawColor(255, 255, 255);
+      doc.setLineWidth(0.5);
+      if (s.from > 0) doc.line(sx, by, sx, by + TLH);
+      if (sw > 6) {
+        font(7.5, "bold");
+        doc.setTextColor(255, 255, 255);
+        doc.text(fit(`${s.id} · ${s.title}`, sw - 3), sx + 1.5, by + TLH / 2 + 1.2);
+      }
+    }
+    for (const l of awayLbl) {
+      const ax = X(l.a.from);
+      doc.setFillColor(...C.warn);
+      doc.rect(ax, by - 0.6, Math.max(X(l.a.to) - ax, 0.6), TLH + 1.2, "F");
+      font(7, "bold");
+      col(C.warn);
+      doc.text(l.t, l.left, by - 1.3 - l.row * 3.2);
+    }
+    y = by + TLH;
+    font(6.5);
+    col(C.mut);
+    doc.setDrawColor(...C.line);
+    doc.setLineWidth(0.2);
+    for (const t of ticks) {
+      const tx0 = X(t);
+      doc.line(tx0, y, tx0, y + 1.2);
+      const lbl = dur(t);
+      const lw = doc.getTextWidth(lbl);
+      doc.text(lbl, Math.min(Math.max(tx0 - lw / 2, M), W - M - lw), y + 3.8);
+    }
+    y += 6.5;
+    let lx = M;
+    for (const [sw, t] of [
+      [C.pr, "Section in progress"],
+      [C.warn, "Away from the page"],
+    ] as [Rgb, string][]) {
+      doc.setFillColor(...sw);
+      doc.rect(lx, y + 0.2, 3, 2.6, "F");
+      font(7.5);
+      col(C.mut);
+      doc.text(t, lx + 4.5, y + 2.5);
+      lx += 4.5 + doc.getTextWidth(t) + 6;
+    }
+    y += 6;
   }
 
   head("Sections");

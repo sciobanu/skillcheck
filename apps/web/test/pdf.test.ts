@@ -162,3 +162,50 @@ it("the logo is drawn when the brand has one", () => {
   expect(source(detail())).not.toContain("/Subtype /Image");
   expect(source(detail(), { ...brand, logo: { dataUrl: png, width: 1, height: 1 } })).toContain("/Subtype /Image");
 });
+
+it("the pdf has the points, time and timeline charts", () => {
+  const base = detail();
+  const pdf = source(
+    detail({
+      drawn: { ...base.drawn, hrOnly: { ...base.drawn.hrOnly, minimumSectionPoints: { A: 1, B: 2 } } },
+      events: [
+        { t: start + 60_000, k: "leave", s: 0 },
+        { t: start + 90_000, k: "return", s: 0 },
+        { t: start + 240_000, k: "leave", s: 1 },
+        { t: start + 320_000, k: "return", s: 1 },
+      ],
+    }),
+  );
+  for (const s of [
+    "(Charts)",
+    "(Points by section)",
+    "(min 1)",
+    "(min 2)",
+    "(below minimum)",
+    "(/ 2)",
+    "(Time used of the limit)",
+    "(of 3:45)",
+    "(time out)",
+    "(2:15)",
+    "(Attempt timeline)",
+    "(away 0:30)",
+    "(away 1:20)",
+    "(0:00)",
+    "(5:00)",
+    "(Section in progress)",
+    "(Away from the page)",
+  ]) {
+    expect(pdf).toContain(s);
+  }
+  expect(pdf.indexOf("(Charts)")).toBeGreaterThan(pdf.indexOf("(Thresholds)"));
+  expect(pdf.indexOf("(Charts)")).toBeLessThan(pdf.indexOf("(Sections)"));
+});
+
+it("the timeline is left out when the attempt used no time", () => {
+  const base = detail();
+  const pdf = source(detail({ events: [], clock: { ...base.clock, submittedAt: start, sectionTimes: {}, timedOut: [] } }));
+  expect(pdf).toContain("(Points by section)");
+  expect(pdf).toContain("(Time used of the limit)");
+  expect(pdf).not.toContain("(Attempt timeline)");
+  expect(pdf).not.toContain("(Section in progress)");
+});

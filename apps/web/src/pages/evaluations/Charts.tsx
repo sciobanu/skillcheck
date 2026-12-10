@@ -5,7 +5,8 @@ import { dur } from "../take/format";
 type Graded = EvaluationDetail & { grade: NonNullable<EvaluationDetail["grade"]> };
 
 const MINUTE = 60_000;
-const pct = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.max(0, (part / whole) * 100)) : 0);
+/** `part` as a percentage of `whole`, clamped to 0–100. */
+export const pct = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.max(0, (part / whole) * 100)) : 0);
 
 /** Points per section out of its maximum, with the section minimum from the HR-only thresholds. */
 export function SectionPoints({ e }: { e: Graded }) {
@@ -89,11 +90,18 @@ export function ResultCharts({ e }: { e: Graded }) {
   );
 }
 
-/** Section segments end to end on a time axis, with the periods the candidate was away from the page. */
-export function AttemptTimeline({ e }: { e: Graded }) {
+export type Timeline = {
+  segs: { id: string; title: string; from: number; to: number }[];
+  away: { from: number; to: number }[];
+  total: number;
+  ticks: number[];
+};
+
+/** The attempt timeline in ms from the start: section segments end to end, the periods away from the page and 5-minute ticks; null when no time was used. */
+export function timelineData(e: Pick<EvaluationDetail, "drawn" | "clock" | "events">): Timeline | null {
   const { startedAt, submittedAt, sectionTimes } = e.clock;
   const end = submittedAt ?? startedAt;
-  const segs: { id: string; title: string; from: number; to: number }[] = [];
+  const segs: Timeline["segs"] = [];
   let at = 0;
   for (const s of e.drawn.sections) {
     const ms = sectionTimes[s.id];
@@ -104,7 +112,7 @@ export function AttemptTimeline({ e }: { e: Graded }) {
   const total = Math.max(at, end - startedAt);
   if (total <= 0) return null;
 
-  const away: { from: number; to: number }[] = [];
+  const away: Timeline["away"] = [];
   let open: number | null = null;
   for (const ev of [...e.events].sort((a, b) => a.t - b.t)) {
     if (ev.k === "leave" && open === null) open = ev.t - startedAt;
@@ -117,6 +125,14 @@ export function AttemptTimeline({ e }: { e: Graded }) {
 
   const ticks: number[] = [];
   for (let t = 0; t <= total; t += 5 * MINUTE) ticks.push(t);
+  return { segs, away, total, ticks };
+}
+
+/** Section segments end to end on a time axis, with the periods the candidate was away from the page. */
+export function AttemptTimeline({ e }: { e: Graded }) {
+  const tl = timelineData(e);
+  if (!tl) return null;
+  const { segs, away, total, ticks } = tl;
 
   const label =
     `Timeline of the ${dur(total)} attempt: ` +
