@@ -78,12 +78,12 @@ button,input,select,textarea{font-family:inherit}
 .rail-logo{width:56px;height:48px;display:grid;place-items:center;color:var(--pr);margin-bottom:16px}.rail-logo img{width:40px;height:40px;object-fit:contain;display:block}
 .rail-i{display:flex;flex-direction:column;align-items:center;gap:4px;font:500 12px Roboto,sans-serif;color:var(--ink2);background:none;border:0;padding:4px 0;cursor:pointer;width:100%}
 .ind{width:56px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background .2s}.rail-i:hover .ind{background:var(--sch)}
-.rail-i.on{color:var(--ink)}.rail-i.on .ind{background:var(--sec);color:var(--onsec)}
+.rail-i.on,.rail-i.active{color:var(--ink)}.rail-i.on .ind,.rail-i.active .ind{background:var(--prc);color:var(--onprc)}
 .top{min-height:64px;display:flex;align-items:center;gap:12px;padding:8px max(3vw,16px);background:var(--bg);position:sticky;top:0;z-index:5}
 .tb-title{font:400 22px Roboto,sans-serif;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top .brandmark{flex:1}
-.page{max-width:1240px;margin:0 auto;padding:8px max(3vw,16px) 48px}.narrow{max-width:760px}
+.page{max-width:calc(1120px + 2 * max(3vw,16px));margin:0 auto;padding:12px max(3vw,16px) 48px}.narrow{max-width:760px;padding-inline:16px}
 .ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin:8px 0 24px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}
-.back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--ink2);font:500 14px Roboto,sans-serif;cursor:pointer;padding:8px 8px 8px 0;margin-top:4px}.back .ic{width:20px;height:20px}
+.back{text-decoration:none;display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:var(--pr);font:500 14px Roboto,sans-serif;cursor:pointer;padding:8px 8px 8px 0;margin-top:4px}.back .ic{width:20px;height:20px}
 .note{text-align:center;font-size:13px;color:var(--ink2);padding:8px 16px 24px;margin:0}
 .card{background:var(--sf);border:1px solid var(--olv);border-radius:16px;padding:20px;margin:0 0 16px}
 @media(max-width:700px){
@@ -146,7 +146,6 @@ pre.code{font:14px/1.55 'Roboto Mono',ui-monospace,monospace;background:var(--sf
 .ctable td{padding:10px 16px;vertical-align:middle;font-size:14px}.ctable tbody tr:last-child td{border-bottom:0}
 .ctable .who b{font-weight:500}.ctable .who .muted{font-size:13px}
 .st{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:12px;font:500 12px Roboto,sans-serif;white-space:nowrap}
-.st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 .s-not{background:var(--sc);color:var(--ink2)}.s-inv{background:color-mix(in srgb,var(--pr) 12%,var(--sf));color:var(--pr)}.s-prog{background:var(--wnc);color:var(--wn)}
 .s-exp{background:var(--sch);color:var(--err)}.s-rev{background:var(--terc);color:var(--ter)}.s-adv{background:var(--okc);color:var(--ok)}
 .s-hold{background:var(--sch);color:var(--ink)}.s-rej{background:var(--errc);color:var(--err)}
@@ -253,3 +252,10 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .role-card{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid var(--olv);margin-bottom:8px;cursor:pointer}.role-card.on{border:2px solid var(--pr);padding:11px 13px;background:var(--sc)}
 .role-card input{margin:2px 0 0;width:18px;height:18px;accent-color:var(--pr)}.role-card span{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.45;color:var(--ink2)}.role-card b{font:500 15px Roboto,sans-serif;color:var(--ink)}
 .invite-until{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin:12px 0 0}.invite-until .ic{width:16px;height:16px}
+/* workspace pages: aligned with the design (Task 9) */
+.filters .search{border:0;background:var(--sc);color:var(--ink2)}
+.stat{background:var(--sf);border:1px solid var(--olv)}.stat.hero-s{background:linear-gradient(120deg,var(--hero1),var(--hero2));color:#fff;border-color:transparent}
+.who.big .av{width:56px;height:56px;background:var(--terc);color:var(--onterc);font-size:18px}
+.tablewrap th,.tablewrap td,.card>table th,.card>table td{padding-inline:16px}
+.settings-card{max-width:810px;padding:24px}
+.danger-zone{border-color:color-mix(in srgb,var(--err) 35%,var(--olv))}

@@ -111,7 +111,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
           Only admins can change these settings.
         </p>
       )}
-      <form className="card" onSubmit={submit}>
+      <form className="card settings-card" onSubmit={submit}>
         <h2>Brand</h2>
         <label className="tf" style={{ marginTop: 16 }}>
           <span>Organization name</span>
@@ -250,7 +250,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
         )}
       </form>
 
-      <section className="card" style={{ marginTop: 16 }}>
+      <section className="card settings-card" style={{ marginTop: 16 }}>
         <h2>Your notifications</h2>
         <label className="sw" style={{ marginTop: 16 }}>
           <input
@@ -286,7 +286,7 @@ function DeleteWorkspace({ name }: { name: string }) {
     remove.mutate(typed);
   };
   return (
-    <section className="card" style={{ marginTop: 16 }}>
+    <section className="card settings-card danger-zone" style={{ marginTop: 16 }}>
       <h2>Delete organization</h2>
       <form onSubmit={submit}>
         <p className="muted small">Deletes all projects, candidates, results and members of {name}. This can't be undone.</p>

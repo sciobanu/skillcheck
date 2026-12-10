@@ -151,7 +151,7 @@ export function AppShell() {
           <img src="/brand/vettora-icon.svg" alt="Vettora" />
         </div>
         <NavLink to="/app" end className="rail-i">
-          <span className="ind"><Icon name="folder_kanban" /></span>
+          <span className="ind"><Icon name="folder" /></span>
           <span>Projects</span>
         </NavLink>
         <NavLink to="/app/candidates" className="rail-i">
