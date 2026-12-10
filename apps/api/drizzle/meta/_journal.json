@@ -57,6 +57,13 @@
       "when": 1796865336625,
       "tag": "0007_data_protection",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796866249411,
+      "tag": "0008_funnel",
+      "breakpoints": true
     }
   ]
 }

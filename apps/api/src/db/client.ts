@@ -45,7 +45,7 @@ export function withUser<T>(db: Db, userId: string, fn: (tx: Tx) => Promise<T>):
 
 /**
  * Runs `fn` in a transaction with `app.platform_admin` on (transaction-local), which
- * opens read access to workspaces and memberships and full access to usage, nothing else.
+ * opens read access to workspaces, memberships and workspace_activity and full access to usage, nothing else.
  * Call only after `requirePlatformAdmin`.
  */
 export function withPlatform<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<T> {

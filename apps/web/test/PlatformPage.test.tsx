@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import type { PlatformCompany } from "../src/api";
+import type { FunnelCohort, PlatformCompany } from "../src/api";
 
 afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => {
@@ -24,6 +24,7 @@ const company = (over: Partial<PlatformCompany> & { id: string; name: string }):
   inviteLimit: 250,
   blocked: false,
   deleted: false,
+  lastActiveAt: null,
   ...over,
 });
 const acme = company({ id: "w1", name: "Acme", ownerEmail: "ada@example.test", started: 12, invitesSent: 40 });
@@ -31,7 +32,23 @@ const globex = company({ id: "w2", name: "Globex", ownerEmail: "gina@example.tes
 
 type Call = { method: string; url: string };
 
-function setup(companies: PlatformCompany[], platformAdmin = true) {
+/** Days as the page shows them: the browser's locale, in UTC (weeks and activity days are UTC dates). */
+const utcDay = (t: number) =>
+  new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+const cohort = (over: Partial<FunnelCohort> & { week: string }): FunnelCohort => ({
+  signups: 0,
+  verified: 0,
+  firstAssessment: 0,
+  firstInvite: 0,
+  firstAssessed: 0,
+  activeWeek4: null,
+  activeWeek8: null,
+  deleted: 0,
+  ...over,
+});
+
+function setup(companies: PlatformCompany[], platformAdmin = true, funnel: FunnelCohort[] = []) {
   const calls: Call[] = [];
   let list = companies;
   vi.stubGlobal(
@@ -49,6 +66,7 @@ function setup(companies: PlatformCompany[], platformAdmin = true) {
       if (url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 25, reached: false, invitesSent: 0, inviteLimit: 250 });
       if (method === "GET" && url === "/api/platform/companies")
         return platformAdmin ? json(list) : json({ error: "Not allowed." }, 403);
+      if (method === "GET" && url === "/api/platform/funnel") return json(funnel);
       calls.push({ method, url });
       if (method === "POST" && url === "/api/platform/companies/w2/reset") {
         const reset = { ...globex, started: 0, invitesSent: 0 };
@@ -88,6 +106,56 @@ it("lists companies", async () => {
   for (const h of ["Company", "Owner", "Created", "Candidates", "Emails"]) {
     expect(screen.getByRole("columnheader", { name: h })).toBeVisible();
   }
+});
+
+it("shows the funnel with percentages and dashes", async () => {
+  setup([{ ...acme, lastActiveAt: Date.UTC(2026, 11, 8) }, globex], true, [
+    cohort({ week: "2026-12-07", signups: 2, verified: 1 }),
+    cohort({
+      week: "2026-11-30",
+      signups: 0,
+    }),
+    cohort({
+      week: "2026-10-05",
+      signups: 3,
+      verified: 3,
+      firstAssessment: 2,
+      firstInvite: 1,
+      firstAssessed: 1,
+      activeWeek4: 1,
+      activeWeek8: null,
+      deleted: 1,
+    }),
+  ]);
+
+  const table = (await screen.findByRole("heading", { name: "Funnel by sign-up week" })).nextElementSibling as HTMLElement;
+  const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent);
+  expect(headers).toEqual([
+    "Week of",
+    "Sign-ups",
+    "Verified",
+    "First assessment",
+    "First invitation",
+    "First candidate assessed",
+    "Active in week 4",
+    "Active in week 8",
+    "Deleted",
+  ]);
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows).toHaveLength(3);
+  const cells = (row: HTMLElement) => within(row).getAllByRole("cell").map((c) => c.textContent);
+  expect(cells(rows[0]!)).toEqual([utcDay(Date.UTC(2026, 11, 7)), "2", "1 (50%)", "0 (0%)", "0 (0%)", "0 (0%)", "—", "—", "0 (0%)"]);
+  // No sign-ups: nothing to divide by.
+  expect(cells(rows[1]!)).toEqual([utcDay(Date.UTC(2026, 10, 30)), "0", "0", "0", "0", "0", "—", "—", "0"]);
+  expect(cells(rows[2]!)).toEqual([utcDay(Date.UTC(2026, 9, 5)), "3", "3 (100%)", "2 (67%)", "1 (33%)", "1 (33%)", "1 (33%)", "—", "1 (33%)"]);
+  expect(within(rows[2]!).getByText("—")).toHaveAttribute("title", "Not reached yet");
+
+  // The funnel comes before the companies, which show the last active day.
+  const companies = screen.getByText("Acme").closest("table")!;
+  expect(table.compareDocumentPosition(companies) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(within(companies).getByRole("columnheader", { name: "Last active" })).toBeVisible();
+  expect(within(screen.getByText("Acme").closest("tr")!).getByText(utcDay(Date.UTC(2026, 11, 8)))).toBeVisible();
+  expect(within(screen.getByText("Globex").closest("tr")!).getAllByText("—").length).toBeGreaterThan(0);
 });
 
 it("search filters", async () => {

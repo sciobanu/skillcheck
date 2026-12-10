@@ -2,7 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useMe } from "../../shell/useMe";
-import { getPlatformCompanies, resetCompanyUsage, setCompanyBlocked, type PlatformCompany } from "../../api";
+import {
+  getPlatformCompanies,
+  getPlatformFunnel,
+  resetCompanyUsage,
+  setCompanyBlocked,
+  type FunnelCohort,
+  type PlatformCompany,
+} from "../../api";
 import { Dialog } from "../../ui/Dialog";
 
 /** `2026-12` → `December 2026`. */
@@ -11,6 +18,56 @@ const monthLabel = (month: string) => {
   return new Date(Date.UTC(y, m - 1, 1)).toLocaleString("en", { month: "long", year: "numeric", timeZone: "UTC" });
 };
 const day = (t: number) => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+/** A UTC calendar day (sign-up weeks, activity days), shown as that date wherever the browser is. */
+const utcDay = (t: number) =>
+  new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+const FUNNEL_STEPS: [Exclude<keyof FunnelCohort, "week" | "signups">, string][] = [
+  ["verified", "Verified"],
+  ["firstAssessment", "First assessment"],
+  ["firstInvite", "First invitation"],
+  ["firstAssessed", "First candidate assessed"],
+  ["activeWeek4", "Active in week 4"],
+  ["activeWeek8", "Active in week 8"],
+  ["deleted", "Deleted"],
+];
+
+/** `{n} ({p}%)` of the week's sign-ups; a dash while the week is too young to count. */
+function FunnelCell({ n, signups }: { n: number | null; signups: number }) {
+  if (n === null) return <td title="Not reached yet">—</td>;
+  return <td>{signups ? `${n} (${Math.round((n / signups) * 100)}%)` : n}</td>;
+}
+
+/** Spec 5.9: each sign-up week's companies and how far they got. */
+function Funnel({ cohorts }: { cohorts: FunnelCohort[] }) {
+  return (
+    <>
+      <h2>Funnel by sign-up week</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Week of</th>
+            <th>Sign-ups</th>
+            {FUNNEL_STEPS.map(([key, label]) => (
+              <th key={key}>{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {cohorts.map((c) => (
+            <tr key={c.week}>
+              <td>{utcDay(Date.parse(`${c.week}T00:00:00Z`))}</td>
+              <td>{c.signups}</td>
+              {FUNNEL_STEPS.map(([key]) => (
+                <FunnelCell key={key} n={c[key]} signups={c.signups} />
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
+  );
+}
 
 /** The Vettora operator's dashboard: every company and its usage this month, with a reset and a block. */
 export function PlatformPage() {
@@ -21,6 +78,7 @@ export function PlatformPage() {
   const [actionError, setActionError] = useState<string>();
 
   const companies = useQuery({ queryKey: ["platform-companies"], queryFn: getPlatformCompanies });
+  const funnel = useQuery({ queryKey: ["platform-funnel"], queryFn: getPlatformFunnel });
   const reset = useMutation({
     mutationFn: (c: PlatformCompany) => resetCompanyUsage(c.id),
     onSuccess: (_, c) => {
@@ -66,6 +124,8 @@ export function PlatformPage() {
       </div>
       <p role="status" className="notice">{message}</p>
       {actionError && <p className="alert" role="alert">{actionError}</p>}
+      {funnel.isError && <p className="alert" role="alert">{funnel.error.message}</p>}
+      {funnel.data && <Funnel cohorts={funnel.data} />}
       {companies.isError && <p className="alert" role="alert">{companies.error.message}</p>}
       {companies.isPending ? (
         <p role="status">Loading…</p>
@@ -89,6 +149,7 @@ export function PlatformPage() {
                   <th>Created</th>
                   <th>Candidates</th>
                   <th>Emails</th>
+                  <th>Last active</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -103,6 +164,7 @@ export function PlatformPage() {
                     <td>{day(c.createdAt)}</td>
                     <td>{c.started} / {c.cap}</td>
                     <td>{c.invitesSent} / {c.inviteLimit}</td>
+                    <td>{c.lastActiveAt === null ? "—" : utcDay(c.lastActiveAt)}</td>
                     <td>
                       <button
                         className="btn text danger"

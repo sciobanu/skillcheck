@@ -6,6 +6,7 @@ import { withWorkspace, type Tx } from "../db/client.js";
 import { attempts, candidates, invitations, projects, users, workspaces } from "../db/schema.js";
 import { candidateInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
+import { markMilestone } from "../usage/milestones.js";
 import { countInviteEmail } from "../usage/service.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 import { linkUrl, signLink } from "./links.js";
@@ -63,6 +64,7 @@ async function deliver(
   const sentAt = app.now();
   return withWorkspace(app.db, workspaceId, async (tx) => {
     await tx.update(invitations).set({ sentAt: new Date(sentAt) }).where(eq(invitations.id, p.view.id));
+    await markMilestone(tx, workspaceId, "first_invite", sentAt);
     return viewOf(tx, p.view.id, app.now());
   });
 }

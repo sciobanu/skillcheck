@@ -10,6 +10,7 @@ import {
   reviews,
   usage,
   users,
+  workspaceActivity,
   workspaces,
 } from "../src/db/schema.js";
 import { withContext, withPlatform, withUser, withWorkspace } from "../src/db/client.js";
@@ -525,6 +526,50 @@ describe("workspace isolation (RLS)", () => {
       await withUser(t.appDb, userA, async (tx) => {
         expect(await tx.select().from(usage)).toHaveLength(0);
       });
+    });
+  });
+
+  describe("workspace_activity", () => {
+    beforeAll(async () => {
+      await t.adminDb.insert(workspaceActivity).values([
+        { workspaceId: wsA, day: "2030-01-01" },
+        { workspaceId: wsB, day: "2030-01-01" },
+      ]);
+    });
+
+    it("workspace_activity: a workspace context sees only its own rows", async () => {
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx.select().from(workspaceActivity);
+        expect(rows.map((r) => r.workspaceId)).toEqual([wsA]);
+        const del = await tx.delete(workspaceActivity).where(eq(workspaceActivity.workspaceId, wsB)).returning();
+        expect(del).toHaveLength(0);
+      });
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) => tx.insert(workspaceActivity).values({ workspaceId: wsB, day: "2030-01-02" })),
+        ),
+      ).toMatch(RLS);
+      await withUser(t.appDb, userA, async (tx) => {
+        expect(await tx.select().from(workspaceActivity)).toHaveLength(0);
+      });
+      expect(await t.adminDb.select().from(workspaceActivity).where(eq(workspaceActivity.workspaceId, wsB))).toEqual([
+        { workspaceId: wsB, day: "2030-01-01" },
+      ]);
+    });
+
+    it("workspace_activity: the platform setting reads but can't write", async () => {
+      await withPlatform(t.appDb, async (tx) => {
+        const rows = await tx.select().from(workspaceActivity);
+        expect(rows.map((r) => r.workspaceId).sort()).toEqual([wsA, wsB].sort());
+        const del = await tx.delete(workspaceActivity).returning();
+        expect(del).toHaveLength(0);
+      });
+      expect(
+        await rejectionText(
+          withPlatform(t.appDb, (tx) => tx.insert(workspaceActivity).values({ workspaceId: wsA, day: "2030-01-03" })),
+        ),
+      ).toMatch(RLS);
+      expect(await t.adminDb.select().from(workspaceActivity)).toHaveLength(2);
     });
   });
 });

@@ -1,6 +1,6 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
-import { memberships, usage, users, workspaces } from "../db/schema.js";
+import { memberships, usage, users, workspaceActivity, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 import { INVITES_PER_CANDIDATE, monthOf } from "../usage/service.js";
 
@@ -18,12 +18,14 @@ export type PlatformCompany = {
   blocked: boolean;
   /** The owner deleted the company: only its name and dates are left. */
   deleted: boolean;
+  /** Midnight UTC of the last day a member used the app; null before any. */
+  lastActiveAt: number | null;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const notFound = () => new HttpError(404, "Company not found.");
 
-// users has no RLS; memberships, workspaces and usage are opened by withPlatform.
+// users has no RLS; memberships, workspaces, usage and workspace_activity are opened by withPlatform.
 async function companies(tx: Tx, month: string, workspaceId?: string): Promise<PlatformCompany[]> {
   const rows = await tx
     .select({
@@ -35,6 +37,8 @@ async function companies(tx: Tx, month: string, workspaceId?: string): Promise<P
       status: workspaces.status,
       started: usage.started,
       invitesSent: usage.invitesSent,
+      // As text: the day goes out as midnight UTC, whatever the driver does with dates.
+      lastActiveDay: sql<string | null>`(select max(${workspaceActivity.day})::text from ${workspaceActivity} where ${workspaceActivity.workspaceId} = ${workspaces.id})`,
     })
     .from(workspaces)
     .leftJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.isOwner, true)))
@@ -54,6 +58,7 @@ async function companies(tx: Tx, month: string, workspaceId?: string): Promise<P
     inviteLimit: r.cap * INVITES_PER_CANDIDATE,
     blocked: r.status === "blocked",
     deleted: r.status === "deleted",
+    lastActiveAt: r.lastActiveDay ? Date.parse(`${r.lastActiveDay}T00:00:00Z`) : null,
   }));
 }
 

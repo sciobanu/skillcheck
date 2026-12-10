@@ -10,6 +10,7 @@ import { desc, eq } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
 import { projects } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
+import { markMilestone } from "../usage/milestones.js";
 import { TEMPLATES } from "./templates.js";
 
 export type ProjectSummary = {
@@ -116,10 +117,12 @@ export async function createFromTemplate(
 ): Promise<ProjectDetail> {
   const template = TEMPLATES.find((t) => t.id === templateId);
   if (!template) throw new HttpError(404, "Template not found.");
-  return createProject(tx, workspaceId, now, {
+  const project = await createProject(tx, workspaceId, now, {
     name: Array.from(template.file.title).slice(0, MAX_NAME).join("").trimEnd(),
     file: { assessment: structuredClone(template.file), fileName: `${template.id}.json` },
   });
+  await markMilestone(tx, workspaceId, "first_assessment", now);
+  return project;
 }
 
 export async function updateProject(
@@ -186,7 +189,7 @@ export async function uploadAssessment(
   fileName: string,
   assessment: unknown,
 ): Promise<ProjectDetail> {
-  await findRow(tx, id, true);
+  const current = await findRow(tx, id, true);
   const result = validateAssessment(assessment);
   if (!result.ok) throw unusable(result.errors);
   const [row] = await tx
@@ -194,6 +197,7 @@ export async function uploadAssessment(
     .set({ assessment: result.file, fileName, uploadedAt: new Date(now) })
     .where(eq(projects.id, id))
     .returning();
+  await markMilestone(tx, current.workspaceId, "first_assessment", now);
   return toDetail(row!);
 }
 

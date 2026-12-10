@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   index,
   integer,
   jsonb,
@@ -37,6 +38,10 @@ export const workspaces = pgTable("workspaces", {
   dpaVersion: text("dpa_version"),
   /** Set with status = 'deleted': the row stays (without its data) for the funnel. */
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  /** Funnel milestones (spec 5.9): each is set once, on first use. */
+  firstAssessmentAt: timestamp("first_assessment_at", { withTimezone: true }),
+  firstInviteAt: timestamp("first_invite_at", { withTimezone: true }),
+  firstAssessedAt: timestamp("first_assessed_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 
@@ -220,4 +225,16 @@ export const reviews = pgTable(
     decidedAt: timestamp("decided_at", { withTimezone: true }).notNull(),
   },
   (t) => [index("reviews_workspace_id_idx").on(t.workspaceId)],
+);
+
+/** The UTC days on which a member used the app: one row per workspace and day (the funnel's "active in week N"). */
+export const workspaceActivity = pgTable(
+  "workspace_activity",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    day: date("day", { mode: "string" }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.workspaceId, t.day] })],
 );

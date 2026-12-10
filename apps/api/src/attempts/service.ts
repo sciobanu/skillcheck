@@ -25,6 +25,7 @@ import { withWorkspace, type Tx } from "../db/client.js";
 import { attempts, candidates, invitations, projects, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 import { notifySubmission } from "./notify.js";
+import { markMilestone } from "../usage/milestones.js";
 import { countStart, getUsage, notifyCapReached } from "../usage/service.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 
@@ -85,6 +86,8 @@ export async function catchUp(tx: Tx, row: AttemptRow, now: number): Promise<Att
     patch.score = scoreOf(row);
   }
   const [updated] = await tx.update(attempts).set(patch).where(eq(attempts.id, row.id)).returning();
+  // Submitted by time: the milestone takes the moment the time ran out, not the moment it was noticed.
+  if (clock.status === "submitted") await markMilestone(tx, row.workspaceId, "first_assessed", clock.submittedAt ?? now);
   return updated!;
 }
 
@@ -416,6 +419,7 @@ export async function submitAttempt(app: FastifyInstance, token: string, section
     if (sectionIndex !== row.drawn.sections.length - 1) throw new HttpError(400, "This isn't the last section.");
     const clock = submit(row.drawn, row.clock, now, false);
     const saved = await update(tx, row, { clock, status: "submitted", score: scoreOf(row) });
+    await markMilestone(tx, row.workspaceId, "first_assessed", now);
     return { view: attemptView(saved, now), submitted: saved };
   });
   if (submitted) {

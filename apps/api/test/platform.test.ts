@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { withPlatform, withWorkspace } from "../src/db/client.js";
-import { candidates, invitations, projects, usage, users, workspaces } from "../src/db/schema.js";
+import { candidates, invitations, projects, usage, users, workspaceActivity, workspaces } from "../src/db/schema.js";
 import { countStart } from "../src/usage/service.js";
 import { testApp } from "./helpers/app.js";
 
@@ -83,6 +83,7 @@ describe("platform admin", () => {
       inviteLimit: 250,
       blocked: false,
       deleted: false,
+      lastActiveAt: null,
     });
     expect(list.find((c) => c.id === b.workspaceId)).toMatchObject({
       name: "Beta Co",
@@ -92,8 +93,19 @@ describe("platform admin", () => {
     });
     // Nothing beyond the company and its counts.
     expect(Object.keys(list[0]!).sort()).toEqual(
-      ["blocked", "cap", "createdAt", "deleted", "id", "inviteLimit", "invitesSent", "month", "name", "ownerEmail", "started"].sort(),
+      ["blocked", "cap", "createdAt", "deleted", "id", "inviteLimit", "invitesSent", "lastActiveAt", "month", "name", "ownerEmail", "started"].sort(),
     );
+  });
+
+  it("the company list shows the last active day", async () => {
+    const a = await signup("active-a@example.test", "Active Co");
+    await t.adminDb.insert(workspaceActivity).values([
+      { workspaceId: a.workspaceId, day: "2026-11-30" },
+      { workspaceId: a.workspaceId, day: "2026-12-08" },
+      { workspaceId: a.workspaceId, day: "2026-12-02" },
+    ]);
+    const list = (await get("/api/platform/companies", ops.cookie)).json() as Array<{ id: string; lastActiveAt: number | null }>;
+    expect(list.find((c) => c.id === a.workspaceId)!.lastActiveAt).toBe(Date.UTC(2026, 11, 8));
   });
 
   it("reset zeroes one company's counts for the current month only", async () => {

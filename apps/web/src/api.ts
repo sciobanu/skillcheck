@@ -279,7 +279,25 @@ export type PlatformCompany = {
   blocked: boolean;
   /** The owner deleted the company; it can't be blocked or unblocked. */
   deleted: boolean;
+  /** Midnight UTC of the last day a member used the app; null before any. */
+  lastActiveAt: number | null;
 };
+/** One sign-up week of the funnel; the counts are of that week's sign-ups. */
+export type FunnelCohort = {
+  /** Monday of the sign-up week, `YYYY-MM-DD`, UTC. */
+  week: string;
+  signups: number;
+  verified: number;
+  firstAssessment: number;
+  firstInvite: number;
+  firstAssessed: number;
+  /** null until the cohort's youngest workspace reached day 28. */
+  activeWeek4: number | null;
+  /** null until the cohort's youngest workspace reached day 56. */
+  activeWeek8: number | null;
+  deleted: number;
+};
+export const getPlatformFunnel = () => request<FunnelCohort[]>("GET", "/api/platform/funnel");
 export const getPlatformCompanies = () => request<PlatformCompany[]>("GET", "/api/platform/companies");
 export const resetCompanyUsage = (workspaceId: string) =>
   request<PlatformCompany>("POST", `/api/platform/companies/${encodeURIComponent(workspaceId)}/reset`);

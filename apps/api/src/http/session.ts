@@ -4,6 +4,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Config } from "../config.js";
 import { withContext, withWorkspace, type Db } from "../db/client.js";
 import { memberships, sessions, users, workspaces } from "../db/schema.js";
+import { recordActivity } from "../usage/milestones.js";
 import { HttpError } from "./errors.js";
 
 export const WORKSPACE_BLOCKED = "This organization's access is blocked.";
@@ -82,6 +83,12 @@ export async function requireMember(req: FastifyRequest): Promise<void> {
       .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId))),
   );
   if (rows.length === 0) throw new HttpError(403, "Not a member of this workspace");
+  // For the funnel's "active in week N"; a failure here must never fail the member's request.
+  try {
+    await recordActivity(req.server.db, workspaceId, req.server.now());
+  } catch (err) {
+    req.log.error({ code: (err as { code?: unknown }).code, workspaceId }, "activity not recorded");
+  }
 }
 
 /** The Vettora operator: a verified user whose email is in PLATFORM_ADMIN_EMAILS. */

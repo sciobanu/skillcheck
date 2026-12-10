@@ -3,17 +3,20 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { withPlatform } from "../db/client.js";
 import { requirePlatformAdmin } from "../http/session.js";
+import { funnel } from "./funnel.js";
 import { getCompany, listCompanies, resetUsage, setBlocked } from "./service.js";
 
 // Any string: a malformed id is answered 404 by the service, like a missing company.
 const params = z.object({ workspaceId: z.string() });
 
-/** The Vettora operator's dashboard: every company and its usage this month. */
+/** The Vettora operator's dashboard: the funnel, and every company with its usage this month. */
 export function registerPlatformRoutes(app: FastifyInstance): void {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const platform = { preHandler: requirePlatformAdmin };
 
   r.get("/api/platform/companies", platform, async () => withPlatform(app.db, (tx) => listCompanies(tx, app.now())));
+
+  r.get("/api/platform/funnel", platform, async () => withPlatform(app.db, (tx) => funnel(tx, app.now())));
 
   r.post("/api/platform/companies/:workspaceId/reset", { ...platform, schema: { params } }, async (req) => {
     const now = app.now();
