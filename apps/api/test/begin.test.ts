@@ -42,6 +42,17 @@ describe("take view and begin", () => {
     expect((await take(s.token)).json().privacyNotice).toBe("Custom notice.");
   });
 
+  it("the take view carries the brand", async () => {
+    const s = await setup();
+    expect((await take(s.token)).json()).toMatchObject({ brandColor: "#0b57d0", logoUrl: null });
+    const logo = { type: "image/png", data: "iVBORw0KGgo=", width: 120, height: 40, hash: "0123456789abcdef" };
+    await t.adminDb.update(workspaces).set({ brandColor: "#aa3300", logo }).where(eq(workspaces.id, s.workspaceId));
+    expect((await take(s.token)).json()).toMatchObject({
+      brandColor: "#aa3300",
+      logoUrl: `/api/logos/${s.workspaceId}/0123456789abcdef`,
+    });
+  });
+
   it("begin starts an attempt and counts one candidate", async () => {
     const s = await setup(100);
     const res = await begin(s.token, { fields: [" Bea Lane ", "9 Dec"], consent: true });

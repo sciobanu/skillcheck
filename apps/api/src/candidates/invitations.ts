@@ -7,6 +7,7 @@ import { attempts, candidates, invitations, projects, users, workspaces } from "
 import { candidateInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { countInviteEmail } from "../usage/service.js";
+import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 import { linkUrl, signLink } from "./links.js";
 import { invitationViews, selectInvitations, type InvitationView } from "./service.js";
 
@@ -31,9 +32,13 @@ function requireOpenProject(p: { archived: boolean; assessment: unknown }): void
   if (!p.assessment) throw new HttpError(409, "Upload the assessment first.");
 }
 
-async function workspaceName(tx: Tx, workspaceId: string): Promise<string> {
-  const [w] = await tx.select({ name: workspaces.name }).from(workspaces).where(eq(workspaces.id, workspaceId));
-  return w?.name ?? "";
+/** The workspace's name and logo path, as the invitation email shows them. */
+async function workspaceBrand(tx: Tx, workspaceId: string): Promise<{ workspace: string; logoPath: string | null }> {
+  const [w] = await tx
+    .select({ name: workspaces.name, logo: workspaces.logo })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return { workspace: w?.name ?? "", logoPath: logoUrl(workspaceId, (w?.logo ?? null) as StoredLogo | null) };
 }
 
 async function viewOf(tx: Tx, invitationId: string, now: number): Promise<InvitationView> {
@@ -65,14 +70,21 @@ async function deliver(
 function prepare(
   app: FastifyInstance,
   workspaceId: string,
-  names: { workspace: string; candidate: string; email: string; project: string },
+  names: { workspace: string; logoPath: string | null; candidate: string; email: string; project: string },
   view: InvitationView,
 ): Prepared {
   const link = linkUrl(app.config.appUrl, signLink(app.config.sessionSecret, workspaceId, view.id));
   return {
     view,
     to: names.email,
-    mail: candidateInvite(names.workspace, names.candidate, names.project, link, view.expiresAt),
+    mail: candidateInvite(
+      names.workspace,
+      names.candidate,
+      names.project,
+      link,
+      view.expiresAt,
+      names.logoPath ? app.config.appUrl + names.logoPath : null,
+    ),
   };
 }
 
@@ -117,7 +129,7 @@ export async function invite(
       app,
       workspaceId,
       {
-        workspace: await workspaceName(tx, workspaceId),
+        ...(await workspaceBrand(tx, workspaceId)),
         candidate: candidate.name,
         email: candidate.email,
         project: project.name,
@@ -157,7 +169,7 @@ export async function resend(
       app,
       workspaceId,
       {
-        workspace: await workspaceName(tx, workspaceId),
+        ...(await workspaceBrand(tx, workspaceId)),
         candidate: row.candidate.name,
         email: row.candidate.email,
         project: row.project.name,

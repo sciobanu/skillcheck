@@ -31,7 +31,7 @@ describe("invitations", () => {
   });
   afterAll(() => t.close());
 
-  const call = (method: "GET" | "POST" | "DELETE", url: string, cookie?: string, payload?: object) =>
+  const call = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, cookie?: string, payload?: object) =>
     t.app.inject({ method, url, payload, headers: cookie ? { cookie } : {} });
 
   let n = 0;
@@ -144,6 +144,28 @@ describe("invitations", () => {
     expect(tokenOf(t.mailer.sent[1]!.text)).toBe(tokenOf(t.mailer.sent[0]!.text));
     t.clock.now += 10 * DAY;
     expect((await take(tokenOf(t.mailer.sent[1]!.text))).json().state).toBe("available");
+  });
+
+  it("invitation emails link the workspace logo", async () => {
+    const a = await setup();
+    t.mailer.sent.length = 0;
+    const first = (await invite(a.cookie, a.candidateId, a.projectId)).json();
+    expect(t.mailer.sent[0]!.html).not.toContain("<img");
+
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const up = await call("PUT", "/api/settings/logo", a.cookie, {
+      dataUrl: `data:image/png;base64,${png.toString("base64")}`,
+      width: 120,
+      height: 40,
+    });
+    expect(up.statusCode).toBe(200);
+    const logo = `http://localhost:5173${up.json().logoUrl}`;
+    expect((await call("POST", `/api/invitations/${first.id}/resend`, a.cookie)).statusCode).toBe(200);
+    expect(t.mailer.sent[1]!.html).toMatch(new RegExp(`^<img src="${logo}" alt="Acme Hiring" height="40">`));
+    const projectId = await mkProject(a.workspaceId, "Second project");
+    await invite(a.cookie, a.candidateId, projectId);
+    expect(t.mailer.sent[2]!.html).toContain(`<img src="${logo}"`);
+    expect(t.mailer.sent[2]!.text).not.toContain("logos");
   });
 
   it("expired links say so", async () => {

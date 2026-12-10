@@ -25,6 +25,7 @@ import { withWorkspace, type Tx } from "../db/client.js";
 import { attempts, candidates, invitations, projects, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 import { countStart, getUsage, notifyCapReached } from "../usage/service.js";
+import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 
 export const DEFAULT_PRIVACY_NOTICE =
   "Your answers, the time you spend and whether you leave this page during the assessment are recorded. They are shared only with the hiring team for this role, used only to evaluate your application, and deleted when the hiring process ends. You can ask the hiring team for a copy or for deletion at any time.";
@@ -39,6 +40,8 @@ export type TakeView = {
   state: TakeState;
   welcome: string;
   privacyNotice: string;
+  brandColor: string;
+  logoUrl: string | null;
   timeFactor: 1 | 1.25 | 1.5 | 2;
   intro: PublicIntro | null;
   submittedAt: number | null;
@@ -109,7 +112,12 @@ async function resolve(
   if (!row) return null;
   const { invitation, candidate, project } = row;
   const [w] = await tx
-    .select({ name: workspaces.name, privacyNotice: workspaces.privacyNotice })
+    .select({
+      name: workspaces.name,
+      privacyNotice: workspaces.privacyNotice,
+      brandColor: workspaces.brandColor,
+      logo: workspaces.logo,
+    })
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId));
 
@@ -144,6 +152,8 @@ async function resolve(
       state,
       welcome: project.welcome,
       privacyNotice: w?.privacyNotice || DEFAULT_PRIVACY_NOTICE,
+      brandColor: w?.brandColor ?? "",
+      logoUrl: logoUrl(workspaceId, (w?.logo ?? null) as StoredLogo | null),
       timeFactor: timeFactorOf(candidate.extraTime as ExtraTime),
       intro: state === "available" && file ? publicIntro(file) : null,
       submittedAt: done?.submittedAt ?? null,

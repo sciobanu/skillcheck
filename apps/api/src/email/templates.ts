@@ -71,13 +71,19 @@ export const candidateInvite = (
   projectName: string,
   link: string,
   expiresAt: number,
-): EmailContent =>
-  build(
+  /** Absolute: mail clients block data URLs and can't resolve relative ones. */
+  logoUrl: string | null,
+): EmailContent => {
+  const mail = build(
     `${workspaceName} invited you to an assessment`,
     `Hello ${candidateName}, ${workspaceName} invited you to take the ${projectName} assessment on Vettora.`,
     "Open the assessment",
     link,
     `This link is personal, so please don't share it. It works until ${inviteDate.format(expiresAt)} (UTC).`,
   );
+  if (!logoUrl) return mail;
+  const img = `<img src="${escapeHtml(logoUrl)}" alt="${escapeHtml(workspaceName)}" height="40">`;
+  return { ...mail, html: img + mail.html };
+};
 
 export const templates = { verifyEmail, resetPassword, memberInvite, capReached, candidateInvite };

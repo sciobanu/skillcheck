@@ -20,6 +20,9 @@ import {
   removeMember,
   transferOwnership,
 } from "./service.js";
+import { findLogo, getSettings, removeLogo, setLogo, updateSettings } from "./settings.js";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function registerWorkspaceRoutes(app: FastifyInstance): void {
   const deps = (): AuthDeps => ({
@@ -82,6 +85,58 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
       if (!(await isWorkspaceActive(app.db, req.body.workspaceId))) throw new HttpError(403, WORKSPACE_BLOCKED);
       await setCurrentWorkspace(req, req.body.workspaceId);
       return reply.code(200).send({ ok: true });
+    },
+  );
+
+  r.get("/api/settings", member, async (req) => getSettings(app.db, req.workspaceId!, req.user!.id));
+
+  r.patch(
+    "/api/settings",
+    {
+      ...member,
+      schema: {
+        body: z.object({
+          name: name.optional(),
+          brandColor: z.string().regex(/^#[0-9a-f]{6}$/i).optional(),
+          privacyNotice: z.string().trim().max(3000).optional(),
+          retentionMonths: z.number().int().min(1).max(24).optional(),
+        }),
+      },
+    },
+    async (req) => updateSettings(app.db, req.workspaceId!, req.user!.id, req.body),
+  );
+
+  // A 200 KB logo is about 270 KB as a data URL, well inside Fastify's default 1 MB body limit.
+  r.put(
+    "/api/settings/logo",
+    {
+      ...member,
+      schema: {
+        body: z.object({
+          dataUrl: z.string(),
+          width: z.number().int().min(1).max(4096),
+          height: z.number().int().min(1).max(4096),
+        }),
+      },
+    },
+    async (req) => setLogo(app.db, req.workspaceId!, req.user!.id, req.body),
+  );
+
+  r.delete("/api/settings/logo", member, async (req) => removeLogo(app.db, req.workspaceId!, req.user!.id));
+
+  // Public (emails and the candidate page show it); the hash in the path makes it safe to cache for good.
+  r.get(
+    "/api/logos/:workspaceId/:hash",
+    { schema: { params: z.object({ workspaceId: z.string(), hash: z.string() }) } },
+    async (req, reply) => {
+      const { workspaceId, hash } = req.params;
+      const logo = UUID.test(workspaceId) && /^[0-9a-f]{16}$/.test(hash) ? await findLogo(app.db, workspaceId, hash) : null;
+      if (!logo) throw new HttpError(404, "Not found");
+      return reply
+        .header("Content-Type", logo.type)
+        .header("Cache-Control", "public, max-age=31536000, immutable")
+        .header("X-Content-Type-Options", "nosniff")
+        .send(Buffer.from(logo.data, "base64"));
     },
   );
 

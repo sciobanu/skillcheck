@@ -68,7 +68,14 @@ describe("members and workspaces", () => {
     expect(m.user).toMatchObject({ name: "Newbie", email: "new.person@example.com", emailVerified: true });
     expect(m.currentWorkspaceId).toBe(owner.workspaceId);
     expect(m.workspaces).toEqual([
-      { id: owner.workspaceId, name: "Acme", isOwner: false, privacyNotice: DEFAULT_PRIVACY_NOTICE },
+      {
+        id: owner.workspaceId,
+        name: "Acme",
+        isOwner: false,
+        privacyNotice: DEFAULT_PRIVACY_NOTICE,
+        brandColor: "#0b57d0",
+        logoUrl: null,
+      },
     ]);
 
     const list = await call("GET", "/api/members", owner.cookie);
@@ -169,10 +176,24 @@ describe("members and workspaces", () => {
       .set({ privacyNotice: "Bravo keeps answers for six months." })
       .where(eq(workspaces.id, b.workspaceId));
     expect((await me(a.cookie)).workspaces).toEqual([
-      { id: a.workspaceId, name: "Alpha5b", isOwner: true, privacyNotice: DEFAULT_PRIVACY_NOTICE },
+      {
+        id: a.workspaceId,
+        name: "Alpha5b",
+        isOwner: true,
+        privacyNotice: DEFAULT_PRIVACY_NOTICE,
+        brandColor: "#0b57d0",
+        logoUrl: null,
+      },
     ]);
     expect((await me(b.cookie)).workspaces).toEqual([
-      { id: b.workspaceId, name: "Bravo5b", isOwner: true, privacyNotice: "Bravo keeps answers for six months." },
+      {
+        id: b.workspaceId,
+        name: "Bravo5b",
+        isOwner: true,
+        privacyNotice: "Bravo keeps answers for six months.",
+        brandColor: "#0b57d0",
+        logoUrl: null,
+      },
     ]);
   });
 

@@ -1,5 +1,6 @@
 import { assessmentSummary, validateAssessment } from "@skillcheck/engine";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { candidateInvite } from "../src/email/templates.js";
 import { TEMPLATES } from "../src/projects/templates.js";
 import { testApp } from "./helpers/app.js";
 
@@ -106,5 +107,19 @@ describe("templates", () => {
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: "Template not found." });
     expect((await call("GET", "/api/projects", cookie)).json()).toEqual([]);
+  });
+});
+
+describe("email templates", () => {
+  it("the invitation email shows the logo when there is one", () => {
+    const expires = Date.UTC(2026, 11, 24);
+    const logo = "https://app.example.test/api/logos/w1/0123456789abcdef";
+    const plain = candidateInvite("Acme & Co", "Bea", "Support", "https://app.example.test/a/x", expires, null);
+    const branded = candidateInvite("Acme & Co", "Bea", "Support", "https://app.example.test/a/x", expires, logo);
+    expect(plain.html).not.toContain("<img");
+    expect(branded.html.startsWith(`<img src="${logo}" alt="Acme &amp; Co" height="40">`)).toBe(true);
+    expect(branded.html).toContain(plain.html);
+    expect(branded.text).toBe(plain.text);
+    expect(branded.subject).toBe(plain.subject);
   });
 });

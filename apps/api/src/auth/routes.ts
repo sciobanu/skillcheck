@@ -6,6 +6,7 @@ import { DEFAULT_PRIVACY_NOTICE } from "../attempts/service.js";
 import { withUser } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
 import { clearSession, isPlatformAdmin, issueSession, requireUser } from "../http/session.js";
+import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 import {
   checkCredentials,
   confirmPasswordReset,
@@ -105,6 +106,8 @@ export function registerAuthRoutes(app: FastifyInstance): void {
           name: workspaces.name,
           isOwner: memberships.isOwner,
           privacyNotice: workspaces.privacyNotice,
+          brandColor: workspaces.brandColor,
+          logo: workspaces.logo,
         })
         .from(memberships)
         .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
@@ -114,7 +117,11 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     return {
       user: { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt },
       // The notice candidates are shown (the default when the workspace has none): the preview shows it too.
-      workspaces: list.map((w) => ({ ...w, privacyNotice: w.privacyNotice || DEFAULT_PRIVACY_NOTICE })),
+      workspaces: list.map(({ logo, ...w }) => ({
+        ...w,
+        privacyNotice: w.privacyNotice || DEFAULT_PRIVACY_NOTICE,
+        logoUrl: logoUrl(w.id, logo as StoredLogo | null),
+      })),
       currentWorkspaceId: req.workspaceId,
       platformAdmin: await isPlatformAdmin(app, user),
     };

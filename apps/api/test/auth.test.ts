@@ -41,7 +41,16 @@ describe("auth", () => {
     expect(me.statusCode).toBe(200);
     expect(me.json()).toEqual({
       user: { id: body.userId, name: "Ana", email: "ana@example.com", emailVerified: false },
-      workspaces: [{ id: body.workspaceId, name: "Acme", isOwner: true, privacyNotice: DEFAULT_PRIVACY_NOTICE }],
+      workspaces: [
+        {
+          id: body.workspaceId,
+          name: "Acme",
+          isOwner: true,
+          privacyNotice: DEFAULT_PRIVACY_NOTICE,
+          brandColor: "#0b57d0",
+          logoUrl: null,
+        },
+      ],
       currentWorkspaceId: body.workspaceId,
       platformAdmin: false,
     });
