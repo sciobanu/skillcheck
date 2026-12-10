@@ -36,7 +36,7 @@ describe("platform admin", () => {
     const res = await t.app.inject({
       method: "POST",
       url: "/api/auth/signup",
-      payload: { companyName, name: "Ana", email, password: PASSWORD },
+      payload: { companyName, name: "Ana", email, password: PASSWORD, acceptDpa: true },
     });
     expect(res.statusCode).toBe(201);
     return { cookie: cookieOf(res), ...(res.json() as { userId: string; workspaceId: string }) };
@@ -82,6 +82,7 @@ describe("platform admin", () => {
       invitesSent: 7,
       inviteLimit: 250,
       blocked: false,
+      deleted: false,
     });
     expect(list.find((c) => c.id === b.workspaceId)).toMatchObject({
       name: "Beta Co",
@@ -91,7 +92,7 @@ describe("platform admin", () => {
     });
     // Nothing beyond the company and its counts.
     expect(Object.keys(list[0]!).sort()).toEqual(
-      ["blocked", "cap", "createdAt", "id", "inviteLimit", "invitesSent", "month", "name", "ownerEmail", "started"].sort(),
+      ["blocked", "cap", "createdAt", "deleted", "id", "inviteLimit", "invitesSent", "month", "name", "ownerEmail", "started"].sort(),
     );
   });
 

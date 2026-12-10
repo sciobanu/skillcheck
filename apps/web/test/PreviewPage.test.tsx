@@ -57,7 +57,7 @@ function setup() {
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true, privacyNotice: "Acme keeps your answers for six months." }],
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true, privacyNotice: "Acme keeps your answers for six months." }],
           currentWorkspaceId: "w1",
         });
       if (url === "/api/projects/p1") return json(detail());

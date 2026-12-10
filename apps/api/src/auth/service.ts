@@ -7,6 +7,7 @@ import { memberships, sessions, users, workspaces } from "../db/schema.js";
 import type { Mailer } from "../email/mailer.js";
 import { resetPassword, verifyEmail } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
+import { dpaAcceptance } from "../workspaces/dpa.js";
 import {
   consumeEmailToken,
   createEmailToken,
@@ -70,7 +71,8 @@ export async function signUp(
   try {
     await withContext(db, { workspaceId, userId }, async (tx) => {
       await tx.insert(users).values({ id: userId, name: input.name, email: input.email, passwordHash });
-      await tx.insert(workspaces).values({ id: workspaceId, name: input.companyName });
+      // The sign-up form requires the box: whoever signs up accepts the agreement for the company.
+      await tx.insert(workspaces).values({ id: workspaceId, name: input.companyName, ...dpaAcceptance(deps.now()) });
       await tx.insert(memberships).values({ workspaceId, userId, isOwner: true });
     });
   } catch (err) {

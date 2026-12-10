@@ -21,7 +21,8 @@ export function SignUp() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    m.mutate({ companyName, name, email, password });
+    // The required box below blocks the submit until it is ticked.
+    m.mutate({ companyName, name, email, password, acceptDpa: true });
   };
 
   return (
@@ -33,6 +34,16 @@ export function SignUp() {
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field label="Password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
         <p className="hint">At least 10 characters.</p>
+        <label className="row small" style={{ margin: "12px 0" }}>
+          <input type="checkbox" required />
+          <span>
+            I accept the{" "}
+            <a href="/legal/dpa" target="_blank" rel="noopener">
+              data-processing agreement
+            </a>{" "}
+            on behalf of my company.
+          </span>
+        </label>
         <button className="btn filled wide" type="submit" disabled={m.isPending}>Create account</button>
       </form>
       <p className="small" style={{ marginTop: 16 }}>

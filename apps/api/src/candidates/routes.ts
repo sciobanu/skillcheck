@@ -1,11 +1,20 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
+import { email } from "../auth/routes.js";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
 import { importBody, importCandidates } from "./import.js";
 import { allowRetake, cancel, copyLink, invite, resend } from "./invitations.js";
-import { createCandidate, deleteCandidate, listCandidates, MAX_EMAIL, MAX_NAME, updateCandidate } from "./service.js";
+import {
+  createCandidate,
+  deleteCandidate,
+  eraseCandidate,
+  listCandidates,
+  MAX_EMAIL,
+  MAX_NAME,
+  updateCandidate,
+} from "./service.js";
 
 const nameField = z.string().trim().min(1).max(MAX_NAME);
 const emailField = z.string().trim().max(MAX_EMAIL).pipe(z.email());
@@ -58,6 +67,12 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
   r.delete("/api/candidates/:candidateId", { ...member, schema: { params } }, async (req, reply) => {
     await inWorkspace(req.workspaceId, (tx) => deleteCandidate(tx, req.params.candidateId));
     return reply.code(204).send();
+  });
+
+  // The same answer whether or not the address belonged to a candidate.
+  r.post("/api/candidates/erase", { ...member, schema: { body: z.object({ email }) } }, async (req) => {
+    await inWorkspace(req.workspaceId, (tx) => eraseCandidate(tx, req.workspaceId!, req.body.email));
+    return { ok: true };
   });
 
   r.post(

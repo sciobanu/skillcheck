@@ -32,7 +32,7 @@ describe("evaluations", () => {
     const res = await t.app.inject({
       method: "POST",
       url: "/api/auth/signup",
-      payload: { companyName: "Acme Hiring", name: "Ana", email: `eval${++n}@example.com`, password: PASSWORD },
+      payload: { companyName: "Acme Hiring", name: "Ana", email: `eval${++n}@example.com`, password: PASSWORD, acceptDpa: true },
     });
     const { workspaceId } = res.json() as { workspaceId: string };
     const cookie = `sc_session=${res.cookies.find((x) => x.name === "sc_session")!.value}`;

@@ -43,6 +43,7 @@ describe("invitations", () => {
       name: "Ana",
       email,
       password: PASSWORD,
+      acceptDpa: true,
     });
     expect(res.statusCode).toBe(201);
     const c = res.cookies.find((x) => x.name === "sc_session");

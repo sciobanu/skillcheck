@@ -21,7 +21,7 @@ it("previews, imports and shows each row's result", async () => {
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
           currentWorkspaceId: "w1",
         });
       if (url === "/api/usage") {
@@ -96,7 +96,7 @@ it("picking the same file again works after reading it", async () => {
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
           currentWorkspaceId: "w1",
         });
       if (url === "/api/usage")

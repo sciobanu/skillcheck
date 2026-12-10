@@ -21,7 +21,7 @@ describe("candidate import", () => {
     const res = await t.app.inject({
       method: "POST",
       url: "/api/auth/signup",
-      payload: { companyName: "Acme Hiring", name: "Ana", email: `imp${++n}@example.com`, password: PASSWORD },
+      payload: { companyName: "Acme Hiring", name: "Ana", email: `imp${++n}@example.com`, password: PASSWORD, acceptDpa: true },
     });
     expect(res.statusCode).toBe(201);
     const c = res.cookies.find((x) => x.name === "sc_session");

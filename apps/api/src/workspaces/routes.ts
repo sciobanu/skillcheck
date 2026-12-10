@@ -14,12 +14,14 @@ import {
 } from "../http/session.js";
 import {
   acceptInvite,
+  deleteWorkspace,
   inviteMember,
   isMemberOf,
   listMembers,
   removeMember,
   transferOwnership,
 } from "./service.js";
+import { acceptDpa } from "./dpa.js";
 import { findLogo, getSettings, removeLogo, setLogo, setNotifications, updateSettings } from "./settings.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -87,6 +89,20 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
       return reply.code(200).send({ ok: true });
     },
   );
+
+  r.delete(
+    "/api/workspaces/current",
+    { ...member, schema: { body: z.object({ confirmName: z.string().max(200) }) } },
+    async (req, reply) => {
+      await deleteWorkspace(app.db, req.user!, req.workspaceId!, req.body.confirmName, app.now());
+      return reply.code(204).send();
+    },
+  );
+
+  r.post("/api/workspaces/dpa", member, async (req) => {
+    await acceptDpa(app.db, req.workspaceId!, req.user!.id, app.now());
+    return { ok: true };
+  });
 
   r.get("/api/settings", member, async (req) => getSettings(app.db, req.workspaceId!, req.user!.id));
 

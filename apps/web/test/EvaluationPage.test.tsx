@@ -104,7 +104,7 @@ function setup(
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true, ...workspace }],
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true, ...workspace }],
           currentWorkspaceId: "w1",
         });
       if (url === "/api/evaluations/att1" && method === "GET") return json(current);

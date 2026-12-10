@@ -97,6 +97,7 @@ export function PlatformPage() {
                   <tr key={c.id}>
                     <td>
                       {c.name} {c.blocked && <span className="chip fail s">Blocked</span>}
+                      {c.deleted && <span className="chip s">Deleted</span>}
                     </td>
                     <td>{c.ownerEmail ?? "—"}</td>
                     <td>{day(c.createdAt)}</td>
@@ -115,7 +116,7 @@ export function PlatformPage() {
                       >
                         Reset
                       </button>
-                      {c.blocked ? (
+                      {c.deleted ? null : c.blocked ? (
                         <button
                           className="btn text"
                           type="button"

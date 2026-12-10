@@ -32,6 +32,7 @@ describe("members and workspaces", () => {
       name: "Ana",
       email,
       password: PASSWORD,
+      acceptDpa: true,
       ...over,
     });
     expect(res.statusCode).toBe(201);
@@ -75,6 +76,7 @@ describe("members and workspaces", () => {
         privacyNotice: DEFAULT_PRIVACY_NOTICE,
         brandColor: "#0b57d0",
         logoUrl: null,
+        dpaAccepted: true,
       },
     ]);
 
@@ -183,6 +185,7 @@ describe("members and workspaces", () => {
         privacyNotice: DEFAULT_PRIVACY_NOTICE,
         brandColor: "#0b57d0",
         logoUrl: null,
+        dpaAccepted: true,
       },
     ]);
     expect((await me(b.cookie)).workspaces).toEqual([
@@ -193,6 +196,7 @@ describe("members and workspaces", () => {
         privacyNotice: "Bravo keeps answers for six months.",
         brandColor: "#0b57d0",
         logoUrl: null,
+        dpaAccepted: true,
       },
     ]);
   });
@@ -287,6 +291,7 @@ describe("members and workspaces", () => {
       name: "Ana\r\nBcc: evil@example.com",
       email: "ctl@example.com",
       password: PASSWORD,
+      acceptDpa: true,
     });
     expect(res.statusCode).toBe(400);
     expect(await t.adminDb.select().from(users).where(eq(users.email, "ctl@example.com"))).toHaveLength(0);

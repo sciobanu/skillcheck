@@ -3,8 +3,8 @@ import { hash } from "@node-rs/argon2";
 import { and, asc, eq } from "drizzle-orm";
 import { findUserByEmail, isUniqueViolation, type AuthDeps } from "../auth/service.js";
 import { consumeEmailToken, createEmailToken, MEMBER_INVITE_TTL_MS, peekEmailToken } from "../auth/tokens.js";
-import { withContext, withUser, withWorkspace } from "../db/client.js";
-import { memberships, users, workspaces } from "../db/schema.js";
+import { withContext, withUser, withWorkspace, type Db } from "../db/client.js";
+import { candidates, memberships, projects, usage, users, workspaces } from "../db/schema.js";
 import { memberInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { isWorkspaceActive, WORKSPACE_BLOCKED } from "../http/session.js";
@@ -161,5 +161,37 @@ export async function transferOwnership(
     await tx.update(memberships).set({ isOwner: false }).where(where(caller.id));
     const promoted = await tx.update(memberships).set({ isOwner: true }).where(where(targetId)).returning();
     if (promoted.length !== 1) throw new HttpError(404, NOT_FOUND); // rolls back the demotion
+  });
+}
+
+/**
+ * The owner deletes the workspace, confirmed by typing its name: candidates (with their invitations, attempts and
+ * decisions), projects, usage and memberships go at once; the row stays, emptied, as `deleted` for the funnel.
+ */
+export async function deleteWorkspace(
+  db: Db,
+  caller: { id: string },
+  workspaceId: string,
+  confirmName: string,
+  now: number,
+): Promise<void> {
+  await withWorkspace(db, workspaceId, async (tx) => {
+    const [row] = await tx
+      .select({ name: workspaces.name, isOwner: memberships.isOwner })
+      .from(workspaces)
+      .innerJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.userId, caller.id)))
+      .where(eq(workspaces.id, workspaceId))
+      .for("update");
+    if (!row) throw new HttpError(403, "Not a member of this workspace");
+    if (!row.isOwner) throw new HttpError(403, NOT_OWNER);
+    if (confirmName.trim() !== row.name) throw new HttpError(400, "Type the workspace name to confirm.");
+    await tx.delete(candidates).where(eq(candidates.workspaceId, workspaceId));
+    await tx.delete(projects).where(eq(projects.workspaceId, workspaceId));
+    await tx.delete(usage).where(eq(usage.workspaceId, workspaceId));
+    await tx.delete(memberships).where(eq(memberships.workspaceId, workspaceId));
+    await tx
+      .update(workspaces)
+      .set({ status: "deleted", deletedAt: new Date(now), logo: null, privacyNotice: "" })
+      .where(eq(workspaces.id, workspaceId));
   });
 }

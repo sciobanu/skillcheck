@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -28,7 +28,7 @@ const settings = (over: Partial<WorkspaceSettings> = {}): WorkspaceSettings => (
 
 const me = (isOwner: boolean): Me => ({
   user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
-  workspaces: [{ id: "w1", name: "Acme", isOwner, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null }],
+  workspaces: [{ id: "w1", name: "Acme", isOwner, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true }],
   currentWorkspaceId: "w1",
   platformAdmin: false,
 });
@@ -47,6 +47,7 @@ function setup(initial: WorkspaceSettings) {
       if (url === "/api/settings" && method === "PATCH") return json((current = { ...current, ...body }));
       if (url === "/api/settings/logo" && method === "PUT") return json((current = { ...current, logoUrl: LOGO }));
       if (url === "/api/settings/logo" && method === "DELETE") return json((current = { ...current, logoUrl: null }));
+      if (url === "/api/workspaces/current" && method === "DELETE") return new Response(null, { status: 204 });
       if (url === "/api/settings/notifications" && method === "PUT") {
         current = { ...current, notifySubmissions: body.submissions };
         return json({ submissions: body.submissions });
@@ -197,6 +198,33 @@ it("the notification switch saves", async () => {
   expect(writes(calls).at(-1)).toEqual({ method: "PUT", url: "/api/settings/notifications", body: { submissions: true } });
 });
 
+it("deleting the workspace needs its name", async () => {
+  const calls = setup(settings());
+  const section = (await screen.findByRole("heading", { name: "Delete workspace" })).closest("section")!;
+  expect(
+    within(section).getByText("Deletes all projects, candidates, results and members of Acme. This can't be undone."),
+  ).toBeVisible();
+  const confirm = within(section).getByLabelText("Type Acme to confirm");
+  const button = within(section).getByRole("button", { name: "Delete workspace" });
+  expect(button).toBeDisabled();
+  await userEvent.type(confirm, "acme");
+  expect(button).toBeDisabled();
+  await userEvent.clear(confirm);
+  await userEvent.type(confirm, "Acme");
+  expect(button).toBeEnabled();
+  expect(writes(calls)).toEqual([]);
+
+  await userEvent.click(button);
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull());
+  expect(writes(calls)).toEqual([{ method: "DELETE", url: "/api/workspaces/current", body: { confirmName: "Acme" } }]);
+});
+
+it("a member who isn't the owner has no delete section", async () => {
+  setup(settings({ isOwner: false }));
+  await screen.findByLabelText("Organisation name");
+  expect(screen.queryByRole("heading", { name: "Delete workspace" })).toBeNull();
+});
+
 it("every input has a label", async () => {
   setup(settings());
   const form = (await screen.findByLabelText("Organisation name")).closest("form")!;
@@ -219,8 +247,8 @@ it("unsaved changes are dropped when the workspace changes", async () => {
         return json({
           ...me(true),
           workspaces: [
-            { id: "w1", name: "Acme", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null },
-            { id: "w2", name: "Globex", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null },
+            { id: "w1", name: "Acme", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true },
+            { id: "w2", name: "Globex", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true },
           ],
           currentWorkspaceId: currentId,
         });

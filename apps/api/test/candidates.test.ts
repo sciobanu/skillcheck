@@ -28,6 +28,7 @@ describe("candidates", () => {
       name: "Ana",
       email,
       password: PASSWORD,
+      acceptDpa: true,
     });
     expect(res.statusCode).toBe(201);
     const c = res.cookies.find((x) => x.name === "sc_session");
@@ -182,6 +183,7 @@ describe("candidates", () => {
         name: "Ana",
         email: `prog${++n}@example.com`,
         password: TAKE_PASSWORD,
+        acceptDpa: true,
       });
       const { workspaceId } = res.json() as { workspaceId: string };
       const cookie = `sc_session=${res.cookies.find((x) => x.name === "sc_session")!.value}`;

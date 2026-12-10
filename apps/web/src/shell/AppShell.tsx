@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { ApiError, resendVerification, signOut, switchWorkspace } from "../api";
+import { acceptDpa, ApiError, resendVerification, signOut, switchWorkspace } from "../api";
 import { useBrand } from "../theme/palette";
 import { useMe } from "./useMe";
 
@@ -19,6 +19,25 @@ function VerifyBanner({ email }: { email: string }) {
       </button>
       {resend.isSuccess && <span>A new link is on its way.</span>}
       {resend.error && <span role="alert">{resend.error.message}</span>}
+    </div>
+  );
+}
+
+/** For the owner of a workspace from before sign-up asked for the agreement; nothing is blocked meanwhile. */
+function DpaBanner({ workspace }: { workspace: string }) {
+  const qc = useQueryClient();
+  const accept = useMutation({ mutationFn: acceptDpa, onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
+  return (
+    <div className="banner" role="status">
+      <span className="ms" aria-hidden="true">gavel</span>
+      <span>{workspace} hasn't accepted the data-processing agreement yet.</span>
+      <a className="btn text" href="/legal/dpa" target="_blank" rel="noopener">
+        Read the agreement
+      </a>
+      <button className="btn text" type="button" disabled={accept.isPending} onClick={() => accept.mutate()}>
+        Accept the agreement
+      </button>
+      {accept.error && <span role="alert">{accept.error.message}</span>}
     </div>
   );
 }
@@ -135,6 +154,7 @@ export function AppShell() {
         <div className="page">
           {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}
           {!data.user.emailVerified && <VerifyBanner email={data.user.email} />}
+          {current?.isOwner && !current.dpaAccepted && <DpaBanner workspace={current.name} />}
           {body}
         </div>
       </div>

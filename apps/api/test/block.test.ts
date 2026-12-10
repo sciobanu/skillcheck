@@ -44,7 +44,7 @@ describe("platform admin blocks a company", () => {
     };
 
   async function signup(email: string, companyName = `Company ${++n}`) {
-    const res = await call("POST", "/api/auth/signup", undefined, { companyName, name: "Ana", email, password: PASSWORD });
+    const res = await call("POST", "/api/auth/signup", undefined, { companyName, name: "Ana", email, password: PASSWORD, acceptDpa: true });
     expect(res.statusCode).toBe(201);
     const out = { cookie: cookieOf(res), ...(res.json() as { userId: string; workspaceId: string }) };
     await t.adminDb.update(users).set({ emailVerifiedAt: new Date(t.clock.now) }).where(eq(users.id, out.userId));

@@ -43,7 +43,7 @@ describe("invite rate limit", () => {
       const res = await t.app.inject({
         method: "POST",
         url: "/api/auth/signup",
-        payload: { companyName: "Acme", name: "Ana", email, password: "correct horse battery" },
+        payload: { companyName: "Acme", name: "Ana", email, password: "correct horse battery", acceptDpa: true },
       });
       const c = res.cookies.find((x) => x.name === "sc_session")!;
       const mail = t.mailer.sent.filter((m) => m.to === email).at(-1)!;

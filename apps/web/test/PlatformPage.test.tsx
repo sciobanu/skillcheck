@@ -23,6 +23,7 @@ const company = (over: Partial<PlatformCompany> & { id: string; name: string }):
   invitesSent: 0,
   inviteLimit: 250,
   blocked: false,
+  deleted: false,
   ...over,
 });
 const acme = company({ id: "w1", name: "Acme", ownerEmail: "ada@example.test", started: 12, invitesSent: 40 });
@@ -40,7 +41,7 @@ function setup(companies: PlatformCompany[], platformAdmin = true) {
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ops", email: "ops@example.test", emailVerified: true },
-          workspaces: [{ id: "w0", name: "Vettora Ops", isOwner: true }],
+          workspaces: [{ id: "w0", name: "Vettora Ops", isOwner: true, dpaAccepted: true }],
           currentWorkspaceId: "w0",
           platformAdmin,
         });
@@ -145,6 +146,15 @@ it("a blocked company shows a Blocked chip and an Unblock button", async () => {
   const active = screen.getByText("Acme").closest("tr")!;
   expect(within(active).queryByText("Blocked")).toBeNull();
   expect(within(active).getByRole("button", { name: "Block" })).toBeEnabled();
+});
+
+it("a deleted company shows a Deleted chip and can't be blocked", async () => {
+  setup([acme, { ...globex, ownerEmail: null, deleted: true }]);
+  const deleted = (await screen.findByText("Globex")).closest("tr")!;
+  expect(within(deleted).getByText("Deleted")).toBeVisible();
+  expect(within(deleted).queryByRole("button", { name: "Block" })).toBeNull();
+  expect(within(deleted).queryByRole("button", { name: "Unblock" })).toBeNull();
+  expect(within(screen.getByText("Acme").closest("tr")!).queryByText("Deleted")).toBeNull();
 });
 
 it("block asks for confirmation in a dialog, then blocks", async () => {

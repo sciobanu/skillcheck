@@ -45,7 +45,7 @@ export function getSettings(db: Db, workspaceId: string, userId: string): Promis
 }
 
 /** Checks the caller is the owner, then applies one change to the workspace row; returns the settings after it. */
-function asOwner(
+export function asOwner(
   db: Db,
   workspaceId: string,
   userId: string,

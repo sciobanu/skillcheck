@@ -37,7 +37,7 @@ export function takeKit(getT: () => T) {
     const res = await t.app.inject({
       method: "POST",
       url: "/api/auth/signup",
-      payload: { companyName: "Acme Hiring", name: "Ana", email: `begin${++n}@example.com`, password: PASSWORD },
+      payload: { companyName: "Acme Hiring", name: "Ana", email: `begin${++n}@example.com`, password: PASSWORD, acceptDpa: true },
     });
     const { workspaceId, userId } = res.json() as { workspaceId: string; userId: string };
     await t.adminDb.update(users).set({ emailVerifiedAt: new Date(t.clock.now) }).where(eq(users.id, userId));

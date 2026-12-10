@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -63,7 +63,7 @@ function setup(opts: {
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
           currentWorkspaceId: "w1",
         });
       if (method === "GET" && url === "/api/usage") return json(opts.usage ?? usage());
@@ -439,6 +439,29 @@ it("the status filter narrows the table", async () => {
   expect(screen.queryByText("Eve Marin")).toBeNull();
   await userEvent.selectOptions(filter, "Any status");
   expect(screen.getByText("Ana Popescu")).toBeVisible();
+});
+
+it("delete by email asks and confirms", async () => {
+  const calls = setup({
+    candidates: [ana],
+    respond: (c) => (c.method === "POST" && c.url === "/api/candidates/erase" ? json({ ok: true }) : undefined),
+  });
+  await screen.findByText("Ana Popescu");
+  await userEvent.click(screen.getByRole("button", { name: "Delete by email" }));
+  const dialog = await screen.findByRole("dialog", { name: "Delete everything about an email address" });
+  expect(
+    within(dialog).getByText(
+      "Deletes the candidate with this email address, with their invitations, answers and decisions. This can't be undone. Copies in backups are gone within 30 days.",
+    ),
+  ).toBeVisible();
+  const before = listCalls;
+  await userEvent.type(within(dialog).getByLabelText("Email address"), "ana@example.test");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete everything" }));
+
+  expect(await screen.findByText("Everything about ana@example.test is deleted.")).toBeVisible();
+  expect(calls).toEqual([{ method: "POST", url: "/api/candidates/erase", body: { email: "ana@example.test" } }]);
+  expect(screen.queryByRole("dialog", { name: "Delete everything about an email address" })).toBeNull();
+  await waitFor(() => expect(listCalls).toBeGreaterThan(before));
 });
 
 it("extra time is written without a space", async () => {

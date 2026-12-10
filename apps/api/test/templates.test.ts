@@ -26,7 +26,7 @@ describe("templates", () => {
     t.app.inject({ method, url, payload, headers: cookie ? { cookie } : {} });
 
   async function signup(email: string) {
-    const res = await call("POST", "/api/auth/signup", undefined, { companyName: "Acme", name: "Ana", email, password: PASSWORD });
+    const res = await call("POST", "/api/auth/signup", undefined, { companyName: "Acme", name: "Ana", email, password: PASSWORD, acceptDpa: true });
     expect(res.statusCode).toBe(201);
     return cookieOf(res);
   }

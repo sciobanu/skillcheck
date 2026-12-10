@@ -35,7 +35,7 @@ describe("workspace settings", () => {
   let n = 0;
   async function owner() {
     const email = `set${++n}@example.com`;
-    const res = await call("POST", "/api/auth/signup", undefined, { companyName: "Acme", name: "Ana", email, password: PASSWORD });
+    const res = await call("POST", "/api/auth/signup", undefined, { companyName: "Acme", name: "Ana", email, password: PASSWORD, acceptDpa: true });
     expect(res.statusCode).toBe(201);
     const v = await call("POST", "/api/auth/verify", undefined, { token: tokenIn(lastMailTo(email).text) });
     expect(v.statusCode).toBe(200);

@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import {
   allowRetake,
   cancelInvitation,
   deleteCandidate,
+  eraseCandidate,
   getCandidates,
   getInvitationLink,
   getProjects,
@@ -19,6 +20,8 @@ import { ImportDialog } from "./ImportDialog";
 import { InvitationChip } from "./InvitationChip";
 import { candidateStatus, STATUS_LABEL, STATUS_ORDER, type CandidateStatus } from "./status";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
+import { Dialog } from "../../ui/Dialog";
+import { FormError } from "../AuthCard";
 
 const TONE: Record<CandidateStatus, string> = {
   in_progress: "pri",
@@ -49,6 +52,35 @@ function UsageLine({ usage }: { usage: Usage }) {
   );
 }
 
+/** "Delete everything about this email address": the answer is the same whether or not a candidate had it. */
+function EraseDialog({ onClose, onErased }: { onClose: () => void; onErased: (email: string) => void }) {
+  const [email, setEmail] = useState("");
+  const erase = useMutation({ mutationFn: eraseCandidate, onSuccess: (_, sent) => onErased(sent) });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    erase.mutate(email.trim());
+  };
+  return (
+    <Dialog open title="Delete everything about an email address" onClose={onClose}>
+      <form onSubmit={submit}>
+        <p className="muted">
+          Deletes the candidate with this email address, with their invitations, answers and decisions. This can't be undone.
+          Copies in backups are gone within 30 days.
+        </p>
+        <label className="tf">
+          <span>Email address</span>
+          <input type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
+        </label>
+        <FormError message={erase.error?.message} />
+        <div className="dlg-act">
+          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
+          <button className="btn filled danger" type="submit" disabled={erase.isPending}>Delete everything</button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
 export function CandidatesPage() {
   const qc = useQueryClient();
   const workspaceId = useMe().data?.currentWorkspaceId;
@@ -57,6 +89,7 @@ export function CandidatesPage() {
   const [asking, setAsking] = useState<{ title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null>(null);
   const [dialog, setDialog] = useState<{ candidate?: CandidateView } | null>(null);
   const [importing, setImporting] = useState(false);
+  const [erasing, setErasing] = useState(false);
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState<string>();
 
@@ -131,6 +164,7 @@ export function CandidatesPage() {
           <p className="muted">Add the people you want to assess and invite them to projects. Each invitation emails a personal link.</p>
         </div>
         <div className="row">
+          <button className="btn text danger" type="button" onClick={() => setErasing(true)}>Delete by email</button>
           <button className="btn outlined" type="button" onClick={() => setImporting(true)}>Import CSV</button>
           <button className="fab" type="button" onClick={() => setDialog({})}>
             <span className="ms" aria-hidden="true">add</span>New candidate
@@ -246,6 +280,16 @@ export function CandidatesPage() {
             </tbody>
           </table>
         </>
+      )}
+      {erasing && (
+        <EraseDialog
+          onClose={() => setErasing(false)}
+          onErased={(email) => {
+            setErasing(false);
+            done(`Everything about ${email} is deleted.`);
+            void refresh();
+          }}
+        />
       )}
       {asking && <ConfirmDialog {...asking} onClose={() => setAsking(null)} />}
       {importing && (

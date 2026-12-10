@@ -33,6 +33,10 @@ export const workspaces = pgTable("workspaces", {
   logo: jsonb("logo"),
   privacyNotice: text("privacy_notice").notNull().default(""),
   retentionMonths: integer("retention_months").notNull().default(6),
+  dpaAcceptedAt: timestamp("dpa_accepted_at", { withTimezone: true }),
+  dpaVersion: text("dpa_version"),
+  /** Set with status = 'deleted': the row stays (without its data) for the funnel. */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 

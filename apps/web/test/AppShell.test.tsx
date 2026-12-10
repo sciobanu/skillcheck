@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -60,6 +60,7 @@ const ws = (id: string, name: string, isOwner: boolean) => ({
   privacyNotice: "",
   brandColor: "#0b57d0",
   logoUrl: null as string | null,
+  dpaAccepted: true,
 });
 
 it("owner sees members with owner actions, the invite form and the unverified banner", async () => {
@@ -206,4 +207,40 @@ it("applies the workspace brand colour and logo", async () => {
   expect(logo).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
   expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette("#d81b60").pr.join(",")})`);
   expect(screen.getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/app/settings");
+});
+
+it("the owner sees the agreement banner until accepting", async () => {
+  let accepted = false;
+  const fetchMock = setup("/app", () => ({
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+    workspaces: [{ ...ws("w1", "Acme", true), dpaAccepted: accepted }],
+    currentWorkspaceId: "w1",
+    platformAdmin: false,
+  }));
+  const base = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url === "/api/workspaces/dpa" && init?.method === "POST") {
+      accepted = true;
+      return json({ ok: true });
+    }
+    return base(url, init);
+  });
+
+  const text = "Acme hasn't accepted the data-processing agreement yet.";
+  const banner = (await screen.findByText(text)).closest<HTMLElement>(".banner")!;
+  expect(within(banner).getByRole("link", { name: "Read the agreement" })).toHaveAttribute("href", "/legal/dpa");
+  await userEvent.click(within(banner).getByRole("button", { name: "Accept the agreement" }));
+  await waitFor(() => expect(screen.queryByText(text)).toBeNull());
+  expect(fetchMock).toHaveBeenCalledWith("/api/workspaces/dpa", expect.objectContaining({ method: "POST" }));
+});
+
+it("a member who isn't the owner doesn't see the agreement banner", async () => {
+  setup("/app/members", () => ({
+    user: { id: "u2", name: "Bob Member", email: "bob@example.test", emailVerified: true },
+    workspaces: [{ ...ws("w1", "Acme", false), dpaAccepted: false }],
+    currentWorkspaceId: "w1",
+    platformAdmin: false,
+  }));
+  expect(await screen.findByText("Ada Owner")).toBeVisible();
+  expect(screen.queryByText(/data-processing agreement/)).toBeNull();
 });

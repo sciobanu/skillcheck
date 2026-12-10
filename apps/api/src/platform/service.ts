@@ -16,6 +16,8 @@ export type PlatformCompany = {
   invitesSent: number;
   inviteLimit: number;
   blocked: boolean;
+  /** The owner deleted the company: only its name and dates are left. */
+  deleted: boolean;
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,6 +53,7 @@ async function companies(tx: Tx, month: string, workspaceId?: string): Promise<P
     invitesSent: r.invitesSent ?? 0,
     inviteLimit: r.cap * INVITES_PER_CANDIDATE,
     blocked: r.status === "blocked",
+    deleted: r.status === "deleted",
   }));
 }
 
@@ -76,11 +79,12 @@ export async function resetUsage(tx: Tx, workspaceId: string, now: number): Prom
 }
 
 /**
- * Blocks or unblocks a company; nothing else changes. The platform policy only reads workspaces,
- * so the write runs with this company as the transaction's workspace (its own write policy).
+ * Blocks or unblocks a company; nothing else changes, and a deleted company stays deleted. The platform policy only
+ * reads workspaces, so the write runs with this company as the transaction's workspace (its own write policy).
  */
 export async function setBlocked(tx: Tx, workspaceId: string, blocked: boolean, now: number): Promise<PlatformCompany> {
   const company = await getCompany(tx, workspaceId, now);
+  if (company.deleted) throw new HttpError(409, "This company is deleted.");
   await tx.execute(sql`select set_config('app.workspace_id', ${workspaceId}, true)`);
   await tx
     .update(workspaces)

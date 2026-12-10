@@ -61,6 +61,8 @@ export type Workspace = {
   privacyNotice: string;
   brandColor: string;
   logoUrl: string | null;
+  /** The workspace accepted the data-processing agreement (at sign-up, or later by its owner). */
+  dpaAccepted: boolean;
 };
 export type Me = {
   user: { id: string; name: string; email: string; emailVerified: boolean };
@@ -70,7 +72,7 @@ export type Me = {
 };
 export type Member = { userId: string; name: string; email: string; isOwner: boolean };
 
-export const signUp = (b: { companyName: string; name: string; email: string; password: string }) =>
+export const signUp = (b: { companyName: string; name: string; email: string; password: string; acceptDpa: true }) =>
   request<{ userId: string; workspaceId: string }>("POST", "/api/auth/signup", b);
 export const signIn = (b: { email: string; password: string }) => request<{ ok: true }>("POST", "/api/auth/signin", b);
 export const signOut = () => request<void>("POST", "/api/auth/signout");
@@ -90,6 +92,9 @@ export const removeMember = (userId: string) => request<void>("DELETE", `/api/me
 export const switchWorkspace = (workspaceId: string) =>
   request<{ ok: true }>("POST", "/api/workspaces/current", { workspaceId });
 export const transferOwnership = (userId: string) => request<{ ok: true }>("POST", "/api/workspaces/owner", { userId });
+export const acceptDpa = () => request<{ ok: true }>("POST", "/api/workspaces/dpa");
+/** Owner only; `confirmName` must be the workspace's name. */
+export const deleteWorkspace = (confirmName: string) => request<void>("DELETE", "/api/workspaces/current", { confirmName });
 
 export type WorkspaceSettings = {
   name: string;
@@ -214,6 +219,8 @@ export const createCandidate = (b: { name: string; email: string; extraTime: Ext
 export const updateCandidate = (id: string, b: { name?: string; email?: string; extraTime?: ExtraTime }) =>
   request<CandidateView>("PATCH", `/api/candidates/${encodeURIComponent(id)}`, b);
 export const deleteCandidate = (id: string) => request<void>("DELETE", `/api/candidates/${encodeURIComponent(id)}`);
+/** Deletes the candidate with this email, if any; the answer is the same either way. */
+export const eraseCandidate = (email: string) => request<{ ok: true }>("POST", "/api/candidates/erase", { email });
 export const inviteCandidate = (candidateId: string, projectId: string) =>
   request<InvitationView>("POST", `/api/candidates/${encodeURIComponent(candidateId)}/invitations`, { projectId });
 export const resendInvitation = (id: string) =>
@@ -270,6 +277,8 @@ export type PlatformCompany = {
   inviteLimit: number;
   /** No member can use the company; its candidates are unaffected. */
   blocked: boolean;
+  /** The owner deleted the company; it can't be blocked or unblocked. */
+  deleted: boolean;
 };
 export const getPlatformCompanies = () => request<PlatformCompany[]>("GET", "/api/platform/companies");
 export const resetCompanyUsage = (workspaceId: string) =>

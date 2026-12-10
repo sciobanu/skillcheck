@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import {
+  deleteWorkspace,
   getSettings,
   removeLogo,
   setNotifications,
@@ -265,6 +267,45 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
         </label>
         <FormError message={notify.error?.message} />
       </section>
+
+      {owner && <DeleteWorkspace name={s.name} />}
     </>
+  );
+}
+
+/** The owner deletes the workspace, confirmed by typing its name exactly; then the app opens what is left. */
+function DeleteWorkspace({ name }: { name: string }) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [typed, setTyped] = useState("");
+  const remove = useMutation({
+    mutationFn: deleteWorkspace,
+    onSuccess: async () => {
+      await qc.invalidateQueries();
+      navigate("/app");
+    },
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    remove.mutate(typed);
+  };
+  return (
+    <section className="card" style={{ marginTop: 16 }}>
+      <h2>Delete workspace</h2>
+      <form onSubmit={submit}>
+        <p className="muted small">Deletes all projects, candidates, results and members of {name}. This can't be undone.</p>
+        <label className="tf">
+          <span>{`Type ${name} to confirm`}</span>
+          <input value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
+        </label>
+        <FormError message={remove.error?.message} />
+        <div className="row end">
+          <button type="submit" className="btn filled danger" disabled={typed !== name || remove.isPending}>
+            <Icon name="delete_forever" />
+            Delete workspace
+          </button>
+        </div>
+      </form>
+    </section>
   );
 }

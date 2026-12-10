@@ -40,7 +40,17 @@ export function registerAuthRoutes(app: FastifyInstance): void {
 
   r.post(
     "/api/auth/signup",
-    { schema: { body: z.object({ companyName: name, name, email, password }) } },
+    {
+      schema: {
+        body: z.object({
+          companyName: name,
+          name,
+          email,
+          password,
+          acceptDpa: z.literal(true, "Accept the data-processing agreement to sign up."),
+        }),
+      },
+    },
     async (req, reply) => {
       const d = deps();
       const { userId, workspaceId } = await signUp(d, req.body);
@@ -108,6 +118,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
           privacyNotice: workspaces.privacyNotice,
           brandColor: workspaces.brandColor,
           logo: workspaces.logo,
+          dpaAcceptedAt: workspaces.dpaAcceptedAt,
         })
         .from(memberships)
         .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
@@ -117,8 +128,9 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     return {
       user: { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt },
       // The notice candidates are shown (the default when the workspace has none): the preview shows it too.
-      workspaces: list.map(({ logo, ...w }) => ({
+      workspaces: list.map(({ logo, dpaAcceptedAt, ...w }) => ({
         ...w,
+        dpaAccepted: dpaAcceptedAt !== null,
         privacyNotice: w.privacyNotice || DEFAULT_PRIVACY_NOTICE,
         logoUrl: logoUrl(w.id, logo as StoredLogo | null),
       })),

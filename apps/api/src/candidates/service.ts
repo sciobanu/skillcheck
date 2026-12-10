@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import type { Tx } from "../db/client.js";
@@ -233,4 +233,9 @@ export async function updateCandidate(
 export async function deleteCandidate(tx: Tx, id: string): Promise<void> {
   await findRow(tx, id);
   await tx.delete(candidates).where(eq(candidates.id, id));
+}
+
+/** Deletes the workspace's candidate with this email (any case), if there is one; everything else cascades. */
+export async function eraseCandidate(tx: Tx, workspaceId: string, email: string): Promise<void> {
+  await tx.delete(candidates).where(and(eq(candidates.workspaceId, workspaceId), eq(candidates.email, email)));
 }

@@ -36,7 +36,7 @@ describe("assessment upload and question edit", () => {
     const res = await t.app.inject({
       method: "POST",
       url: "/api/auth/signup",
-      payload: { companyName, name: "Ana", email, password: PASSWORD },
+      payload: { companyName, name: "Ana", email, password: PASSWORD, acceptDpa: true },
     });
     expect(res.statusCode).toBe(201);
     return cookieOf(res);

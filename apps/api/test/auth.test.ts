@@ -29,6 +29,7 @@ describe("auth", () => {
       name: "Ana",
       email,
       password: "correct horse battery",
+      acceptDpa: true,
       ...over,
     });
   const lastMailTo = (email: string) => t.mailer.sent.filter((m) => m.to === email).at(-1)!;
@@ -49,6 +50,7 @@ describe("auth", () => {
           privacyNotice: DEFAULT_PRIVACY_NOTICE,
           brandColor: "#0b57d0",
           logoUrl: null,
+          dpaAccepted: true,
         },
       ],
       currentWorkspaceId: body.workspaceId,
@@ -96,6 +98,21 @@ describe("auth", () => {
     const res = await signup("  DUP@Example.com ");
     expect(res.statusCode).toBe(409);
     expect(res.json().error).toBe("An account with this email already exists. Sign in instead.");
+  });
+
+  it("sign-up needs the agreement and stores when it was accepted", async () => {
+    for (const acceptDpa of [undefined, false]) {
+      const res = await signup("nodpa@example.com", { acceptDpa });
+      expect(res.statusCode).toBe(400);
+      expect(res.json().error).toBe("acceptDpa: Accept the data-processing agreement to sign up.");
+    }
+    expect(await t.adminDb.select().from(users).where(eq(users.email, "nodpa@example.com"))).toEqual([]);
+
+    const res = await signup("dpa@example.com");
+    expect(res.statusCode).toBe(201);
+    const [ws] = await t.adminDb.select().from(workspaces).where(eq(workspaces.id, res.json().workspaceId));
+    expect(ws!.dpaAcceptedAt?.getTime()).toBe(t.clock.now);
+    expect(ws!.dpaVersion).toBe("2026-12-placeholder");
   });
 
   it("rejects passwords shorter than 10 characters", async () => {
