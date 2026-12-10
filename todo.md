@@ -52,6 +52,8 @@ Today a project has: name, description, welcome text, link validity in days (def
 - [ ] Dashboard on the home page: active projects, tests to review, links expiring this week.
 
 ### Already known, from the redesign
+- [ ] When an email fails to send (e.g. member invite), the app answers with a raw 500; show a clear message ("The invitation was saved but the email could not be sent; try Resend") instead.
+- [ ] Microsoft 365 client secret for email expires after 24 months (created 2026-12-10): renew it before 2028-12 (Entra › App registrations › Vettora Email Service › Certificates & secrets), add the new value to skillcheck-ms-client-secret, redeploy.
 - [ ] Candidates table on phones: too many columns at ~375 px; hide Extra time or stack rows.
 - [ ] Menus: Tab key should move focus on from the button; typeahead in long menus.
 - [ ] "Invite" opens a dialog titled "Edit candidate": give it its own title.
