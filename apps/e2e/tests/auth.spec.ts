@@ -20,3 +20,13 @@ test("at 390 px the form is visible without scrolling past the brand panel", asy
   expect(email).not.toBeNull();
   expect(email!.y + email!.height).toBeLessThanOrEqual(844);
 });
+
+test("at 1024 px the form sits to the right of the brand panel", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/signin");
+  const headline = await page.getByText("Timed skill assessments").boundingBox();
+  const email = await page.getByLabel("Email").boundingBox();
+  expect(headline).not.toBeNull();
+  expect(email).not.toBeNull();
+  expect(email!.x).toBeGreaterThanOrEqual(headline!.x + headline!.width);
+});

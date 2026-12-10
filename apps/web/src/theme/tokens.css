@@ -54,8 +54,8 @@ button,input,select,textarea{font-family:inherit}
 .lcard{width:min(100%,440px);background:var(--sf);border-radius:28px;padding:36px clamp(20px,5vw,40px) 28px;position:relative;z-index:1;box-shadow:0 12px 40px rgb(0 0 0/.25)}
 .lcard .brandmark{margin-bottom:28px}.lcard h1{margin-bottom:6px}.lcard form{margin-top:24px}.demo{margin-top:24px;font-size:13px;color:var(--ink2);border-top:1px solid var(--olv);padding-top:16px}
 /* Two-panel auth pages: brand panel (website hero) + form card */
-.auth2{min-height:100vh;display:flex;flex-wrap:wrap;background:var(--bg)}
-.auth2-brand{flex:1 1 560px;min-width:0;position:relative;isolation:isolate;overflow:hidden;background-color:#121a33;color:#f5f7ff;padding:48px 64px;display:flex;flex-direction:column;justify-content:space-between;gap:48px;background-image:linear-gradient(rgb(245 247 255/.05) 1px,transparent 1px),linear-gradient(90deg,rgb(245 247 255/.05) 1px,transparent 1px);background-size:56px 56px}
+.auth2{min-height:100vh;display:flex;background:var(--bg)}
+.auth2-brand{flex:1 1 55%;min-width:0;position:relative;isolation:isolate;overflow:hidden;background-color:#121a33;color:#f5f7ff;padding:48px 64px;display:flex;flex-direction:column;justify-content:space-between;gap:48px;background-image:linear-gradient(rgb(245 247 255/.05) 1px,transparent 1px),linear-gradient(90deg,rgb(245 247 255/.05) 1px,transparent 1px);background-size:56px 56px}
 .auth2-glow{position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(40% 45% at 18% 12%,rgb(145 57 245/.42),transparent 70%),radial-gradient(38% 40% at 90% 8%,rgb(0 220 233/.22),transparent 70%),radial-gradient(50% 45% at 30% 100%,rgb(8 124 250/.3),transparent 70%)}
 .auth2-mark{display:inline-flex;align-items:center;gap:12px;font:800 26px/1 Roboto,sans-serif;letter-spacing:-.02em;color:#fff}.auth2-mark img{width:40px;height:40px;display:block}
 .auth2-copy{display:flex;flex-direction:column;gap:24px;max-width:520px}.auth2-copy p{margin:0}
@@ -68,7 +68,7 @@ button,input,select,textarea{font-family:inherit}
 .auth2-checks li span{width:24px;height:24px;border-radius:12px;background:linear-gradient(135deg,#7a35f0,#087cfa);display:grid;place-items:center;flex:none}
 .auth2-checks svg{width:14px;height:14px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .auth2-fine{margin:0;font-size:13px;color:#b9c2e0}
-.auth2-main{flex:1 1 640px;min-width:0;display:flex;align-items:center;justify-content:center;padding:48px 24px}
+.auth2-main{flex:1 1 45%;min-width:0;display:flex;align-items:center;justify-content:center;padding:48px 24px}
 .auth2 .lcard{width:min(100%,440px);border-radius:24px;padding:40px clamp(20px,5vw,40px);box-shadow:0 1px 3px rgb(18 26 51/.08),0 16px 48px -12px rgb(18 26 51/.18)}
 .auth2 .lcard .btn.filled{height:48px;border-radius:24px;color:#fff;background:linear-gradient(120deg,#7a35f0,#4430f4 55%,#1f5fe0);box-shadow:0 8px 24px -8px rgb(68 48 244/.65)}
 @media(max-width:899px){.auth2{display:block}.auth2-brand{padding:16px 20px;gap:0;background-image:none}.auth2-copy,.auth2-fine{display:none}.auth2-mark{font-size:20px}.auth2-mark img{width:28px;height:28px}.auth2-main{padding:24px 16px 32px}}
