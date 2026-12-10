@@ -237,6 +237,34 @@ it("the owner of a blocked company can still delete everything about a candidate
   expect(screen.queryByRole("dialog", { name: "Delete everything about an email address" })).toBeNull();
 });
 
+it("an owner of a blocked company who also belongs to an active one sees the erase section in the normal shell", async () => {
+  const fetchMock = setup("/app", () => ({
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+    workspaces: [ws("w1", "Acme", false)],
+    currentWorkspaceId: "w1",
+    platformAdmin: false,
+    blockedOwned: [{ id: "w9", name: "Gone Co" }],
+  }));
+  const base = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+    url === "/api/workspaces/w9/erase-candidate" && init?.method === "POST" ? json({ ok: true }) : base(url, init),
+  );
+
+  expect(await screen.findByText("No projects yet")).toBeVisible();
+  expect(screen.queryByText(/You don't have access to any organization/)).toBeNull();
+  const section = screen.getByRole("region", { name: "Delete candidate data for Gone Co" });
+  await userEvent.click(within(section).getByRole("button", { name: "Delete by email" }));
+  const dialog = await screen.findByRole("dialog", { name: "Delete everything about an email address" });
+  await userEvent.type(within(dialog).getByLabelText("Email address"), "bea@example.test");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete everything" }));
+
+  expect(await within(section).findByText("Everything about bea@example.test is deleted.")).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/workspaces/w9/erase-candidate",
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ email: "bea@example.test" }) }),
+  );
+});
+
 it("applies the workspace brand colour and logo", async () => {
   setup("/app", () => ({
     user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },

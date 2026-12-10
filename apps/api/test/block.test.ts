@@ -244,10 +244,10 @@ describe("platform admin blocks a company", () => {
       expect((await eraseIn(a.workspaceId, a.cookie, "same@example.test")).statusCode).toBe(200);
       expect(await exists(inA)).toBe(false);
       expect(await exists(inB)).toBe(true);
-      // Nor with another company's id.
+      // Nor with another company's id: a non-member gets the same 404 as for an unknown id.
       const res = await eraseIn(b.workspaceId, a.cookie, "same@example.test");
-      expect(res.statusCode).toBe(403);
-      expect(res.json()).toEqual({ error: "Only the owner can do this." });
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toEqual({ error: "Not found" });
       expect(await exists(inB)).toBe(true);
     });
 
@@ -270,7 +270,7 @@ describe("platform admin blocks a company", () => {
       const bea = await candidate(owner, "bea@example.test");
       const active = await eraseIn(owner.workspaceId, owner.cookie, "bea@example.test");
       expect(active.statusCode).toBe(403);
-      expect(active.json()).toEqual({ error: "Only the owner can do this." });
+      expect(active.json()).toEqual({ error: "Use Candidates › Delete by email for an organization that isn't blocked." });
       expect(await exists(bea)).toBe(true);
 
       const gone = await signup("erase-deleted-owner@example.test", "Deleted Co");
@@ -279,7 +279,9 @@ describe("platform admin blocks a company", () => {
       expect((await eraseIn(gone.workspaceId, gone.cookie, "bea@example.test")).statusCode).toBe(404);
 
       for (const id of ["00000000-0000-4000-8000-000000000000", "not-a-uuid"]) {
-        expect((await eraseIn(id, owner.cookie, "bea@example.test")).statusCode).toBe(404);
+        const res = await eraseIn(id, owner.cookie, "bea@example.test");
+        expect(res.statusCode).toBe(404);
+        expect(res.json()).toEqual({ error: "Not found" });
       }
     });
 

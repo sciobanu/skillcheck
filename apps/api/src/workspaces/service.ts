@@ -210,9 +210,14 @@ export async function eraseForBlockedOwner(db: Db, callerId: string, workspaceId
       .select({ status: workspaces.status, isOwner: memberships.isOwner })
       .from(workspaces)
       .leftJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.userId, callerId)))
-      .where(eq(workspaces.id, workspaceId));
-    if (!row || row.status === "deleted") throw new HttpError(404, "Not found");
-    if (!row.isOwner || row.status !== "blocked") throw new HttpError(403, NOT_OWNER);
+      .where(eq(workspaces.id, workspaceId))
+      .for("share", { of: workspaces });
+    // A non-member learns nothing about whether the workspace exists.
+    if (!row || row.status === "deleted" || row.isOwner === null) throw new HttpError(404, "Not found");
+    if (!row.isOwner) throw new HttpError(403, NOT_OWNER);
+    if (row.status !== "blocked") {
+      throw new HttpError(403, "Use Candidates › Delete by email for an organization that isn't blocked.");
+    }
     await eraseCandidate(tx, workspaceId, email);
   });
 }

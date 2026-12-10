@@ -105,16 +105,22 @@ export function AppShell() {
   if (me.isError) return <p className="alert" role="alert">{me.error.message}</p>;
   if (!data) return <p role="status" className="page">Loading…</p>;
 
+  // Shown to an owner of a blocked company wherever they are: also above an active company's pages.
+  const blockedErase = data.blockedOwned.map((w) => <BlockedErase key={w.id} workspace={w} />);
   const body = current ? (
-    <Outlet />
+    <>
+      {blockedErase}
+      <Outlet />
+    </>
   ) : first ? (
-    <p role="status">Switching workspace…</p>
+    <>
+      {blockedErase}
+      <p role="status">Switching workspace…</p>
+    </>
   ) : (
     <>
       <p>You don't have access to any organization. If your organization's access was blocked, contact Vettora support.</p>
-      {data.blockedOwned.map((w) => (
-        <BlockedErase key={w.id} workspace={w} />
-      ))}
+      {blockedErase}
     </>
   );
 
