@@ -1,5 +1,6 @@
 import { Icon, type IconName } from "./icons";
 import { CandidatesMini, CandidatesShot, IntroShot, MomentShots, ProjectShot, TestShot } from "./mockups";
+import { CONSENT_TITLE, HERO_FINE, HERO_HEADLINE, HERO_HEADLINE_GRADIENT, HERO_LEAD, HERO_PILL, KEEPS_TIME_TITLE, SAVED_TITLE } from "../../brand/copy";
 import "./landing.css";
 
 type Point = { icon: IconName; title: string; text: string };
@@ -15,12 +16,12 @@ const STEPS: Point[] = [
 const CANDIDATE_POINTS: Point[] = [
   {
     icon: "clock",
-    title: "The server keeps the time",
+    title: KEEPS_TIME_TITLE,
     text: "Section and total time limits are measured on the server. When a section's time is up the next one starts, and when the total time is up the test is submitted, even if the page was closed.",
   },
   {
     icon: "saved",
-    title: "Every answer saved as it's given",
+    title: SAVED_TITLE,
     text: "Each choice is sent straight away. Opening the link again picks up where the candidate left off.",
   },
   {
@@ -48,7 +49,7 @@ const CANDIDATE_POINTS: Point[] = [
 const FAIR_POINTS: Point[] = [
   {
     icon: "consent",
-    title: "Privacy notice and consent",
+    title: CONSENT_TITLE,
     text: "Candidates read a privacy notice and tick a box to agree before they begin. The time they agreed is stored with their attempt.",
   },
   {
@@ -147,22 +148,19 @@ export function Landing({ appUrl }: { appUrl: string }) {
             <div className="lp-hero-copy">
               <p className="lp-pill">
                 <span className="lp-pill-dot" aria-hidden="true" />
-                Free during early access
+                {HERO_PILL}
               </p>
               <h1 id="hero-title">
-                Timed skill assessments <span className="lp-grad-text">for the people you hire.</span>
+                {HERO_HEADLINE} <span className="lp-grad-text">{HERO_HEADLINE_GRADIENT}</span>
               </h1>
-              <p className="lp-lead">
-                Vettora gives your hiring team one place to set a timed multiple-choice test, invite candidates by email
-                and see each candidate's score. The server keeps the time and saves every answer as it is given.
-              </p>
+              <p className="lp-lead">{HERO_LEAD}</p>
               <div className="lp-ctas">
                 <SignUpLink appUrl={appUrl} />
                 <a href={`${appUrl}/signin`} className="lp-btn lp-btn-ghost">
                   Sign in
                 </a>
               </div>
-              <p className="lp-fine">No card needed. Up to 25 candidates a month while Vettora is in early access.</p>
+              <p className="lp-fine">{HERO_FINE}</p>
             </div>
             <div className="lp-hero-art">
               <TestShot className="lp-hero-test" />

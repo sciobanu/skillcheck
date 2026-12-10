@@ -1,0 +1,22 @@
+import { expect, test } from "@playwright/test";
+
+test("sign-in page shows the brand panel headline and the form", async ({ page }) => {
+  await page.goto("/signin");
+  await expect(page.getByText("Timed skill assessments")).toBeVisible();
+  await expect(page.getByText("for the people you hire.")).toBeVisible();
+  await expect(page.getByText("Free during early access")).toBeVisible();
+  await expect(page.getByText("The server keeps the time", { exact: true })).toBeVisible();
+  await expect(page.getByText("No card needed. Up to 25 candidates a month while Vettora is in early access.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+});
+
+test("at 390 px the form is visible without scrolling past the brand panel", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/signin");
+  await expect(page.getByRole("img", { name: "Vettora" })).toBeVisible();
+  await expect(page.getByText("Timed skill assessments")).toBeHidden();
+  const email = await page.getByLabel("Email").boundingBox();
+  expect(email).not.toBeNull();
+  expect(email!.y + email!.height).toBeLessThanOrEqual(844);
+});

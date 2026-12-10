@@ -1,18 +1,71 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
+import { CONSENT_TITLE, HERO_FINE, HERO_HEADLINE, HERO_HEADLINE_GRADIENT, HERO_LEAD, HERO_PILL, KEEPS_TIME_TITLE, SAVED_TITLE } from "../brand/copy";
 
-export function AuthCard({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
-  return (
-    <main className="login">
-      <div className="lcard">
+const CHECKS = [KEEPS_TIME_TITLE, SAVED_TITLE, CONSENT_TITLE];
+
+/**
+ * Two-panel auth layout: the brand panel on the left, the form card on the right. Below 900 px the panel shrinks
+ * to a slim header with the mark. `brand={false}` keeps the plain centred card (candidate-facing pages).
+ */
+export function AuthCard({
+  title,
+  intro,
+  brand = true,
+  children,
+}: {
+  title: string;
+  intro?: string;
+  brand?: boolean;
+  children: ReactNode;
+}) {
+  const card = (
+    <div className="lcard">
+      {!brand && (
         <div className="brandmark">
           <img src="/brand/vettora-icon.svg" alt="Vettora" />
           <span>Vettora</span>
         </div>
-        <h1>{title}</h1>
-        {intro && <p className="muted">{intro}</p>}
-        {children}
-      </div>
-    </main>
+      )}
+      <h1>{title}</h1>
+      {intro && <p className="muted">{intro}</p>}
+      {children}
+    </div>
+  );
+  if (!brand) return <main className="login">{card}</main>;
+  return (
+    <div className="auth2">
+      <aside className="auth2-brand">
+        <div className="auth2-glow" aria-hidden="true" />
+        <div className="auth2-mark">
+          <img src="/brand/vettora-icon.svg" alt="Vettora" />
+          <span>Vettora</span>
+        </div>
+        <div className="auth2-copy">
+          <p className="auth2-pill">
+            <span aria-hidden="true" />
+            {HERO_PILL}
+          </p>
+          <p className="auth2-headline">
+            {HERO_HEADLINE} <span>{HERO_HEADLINE_GRADIENT}</span>
+          </p>
+          <p className="auth2-lead">{HERO_LEAD}</p>
+          <ul className="auth2-checks">
+            {CHECKS.map((c) => (
+              <li key={c}>
+                <span aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M20 6 9 17l-5-5" />
+                  </svg>
+                </span>
+                {c}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="auth2-fine">{HERO_FINE}</p>
+      </aside>
+      <main className="auth2-main">{card}</main>
+    </div>
   );
 }
 

@@ -41,14 +41,14 @@ export function TakePage() {
 
   if (take.isError) {
     return (
-      <AuthCard title="Assessment">
+      <AuthCard brand={false} title="Assessment">
         <FormError message={take.error.message} />
       </AuthCard>
     );
   }
   if (!take.data || (available && earlier)) {
     return (
-      <AuthCard title="Assessment">
+      <AuthCard brand={false} title="Assessment">
         <p role="status">Loading…</p>
       </AuthCard>
     );
@@ -78,7 +78,7 @@ export function TakePage() {
     unavailable: UNAVAILABLE,
   }[state];
   return (
-    <AuthCard title={projectName} intro={workspaceName}>
+    <AuthCard brand={false} title={projectName} intro={workspaceName}>
       <p>{text}</p>
     </AuthCard>
   );
