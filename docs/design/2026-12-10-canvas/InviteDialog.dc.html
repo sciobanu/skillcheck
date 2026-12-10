@@ -23,11 +23,11 @@ a{color:#0b57d0}a:hover{color:#0842a0}
     </div>
 
     <sc-if value="{{ showError }}" hint-placeholder-val="{{ true }}">
-      <div role="alert" style="display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #f9dedc; color: #410e0b; font-size: 14px; line-height: 1.45"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><span>The invitation wasn't sent: the email to tom.reyes@northwind.example couldn't be delivered. Check the address and try again.</span></div>
+      <div role="alert" style="display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #f9dedc; color: #410e0b; font-size: 14px; line-height: 1.45"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><span>The invitation wasn't sent: the email to the address couldn't be delivered. Check the address and try again.</span></div>
     </sc-if>
 
     <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #444746">Email
-      <input type="email" value="tom.reyes@northwind.example" style="height: 48px; padding: 0 14px; border: 1px solid #747775; border-radius: 8px; font: 16px Roboto, sans-serif; color: #1f1f1f">
+      <input type="email" style="height: 48px; padding: 0 14px; border: 1px solid #747775; border-radius: 8px; font: 16px Roboto, sans-serif; color: #1f1f1f">
     </label>
 
     <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
@@ -49,9 +49,9 @@ a{color:#0b57d0}a:hover{color:#0842a0}
   </form>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"showError":{"editor":"boolean","default":true},"$preview":{"width":560,"height":700}}'>
+<script type="text/x-dc" data-dc-script data-props='{"showError":{"editor":"boolean","default":false},"$preview":{"width":560,"height":700}}'>
 class Component extends DCLogic {
-  constructor(p) { super(p); this.state = { role: 'admin' }; }
+  constructor(p) { super(p); this.state = { role: 'member' }; }
   renderVals() {
     var self = this;
     var list = [
@@ -59,7 +59,7 @@ class Component extends DCLogic {
       { id: 'admin', name: 'Admin', text: 'Everything a member can do, plus inviting and removing members and changing the organization settings.' }
     ];
     return {
-      showError: this.props.showError ?? true,
+      showError: this.props.showError ?? false,
       roles: list.map(function (r) {
         var on = self.state.role === r.id;
         return Object.assign({}, r, {

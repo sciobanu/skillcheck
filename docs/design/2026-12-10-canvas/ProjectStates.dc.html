@@ -21,14 +21,14 @@ a{color:#0b57d0}a:hover{color:#0842a0}
 .t tbody tr:last-child td{border-bottom:0}
 </style>
 </helmet>
-<div style="width: 1440px; height: 1080px; box-sizing: border-box; padding: 44px 64px; display: flex; flex-direction: column; gap: 20px">
+<div style="max-width: 1440px; margin: 0 auto; box-sizing: border-box; padding: 44px 64px; display: flex; flex-direction: column; gap: 20px">
   <div>
     <h1 style="margin: 0 0 4px; font: 400 32px/1.2 Roboto, sans-serif">Project states</h1>
     <p class="mu" style="margin: 0; font-size: 15px">How a project moves from set-up to finished, and what each state allows.</p>
   </div>
 
   <div class="card" style="padding: 16px 24px 8px">
-    <svg viewBox="0 0 1264 330" style="width: 100%; height: 330px; display: block" role="img" aria-label="Diagram: Draft becomes Ready when an assessment is uploaded; Ready is activated to Active; Active can be suspended and resumed; Active or Suspended can be archived; Archived can be reactivated; Archived, Draft, Ready and Suspended can be deleted.">
+    <svg viewBox="0 0 1264 370" style="width: 100%; height: auto; display: block" role="img" aria-label="Diagram: Draft becomes Ready when an assessment is uploaded; Ready is activated to Active; Active can be suspended and resumed; Active or Suspended can be archived; Archived can be reactivated to Active; Draft, Ready, Suspended and Archived can be deleted; a Deleted project can be restored within 30 days to the state it had before.">
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#444746"/></marker>
       </defs>
@@ -50,6 +50,8 @@ a{color:#0b57d0}a:hover{color:#0842a0}
         <text x="886" y="228">Archive</text>
         <path d="M1050 138L1128 248" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#ah)"/>
         <text x="1100" y="186">Delete</text>
+        <text x="1169" y="332" text-anchor="middle" font-size="12" font-style="italic">Restore within 30 days: back to the</text>
+        <text x="1169" y="348" text-anchor="middle" font-size="12" font-style="italic">state it had before</text>
       </g>
       <g font-family="Roboto, sans-serif" font-size="15" font-weight="500" text-anchor="middle">
         <rect x="0" y="80" width="170" height="56" rx="28" fill="#e3e3e3"/>
@@ -70,8 +72,8 @@ a{color:#0b57d0}a:hover{color:#0842a0}
 
   <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px">
     <p style="margin: 0; font-size: 14px; line-height: 1.45"><b>Delete</b> works from Draft, Ready, Suspended and Archived. An Active project is suspended or archived first.</p>
-    <p style="margin: 0; font-size: 14px; line-height: 1.45"><b>Deleted</b> projects can be restored for 30 days, back to the state they had. Then the project and its candidates' answers are erased.</p>
-    <p style="margin: 0; font-size: 14px; line-height: 1.45"><b>Who:</b> Owner and Admins change a project's state. Members see the state and work inside Active projects.</p>
+    <p style="margin: 0; font-size: 14px; line-height: 1.45"><b>Deleted</b> projects can be restored for 30 days, back to the state they had before. Then the project and its candidates' results are erased.</p>
+    <p style="margin: 0; font-size: 14px; line-height: 1.45"><b>Ready</b> follows from the assessment: uploading one makes a Draft Ready, and a Draft that already has an assessment can be activated like a Ready one. <b>Who:</b> Owner and Admins change a project's state; Members see it.</p>
   </div>
 
   <div class="card" style="padding: 4px 8px">
@@ -89,7 +91,7 @@ a{color:#0b57d0}a:hover{color:#0842a0}
       <tbody>
         <tr>
           <th scope="row" style="text-align: left; font-weight: 400"><span class="pill" style="background: #e3e3e3; color: #1f1f1f">Draft</span></th>
-          <td>Being set up; no valid assessment yet.</td>
+          <td>Being set up; no assessment uploaded yet.</td>
           <td class="mu">No</td>
           <td class="mu">No</td>
           <td class="mu">None sent yet</td>
@@ -133,14 +135,14 @@ a{color:#0b57d0}a:hover{color:#0842a0}
           <td class="mu">No</td>
           <td class="mu">No</td>
           <td class="mu">“Closed” page</td>
-          <td class="mu">Restore</td>
+          <td class="mu">Restore (30 days)</td>
         </tr>
       </tbody>
     </table>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }
