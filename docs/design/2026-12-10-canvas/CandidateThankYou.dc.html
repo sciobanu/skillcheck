@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northwind Hiring – Thank you</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafd;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+</style>
+</helmet>
+<div style="min-height: 760px; display: flex; flex-direction: column">
+  <section style="position: relative; overflow: hidden; background: linear-gradient(120deg, #0b57d0, #7b3fbf); color: #fff; padding: 72px 5vw 96px">
+    <i aria-hidden="true" style="position: absolute; right: -90px; top: -150px; width: 340px; height: 340px; border-radius: 50%; background: rgb(255 255 255 / .12)"></i>
+    <i aria-hidden="true" style="position: absolute; right: 16%; bottom: -110px; width: 180px; height: 180px; border-radius: 50%; background: rgb(255 255 255 / .08)"></i>
+    <i aria-hidden="true" style="position: absolute; left: 62%; top: 22%; width: 90px; height: 90px; border-radius: 50%; background: rgb(255 255 255 / .1)"></i>
+    <div style="position: relative; max-width: 760px; margin: 0 auto">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 28px; font-size: 18px; font-weight: 500"><sc-if value="{{ hasLogo }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; padding: 6px 10px; border-radius: 10px; background: #fff"><svg viewBox="0 0 140 32" style="height: 32px; width: auto; display: block" role="img" aria-label="Northwind logo"><path d="M4 27 16 4l12 23-12-7z" fill="#1f3a5f"/><path d="M16 4v16" stroke="#fff" stroke-width="2"/><text x="36" y="23" font-family="Roboto, sans-serif" font-size="19" font-weight="700" fill="#1f3a5f">Northwind</text></svg></span></sc-if>Northwind Hiring</div>
+      <span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 32px; background: rgb(255 255 255 / .18); display: grid; place-items: center; margin-bottom: 20px"><svg viewBox="0 0 24 24" style="width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round"><path d="M20 6 9 17l-5-5"/></svg></span>
+      <h1 style="margin: 0 0 12px; font: 400 44px/1.1 Roboto, sans-serif">Thank you, Aiko!</h1>
+      <p style="margin: 0; max-width: 60ch; font-size: 17px; line-height: 1.55; opacity: .92">Your answers were submitted. The hiring team will review them and contact you.</p>
+    </div>
+  </section>
+  <footer style="margin-top: auto; padding: 32px 16px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px; color: #444746">Powered by <img src="/brand/vettora-icon.svg" alt="" style="width: 18px; height: 18px"><b style="font-weight: 700; color: #1f1f1f">Vettora</b></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hasLogo":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return { hasLogo: this.props.hasLogo ?? true, noLogo: !(this.props.hasLogo ?? true) }; }
+}
+</script>
+</body>
+</html>

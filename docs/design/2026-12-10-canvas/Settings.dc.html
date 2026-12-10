@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vettora – Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafd;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+.ri{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#444746;text-decoration:none}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ib{width:40px;height:40px;border:0;border-radius:20px;background:none;color:#444746;display:inline-grid;place-items:center;cursor:pointer;flex:none}
+.b{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 24px 0 16px;border-radius:20px;border:0;background:none;font:500 14px Roboto,sans-serif;color:#0b57d0;text-decoration:none;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.bf{background:#0b57d0;color:#fff}.bo{border:1px solid #747775}.bt{background:#c2e7ff;color:#001d35}.bx{padding:0 12px}
+.card{background:#fff;border:1px solid #c4c7c5;border-radius:16px}
+.pill{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th{font:500 12px Roboto,sans-serif;color:#444746;padding:12px 16px;text-align:left;letter-spacing:.02em;border-bottom:1px solid #c4c7c5;white-space:nowrap}
+.t td{padding:10px 16px;font-size:14px;border-bottom:1px solid #e9eef6;vertical-align:middle}
+.t tbody th{font:400 14px Roboto,sans-serif;color:#1f1f1f;letter-spacing:0;border-bottom:1px solid #e9eef6;padding:10px 16px;white-space:normal}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.ch{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:8px;border:1px solid #c4c7c5;font:500 12.5px Roboto,sans-serif;white-space:nowrap;color:#444746;box-sizing:border-box}
+.ch.ok{background:#c4eed0;color:#072711;border-color:transparent}.ch.warn{background:#ffdfa0;color:#2a1800;border-color:transparent}.ch.fail{background:#f9dedc;color:#410e0b;border-color:transparent}.ch.pri{background:#d3e3fd;color:#041e49;border-color:transparent}.ch.ter{background:#f1e3ff;color:#2c0b4d;border-color:transparent}
+.tf{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:#444746}
+.in{height:48px;padding:0 14px;border:1px solid #747775;border-radius:8px;font:16px Roboto,sans-serif;color:#1f1f1f;background:#fff;box-sizing:border-box;width:100%}
+.mu{color:#444746}
+.who{display:flex;align-items:center;gap:12px}.who b{display:block;font-weight:500}.who small{display:block;font-size:13px;color:#444746}
+.av{width:36px;height:36px;border-radius:18px;background:#d3e3fd;color:#041e49;display:grid;place-items:center;font-size:13px;font-weight:500;flex:none}
+.st{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;font:500 12px Roboto,sans-serif;white-space:nowrap}
+.pj{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#1f1f1f;background:#f0f4f9;border-radius:8px;padding:3px 8px}.pj .ic{width:14px;height:14px;color:#444746}
+</style>
+</helmet>
+<div style="min-height: 1900px; display: flex; flex-wrap: wrap; align-items: flex-start">
+  <nav aria-label="Main" style="flex: 0 0 88px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 0">
+    <a href="#" aria-label="Vettora home" style="display: block; margin-bottom: 18px"><img src="/brand/vettora-icon.svg" alt="Vettora" style="width: 40px; height: 40px; display: block"></a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Projects</a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Candidates</a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4"/><circle cx="18" cy="17" r="3"/><path d="M18 12v2M18 20v2M13 17h2M21 17h2"/></svg></span>Members</a>
+    <a href="#" aria-current="page" class="ri" style="font-weight: 500; color: #041e49"><span style="width: 56px; height: 32px; border-radius: 16px; background: #d3e3fd; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</a>
+  </nav>
+
+  <div style="flex: 999 1 560px; min-width: 0; padding: 16px 32px 48px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px">
+      <span style="font-size: 22px">Northwind Hiring</span>
+      <button type="button" style="display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 4px; border: 1px solid #c4c7c5; border-radius: 20px; background: #fff; font: 500 14px Roboto, sans-serif; color: #1f1f1f"><span style="width: 32px; height: 32px; border-radius: 16px; background: #d3e3fd; color: #041e49; display: grid; place-items: center; font-size: 12px">DW</span>Dana Whitfield<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </header>
+
+    <div style="max-width: 1120px; margin: 0 auto">
+      <div style="margin-bottom: 24px">
+        <h1 style="margin: 0 0 4px; font: 400 32px/1.2 Roboto, sans-serif">Settings</h1>
+        <p style="margin: 0" class="mu">Your brand on the candidate pages, the invitation emails and the PDF reports.</p>
+      </div>
+
+      <form class="card" style="padding: 24px; display: flex; flex-direction: column; gap: 18px; max-width: 760px">
+        <h2 style="margin: 0; font: 400 22px/1.3 Roboto, sans-serif">Brand</h2>
+        <label class="tf">Organisation name<input class="in" value="Northwind Hiring"></label>
+
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <legend class="mu" style="padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 500">Brand colour</legend>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+            <button type="button" aria-pressed="true" aria-label="Colour #0b57d0" style="width: 40px; height: 40px; border-radius: 20px; border: 3px solid #fff; outline: 2px solid #1f1f1f; background: #0b57d0; cursor: pointer"></button>
+            <button type="button" aria-label="Colour #00897b" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: #00897b; cursor: pointer"></button>
+            <button type="button" aria-label="Colour #2e7d32" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: #2e7d32; cursor: pointer"></button>
+            <button type="button" aria-label="Colour #e65100" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: #e65100; cursor: pointer"></button>
+            <button type="button" aria-label="Colour #d81b60" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: #d81b60; cursor: pointer"></button>
+            <button type="button" aria-label="Colour #6a1b9a" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: #6a1b9a; cursor: pointer"></button>
+            <button type="button" aria-label="Colour #37474f" style="width: 40px; height: 40px; border-radius: 20px; border: 0; background: #37474f; cursor: pointer"></button>
+            <input type="color" aria-label="Custom colour" value="#0b57d0" style="width: 48px; height: 40px; padding: 2px; border: 1px solid #c4c7c5; border-radius: 12px; background: #fff">
+          </div>
+          <span class="mu" style="font-size: 13px">The app builds all its colours from this one, in light and dark mode.</span>
+        </fieldset>
+
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <legend class="mu" style="padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 500">Logo</legend>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+            <sc-if value="{{ hasLogo }}" hint-placeholder-val="{{ true }}"><div style="width: 180px; height: 64px; border: 1px solid #c4c7c5; border-radius: 12px; display: grid; place-items: center; background: #fff"><svg viewBox="0 0 140 32" style="height: 28px; width: auto; display: block" role="img" aria-label="Northwind logo"><path d="M4 27 16 4l12 23-12-7z" fill="#1f3a5f"/><path d="M16 4v16" stroke="#fff" stroke-width="2"/><text x="36" y="23" font-family="Roboto, sans-serif" font-size="19" font-weight="700" fill="#1f3a5f">Northwind</text></svg></div><button type="button" class="b bt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></svg>Replace logo</button><button type="button" class="b bx" style="color: #b3261e">Remove</button></sc-if><sc-if value="{{ noLogo }}" hint-placeholder-val="{{ false }}"><div class="mu" style="width: 180px; height: 64px; border: 1px dashed #747775; border-radius: 12px; display: grid; place-items: center; font-size: 13px">No logo</div><button type="button" class="b bt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5M12 3v12"/></svg>Upload logo</button></sc-if>
+          </div>
+          <span class="mu" style="font-size: 13px">PNG, JPEG or WebP, up to 200 KB. Wide logos work best.</span>
+        </fieldset>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span class="mu" style="font-size: 13px; font-weight: 500">Preview</span>
+          <div style="position: relative; overflow: hidden; border-radius: 16px; padding: 24px; background: linear-gradient(120deg, #0b57d0, #7b3fbf); color: #fff">
+            <i aria-hidden="true" style="position: absolute; right: -60px; top: -90px; width: 200px; height: 200px; border-radius: 50%; background: rgb(255 255 255 / .12)"></i>
+            <i aria-hidden="true" style="position: absolute; right: 16%; bottom: -110px; width: 180px; height: 180px; border-radius: 50%; background: rgb(255 255 255 / .08)"></i>
+            <div style="position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 18px; font-size: 18px; font-weight: 500"><sc-if value="{{ hasLogo }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; padding: 5px 10px; border-radius: 10px; background: #fff"><svg viewBox="0 0 140 32" style="height: 24px; width: auto; display: block" role="img" aria-label="Northwind logo"><path d="M4 27 16 4l12 23-12-7z" fill="#1f3a5f"/><path d="M16 4v16" stroke="#fff" stroke-width="2"/><text x="36" y="23" font-family="Roboto, sans-serif" font-size="19" font-weight="700" fill="#1f3a5f">Northwind</text></svg></span></sc-if>Northwind Hiring</div>
+            <p style="position: relative; margin: 0 0 8px; font: 500 24px/1.1 Roboto, sans-serif">Hello, Alex</p>
+            <p style="position: relative; margin: 0; font-size: 16px; opacity: .92">Your assessments are ready.</p>
+          </div>
+        </div>
+
+        <h2 style="margin: 12px 0 0; font: 400 22px/1.3 Roboto, sans-serif">Privacy notice</h2>
+        <p class="mu" style="margin: -10px 0 0; font-size: 13px">Candidates must accept this before they start. Leave it empty to use the standard notice.</p>
+        <label class="tf">Notice text<textarea rows="5" placeholder="Your answers, the time you spend and whether you leave this page during the assessment are recorded. They are shared only with the hiring team for this role, used only to evaluate your application, and deleted when the hiring process ends. You can ask the hiring team for a copy or for deletion at any time." style="padding: 12px 14px; border: 1px solid #747775; border-radius: 8px; font: 16px/1.5 Roboto, sans-serif; color: #1f1f1f"></textarea></label>
+
+        <h2 style="margin: 12px 0 0; font: 400 22px/1.3 Roboto, sans-serif">Candidate data</h2>
+        <label class="tf">Keep candidate data for<select class="in" style="appearance: auto"><option>12 months after their last activity</option></select><span style="font-weight: 400">Older candidate data is deleted automatically every hour.</span></label>
+
+        <div style="display: flex; justify-content: flex-end; gap: 8px"><button type="button" class="b bx">Discard changes</button><button type="submit" class="b bf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7"/><path d="M7 3v4a1 1 0 0 0 1 1h7"/></svg>Save settings</button></div>
+      </form>
+
+      <section class="card" style="padding: 24px; margin-top: 16px; max-width: 760px">
+        <h2 style="margin: 0 0 16px; font: 400 22px/1.3 Roboto, sans-serif">Your notifications</h2>
+        <label style="display: flex; align-items: center; gap: 12px; font-size: 15px; cursor: pointer"><span style="width: 52px; height: 32px; border-radius: 16px; background: #0b57d0; position: relative; flex: none"><span style="position: absolute; right: 4px; top: 4px; width: 24px; height: 24px; border-radius: 12px; background: #fff"></span></span>Email me when a candidate submits</label>
+      </section>
+
+      <section class="card" style="padding: 24px; margin-top: 16px; max-width: 760px; border-color: #f2b8b5; display: flex; flex-direction: column; gap: 14px">
+        <h2 style="margin: 0; font: 400 22px/1.3 Roboto, sans-serif">Delete workspace</h2>
+        <p class="mu" style="margin: 0; font-size: 13px">Deletes all projects, candidates, results and members of Northwind Hiring. This can't be undone.</p>
+        <label class="tf">Type Northwind Hiring to confirm<input class="in" value="" autocomplete="off"></label>
+        <div style="display: flex; justify-content: flex-end"><button type="submit" disabled class="b" style="background: #b3261e; color: #fff; opacity: .45; cursor: default"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>Delete workspace</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hasLogo":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() { return { hasLogo: this.props.hasLogo ?? true, noLogo: !(this.props.hasLogo ?? true) }; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vettora – Project evaluations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafd;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+.ri{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#444746;text-decoration:none}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ib{width:40px;height:40px;border:0;border-radius:20px;background:none;color:#444746;display:inline-grid;place-items:center;cursor:pointer;flex:none}
+.b{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 24px 0 16px;border-radius:20px;border:0;background:none;font:500 14px Roboto,sans-serif;color:#0b57d0;text-decoration:none;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.bf{background:#0b57d0;color:#fff}.bo{border:1px solid #747775}.bt{background:#c2e7ff;color:#001d35}.bx{padding:0 12px}
+.card{background:#fff;border:1px solid #c4c7c5;border-radius:16px}
+.pill{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th{font:500 12px Roboto,sans-serif;color:#444746;padding:12px 16px;text-align:left;letter-spacing:.02em;border-bottom:1px solid #c4c7c5;white-space:nowrap}
+.t td{padding:10px 16px;font-size:14px;border-bottom:1px solid #e9eef6;vertical-align:middle}
+.t tbody th{font:400 14px Roboto,sans-serif;color:#1f1f1f;letter-spacing:0;border-bottom:1px solid #e9eef6;padding:10px 16px;white-space:normal}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.ch{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:8px;border:1px solid #c4c7c5;font:500 12.5px Roboto,sans-serif;white-space:nowrap;color:#444746;box-sizing:border-box}
+.ch.ok{background:#c4eed0;color:#072711;border-color:transparent}.ch.warn{background:#ffdfa0;color:#2a1800;border-color:transparent}.ch.fail{background:#f9dedc;color:#410e0b;border-color:transparent}.ch.pri{background:#d3e3fd;color:#041e49;border-color:transparent}.ch.ter{background:#f1e3ff;color:#2c0b4d;border-color:transparent}
+.tf{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:#444746}
+.in{height:48px;padding:0 14px;border:1px solid #747775;border-radius:8px;font:16px Roboto,sans-serif;color:#1f1f1f;background:#fff;box-sizing:border-box;width:100%}
+.mu{color:#444746}
+</style>
+</helmet>
+<div style="min-height: 1100px; display: flex; flex-wrap: wrap; align-items: flex-start">
+  <nav aria-label="Main" style="flex: 0 0 88px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 0">
+    <a href="#" aria-label="Vettora home" style="display: block; margin-bottom: 18px"><img src="/brand/vettora-icon.svg" alt="Vettora" style="width: 40px; height: 40px; display: block"></a>
+    <a href="#" aria-current="page" class="ri" style="font-weight: 500; color: #041e49"><span style="width: 56px; height: 32px; border-radius: 16px; background: #d3e3fd; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Projects</a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Candidates</a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4"/><circle cx="18" cy="17" r="3"/><path d="M18 12v2M18 20v2M13 17h2M21 17h2"/></svg></span>Members</a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</a>
+  </nav>
+
+  <div style="flex: 999 1 560px; min-width: 0; padding: 16px 32px 48px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px">
+      <span style="font-size: 22px">Northwind Hiring</span>
+      <button type="button" style="display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 4px; border: 1px solid #c4c7c5; border-radius: 20px; background: #fff; font: 500 14px Roboto, sans-serif; color: #1f1f1f"><span style="width: 32px; height: 32px; border-radius: 16px; background: #d3e3fd; color: #041e49; display: grid; place-items: center; font-size: 12px">DW</span>Dana Whitfield<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </header>
+
+    <div style="max-width: 1120px; margin: 0 auto">
+      <a href="Projects.dc.html" style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 12px; font-size: 14px; font-weight: 500; text-decoration: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Projects</a>
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px">
+        <div>
+          <h1 style="margin: 0 0 4px; font: 400 32px/1.2 Roboto, sans-serif">Customer Support Associate – Screening</h1>
+          <p style="margin: 0" class="mu">Second-line support hires for the Rotterdam office, January intake.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px">
+          <a href="#" class="b bo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Preview as candidate</a>
+          <button type="button" class="b bt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Edit project</button>
+        </div>
+      </div>
+
+      <div role="tablist" style="display: flex; gap: 4px; border-bottom: 1px solid #c4c7c5; margin-bottom: 20px">
+        <button type="button" role="tab" aria-selected="true" style="height: 48px; padding: 0 20px; border: 0; border-bottom: 3px solid #0b57d0; background: none; font: 500 14px Roboto, sans-serif; color: #0b57d0; cursor: pointer">Evaluations</button>
+        <a href="ProjectAssessment.dc.html" role="tab" aria-selected="false" style="display: inline-flex; align-items: center; height: 48px; padding: 0 20px; font: 500 14px Roboto, sans-serif; color: #444746; text-decoration: none">Assessment</a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px">
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 4px"><small class="mu" style="font-size: 13px">Submitted</small><b style="font: 400 28px/1.2 Roboto, sans-serif">4 <span class="mu" style="font-size: 16px">/ 6</span></b></div>
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 4px"><small class="mu" style="font-size: 13px">Average score</small><b style="font: 400 28px/1.2 Roboto, sans-serif">78%</b></div>
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 4px"><small class="mu" style="font-size: 13px">Average time spent</small><b style="font: 400 28px/1.2 Roboto, sans-serif">17:43</b><span class="mu" style="font-size: 13px">limit 20:00</span></div>
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 4px"><small class="mu" style="font-size: 13px">Meet thresholds</small><b style="font: 400 28px/1.2 Roboto, sans-serif">2 <span class="mu" style="font-size: 16px">/ 4</span></b></div>
+        <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 4px"><small class="mu" style="font-size: 13px">Decided</small><b style="font: 400 28px/1.2 Roboto, sans-serif">3 <span class="mu" style="font-size: 16px">/ 4</span></b></div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px">
+        <label style="flex: 1 1 260px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 20px; background: #f0f4f9; color: #444746"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" placeholder="Search candidates" aria-label="Search candidates" style="flex: 1; border: 0; background: none; font: 14px Roboto, sans-serif; outline: none"></label>
+        <button type="button" class="b bo" style="padding: 0 12px 0 16px; border-color: #c4c7c5; color: #1f1f1f">Any status<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="b bo" style="padding: 0 12px 0 16px; border-color: #c4c7c5; color: #1f1f1f">Any result<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button type="button" class="b bo" style="padding: 0 12px 0 16px; border-color: #c4c7c5; color: #1f1f1f">Any decision<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      </div>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px">
+        <h2 style="margin: 0; font: 500 16px Roboto, sans-serif">Evaluations</h2>
+        <button type="button" class="b bx"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>Download CSV</button>
+      </div>
+      <div class="card" style="overflow-x: auto">
+        <table class="t ev" style="min-width: 1040px">
+          <thead><tr><th scope="col" style="width: 21%">Candidate</th><th scope="col" style="width: 11%">Status</th><th scope="col" style="width: 11%; text-align: right">Score</th><th scope="col" style="width: 15%">Result</th><th scope="col" style="width: 11%">Decision</th><th scope="col" style="width: 11%; text-align: right">Time spent</th><th scope="col" style="width: 9%">Activity</th><th scope="col" style="width: 11%">Submitted ↓</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="text-align: left; font-weight: 400"><a href="Evaluation.dc.html" style="color: inherit; text-decoration: none; display: flex; flex-direction: column"><b style="font-weight: 500">Omar Haddad</b><small class="mu">omar.haddad@example.com</small></a></th><td><span class="ch ok">Submitted</span></td><td style="text-align: right"><b>30</b> / 36 <small class="mu">83%</small></td><td><span class="ch ok">Meets thresholds</span></td><td><br></td><td style="text-align: right">18:03 <span class="ch ter">+25% time</span></td><td><span class="mu">—</span></td><td>10 Dec 2026<br><small class="mu">09:12</small></td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 400"><a href="Evaluation.dc.html" style="color: inherit; text-decoration: none; display: flex; flex-direction: column"><b style="font-weight: 500">Aiko Tanaka</b><small class="mu">aiko.tanaka@example.com</small></a></th><td><span class="ch ok">Submitted</span></td><td style="text-align: right"><b>32</b> / 36 <small class="mu">89%</small></td><td><span class="ch ok">Meets thresholds</span></td><td><span class="ch ok">Advance</span></td><td style="text-align: right">17:42</td><td><span class="mu">—</span></td><td>9 Dec 2026<br><small class="mu">14:20</small></td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 400"><a href="Evaluation.dc.html" style="color: inherit; text-decoration: none; display: flex; flex-direction: column"><b style="font-weight: 500">Elena Novak</b><small class="mu">elena.novak@example.com</small></a></th><td><span class="ch ok">Submitted</span></td><td style="text-align: right"><b>28</b> / 36 <small class="mu">78%</small></td><td><span class="ch fail">Below thresholds</span></td><td><span class="ch warn">Hold</span></td><td style="text-align: right">20:00 <span class="ch warn">time out</span></td><td><span class="ch warn">2× left</span></td><td>8 Dec 2026<br><small class="mu">10:05</small></td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 400"><a href="Evaluation.dc.html" style="color: inherit; text-decoration: none; display: flex; flex-direction: column"><b style="font-weight: 500">Bea Lane</b><small class="mu">bea.lane@example.com</small></a></th><td><span class="ch ok">Submitted</span></td><td style="text-align: right"><b>22</b> / 36 <small class="mu">61%</small></td><td><span class="ch fail">Below thresholds</span></td><td><span class="ch fail">Reject</span></td><td style="text-align: right">15:10</td><td><span class="mu">—</span></td><td>5 Dec 2026<br><small class="mu">16:48</small></td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 400"><span style="display: flex; flex-direction: column"><b style="font-weight: 500">Priya Raman</b><small class="mu">priya.raman@example.com</small></span></th><td><span class="ch pri">In progress</span></td><td><br></td><td><br></td><td><br></td><td><br></td><td><span class="mu">—</span></td><td><span class="mu">—</span></td></tr>
+            <tr><th scope="row" style="text-align: left; font-weight: 400"><span style="display: flex; flex-direction: column"><b style="font-weight: 500">Jonas Berg</b><small class="mu">jonas.berg@example.com</small></span></th><td><span class="ch">Not started</span></td><td><br></td><td><br></td><td><br></td><td><br></td><td><br></td><td><span class="mu">—</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

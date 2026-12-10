@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northwind Hiring – Section 2 of 3</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafd;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:#fff;border:1px solid #c4c7c5;border-radius:16px;padding:24px;margin:0}
+.qc{flex:none;min-width:34px;height:34px;border-radius:17px;border:1px solid #c4c7c5;background:#fff;color:#444746;font:500 13px Roboto,sans-serif;cursor:pointer;position:relative}
+.qc.a{background:#0b57d0;border-color:#0b57d0;color:#fff}
+.opt{display:flex;align-items:center;gap:14px;min-height:48px;padding:6px 12px;border-radius:12px;font-size:15px;line-height:1.45;cursor:pointer}
+.opt input{width:20px;height:20px;margin:0;accent-color:#0b57d0;flex:none}
+.opt.on{background:#d3e3fd;color:#041e49}
+kbd{margin-left:auto;font:500 12px Roboto,sans-serif;color:#444746;border:1px solid #c4c7c5;border-radius:4px;padding:0 5px}
+.lg{float:left;width:100%;padding:0;margin-bottom:10px;display:flex;align-items:flex-start;gap:12px;font-size:17px;line-height:1.5}
+.qn{width:32px;height:32px;border-radius:16px;background:#f0f4f9;display:grid;place-items:center;font-size:14px;font-weight:500;flex:none}
+.fl{margin-left:auto;width:40px;height:40px;border:0;border-radius:20px;background:none;color:#444746;display:grid;place-items:center;flex:none;cursor:pointer}
+.mu{color:#444746}
+</style>
+</helmet>
+<div style="min-height: 1760px; display: flex; flex-direction: column">
+  <header style="background: #f8fafd; border-bottom: 1px solid #c4c7c5; box-shadow: 0 2px 8px rgb(0 0 0 / .05)">
+    <div style="max-width: 760px; margin: 0 auto; padding: 10px 16px 6px; display: flex; align-items: center; gap: 10px">
+      <sc-if value="{{ hasLogo }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 140 32" style="height: 26px; width: auto; display: block" role="img" aria-label="Northwind logo"><path d="M4 27 16 4l12 23-12-7z" fill="#1f3a5f"/><path d="M16 4v16" stroke="#fff" stroke-width="2"/><text x="36" y="23" font-family="Roboto, sans-serif" font-size="19" font-weight="700" fill="#1f3a5f">Northwind</text></svg></sc-if>
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3"><small class="mu" style="font-size: 12px">Section 2 of 3</small><b style="font-weight: 500">Policy and judgement</b></div>
+      <button type="button" aria-label="Larger text" style="width: 40px; height: 40px; border: 0; border-radius: 20px; background: none; color: #444746; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 20px; height: 20px" aria-hidden="true"><path d="M21 14h-5M16 16v-3.5a2.5 2.5 0 0 1 5 0V16M4.5 13h6M3 16l4.5-9 4.5 9"/></svg></button>
+      <div role="timer" aria-label="Section time left" style="padding: 6px 14px; border-radius: 12px; background: #f0f4f9; text-align: right; display: flex; flex-direction: column; line-height: 1.15"><small style="font-size: 12px; font-weight: 500; opacity: .8">Section</small><b style="font: 500 26px/1.15 Roboto, sans-serif; font-variant-numeric: tabular-nums">05:12</b></div>
+      <div role="timer" aria-label="Time left" style="padding: 6px 14px; border-radius: 12px; background: linear-gradient(120deg, #0b57d0, #7b3fbf); color: #fff; text-align: right; display: flex; flex-direction: column; line-height: 1.15"><small style="font-size: 12px; font-weight: 500; opacity: .85">Time left</small><b style="font: 500 26px/1.15 Roboto, sans-serif; font-variant-numeric: tabular-nums">11:12</b></div>
+    </div>
+    <nav aria-label="Questions in this section" style="max-width: 760px; margin: 0 auto; padding: 6px 16px 10px; display: flex; gap: 8px; flex-wrap: wrap">
+      <button type="button" class="qc a" aria-label="Question 1, answered">1</button>
+      <button type="button" class="qc a" aria-label="Question 2, answered, flagged">2<span aria-hidden="true" style="position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 5px; background: #8a4fc4; border: 2px solid #f8fafd"></span></button>
+      <button type="button" class="qc" aria-label="Question 3">3</button>
+      <button type="button" class="qc" aria-label="Question 4">4</button>
+      <button type="button" class="qc" aria-label="Question 5">5</button>
+      <button type="button" class="qc" aria-label="Question 6">6</button>
+    </nav>
+    <div aria-hidden="true" style="height: 4px; background: #f0f4f9"><i style="display: block; width: 33%; height: 100%; background: linear-gradient(90deg, #0b57d0, #7b3fbf)"></i></div>
+  </header>
+
+  <main style="width: 100%; max-width: 760px; box-sizing: border-box; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 14px">
+    <div aria-label="Sections" style="display: flex; gap: 8px; margin-top: 20px">
+      <span style="width: 32px; height: 32px; border-radius: 16px; background: #f0f4f9; color: #444746; display: grid; place-items: center; font-size: 13px; font-weight: 500; text-decoration: line-through">1</span>
+      <span aria-current="step" style="width: 32px; height: 32px; border-radius: 16px; background: #0b57d0; color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 500">2</span>
+      <span style="width: 32px; height: 32px; border-radius: 16px; border: 1px solid #c4c7c5; box-sizing: border-box; color: #444746; display: grid; place-items: center; font-size: 13px; font-weight: 500">3</span>
+    </div>
+    <h1 style="margin: 0; font: 400 32px/1.2 Roboto, sans-serif">Policy and judgement</h1>
+    <p class="mu" style="margin: 0; white-space: pre-line; line-height: 1.55">Use this support policy for every question in this section.
+• Refunds: a full refund within 30 days of purchase. After 30 days there is no refund, but a team lead may approve account credit.
+• Identity: before you discuss or change an account, confirm the email address on the account and the last four digits of the payment card. Never ask for a full card number or a password.
+• Credits: you may give a one-off credit of up to €20 for a service problem. Anything larger needs a team lead.
+• Escalate to a team lead: threats of legal action, complaints about a member of staff, and any request above your limits.
+• Report to the security team at once: a possible data leak, or a request to change payment or payout details from someone who cannot confirm their identity.</p>
+    <p class="mu" style="margin: 0">6 questions</p>
+
+    <fieldset class="card">
+      <legend class="lg"><span class="qn" style="background: #0b57d0; color: #fff">1</span><span>A customer bought a plan 12 days ago and asks for a full refund because it doesn’t suit them. You have confirmed their identity. What do you do?</span><button type="button" class="fl" aria-label="Flag question 1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></button></legend>
+      <label class="opt"><input type="radio" name="q1">Offer account credit instead, because refunds need a team lead<kbd>1</kbd></label>
+      <label class="opt on"><input type="radio" name="q1" checked>Give the full refund and confirm it in your reply<kbd>2</kbd></label>
+      <label class="opt"><input type="radio" name="q1">Ask a team lead to approve the refund before you give it<kbd>3</kbd></label>
+      <label class="opt"><input type="radio" name="q1">Refuse, because not liking the plan is not a valid reason<kbd>4</kbd></label>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend class="lg"><span class="qn" style="background: #0b57d0; color: #fff">2</span><span>A customer bought a plan 45 days ago and asks for a full refund. What is the best response under the policy?</span><button type="button" class="fl" aria-pressed="true" aria-label="Flag question 2" style="background: #f1e3ff; color: #6f35a8"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></button></legend>
+      <label class="opt"><input type="radio" name="q2">Give the full refund anyway as a goodwill gesture, to keep the customer happy<kbd>1</kbd></label>
+      <label class="opt"><input type="radio" name="q2">Give a €20 credit yourself, explain the refund rule and close the ticket<kbd>2</kbd></label>
+      <label class="opt"><input type="radio" name="q2">Tell the customer that neither a refund nor any credit is possible<kbd>3</kbd></label>
+      <label class="opt on"><input type="radio" name="q2" checked>Explain that refunds end after 30 days, and ask a team lead about credit<kbd>4</kbd></label>
+    </fieldset>
+
+    <fieldset class="card">
+      <legend class="lg"><span class="qn">3</span><span>A caller wants to change the email address on their account. They give the current email address but don’t have their card to hand. What do you do?</span><button type="button" class="fl" aria-label="Flag question 3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></button></legend>
+      <label class="opt"><input type="radio" name="q3">Make the change, because the email address they gave matches the account<kbd>1</kbd></label>
+      <label class="opt"><input type="radio" name="q3">Ask for the full card number instead, so that you can be completely sure<kbd>2</kbd></label>
+      <label class="opt"><input type="radio" name="q3">Explain you need both details, and offer to continue when they have the card<kbd>3</kbd></label>
+      <label class="opt"><input type="radio" name="q3">Ask for their account password instead, to confirm that they are the owner<kbd>4</kbd></label>
+    </fieldset>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 0">
+      <span class="mu">2 of 6 answered · 1 flagged</span>
+      <button type="button" style="height: 48px; padding: 0 28px; border: 0; border-radius: 24px; background: #0b57d0; color: #fff; font: 500 15px Roboto, sans-serif; cursor: pointer">Next section</button>
+    </div>
+  </main>
+
+  <footer class="mu" style="margin-top: auto; padding: 32px 16px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px">Powered by <img src="/brand/vettora-icon.svg" alt="" style="width: 18px; height: 18px"><b style="font-weight: 700; color: #1f1f1f">Vettora</b></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hasLogo":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1760}}'>
+class Component extends DCLogic {
+  renderVals() { return { hasLogo: this.props.hasLogo ?? true, noLogo: !(this.props.hasLogo ?? true) }; }
+}
+</script>
+</body>
+</html>

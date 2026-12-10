@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invite a member</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+</style>
+</helmet>
+<div style="width: 560px; height: 700px; box-sizing: border-box; padding: 24px; background: rgb(31 31 31 / .32); display: flex; align-items: center; justify-content: center">
+  <form role="dialog" aria-labelledby="dt" style="width: 100%; box-sizing: border-box; background: #fff; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 12px 40px rgb(0 0 0 / .2)">
+    <div>
+      <h2 id="dt" style="margin: 0 0 4px; font: 400 24px/1.3 Roboto, sans-serif">Invite a member</h2>
+      <p style="margin: 0; font-size: 14px; color: #444746">They get an email with a link to join Northwind Hiring.</p>
+    </div>
+
+    <sc-if value="{{ showError }}" hint-placeholder-val="{{ true }}">
+      <div role="alert" style="display: flex; gap: 12px; padding: 12px 14px; border-radius: 12px; background: #f9dedc; color: #410e0b; font-size: 14px; line-height: 1.45"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><span>The invitation wasn't sent: the email to tom.reyes@northwind.example couldn't be delivered. Check the address and try again.</span></div>
+    </sc-if>
+
+    <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; color: #444746">Email
+      <input type="email" value="tom.reyes@northwind.example" style="height: 48px; padding: 0 14px; border: 1px solid #747775; border-radius: 8px; font: 16px Roboto, sans-serif; color: #1f1f1f">
+    </label>
+
+    <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+      <legend style="padding: 0; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: #444746">Role</legend>
+      <sc-for list="{{ roles }}" as="r" hint-placeholder-count="2">
+        <label style="{{ r.boxStyle }}">
+          <input type="radio" name="role" checked="{{ r.selected }}" onChange="{{ r.pick }}" style="margin: 2px 0 0; width: 18px; height: 18px; accent-color: #0b57d0">
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">{{ r.name }}</span><span style="font-size: 13px; line-height: 1.45; color: #444746">{{ r.text }}</span></span>
+        </label>
+      </sc-for>
+    </fieldset>
+
+    <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #444746"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>The link works for 7 days, until 17 Dec 2026.</p>
+
+    <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px">
+      <a href="Main.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; color: #0b57d0; font: 500 14px Roboto, sans-serif; text-decoration: none">Cancel</a>
+      <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 24px 0 16px; border-radius: 20px; background: #0b57d0; color: #fff; font: 500 14px Roboto, sans-serif; text-decoration: none"><svg class="ic" viewBox="0 0 24 24" style="width: 18px; height: 18px" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Send invitation</a>
+    </div>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"showError":{"editor":"boolean","default":true},"$preview":{"width":560,"height":700}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { role: 'admin' }; }
+  renderVals() {
+    var self = this;
+    var list = [
+      { id: 'member', name: 'Member', text: 'Creates projects, invites candidates and reviews their results.' },
+      { id: 'admin', name: 'Admin', text: 'Everything a member can do, plus inviting and removing members and changing the organization settings.' }
+    ];
+    return {
+      showError: this.props.showError ?? true,
+      roles: list.map(function (r) {
+        var on = self.state.role === r.id;
+        return Object.assign({}, r, {
+          selected: on,
+          pick: function () { self.setState({ role: r.id }); },
+          boxStyle: 'display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; cursor: pointer; border: ' + (on ? '2px solid #0b57d0; background: #f0f4f9' : '1px solid #c4c7c5; background: #fff')
+        });
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

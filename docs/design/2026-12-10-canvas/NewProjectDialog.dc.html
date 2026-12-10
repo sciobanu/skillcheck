@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New project</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tf{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:#444746}
+.in{height:48px;padding:0 14px;border:1px solid #747775;border-radius:8px;font:16px Roboto,sans-serif;color:#1f1f1f;background:#fff;box-sizing:border-box;width:100%}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+</style>
+</helmet>
+<div style="width: 640px; height: 940px; box-sizing: border-box; padding: 24px; background: rgb(31 31 31 / .32); display: flex; align-items: center; justify-content: center">
+  <form role="dialog" aria-labelledby="dt" style="width: 100%; box-sizing: border-box; background: #fff; border-radius: 28px; padding: 24px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 12px 40px rgb(0 0 0 / .2)">
+    <h2 id="dt" style="margin: 0; font: 400 24px/1.3 Roboto, sans-serif">New project</h2>
+
+    <section aria-labelledby="tpl" style="display: flex; flex-direction: column; gap: 10px">
+      <h3 id="tpl" style="margin: 0; font: 500 15px Roboto, sans-serif"><button type="button" aria-expanded="{{ open }}" aria-controls="tpl-list" onClick="{{ toggle }}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px 0 14px; border: 1px solid #c4c7c5; border-radius: 12px; background: #f0f4f9; font: 500 15px Roboto, sans-serif; color: #1f1f1f; text-align: left; cursor: pointer"><span style="flex: 1">Start from a template</span><span style="font-size: 13px; font-weight: 400; color: #444746">2 templates</span><sc-if value="{{ open }}" hint-placeholder-val="{{ false }}"><svg class="ic" viewBox="0 0 24 24" style="width: 20px; height: 20px; color: #444746" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></sc-if><sc-if value="{{ closed }}" hint-placeholder-val="{{ true }}"><svg class="ic" viewBox="0 0 24 24" style="width: 20px; height: 20px; color: #444746" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></sc-if></button></h3>
+      <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+      <ul id="tpl-list" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <li style="display: flex; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid #c4c7c5; border-radius: 12px">
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 500">Customer Support Associate – Screening</b><small style="font-size: 13px; color: #444746">18 questions · 20 min</small><small class="clamp" style="font-size: 13px; line-height: 1.45; color: #444746">This assessment covers written communication, applying a support policy, and prioritising a ticket queue. It takes 20 minutes, in three timed sections.</small></span>
+          <button type="button" aria-label="Use template Customer Support Associate – Screening" style="height: 40px; padding: 0 24px; border: 0; border-radius: 20px; background: #c2e7ff; color: #001d35; font: 500 14px Roboto, sans-serif; cursor: pointer">Use</button>
+        </li>
+        <li style="display: flex; align-items: center; gap: 16px; padding: 12px 14px; border: 1px solid #c4c7c5; border-radius: 12px">
+          <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><b style="font-weight: 500">Backend Developer – Screening</b><small style="font-size: 13px; color: #444746">18 questions · 25 min</small><small class="clamp" style="font-size: 13px; line-height: 1.45; color: #444746">This assessment covers reading short pieces of Python, JavaScript and SQL, HTTP, data and APIs, and engineering judgement. It takes 25 minutes, in three timed sections.</small></span>
+          <button type="button" aria-label="Use template Backend Developer – Screening" style="height: 40px; padding: 0 24px; border: 0; border-radius: 20px; background: #c2e7ff; color: #001d35; font: 500 14px Roboto, sans-serif; cursor: pointer">Use</button>
+        </li>
+      </ul>
+      </sc-if>
+    </section>
+
+    <div style="display: flex; align-items: center; gap: 12px; font: 500 15px Roboto, sans-serif"><span style="flex: 1; height: 1px; background: #c4c7c5"></span>Or start with a blank project<span style="flex: 1; height: 1px; background: #c4c7c5"></span></div>
+
+    <label class="tf">Name<input class="in" value="" placeholder="e.g. Backend developer, spring round"></label>
+    <label class="tf">Description (internal)<input class="in" value=""><span style="font-weight: 400; color: #444746">Only members of your organization see this, never candidates.</span></label>
+    <label class="tf">Welcome message for candidates<textarea rows="3" placeholder="Shown on the candidate's assessment card and before they start" style="padding: 12px 14px; border: 1px solid #747775; border-radius: 8px; font: 16px/1.5 Roboto, sans-serif; color: #1f1f1f; resize: vertical"></textarea></label>
+
+    <div style="display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px">
+      <a href="Projects.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border-radius: 20px; color: #0b57d0; font: 500 14px Roboto, sans-serif; text-decoration: none">Cancel</a>
+      <a href="ProjectPage.dc.html" style="display: inline-flex; align-items: center; height: 40px; padding: 0 24px; border-radius: 20px; background: #0b57d0; color: #fff; font: 500 14px Roboto, sans-serif; text-decoration: none">Create</a>
+    </div>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"templatesOpen":{"editor":"boolean","default":false},"$preview":{"width":640,"height":940}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { open: null }; }
+  renderVals() {
+    var self = this;
+    var open = this.state.open === null ? (this.props.templatesOpen ?? false) : this.state.open;
+    return {
+      open: open,
+      closed: !open,
+      toggle: function () { self.setState({ open: !open }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

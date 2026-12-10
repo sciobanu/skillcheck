@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vettora – Candidates</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafd;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+.ri{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;color:#444746;text-decoration:none}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ib{width:40px;height:40px;border:0;border-radius:20px;background:none;color:#444746;display:inline-grid;place-items:center;cursor:pointer;flex:none}
+.b{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 24px 0 16px;border-radius:20px;border:0;background:none;font:500 14px Roboto,sans-serif;color:#0b57d0;text-decoration:none;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.bf{background:#0b57d0;color:#fff}.bo{border:1px solid #747775}.bt{background:#c2e7ff;color:#001d35}.bx{padding:0 12px}
+.card{background:#fff;border:1px solid #c4c7c5;border-radius:16px}
+.pill{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th{font:500 12px Roboto,sans-serif;color:#444746;padding:12px 16px;text-align:left;letter-spacing:.02em;border-bottom:1px solid #c4c7c5;white-space:nowrap}
+.t td{padding:10px 16px;font-size:14px;border-bottom:1px solid #e9eef6;vertical-align:middle}
+.t tbody th{font:400 14px Roboto,sans-serif;color:#1f1f1f;letter-spacing:0;border-bottom:1px solid #e9eef6;padding:10px 16px;white-space:normal}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.ch{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:8px;border:1px solid #c4c7c5;font:500 12.5px Roboto,sans-serif;white-space:nowrap;color:#444746;box-sizing:border-box}
+.ch.ok{background:#c4eed0;color:#072711;border-color:transparent}.ch.warn{background:#ffdfa0;color:#2a1800;border-color:transparent}.ch.fail{background:#f9dedc;color:#410e0b;border-color:transparent}.ch.pri{background:#d3e3fd;color:#041e49;border-color:transparent}.ch.ter{background:#f1e3ff;color:#2c0b4d;border-color:transparent}
+.tf{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:#444746}
+.in{height:48px;padding:0 14px;border:1px solid #747775;border-radius:8px;font:16px Roboto,sans-serif;color:#1f1f1f;background:#fff;box-sizing:border-box;width:100%}
+.mu{color:#444746}
+.who{display:flex;align-items:center;gap:12px}.who b{display:block;font-weight:500}.who small{display:block;font-size:13px;color:#444746}
+.av{width:36px;height:36px;border-radius:18px;background:#d3e3fd;color:#041e49;display:grid;place-items:center;font-size:13px;font-weight:500;flex:none}
+.st{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;font:500 12px Roboto,sans-serif;white-space:nowrap}
+.pj{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#1f1f1f;background:#f0f4f9;border-radius:8px;padding:3px 8px}.pj .ic{width:14px;height:14px;color:#444746}
+</style>
+</helmet>
+<div style="min-height: 1000px; display: flex; flex-wrap: wrap; align-items: flex-start">
+  <nav aria-label="Main" style="flex: 0 0 88px; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 16px 0">
+    <a href="#" aria-label="Vettora home" style="display: block; margin-bottom: 18px"><img src="/brand/vettora-icon.svg" alt="Vettora" style="width: 40px; height: 40px; display: block"></a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Projects</a>
+    <a href="#" aria-current="page" class="ri" style="font-weight: 500; color: #041e49"><span style="width: 56px; height: 32px; border-radius: 16px; background: #d3e3fd; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Candidates</a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4"/><circle cx="18" cy="17" r="3"/><path d="M18 12v2M18 20v2M13 17h2M21 17h2"/></svg></span>Members</a>
+    <a href="#" class="ri"><span style="width: 56px; height: 32px; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 22px; height: 22px" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</a>
+  </nav>
+
+  <div style="flex: 999 1 560px; min-width: 0; padding: 16px 32px 48px">
+    <header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 28px">
+      <span style="font-size: 22px">Northwind Hiring</span>
+      <button type="button" style="display: inline-flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px 0 4px; border: 1px solid #c4c7c5; border-radius: 20px; background: #fff; font: 500 14px Roboto, sans-serif; color: #1f1f1f"><span style="width: 32px; height: 32px; border-radius: 16px; background: #d3e3fd; color: #041e49; display: grid; place-items: center; font-size: 12px">DW</span>Dana Whitfield<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </header>
+
+    <div style="max-width: 1120px; margin: 0 auto">
+      <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px">
+        <div style="flex: 1 1 420px">
+          <h1 style="margin: 0 0 4px; font: 400 32px/1.2 Roboto, sans-serif">Candidates</h1>
+          <p style="margin: 0" class="mu">Add the people you want to assess and invite them to projects. Each invitation emails a personal link.</p>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+          <button type="button" class="b bo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>Download CSV</button>
+          <button type="button" class="b bf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>New candidate</button>
+          <button type="button" class="ib" aria-label="More"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px">
+        <label style="flex: 0 1 360px; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 20px; background: #f0f4f9; color: #444746"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" placeholder="Search by name or email" aria-label="Search candidates" style="flex: 1; min-width: 0; border: 0; background: none; font: 14px Roboto, sans-serif; outline: none"></label>
+        <button type="button" class="b bo" style="padding: 0 12px 0 14px; border-color: #c4c7c5; color: #1f1f1f"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M7 12h10M10 18h4"/></svg>Status: All<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div style="margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 13px" class="mu"><span>5 of 25 candidates started in December</span><span aria-hidden="true" style="width: 120px; height: 6px; border-radius: 3px; background: #e9eef6; overflow: hidden"><i style="display: block; width: 20%; height: 100%; background: #0b57d0"></i></span></div>
+      </div>
+
+      <div class="card" style="overflow-x: auto">
+        <table class="t" style="min-width: 1000px">
+          <thead><tr><th scope="col" style="width: 29%">Candidate</th><th scope="col" style="width: 14%">Status</th><th scope="col" style="width: 37%">Project</th><th scope="col" style="width: 9%">Extra time</th><th scope="col" style="width: 11%; text-align: right">Actions</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="who"><span class="av">OH</span><span><b>Omar Haddad</b><small>omar.haddad@example.com</small></span></span></th><td><span class="st" style="background: #f1e3ff; color: #6f35a8">To review · 30/36</span></td><td><span class="pj"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Customer Support Associate – Screening · Submitted · 30/36</span></td><td>+25%</td><td style="text-align: right"><button class="ib" type="button" aria-label="Actions for Omar Haddad"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td></tr>
+            <tr><th scope="row"><span class="who"><span class="av">PR</span><span><b>Priya Raman</b><small>priya.raman@example.com</small></span></span></th><td><span class="st" style="background: #ffdfa0; color: #6b3900">In progress</span></td><td><span class="pj"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Customer Support Associate – Screening · In progress</span></td><td><span class="mu">—</span></td><td style="text-align: right; white-space: nowrap"><button class="ib" type="button" aria-label="Copy invitation link"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button class="ib" type="button" aria-label="Actions for Priya Raman"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td></tr>
+            <tr><th scope="row"><span class="who"><span class="av">AT</span><span><b>Aiko Tanaka</b><small>aiko.tanaka@example.com</small></span></span></th><td><span class="st" style="background: #c4eed0; color: #146c2e">Advanced</span></td><td><span class="pj"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Customer Support Associate – Screening · Submitted · 32/36</span></td><td><span class="mu">—</span></td><td style="text-align: right"><button class="ib" type="button" aria-label="Actions for Aiko Tanaka"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td></tr>
+            <tr><th scope="row"><span class="who"><span class="av">EN</span><span><b>Elena Novak</b><small>elena.novak@example.com</small></span></span></th><td><span class="st" style="background: #e9eef6; color: #1f1f1f">On hold</span></td><td><span class="pj"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Customer Support Associate – Screening · Submitted · 28/36</span></td><td><span class="mu">—</span></td><td style="text-align: right"><button class="ib" type="button" aria-label="Actions for Elena Novak"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td></tr>
+            <tr><th scope="row"><span class="who"><span class="av">KM</span><span><b>Kenji Mori</b><small>kenji.mori@example.com</small></span></span></th><td><span class="st" style="background: #e2ebf9; color: #0b57d0">Invited</span></td><td><span class="pj"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Backend Developer – Screening</span></td><td><span class="mu">—</span></td><td style="text-align: right; white-space: nowrap"><button class="ib" type="button" aria-label="Copy invitation link"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button><button class="ib" type="button" aria-label="Actions for Kenji Mori"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td></tr>
+            <tr><th scope="row"><span class="who"><span class="av">MS</span><span><b>Marta Silva</b><small>marta.silva@example.com</small></span></span></th><td><span class="st" style="background: #e9eef6; color: #b3261e">Expired</span></td><td><span class="pj" style="background: #ffdfa0; color: #2a1800"><svg class="ic" viewBox="0 0 24 24" style="color: inherit" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Backend Developer – Screening · Expired</span></td><td><span class="mu">—</span></td><td style="text-align: right"><button class="ib" type="button" aria-label="Actions for Marta Silva"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td></tr>
+            <tr><th scope="row"><span class="who"><span class="av">BL</span><span><b>Bea Lane</b><small>bea.lane@example.com</small></span></span></th><td><span class="st" style="background: #f9dedc; color: #b3261e">Rejected</span></td><td><span class="pj"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>Customer Support Associate – Screening · Submitted · 22/36</span></td><td><span class="mu">—</span></td><td style="text-align: right"><button class="ib" type="button" aria-label="Actions for Bea Lane"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td></tr>
+            <tr><th scope="row"><span class="who"><span class="av">SR</span><span><b>Sofia Ricci</b><small>sofia.ricci@example.com</small></span></span></th><td><span class="st" style="background: #f0f4f9; color: #444746">Not invited</span></td><td><button type="button" class="b bo" style="height: 32px; padding: 0 14px 0 10px; border-color: #c4c7c5; font-size: 13px"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Invite</button></td><td><span class="mu">—</span></td><td style="text-align: right"><button class="ib" type="button" aria-label="Actions for Sofia Ricci"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div role="status" style="display: flex; align-items: center; gap: 12px; width: fit-content; max-width: calc(100% - 32px); margin: 32px auto 0; padding: 12px 16px 12px 12px; border-radius: 12px; background: #121a33; color: #f5f7ff; font-size: 14px; box-shadow: 0 10px 30px rgb(18 26 51 / .35)"><span style="width: 26px; height: 26px; border-radius: 13px; background: linear-gradient(135deg, #7a35f0, #087cfa); display: grid; place-items: center; flex: none"><svg class="ic" viewBox="0 0 24 24" style="width: 15px; height: 15px; color: #fff; stroke-width: 3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Invitation link copied</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
