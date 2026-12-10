@@ -675,11 +675,16 @@ run "email_through_microsoft_graph" {
   }
 
   assert {
-    condition = one([
-      for e in google_cloud_run_v2_service.server.template[0].containers[0].env : e.value_source[0].secret_key_ref[0].secret
-      if e.name == "MS_CLIENT_SECRET"
-    ]) == "skillcheck-ms-client-secret"
-    error_message = "MS_CLIENT_SECRET must come from skillcheck-ms-client-secret."
+    condition = alltrue([
+      for env in [
+        google_cloud_run_v2_service.server.template[0].containers[0].env,
+        google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env,
+      ] :
+      one([
+        for e in env : e.value_source[0].secret_key_ref[0].secret if e.name == "MS_CLIENT_SECRET"
+      ]) == "skillcheck-ms-client-secret"
+    ])
+    error_message = "The server and the sweep job must both get MS_CLIENT_SECRET from skillcheck-ms-client-secret."
   }
 
   assert {

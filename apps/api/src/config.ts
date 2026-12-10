@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { senderAddress } from "./email/graph-mailer.js";
 
 // The value shipped in .env.example; running with it would make session cookies forgeable.
 const PLACEHOLDER_SECRET = "change-me-to-32-or-more-random-characters";
@@ -104,6 +105,15 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
   }
   const graph =
     graphSet.length > 0 ? { tenantId: e.MS_TENANT_ID!, clientId: e.MS_CLIENT_ID!, clientSecret: e.MS_CLIENT_SECRET! } : undefined;
+  if (graph !== undefined) {
+    try {
+      senderAddress(e.MAIL_FROM);
+    } catch {
+      throw new Error(
+        'Invalid configuration: MAIL_FROM: must be an email address, or "Name <address>", to send through Microsoft Graph',
+      );
+    }
+  }
   if (graph === undefined && e.SMTP_URL === undefined) {
     throw new Error("Invalid configuration: SMTP_URL: required unless MS_TENANT_ID, MS_CLIENT_ID and MS_CLIENT_SECRET are set");
   }

@@ -117,6 +117,77 @@ describe("GraphMailer", () => {
     ]);
   });
 
+  it("renews the token once when concurrent sends get 401 together", async () => {
+    const unauthorized = () => json(401, { error: { code: "InvalidAuthenticationToken" } });
+    respond();
+    const mailer = new GraphMailer(credentials, FROM);
+    await mailer.send(mail);
+    respond([unauthorized, unauthorized, unauthorized]);
+    await Promise.all([mailer.send(mail), mailer.send(mail), mailer.send(mail)]);
+    // respond() restarts its numbering, so the renewed token is token-1 of the second round.
+    expect(tokenCalls()).toHaveLength(2);
+    expect(sendCalls().slice(4).map(([, init]) => new Headers(init.headers).get("authorization"))).toEqual([
+      "Bearer token-1",
+      "Bearer token-1",
+      "Bearer token-1",
+    ]);
+    expect(sendCalls()).toHaveLength(7);
+  });
+
+  it("keeps a renewed token when a 401 for the old one arrives late", async () => {
+    let tokens = 0;
+    let releaseSlow!: (r: Response) => void;
+    const slow = new Promise<Response>((resolve) => (releaseSlow = resolve));
+    let sends = 0;
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === TOKEN_URL) return tokenResponse(`token-${++tokens}`);
+      sends++;
+      if (sends === 1) return accepted(); // warm-up with token-1
+      if (sends === 2) return slow; // send A, token-1, answered later
+      if (sends === 3) return json(401, { error: { code: "InvalidAuthenticationToken" } }); // send B, token-1
+      return accepted();
+    });
+    const mailer = new GraphMailer(credentials, FROM);
+    await mailer.send(mail);
+    const a = mailer.send(mail);
+    await mailer.send(mail); // B: 401, renews to token-2, retries
+    expect(tokenCalls()).toHaveLength(2);
+    releaseSlow(json(401, { error: { code: "InvalidAuthenticationToken" } }));
+    await a;
+    expect(tokenCalls()).toHaveLength(2);
+    expect(new Headers(sendCalls().at(-1)![1].headers).get("authorization")).toBe("Bearer token-2");
+  });
+
+  describe("throttling", () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout"] }));
+
+    const waitsFor = async (response: () => Response, ms: number) => {
+      respond([response]);
+      const sent = new GraphMailer(credentials, FROM).send(mail);
+      await vi.advanceTimersByTimeAsync(ms - 1);
+      expect(sendCalls()).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(1);
+      await sent;
+      expect(sendCalls()).toHaveLength(2);
+    };
+
+    it("retries a 429 once after Retry-After", () =>
+      waitsFor(() => new Response(null, { status: 429, headers: { "retry-after": "3" } }), 3000));
+    it("waits 2 seconds for a 503 without Retry-After", () =>
+      waitsFor(() => new Response(null, { status: 503 }), 2000));
+    it("caps a long Retry-After at 10 seconds", () =>
+      waitsFor(() => new Response(null, { status: 429, headers: { "retry-after": "3600" } }), 10_000));
+
+    it("gives up after the second 429", async () => {
+      const throttled = () => json(429, { error: { code: "ApplicationThrottled" } });
+      respond([throttled, throttled]);
+      const sent = new GraphMailer(credentials, FROM).send(mail).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(await sent).toMatchObject({ code: "ApplicationThrottled", responseCode: 429 });
+      expect(sendCalls()).toHaveLength(2);
+    });
+  });
+
   it("gives up after the second 401", async () => {
     const unauthorized = () => json(401, { error: { code: "InvalidAuthenticationToken", message: "no" } });
     respond([unauthorized, unauthorized, unauthorized]);
@@ -157,6 +228,22 @@ describe("GraphMailer", () => {
     const err = (await new GraphMailer(credentials, FROM).send(mail).catch((e: unknown) => e)) as MailError;
     expect(err.message).toBe("email not sent (code invalid_client, response 401)");
     expect(JSON.stringify({ ...err, message: err.message, stack: err.stack })).not.toMatch(/client-0000|tenant-0000|SECRET/);
+    expect(sendCalls()).toHaveLength(0);
+  });
+
+  it("keeps the first AADSTS number of a token failure", async () => {
+    fetchMock.mockResolvedValue(
+      json(401, {
+        error: "invalid_client",
+        error_description: "AADSTS7000222: The provided client secret keys for app 'client-0000' are expired.",
+        error_codes: [7000222, 50000],
+        trace_id: "trace-0000",
+      }),
+    );
+    const err = (await new GraphMailer(credentials, FROM).send(mail).catch((e: unknown) => e)) as MailError;
+    expect(err.message).toBe("email not sent (code invalid_client, response 401, AADSTS7000222)");
+    expect(err.aadsts).toBe(7000222);
+    expect(JSON.stringify({ ...err, message: err.message, stack: err.stack })).not.toMatch(/client-0000|trace-0000|SECRET/);
     expect(sendCalls()).toHaveLength(0);
   });
 

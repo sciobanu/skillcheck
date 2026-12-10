@@ -42,13 +42,19 @@ export class SmtpMailer implements Mailer {
 export class MailError extends Error {
   readonly code: unknown;
   readonly responseCode: unknown;
+  /** Microsoft Entra's AADSTS error number, from a failed Graph token request. */
+  readonly aadsts?: number;
 
   constructor(err: unknown) {
-    const { code, responseCode } = (err ?? {}) as { code?: unknown; responseCode?: unknown };
-    super(`email not sent (code ${String(code)}, response ${String(responseCode)})`);
+    const { code, responseCode, aadsts } = (err ?? {}) as { code?: unknown; responseCode?: unknown; aadsts?: unknown };
+    const entra = typeof aadsts === "number" ? aadsts : undefined;
+    super(
+      `email not sent (code ${String(code)}, response ${String(responseCode)}${entra === undefined ? "" : `, AADSTS${entra}`})`,
+    );
     this.name = "MailError";
     this.code = code;
     this.responseCode = responseCode;
+    if (entra !== undefined) this.aadsts = entra;
   }
 }
 

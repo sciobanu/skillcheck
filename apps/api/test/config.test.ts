@@ -95,6 +95,11 @@ describe("parseConfig", () => {
       expect(() => parseConfig({ ...env, MS_TENANT_ID: "t", MS_CLIENT_ID: "c" })).toThrow(/missing: MS_CLIENT_SECRET\)/);
       expect(() => parseConfig({ ...env, MS_CLIENT_SECRET: "s" })).toThrow(/missing: MS_TENANT_ID, MS_CLIENT_ID\)/);
     });
+    it("needs a sender address in MAIL_FROM", () => {
+      expect(() => parseConfig({ ...env, ...graph, MAIL_FROM: "Vettora" })).toThrow(/MAIL_FROM: must be an email address/);
+      expect(parseConfig({ ...env, ...graph, MAIL_FROM: "hello@example.test" }).mailFrom).toBe("hello@example.test");
+      expect(parseConfig({ ...env, MAIL_FROM: "Vettora" }).mailFrom).toBe("Vettora");
+    });
     it("treats empty MS_* values as unset", () => {
       expect(parseConfig({ ...env, MS_TENANT_ID: "", MS_CLIENT_ID: "", MS_CLIENT_SECRET: "" }).graph).toBeUndefined();
       expect(() => parseConfig({ ...env, ...graph, MS_CLIENT_SECRET: "" })).toThrow(/missing: MS_CLIENT_SECRET/);
