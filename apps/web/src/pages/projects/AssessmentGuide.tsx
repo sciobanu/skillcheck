@@ -25,6 +25,18 @@ const loadPrompt = (): Promise<string> => {
   return prompt;
 };
 
+/**
+ * AI chats the prompt can run in. Tested 2026-12-10: ChatGPT's `?q=` carries the whole prompt (about 57 KB as a URL) and
+ * sends it; Claude's `?q=` carries it and only fills the message box; Gemini has no such parameter and refuses a URL that
+ * long, so it opens empty and the user pastes the copied prompt.
+ */
+const CHATS = [
+  { id: "chatgpt", name: "ChatGPT", dot: "#10a37f", url: (t: string) => `https://chatgpt.com/?q=${encodeURIComponent(t)}`, done: "ChatGPT opened in a new tab with the prompt." },
+  { id: "claude", name: "Claude", dot: "#d97757", url: (t: string) => `https://claude.ai/new?q=${encodeURIComponent(t)}`, done: "Claude opened in a new tab with the prompt filled in. Press send to start." },
+  { id: "gemini", name: "Gemini", dot: "#4f7df3", url: () => "https://gemini.google.com/app", done: "Gemini opened in a new tab. The prompt is copied: paste it as the first message and send." },
+] as const;
+type Chat = (typeof CHATS)[number];
+
 const sizeLabel = (text: string) => `${text.split("\n").length} lines · ${(new Blob([text]).size / 1024).toFixed(0)} KB`;
 
 /** How to make an assessment file with an AI chat assistant: the steps and the prompt to view, copy or download. */
@@ -32,7 +44,8 @@ export function AssessmentGuide() {
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [text, setText] = useState<string>();
-  const [copied, setCopied] = useState(false);
+  const [notice, setNotice] = useState<string>();
+  const [chat, setChat] = useState<Chat>(CHATS[0]);
   const [error, setError] = useState<string>();
 
   const toggle = () => {
@@ -43,11 +56,22 @@ export function AssessmentGuide() {
     setError(undefined);
     // Started inside the click: Safari allows the clipboard write only in the user's gesture.
     writeClipboardText(loadPrompt).then(
-      () => setCopied(true),
+      () => setNotice("Prompt copied. Paste it as the first message in your AI chat."),
       (e: Error) => {
-        setCopied(false);
+        setNotice(undefined);
         setError(e.message);
       },
+    );
+  };
+  // The tab opens inside the click, so pop-up blockers allow it; the prompt is copied too, for chats that can't take it in the link.
+  const run = () => {
+    if (text === undefined) return;
+    setError(undefined);
+    setNotice(undefined);
+    window.open(chat.url(text), "_blank", "noopener");
+    writeClipboardText(() => Promise.resolve(text)).then(
+      () => setNotice(chat.done),
+      (e: Error) => (chat.id === "gemini" ? setError(e.message) : setNotice(chat.done)),
     );
   };
   const download = async () => {
@@ -100,6 +124,25 @@ export function AssessmentGuide() {
             ))}
           </ol>
 
+          <div className="aic">
+            <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: "1 1 220px" }}>
+              <b style={{ fontWeight: 500, fontSize: 15 }}>Run it in your AI chat</b>
+              <span className="muted small">Opens a new chat in a new tab, with your own account there. The prompt is also copied to the clipboard.</span>
+            </span>
+            <div role="radiogroup" aria-label="AI chat" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {CHATS.map((c) => (
+                <label key={c.id} className="aic-chip">
+                  <input type="radio" name="aichat" checked={chat.id === c.id} onChange={() => setChat(c)} />
+                  <span className="aic-dot" style={{ background: c.dot }} aria-hidden="true" />
+                  {c.name}
+                </label>
+              ))}
+            </div>
+            <button type="button" className="btn filled" disabled={text === undefined} onClick={run}>
+              <Icon name="play_arrow" />Run in {chat.name}
+            </button>
+          </div>
+
           <div style={{ border: "1px solid var(--olv)", borderRadius: 12, overflow: "hidden" }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "12px 14px", background: "var(--sf)" }}>
               <span style={{ width: 36, height: 36, borderRadius: 8, background: "var(--prc)", color: "var(--onprc)", display: "grid", placeItems: "center", flex: "none" }}>
@@ -126,9 +169,9 @@ export function AssessmentGuide() {
             )}
           </div>
 
-          {copied && (
+          {notice && (
             <p role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "12px 0 0", padding: "8px 12px", borderRadius: 10, background: "var(--inv)", color: "var(--oninv)", fontSize: 13 }}>
-              <Icon name="check" size={16} />Prompt copied. Paste it as the first message in your AI chat.
+              <Icon name="check" size={16} />{notice}
             </p>
           )}
           {error && <p className="ferr" role="alert" style={{ marginTop: 12 }}>{error}</p>}

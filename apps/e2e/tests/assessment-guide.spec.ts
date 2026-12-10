@@ -67,4 +67,26 @@ test("the Assessment tab guides the owner to an AI-made file: view, copy and dow
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("vettora-assessment-prompt.md");
+
+  // Run opens the chosen AI chat in a new tab; the chat sites are stubbed, so nothing leaves the test.
+  await context.route(/^https:\/\/(chatgpt\.com|claude\.ai|gemini\.google\.com)\//, (r) => r.fulfill({ body: "<title>chat</title>" }));
+  const runIn = async (name: string) => {
+    await page.getByRole("radio", { name }).check();
+    const tab = context.waitForEvent("page");
+    await page.getByRole("button", { name: `Run in ${name}` }).click();
+    const opened = await tab;
+    const url = new URL(opened.url());
+    await opened.close();
+    return url;
+  };
+  const claude = await runIn("Claude");
+  expect(claude.origin + claude.pathname).toBe("https://claude.ai/new");
+  expect(claude.searchParams.get("q")?.startsWith("# Role")).toBe(true);
+  await expect(page.getByText("Claude opened in a new tab with the prompt filled in. Press send to start.")).toBeVisible();
+  const chatgpt = await runIn("ChatGPT");
+  expect(chatgpt.searchParams.get("q")).toBe(claude.searchParams.get("q"));
+  const gemini = await runIn("Gemini");
+  expect(gemini.href).toBe("https://gemini.google.com/app");
+  await expect(page.getByText("Gemini opened in a new tab. The prompt is copied: paste it as the first message and send.")).toBeVisible();
+  expect((await page.evaluate(() => navigator.clipboard.readText())).startsWith("# Role")).toBe(true);
 });
