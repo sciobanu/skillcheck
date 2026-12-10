@@ -134,7 +134,7 @@ CREATE POLICY pa_wa_read ON workspace_activity FOR SELECT
   USING (current_setting('app.platform_admin', true) = 'on');
 
 -- platform_events: any request may record what its user did; only the platform admin reads it (and the sweep
--- deletes rows older than 12 months).
+-- deletes rows older than 3 months).
 CREATE POLICY pe_insert ON platform_events FOR INSERT WITH CHECK (true);
 CREATE POLICY pa_pe_all ON platform_events FOR ALL
   USING (current_setting('app.platform_admin', true) = 'on')

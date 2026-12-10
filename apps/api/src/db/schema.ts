@@ -295,7 +295,7 @@ export const workspaceActivity = pgTable(
 /**
  * What people did, for the platform admin's activity log and "last week" charts. Only the platform admin reads it;
  * any request may add a row. It never holds a candidate's name or email: candidates appear only as a count of one.
- * Kept 12 months (the sweep deletes older rows). No foreign keys, so a row outlives a deleted user or company.
+ * Kept 3 months (the sweep deletes older rows). No foreign keys, so a row outlives a deleted user or company.
  */
 export const platformEvents = pgTable(
   "platform_events",

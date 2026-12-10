@@ -203,10 +203,13 @@ export async function lastWeek(tx: Tx, now: number): Promise<LastWeek> {
   return out;
 }
 
-/** Deletes events older than 12 months. Runs under withPlatform. */
+/** How long the platform log keeps an event. */
+export const EVENT_RETENTION_MONTHS = 3;
+
+/** Deletes events older than EVENT_RETENTION_MONTHS. Runs under withPlatform. */
 export async function purgeOldEvents(tx: Tx, now: number): Promise<number> {
   const cutoff = new Date(now);
-  cutoff.setUTCMonth(cutoff.getUTCMonth() - 12);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - EVENT_RETENTION_MONTHS);
   const gone = await tx.delete(platformEvents).where(lt(platformEvents.at, cutoff)).returning({ id: platformEvents.id });
   return gone.length;
 }

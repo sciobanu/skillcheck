@@ -171,11 +171,11 @@ describe("platform activity log", () => {
     } satisfies LastWeek);
   });
 
-  it("the sweep deletes events older than 12 months", async () => {
+  it("the sweep deletes events older than 3 months", async () => {
     await t.adminDb.delete(platformEvents);
     await t.adminDb.insert(platformEvents).values([
-      { at: new Date(Date.UTC(2025, 11, 9)), kind: "account.signed_in" },
-      { at: new Date(Date.UTC(2025, 11, 11)), kind: "account.signed_in" },
+      { at: new Date(Date.UTC(2026, 8, 9)), kind: "account.signed_in" },
+      { at: new Date(Date.UTC(2026, 8, 11)), kind: "account.signed_in" },
     ]);
     const report = await runSweep({ db: t.db, mailer: t.mailer, now: () => NOW, log: t.app.log, appUrl: "http://x", secret: "s" } as never);
     expect(report.eventsPurged).toBe(1);

@@ -23,7 +23,7 @@ export type SweepReport = {
   memberInvitationsDeleted: number;
   /** Projects deleted more than RESTORE_DAYS ago, erased with their invitations, attempts and reviews. */
   projectsPurged: number;
-  /** Platform log events older than 12 months, deleted. */
+  /** Platform log events older than 3 months, deleted. */
   eventsPurged: number;
   /** Workspaces whose sweep failed (logged); the job exits 1 when there are any. */
   failed: number;

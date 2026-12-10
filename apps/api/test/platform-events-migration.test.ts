@@ -13,7 +13,7 @@ describe("migration 0013_platform_events", () => {
   const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
   const rlsSql = readFileSync(fileURLToPath(new URL("../src/db/rls.sql", import.meta.url)), "utf8");
 
-  it("backfills the last 12 months of sign-ups, projects and candidates, with no candidate data", async () => {
+  it("backfills the last 3 months of sign-ups, projects and candidates, with no candidate data", async () => {
     const container = await new PostgreSqlContainer("postgres:16").start();
     // Migrations run as the tables' owner, which FORCE ROW LEVEL SECURITY holds to the policies (a superuser is not).
     const superDb = createDb(container.getConnectionUri());
@@ -47,7 +47,7 @@ describe("migration 0013_platform_events", () => {
         INSERT INTO projects (workspace_id, name, created_at) VALUES ('${ws}', 'Night Nurse', now() - interval '1 day');
         INSERT INTO candidates (workspace_id, name, email, created_at) VALUES ('${ws}', 'Zelda Quill', 'zelda@example.test', now());
         SET app.workspace_id = '${old}';
-        INSERT INTO workspaces (id, name, created_at) VALUES ('${old}', 'Long Ago', now() - interval '13 months');
+        INSERT INTO workspaces (id, name, created_at) VALUES ('${old}', 'Long Ago', now() - interval '4 months');
         RESET app.workspace_id;
       `));
 
