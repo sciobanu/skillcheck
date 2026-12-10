@@ -37,7 +37,7 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
     await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   });
 
   await test.step("open the verification link", async () => {
@@ -45,11 +45,12 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.goto(linkIn(mail.text));
     await expect(page.getByText("Your email is verified.")).toBeVisible();
     await page.getByRole("link", { name: "Continue" }).click();
-    await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByText("Verify your email.")).toHaveCount(0);
   });
 
   await test.step("copy the Customer support template", async () => {
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
     await page.getByRole("button", { name: "New project" }).click();
     const toggle = page.getByRole("button", { name: /Start from a template/ });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");

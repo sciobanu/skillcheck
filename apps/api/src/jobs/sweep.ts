@@ -8,6 +8,7 @@ import { errorReport } from "../http/logging.js";
 import { purgeOldCompanyInvitations } from "../platform/company-invites.js";
 import { purgeOldEvents } from "../platform/events.js";
 import { RESTORE_DAYS } from "../projects/states.js";
+import { pendingReferralRewards, purgeOldReferralInvites, rewardReferral } from "../referrals/service.js";
 import { deleteOldInvitations } from "../workspaces/service.js";
 
 export type SweepDeps = NotifyDeps;
@@ -28,6 +29,10 @@ export type SweepReport = {
   eventsPurged: number;
   /** Company invitations accepted, cancelled or expired more than 3 months ago, deleted. */
   companyInvitationsPurged: number;
+  /** Referral invitations emailed more than 3 months ago that nobody signed up with, deleted. */
+  referralInvitesPurged: number;
+  /** Referral rewards due but missed at submission, paid now. */
+  referralsRewarded: number;
   /** Workspaces whose sweep failed (logged); the job exits 1 when there are any. */
   failed: number;
 };
@@ -56,6 +61,8 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     projectsPurged: 0,
     eventsPurged: 0,
     companyInvitationsPurged: 0,
+    referralInvitesPurged: 0,
+    referralsRewarded: 0,
     failed: 0,
   };
   try {
@@ -69,6 +76,15 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
   } catch (err) {
     report.failed++;
     deps.log.error(errorReport(err), "sweep failed to purge old company invitations");
+  }
+  try {
+    report.referralInvitesPurged = await withPlatform(deps.db, (tx) => purgeOldReferralInvites(tx, now));
+    for (const id of await withPlatform(deps.db, pendingReferralRewards)) {
+      if (await withWorkspace(deps.db, id, (tx) => rewardReferral(tx, id, now))) report.referralsRewarded++;
+    }
+  } catch (err) {
+    report.failed++;
+    deps.log.error(errorReport(err), "sweep failed on referrals");
   }
   for (const { id: workspaceId } of list) {
     try {

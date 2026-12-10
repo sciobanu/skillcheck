@@ -10,6 +10,7 @@ import {
   memberInvitations,
   memberships,
   projects,
+  referrals,
   usage,
   users,
   workspaces,
@@ -534,6 +535,11 @@ export async function wipeWorkspace(tx: Tx, workspaceId: string, now: number): P
   // Member invitations (used or not) hold the invitees' email addresses; email_tokens holds the legacy ones.
   await tx.delete(memberInvitations).where(eq(memberInvitations.workspaceId, workspaceId));
   await tx.delete(emailTokens).where(eq(emailTokens.workspaceId, workspaceId));
+  // Referral invitations it emailed hold the invitees' addresses: unanswered ones go, answered ones lose the address.
+  await tx
+    .delete(referrals)
+    .where(and(eq(referrals.referrerWorkspaceId, workspaceId), isNull(referrals.referredWorkspaceId)));
+  await tx.update(referrals).set({ email: null }).where(eq(referrals.referrerWorkspaceId, workspaceId));
   await tx
     .update(workspaces)
     .set({ status: "deleted", deletedAt: new Date(now), logo: null, privacyNotice: "" })

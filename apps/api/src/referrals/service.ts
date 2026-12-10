@@ -1,0 +1,270 @@
+import { and, count, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
+import type { FastifyBaseLogger } from "fastify";
+import { withContext, withWorkspace, type Db, type Tx } from "../db/client.js";
+import { memberships, referrals, users, workspaces } from "../db/schema.js";
+import { referralInvite } from "../email/templates.js";
+import type { Mailer } from "../email/mailer.js";
+import { HttpError } from "../http/errors.js";
+
+/** Credits each company gets when the invited one has its first candidate assessed. */
+export const REFERRAL_CREDITS = 10;
+/** The most credits one company can earn by inviting others. */
+export const REFERRAL_CREDIT_LIMIT = 100;
+/** Invitation emails a company can send in a calendar month (UTC). */
+export const REFERRAL_EMAILS_PER_MONTH = 20;
+/** Unanswered email invitations are deleted after this many months (the address is personal data). */
+export const REFERRAL_RETENTION_MONTHS = 3;
+
+export const REFERRAL_CODE = /^[0-9a-f]{10}$/;
+
+export type ReferralStatus = "invited" | "signed_up" | "earned";
+
+export type ReferralRow = {
+  id: string;
+  /** The company's name once it signed up, else the invited address. */
+  name: string;
+  status: ReferralStatus;
+  /** When it was sent, signed up or earned, matching the status. */
+  at: number;
+  /** Credits this company got for it. */
+  credits: number;
+};
+
+export type ReferralOverview = {
+  code: string;
+  credits: number;
+  /** Credits earned by inviting others, out of REFERRAL_CREDIT_LIMIT. */
+  earned: number;
+  limit: number;
+  perReferral: number;
+  joined: number;
+  invited: number;
+  emailsLeft: number;
+  rows: ReferralRow[];
+  /** Set when this company joined through another one's referral. */
+  joinedThrough: { rewarded: boolean } | null;
+};
+
+const monthStart = (now: number) => {
+  const d = new Date(now);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+};
+
+/** Runs `fn` with the RLS context switched to another workspace, then switches back (same transaction). */
+async function asWorkspace<T>(tx: Tx, workspaceId: string, back: string, fn: () => Promise<T>): Promise<T> {
+  await tx.execute(sql`select set_config('app.workspace_id', ${workspaceId}, true)`);
+  try {
+    return await fn();
+  } finally {
+    await tx.execute(sql`select set_config('app.workspace_id', ${back}, true)`);
+  }
+}
+
+/** The active company a referral code belongs to; the code opens only that row. */
+export async function findReferrer(db: Db, code: string): Promise<{ id: string; name: string } | null> {
+  if (!REFERRAL_CODE.test(code)) return null;
+  return withContext(db, {}, async (tx) => {
+    await tx.execute(sql`select set_config('app.referral_code', ${code}, true)`);
+    const [w] = await tx
+      .select({ id: workspaces.id, name: workspaces.name })
+      .from(workspaces)
+      .where(and(eq(workspaces.referralCode, code), eq(workspaces.status, "active")));
+    return w ?? null;
+  });
+}
+
+/**
+ * Records that a company signed up through a referral link. An emailed invitation to the same address becomes the
+ * signed-up row; otherwise a new row is added. Returns the referrer's id, or null when the code is unknown.
+ */
+export async function recordReferralSignUp(
+  db: Db,
+  code: string,
+  joined: { workspaceId: string; companyName: string; email: string },
+  now: number,
+): Promise<string | null> {
+  const referrer = await findReferrer(db, code);
+  if (!referrer || referrer.id === joined.workspaceId) return null;
+  const at = new Date(now);
+  await withWorkspace(db, referrer.id, async (tx) => {
+    const set = { referredWorkspaceId: joined.workspaceId, companyName: joined.companyName, signedUpAt: at };
+    const updated = await tx
+      .update(referrals)
+      .set(set)
+      .where(
+        and(
+          eq(referrals.referrerWorkspaceId, referrer.id),
+          eq(referrals.email, joined.email),
+          isNull(referrals.referredWorkspaceId),
+        ),
+      )
+      .returning({ id: referrals.id });
+    if (updated.length === 0) await tx.insert(referrals).values({ referrerWorkspaceId: referrer.id, ...set });
+  });
+  return referrer.id;
+}
+
+/**
+ * Pays the referral of a company whose first candidate was just assessed: REFERRAL_CREDITS to it, and up to
+ * REFERRAL_CREDITS to the company that invited it while that one is under REFERRAL_CREDIT_LIMIT and active. Runs in the
+ * invited company's workspace transaction; pays once (the rewarded_at claim). Returns whether it paid.
+ */
+export async function rewardReferral(tx: Tx, workspaceId: string, now: number): Promise<boolean> {
+  const [w] = await tx
+    .select({ assessed: workspaces.firstAssessedAt })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  if (!w?.assessed) return false;
+  const [claimed] = await tx
+    .update(referrals)
+    .set({ rewardedAt: new Date(now) })
+    .where(
+      and(eq(referrals.referredWorkspaceId, workspaceId), isNotNull(referrals.signedUpAt), isNull(referrals.rewardedAt)),
+    )
+    .returning({ id: referrals.id, referrer: referrals.referrerWorkspaceId });
+  if (!claimed) return false;
+  await tx
+    .update(workspaces)
+    .set({ credits: sql`${workspaces.credits} + ${REFERRAL_CREDITS}` })
+    .where(eq(workspaces.id, workspaceId));
+
+  await asWorkspace(tx, claimed.referrer, workspaceId, async () => {
+    // The row lock serialises two rewards for the same referrer, so the limit holds.
+    const [referrer] = await tx
+      .select({ status: workspaces.status })
+      .from(workspaces)
+      .where(eq(workspaces.id, claimed.referrer))
+      .for("update");
+    if (referrer?.status !== "active") return;
+    const [{ earned }] = (await tx
+      .select({ earned: sql<number>`coalesce(sum(${referrals.referrerCredits}), 0)::int` })
+      .from(referrals)
+      .where(eq(referrals.referrerWorkspaceId, claimed.referrer))) as [{ earned: number }];
+    const give = Math.max(0, Math.min(REFERRAL_CREDITS, REFERRAL_CREDIT_LIMIT - earned));
+    if (give === 0) return;
+    await tx
+      .update(workspaces)
+      .set({ credits: sql`${workspaces.credits} + ${give}` })
+      .where(eq(workspaces.id, claimed.referrer));
+    await tx.update(referrals).set({ referrerCredits: give }).where(eq(referrals.id, claimed.id));
+  });
+  return true;
+}
+
+/**
+ * rewardReferral inside a savepoint: a failure is logged and rolled back alone, so it never fails the candidate's
+ * submission. The sweep pays what this missed.
+ */
+export async function tryRewardReferral(tx: Tx, workspaceId: string, now: number, log?: FastifyBaseLogger): Promise<void> {
+  try {
+    await tx.transaction((sp) => rewardReferral(sp, workspaceId, now));
+  } catch (err) {
+    log?.error({ code: (err as { code?: unknown }).code, workspaceId }, "referral reward failed");
+  }
+}
+
+export async function referralOverview(tx: Tx, workspaceId: string, now: number): Promise<ReferralOverview> {
+  const [w] = await tx
+    .select({ code: workspaces.referralCode, credits: workspaces.credits })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  if (!w) throw new HttpError(404, "Organization not found.");
+  const mine = await tx
+    .select()
+    .from(referrals)
+    .where(eq(referrals.referrerWorkspaceId, workspaceId))
+    .orderBy(desc(referrals.createdAt));
+  const [through] = await tx
+    .select({ rewardedAt: referrals.rewardedAt })
+    .from(referrals)
+    .where(eq(referrals.referredWorkspaceId, workspaceId));
+  const sentThisMonth = mine.filter((r) => r.sentAt && r.sentAt >= monthStart(now)).length;
+  const rows: ReferralRow[] = mine.slice(0, 20).map((r) => {
+    const status: ReferralStatus = r.rewardedAt ? "earned" : r.signedUpAt ? "signed_up" : "invited";
+    const at = r.rewardedAt ?? r.signedUpAt ?? r.sentAt ?? r.createdAt;
+    return { id: r.id, name: r.companyName ?? r.email ?? "", status, at: at.getTime(), credits: r.referrerCredits };
+  });
+  return {
+    code: w.code,
+    credits: w.credits,
+    earned: mine.reduce((s, r) => s + r.referrerCredits, 0),
+    limit: REFERRAL_CREDIT_LIMIT,
+    perReferral: REFERRAL_CREDITS,
+    joined: mine.filter((r) => r.signedUpAt).length,
+    invited: mine.length,
+    emailsLeft: Math.max(0, REFERRAL_EMAILS_PER_MONTH - sentThisMonth),
+    rows,
+    joinedThrough: through ? { rewarded: through.rewardedAt !== null } : null,
+  };
+}
+
+export type ReferralDeps = { db: Db; mailer: Mailer; appUrl: string; now: () => number; log: FastifyBaseLogger };
+
+/** Emails a referral invitation in the member's name. */
+export async function sendReferralInvite(
+  deps: ReferralDeps,
+  input: { workspaceId: string; userId: string; email: string },
+): Promise<void> {
+  const now = deps.now();
+  const prepared = await withWorkspace(deps.db, input.workspaceId, async (tx) => {
+    const [w] = await tx
+      .select({ name: workspaces.name, code: workspaces.referralCode })
+      .from(workspaces)
+      .where(eq(workspaces.id, input.workspaceId));
+    const [member] = await tx
+      .select({ id: users.id })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .where(and(eq(memberships.workspaceId, input.workspaceId), eq(users.email, input.email)));
+    if (member) throw new HttpError(400, `${input.email} is already a member of ${w!.name}.`);
+    const [{ n }] = (await tx
+      .select({ n: count() })
+      .from(referrals)
+      .where(and(eq(referrals.referrerWorkspaceId, input.workspaceId), gte(referrals.sentAt, monthStart(now))))) as [
+      { n: number },
+    ];
+    if (n >= REFERRAL_EMAILS_PER_MONTH) {
+      throw new HttpError(429, `You can send up to ${REFERRAL_EMAILS_PER_MONTH} invitations a month. Share your link instead.`);
+    }
+    const [row] = await tx
+      .insert(referrals)
+      .values({ referrerWorkspaceId: input.workspaceId, email: input.email, invitedBy: input.userId, sentAt: new Date(now) })
+      .onConflictDoNothing()
+      .returning({ id: referrals.id });
+    if (!row) throw new HttpError(409, `You've already invited ${input.email}.`);
+    const [inviter] = await tx.select({ name: users.name }).from(users).where(eq(users.id, input.userId));
+    return { id: row.id, company: w!.name, code: w!.code, inviter: inviter?.name ?? w!.name };
+  });
+
+  const link = `${deps.appUrl}/signup?ref=${prepared.code}`;
+  try {
+    await deps.mailer.send({ to: input.email, ...referralInvite(prepared.inviter, prepared.company, link, deps.appUrl) });
+  } catch (err) {
+    const { code, responseCode } = err as { code?: unknown; responseCode?: unknown };
+    deps.log.error({ code, responseCode, workspaceId: input.workspaceId }, "referral email failed");
+    // Not sent: free the address and the month's count, so the member can try again.
+    await withWorkspace(deps.db, input.workspaceId, (tx) => tx.delete(referrals).where(eq(referrals.id, prepared.id)));
+    throw new HttpError(502, "The invitation couldn't be sent. Try again in a few minutes.");
+  }
+}
+
+/** Deletes emailed invitations nobody signed up with, 3 months after they were sent. Runs in the platform context. */
+export async function purgeOldReferralInvites(tx: Tx, now: number): Promise<number> {
+  const cutoff = new Date(now);
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - REFERRAL_RETENTION_MONTHS);
+  const gone = await tx
+    .delete(referrals)
+    .where(and(isNull(referrals.referredWorkspaceId), lt(referrals.createdAt, cutoff)))
+    .returning({ id: referrals.id });
+  return gone.length;
+}
+
+/** Companies whose referral is due but unpaid (a failed reward at submission). Runs in the platform context. */
+export async function pendingReferralRewards(tx: Tx): Promise<string[]> {
+  const rows = await tx
+    .select({ id: workspaces.id })
+    .from(referrals)
+    .innerJoin(workspaces, eq(workspaces.id, referrals.referredWorkspaceId))
+    .where(and(isNotNull(referrals.signedUpAt), isNull(referrals.rewardedAt), isNotNull(workspaces.firstAssessedAt)));
+  return rows.map((r) => r.id);
+}

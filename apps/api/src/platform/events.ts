@@ -29,10 +29,14 @@ export const EVENT_KINDS = [
   "platform.user_deleted",
   /** detail = the invited company's name (never the contact's address). */
   "platform.company_invited",
+  /** A member emailed a referral invitation; the address is not stored. */
+  "referral.invited",
+  /** A company signed up through a referral; workspace = the referrer, detail = the new company's name. */
+  "referral.joined",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 
-export const EVENT_TYPES = ["account", "member", "project", "candidate", "evaluation", "platform"] as const;
+export const EVENT_TYPES = ["account", "member", "project", "candidate", "evaluation", "referral", "platform"] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 export type NewEvent = {

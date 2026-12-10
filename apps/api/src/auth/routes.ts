@@ -9,6 +9,7 @@ import { errorReport } from "../http/logging.js";
 import { clearSession, isPlatformAdmin, issueSession, requireUser, roleOf } from "../http/session.js";
 import { acceptCompanyInvite } from "../platform/company-invites.js";
 import { recordEvent } from "../platform/events.js";
+import { recordReferralSignUp, REFERRAL_CODE } from "../referrals/service.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 import {
   checkCredentials,
@@ -53,6 +54,8 @@ export function registerAuthRoutes(app: FastifyInstance): void {
           acceptDpa: z.literal(true, "Accept the data-processing agreement to sign up."),
           /** A company invitation link's token (/signup?invite=…). */
           invite: token.optional(),
+          /** A referral link's code (/signup?ref=…): the referring company gets credits once this one is assessed. */
+          ref: z.string().regex(REFERRAL_CODE).optional(),
         }),
       },
     },
@@ -77,6 +80,29 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         workspaceId,
         detail: invited ? "invited" : null,
       });
+      if (req.body.ref !== undefined) {
+        try {
+          const referrer = await recordReferralSignUp(
+            app.db,
+            req.body.ref,
+            { workspaceId, companyName: req.body.companyName, email: req.body.email },
+            app.now(),
+          );
+          // The joining company's name only (the operator invites companies by name too), never the address.
+          if (referrer) {
+            await recordEvent(app.db, req.log, {
+              kind: "referral.joined",
+              at: app.now(),
+              userId,
+              workspaceId: referrer,
+              detail: req.body.companyName,
+            });
+          }
+        } catch (err) {
+          // The account exists and is signed in; a referral that couldn't be recorded must not fail it.
+          req.log.error(errorReport(err), "failed to record referral");
+        }
+      }
       if (!invited) {
         try {
           await sendVerificationEmail(d, userId, req.body.email);

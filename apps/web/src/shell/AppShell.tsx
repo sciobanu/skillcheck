@@ -148,9 +148,11 @@ export function AppShell() {
     <div className="shell">
       <nav className="rail" aria-label="Main">
         <div className="rail-logo">
-          <img src="/brand/vettora-icon.svg" alt="Vettora" />
+          <NavLink to="/app" end aria-label="Home">
+            <img src="/brand/vettora-icon.svg" alt="" />
+          </NavLink>
         </div>
-        <NavLink to="/app" end className="rail-i">
+        <NavLink to="/app/projects" className="rail-i">
           <span className="ind"><Icon name="folder" /></span>
           <span>Projects</span>
         </NavLink>
@@ -175,7 +177,9 @@ export function AppShell() {
       </nav>
       <div className="main">
         <header className="top">
-          <div className="tb-title">{current?.name ?? "Vettora"}</div>
+          <div className="tb-title">
+            {current?.logoUrl ? <img className="tb-logo" src={current.logoUrl} alt={current.name} title={current.name} /> : (current?.name ?? "Vettora")}
+          </div>
           <MenuButton label={data.user.name} variant="profile" align="end" ariaLabel={`Account: ${data.user.name}`} items={profileItems} />
         </header>
         <div className="page">

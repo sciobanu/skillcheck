@@ -9,6 +9,11 @@ export type Usage = {
   month: string;
   started: number;
   cap: number;
+  /** Referral credits left; one is used per start once the cap is reached. */
+  credits: number;
+  /** Starts this month paid with a credit. */
+  creditsUsed: number;
+  /** No start is possible this month: the cap is reached and no credit is left. */
   reached: boolean;
   invitesSent: number;
   inviteLimit: number;
@@ -36,8 +41,15 @@ export function monthOf(now: number): string {
 }
 
 async function capOf(tx: Tx, workspaceId: string): Promise<number> {
-  const [w] = await tx.select({ cap: workspaces.monthlyCap }).from(workspaces).where(eq(workspaces.id, workspaceId));
-  return w?.cap ?? 0;
+  return (await limitsOf(tx, workspaceId)).cap;
+}
+
+async function limitsOf(tx: Tx, workspaceId: string): Promise<{ cap: number; credits: number }> {
+  const [w] = await tx
+    .select({ cap: workspaces.monthlyCap, credits: workspaces.credits })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return w ?? { cap: 0, credits: 0 };
 }
 
 async function ensureRow(tx: Tx, workspaceId: string, month: string): Promise<void> {
@@ -46,9 +58,9 @@ async function ensureRow(tx: Tx, workspaceId: string, month: string): Promise<vo
 
 export async function getUsage(tx: Tx, workspaceId: string, now: number): Promise<Usage> {
   const month = monthOf(now);
-  const cap = await capOf(tx, workspaceId);
+  const { cap, credits } = await limitsOf(tx, workspaceId);
   const [row] = await tx
-    .select({ started: usage.started, invitesSent: usage.invitesSent })
+    .select({ started: usage.started, invitesSent: usage.invitesSent, creditsUsed: usage.creditsUsed })
     .from(usage)
     .where(sql`${usage.workspaceId} = ${workspaceId} and ${usage.month} = ${month}`);
   const started = row?.started ?? 0;
@@ -56,13 +68,18 @@ export async function getUsage(tx: Tx, workspaceId: string, now: number): Promis
     month,
     started,
     cap,
-    reached: started >= cap,
+    credits,
+    creditsUsed: row?.creditsUsed ?? 0,
+    reached: started >= cap && credits <= 0,
     invitesSent: row?.invitesSent ?? 0,
     inviteLimit: cap * INVITES_PER_CANDIDATE,
   };
 }
 
-/** Counts one candidate start while the month is under the cap; the conditional UPDATE keeps parallel starts exact. */
+/**
+ * Counts one candidate start while the month is under the cap, or else uses one referral credit. The conditional
+ * UPDATEs keep parallel starts exact. justReached: this start used the last one available, cap and credits.
+ */
 export async function countStart(
   tx: Tx,
   workspaceId: string,
@@ -76,8 +93,19 @@ export async function countStart(
       and started < (select monthly_cap from workspaces where id = ${workspaceId})
     returning started, (select monthly_cap from workspaces where id = ${workspaceId}) as cap`);
   const row = rows[0];
-  if (!row) return { counted: false, justReached: false };
-  return { counted: true, justReached: row.started === row.cap };
+  if (row) {
+    const justReached = row.started === row.cap && (await limitsOf(tx, workspaceId)).credits <= 0;
+    return { counted: true, justReached };
+  }
+  const [paid] = await tx
+    .update(workspaces)
+    .set({ credits: sql`${workspaces.credits} - 1` })
+    .where(sql`${workspaces.id} = ${workspaceId} and ${workspaces.credits} > 0`)
+    .returning({ credits: workspaces.credits });
+  if (!paid) return { counted: false, justReached: false };
+  await tx.execute(sql`
+    update usage set credits_used = credits_used + 1 where workspace_id = ${workspaceId} and month = ${month}`);
+  return { counted: true, justReached: paid.credits === 0 };
 }
 
 export async function countInviteEmail(tx: Tx, workspaceId: string, now: number): Promise<void> {

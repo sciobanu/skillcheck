@@ -45,7 +45,7 @@ export function ProjectPage() {
     onSuccess: (updated, { action }) => {
       void qc.invalidateQueries({ queryKey: ["projects"] });
       if (action === "delete") {
-        navigate("/app", { state: { notice: ACTIONS.delete.toast } });
+        navigate("/app/projects", { state: { notice: ACTIONS.delete.toast } });
         return;
       }
       qc.setQueryData(["project", updated.id], updated);
@@ -66,7 +66,7 @@ export function ProjectPage() {
   if (!p) {
     return project.isError ? (
       <>
-        <Link className="back" to="/app"><Icon name="arrow_back" />Projects</Link>
+        <Link className="back" to="/app/projects"><Icon name="arrow_back" />Projects</Link>
         <p className="alert" role="alert">{project.error.message}</p>
       </>
     ) : (
@@ -104,7 +104,7 @@ export function ProjectPage() {
 
   return (
     <>
-      <Link className="back" to="/app"><Icon name="arrow_back" />Projects</Link>
+      <Link className="back" to="/app/projects"><Icon name="arrow_back" />Projects</Link>
       <div className="ph">
         <div>
           <div className="ph-t">

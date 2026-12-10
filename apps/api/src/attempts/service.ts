@@ -26,6 +26,7 @@ import { attempts, candidates, invitations, projects, workspaces } from "../db/s
 import { HttpError } from "../http/errors.js";
 import { notifySubmission } from "./notify.js";
 import { markMilestone } from "../usage/milestones.js";
+import { tryRewardReferral } from "../referrals/service.js";
 import { countStart, getUsage, notifyCapReached } from "../usage/service.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 
@@ -88,7 +89,10 @@ export async function catchUp(tx: Tx, row: AttemptRow, now: number): Promise<Att
   }
   const [updated] = await tx.update(attempts).set(patch).where(eq(attempts.id, row.id)).returning();
   // Submitted by time: the milestone takes the moment the time ran out, not the moment it was noticed.
-  if (clock.status === "submitted") await markMilestone(tx, row.workspaceId, "first_assessed", clock.submittedAt ?? now);
+  if (clock.status === "submitted") {
+    await markMilestone(tx, row.workspaceId, "first_assessed", clock.submittedAt ?? now);
+    await tryRewardReferral(tx, row.workspaceId, now);
+  }
   return updated!;
 }
 
@@ -423,6 +427,7 @@ export async function submitAttempt(app: FastifyInstance, token: string, section
     const clock = submit(row.drawn, row.clock, now, false);
     const saved = await update(tx, row, { clock, status: "submitted", score: scoreOf(row) });
     await markMilestone(tx, row.workspaceId, "first_assessed", now);
+    await tryRewardReferral(tx, row.workspaceId, now, app.log);
     return { view: attemptView(saved, now), submitted: saved };
   });
   if (submitted) {

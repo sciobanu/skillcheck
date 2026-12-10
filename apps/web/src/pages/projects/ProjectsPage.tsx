@@ -32,16 +32,17 @@ function ProjectCard({ project, onOpen }: { project: ProjectSummary; onOpen: () 
 
 export function ProjectsPage() {
   const navigate = useNavigate();
-  const state = useLocation().state as { notice?: string } | null;
+  // notice: a toast from the page that sent us here; create: open New project (the dashboard's button).
+  const state = useLocation().state as { notice?: string; create?: boolean } | null;
   // Read the notice once, then drop it from the history entry so back/reload don't replay it.
   const [notice] = useState(state?.notice);
   useEffect(() => {
-    if (state?.notice) navigate(".", { replace: true, state: null });
-  }, [state?.notice, navigate]);
+    if (state?.notice || state?.create) navigate(".", { replace: true, state: null });
+  }, [state?.notice, state?.create, navigate]);
   const me = useMe().data;
   const workspaceId = me?.currentWorkspaceId;
   const role = me?.workspaces.find((w) => w.id === workspaceId)?.role;
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(state?.create === true);
 
   const projects = useQuery({ queryKey: ["projects", workspaceId], queryFn: getProjects });
 

@@ -89,7 +89,7 @@ function setup(projects: ProjectSummary[], templates: TemplateSummary[] = [], st
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[{ pathname: "/app", state }]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[{ pathname: "/app/projects", state }]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
         <Probe />
       </MemoryRouter>

@@ -148,6 +148,8 @@ describe("usage", () => {
       month: new Date(t.clock.now).toISOString().slice(0, 7),
       started: 1,
       cap: 25,
+      credits: 0,
+      creditsUsed: 0,
       reached: false,
       invitesSent: 0,
       inviteLimit: 250,

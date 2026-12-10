@@ -107,7 +107,7 @@ const unverified = (): Me => ({
 });
 
 it("resends the verification link and shows a confirmation", async () => {
-  const fetchMock = setup("/app", unverified);
+  const fetchMock = setup("/app/projects", unverified);
 
   await userEvent.click(await screen.findByRole("button", { name: "Resend link" }));
   expect(await screen.findByText(/new link/i)).toBeVisible();
@@ -115,7 +115,7 @@ it("resends the verification link and shows a confirmation", async () => {
 });
 
 it("shows the server error when resending fails", async () => {
-  setup("/app", unverified, () => {}, () => json({ error: "Too many requests" }, 429));
+  setup("/app/projects", unverified, () => {}, () => json({ error: "Too many requests" }, 429));
 
   await userEvent.click(await screen.findByRole("button", { name: "Resend link" }));
   expect(await screen.findByText("Too many requests")).toBeVisible();
@@ -133,7 +133,7 @@ it("sends a signed-out visitor to sign in and keeps the page they wanted", async
 it("switches to the first workspace when the current one is not the user's", async () => {
   let current = "gone"; // the server keeps answering with this id until the switch request arrives
   const fetchMock = setup(
-    "/app",
+    "/app/projects",
     () => ({
       user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
       workspaces: [ws("w1", "Acme", true), ws("w2", "Globex", false)],
@@ -154,7 +154,7 @@ it("switches to the first workspace when the current one is not the user's", asy
 });
 
 it("the rail has a Candidates link to /app/candidates", async () => {
-  setup("/app", () => ({
+  setup("/app/projects", () => ({
     user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
     workspaces: [ws("w1", "Acme", true)],
     currentWorkspaceId: "w1",
@@ -173,12 +173,12 @@ it("the Platform link shows only for platform admins", async () => {
     platformAdmin,
     blockedOwned: [],
   });
-  setup("/app", me(false));
+  setup("/app/projects", me(false));
   await screen.findByRole("link", { name: /Candidates/ });
   expect(screen.queryByRole("link", { name: /Platform/ })).toBeNull();
   cleanup();
 
-  setup("/app", me(true));
+  setup("/app/projects", me(true));
   const link = await screen.findByRole("link", { name: /Platform/ });
   expect(link).toHaveAttribute("href", "/app/platform");
 });
@@ -186,7 +186,7 @@ it("the Platform link shows only for platform admins", async () => {
 it("a user with no organization left, e.g. a blocked one, is told to contact Vettora support", async () => {
   const onSwitch = vi.fn();
   setup(
-    "/app",
+    "/app/projects",
     () => ({
       user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
       workspaces: [],
@@ -208,7 +208,7 @@ it("a user with no organization left, e.g. a blocked one, is told to contact Vet
 });
 
 it("the owner of a blocked company can still delete everything about a candidate's email address", async () => {
-  const fetchMock = setup("/app", () => ({
+  const fetchMock = setup("/app/projects", () => ({
     user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
     workspaces: [],
     currentWorkspaceId: null,
@@ -241,7 +241,7 @@ it("the owner of a blocked company can still delete everything about a candidate
 });
 
 it("an owner of a blocked company who also belongs to an active one sees the erase section in the normal shell", async () => {
-  const fetchMock = setup("/app", () => ({
+  const fetchMock = setup("/app/projects", () => ({
     user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
     workspaces: [ws("w1", "Acme", false)],
     currentWorkspaceId: "w1",
@@ -269,7 +269,7 @@ it("an owner of a blocked company who also belongs to an active one sees the era
 });
 
 it("applies the workspace brand colour; the rail always shows the Vettora mark", async () => {
-  setup("/app", () => ({
+  setup("/app/projects", () => ({
     user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
     workspaces: [{ ...ws("w1", "Acme", true), brandColor: "#d81b60", logoUrl: "/api/logos/w1/0123456789abcdef" }],
     currentWorkspaceId: "w1",
@@ -277,15 +277,19 @@ it("applies the workspace brand colour; the rail always shows the Vettora mark",
     blockedOwned: [],
   }));
 
-  const logo = await screen.findByRole("img", { name: "Vettora" });
-  expect(logo).toHaveAttribute("src", "/brand/vettora-icon.svg");
+  // The mark links home (the dashboard).
+  const home = await screen.findByRole("link", { name: "Home" });
+  expect(home).toHaveAttribute("href", "/app");
+  expect(home.querySelector("img")).toHaveAttribute("src", "/brand/vettora-icon.svg");
   expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette("#d81b60").pr.join(",")})`);
   expect(screen.getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/app/settings");
+  // With a logo, the header shows it in place of the company name.
+  expect(screen.getByRole("img", { name: "Acme" })).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
 });
 
 it("the owner sees the agreement banner until accepting", async () => {
   let accepted = false;
-  const fetchMock = setup("/app", () => ({
+  const fetchMock = setup("/app/projects", () => ({
     user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
     workspaces: [{ ...ws("w1", "Acme", true), dpaAccepted: accepted }],
     currentWorkspaceId: "w1",
@@ -330,7 +334,7 @@ const two = () => ({
 });
 
 it("the profile menu shows name, email and Sign out", async () => {
-  setup("/app", two);
+  setup("/app/projects", two);
   await userEvent.click(await screen.findByRole("button", { name: "Account: Ada Owner" }));
   const menu = screen.getByRole("menu");
   expect(menu).toHaveAccessibleName("Account: Ada Owner");
@@ -340,7 +344,7 @@ it("the profile menu shows name, email and Sign out", async () => {
 });
 
 it("Sign out from the profile menu signs out", async () => {
-  const fetchMock = setup("/app", two);
+  const fetchMock = setup("/app/projects", two);
   await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/auth/signout", expect.objectContaining({ method: "POST" })));
@@ -349,7 +353,7 @@ it("Sign out from the profile menu signs out", async () => {
 
 it("organizations are listed in the profile menu and switching works", async () => {
   const switched: string[] = [];
-  setup("/app", two, (id) => switched.push(id));
+  setup("/app/projects", two, (id) => switched.push(id));
   await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   expect(screen.getByText("Switch organization")).toBeVisible();
   expect(screen.getByRole("menuitemradio", { name: "Acme" })).toHaveAttribute("aria-checked", "true");
@@ -360,7 +364,7 @@ it("organizations are listed in the profile menu and switching works", async () 
 
 it("choosing the current organization does not switch", async () => {
   const switched: string[] = [];
-  setup("/app", two, (id) => switched.push(id));
+  setup("/app/projects", two, (id) => switched.push(id));
   await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   await userEvent.click(screen.getByRole("menuitemradio", { name: "Acme" }));
   expect(screen.queryByRole("menu")).toBeNull();
@@ -369,7 +373,7 @@ it("choosing the current organization does not switch", async () => {
 });
 
 it("a single organization shows no switcher in the profile menu", async () => {
-  setup("/app", () => ({ ...two(), workspaces: [ws("w1", "Acme", true)] }));
+  setup("/app/projects", () => ({ ...two(), workspaces: [ws("w1", "Acme", true)] }));
   await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   expect(screen.queryByText("Switch organization")).toBeNull();
   // The heading's own rule separates it from Sign out: no second line.
@@ -377,7 +381,7 @@ it("a single organization shows no switcher in the profile menu", async () => {
 });
 
 it("there is no separate Sign out link or Workspace select", async () => {
-  setup("/app", two);
+  setup("/app/projects", two);
   await screen.findByRole("button", { name: /^Account/ });
   expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   expect(screen.queryByRole("combobox")).toBeNull();

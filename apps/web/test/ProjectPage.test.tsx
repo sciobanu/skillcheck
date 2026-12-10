@@ -381,7 +381,7 @@ it("a missing project shows the error and a way back", async () => {
   const back = document.querySelector<HTMLAnchorElement>("a.back")!;
   expect(back).toHaveTextContent("Projects");
   await userEvent.click(back);
-  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app$/));
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app\/projects$/));
 });
 
 it("preview is offered when a file exists", async () => {
@@ -496,7 +496,7 @@ it("deleting from the menu goes back to the projects with a notice", async () =>
   await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete project" });
   await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
-  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app$/));
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app\/projects$/));
   expect(calls).toEqual([{ method: "POST", url: "/api/projects/p1/status", body: { action: "delete" } }]);
   expect(await screen.findByText("Project deleted. You can restore it for 30 days.")).toBeVisible();
 });

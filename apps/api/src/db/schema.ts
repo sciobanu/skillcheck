@@ -42,8 +42,14 @@ export const workspaces = pgTable("workspaces", {
   firstAssessmentAt: timestamp("first_assessment_at", { withTimezone: true }),
   firstInviteAt: timestamp("first_invite_at", { withTimezone: true }),
   firstAssessedAt: timestamp("first_assessed_at", { withTimezone: true }),
+  /** The code in the company's referral link (/signup?ref=…); random, so a link can't be guessed from the name. */
+  referralCode: text("referral_code")
+    .notNull()
+    .default(sql`substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)`),
+  /** Extra candidates earned through referrals, used one per start once the month's cap is reached. */
+  credits: integer("credits").notNull().default(0),
   createdAt: createdAt(),
-});
+}, (t) => [uniqueIndex("workspaces_referral_code").on(t.referralCode)]);
 
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -230,6 +236,8 @@ export const usage = pgTable(
     started: integer("started").notNull().default(0),
     invitesSent: integer("invites_sent").notNull().default(0),
     capNotifiedAt: timestamp("cap_notified_at", { withTimezone: true }),
+    /** Starts this month paid with a credit, after the cap was reached. */
+    creditsUsed: integer("credits_used").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.month] })],
 );
@@ -350,5 +358,35 @@ export const companyInvitations = pgTable(
   (t) => [
     // One open invitation per address; inviting again updates it.
     uniqueIndex("company_invitations_open_email").on(t.email).where(sql`${t.acceptedAt} IS NULL AND ${t.revokedAt} IS NULL`),
+  ],
+);
+
+/**
+ * A company invited to Vettora by another one (referrals/service.ts): by email (email set, until the sweep deletes an
+ * unanswered row after 3 months) or through the referral link (email null). Both companies get credits when the
+ * invited one has its first candidate assessed. No foreign keys, so a row outlives either company.
+ */
+export const referrals = pgTable(
+  "referrals",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    referrerWorkspaceId: uuid("referrer_workspace_id").notNull(),
+    /** The address a member emailed the invitation to; null for a sign-up through the link alone. */
+    email: citext("email"),
+    invitedBy: uuid("invited_by"),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    referredWorkspaceId: uuid("referred_workspace_id"),
+    /** The invited company's name when it signed up. */
+    companyName: text("company_name"),
+    signedUpAt: timestamp("signed_up_at", { withTimezone: true }),
+    rewardedAt: timestamp("rewarded_at", { withTimezone: true }),
+    /** Credits the referrer got for this one: 10, fewer near the referral limit. */
+    referrerCredits: integer("referrer_credits").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("referrals_referrer_idx").on(t.referrerWorkspaceId),
+    uniqueIndex("referrals_referred").on(t.referredWorkspaceId),
+    uniqueIndex("referrals_referrer_email").on(t.referrerWorkspaceId, t.email),
   ],
 );

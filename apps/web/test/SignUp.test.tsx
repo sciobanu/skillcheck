@@ -102,3 +102,30 @@ it("a stale invitation link says so and still allows a plain sign-up", async () 
   expect(screen.getByRole("heading", { name: "Create your account" })).toBeVisible();
   expect(screen.getByLabelText("Email")).toHaveValue("");
 });
+
+it("a referral link names the inviting company and sends its code", async () => {
+  const fetchMock = vi.fn(async (url: string) =>
+    url === "/api/referrals/code/abc123def0" ? json({ companyName: "Northwind Hiring" }) : json({ userId: "u1", workspaceId: "w1" }, 201),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/signup?ref=abc123def0"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <SignUp />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText(/when your first candidate submits a test, you both get 10 extra candidates/)).toHaveTextContent(
+    "Invited by Northwind Hiring",
+  );
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("Company name"), "Linden Dental");
+  await user.type(screen.getByLabelText("Your name"), "Lin");
+  await user.type(screen.getByLabelText("Email"), "lin@linden.example");
+  await user.type(screen.getByLabelText("Password"), "correct horse battery");
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(screen.getByRole("button", { name: "Create account" }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  const [, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+  expect(JSON.parse(String(init.body))).toMatchObject({ companyName: "Linden Dental", ref: "abc123def0" });
+});

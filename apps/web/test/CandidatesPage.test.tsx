@@ -50,6 +50,8 @@ const usage = (over: Partial<Usage> = {}): Usage => ({
   started: 3,
   cap: 25,
   reached: false,
+  credits: 0,
+  creditsUsed: 0,
   invitesSent: 0,
   inviteLimit: 100,
   ...over,

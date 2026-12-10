@@ -12,6 +12,7 @@ const TYPE_LABEL: Record<PlatformEventType, string> = {
   project: "Project",
   candidate: "Candidates",
   evaluation: "Evaluation",
+  referral: "Referrals",
   platform: "Platform",
 };
 const TYPE_CHIP: Record<PlatformEventType, string> = {
@@ -20,6 +21,7 @@ const TYPE_CHIP: Record<PlatformEventType, string> = {
   project: "pri",
   candidate: "ter",
   evaluation: "ok",
+  referral: "pri",
   platform: "fail",
 };
 const STATUS_VERB: Record<string, string> = {
@@ -80,6 +82,10 @@ export function describe(e: PlatformEvent): React.ReactNode {
       return "Deleted a user";
     case "platform.company_invited":
       return <>Invited <b>{e.detail ?? "a company"}</b> to create an organization</>;
+    case "referral.invited":
+      return "Invited another company to Vettora";
+    case "referral.joined":
+      return <><b>{e.detail ?? "A company"}</b> joined through their referral</>;
     default:
       return e.kind;
   }

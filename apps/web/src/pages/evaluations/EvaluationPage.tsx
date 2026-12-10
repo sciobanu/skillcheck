@@ -222,7 +222,7 @@ export function EvaluationPage() {
   if (!e) {
     return evaluation.isError ? (
       <>
-        <Link className="back" to="/app"><Icon name="arrow_back" />Projects</Link>
+        <Link className="back" to="/app/projects"><Icon name="arrow_back" />Projects</Link>
         <p className="alert" role="alert">{evaluation.error.message}</p>
       </>
     ) : (

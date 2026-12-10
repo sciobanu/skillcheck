@@ -28,10 +28,11 @@ test("the Assessment tab guides the owner to an AI-made file: view, copy and dow
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await page.goto(await verificationLink(request, OWNER));
   await page.getByRole("link", { name: "Continue" }).click();
 
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByRole("button", { name: /Start from a template/ }).click();
   await page.getByRole("button", { name: `Use template ${TEMPLATE}` }).click();

@@ -107,6 +107,8 @@ describe("production build", () => {
       projectsPurged: 0,
       eventsPurged: 0,
       companyInvitationsPurged: 0,
+      referralInvitesPurged: 0,
+      referralsRewarded: 0,
       failed: 0,
     });
   });

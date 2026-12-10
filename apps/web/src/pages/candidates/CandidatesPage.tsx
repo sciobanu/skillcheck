@@ -50,7 +50,11 @@ function UsageMeter({ usage }: { usage: Usage }) {
   const pct = usage.cap ? Math.min(100, (usage.started / usage.cap) * 100) : 0;
   return (
     <div className="usage">
-      <span>{usage.started} of {usage.cap} candidates started in {monthName(y, m - 1)}</span>
+      <span>
+        {usage.started} of {usage.cap} candidates started in {monthName(y, m - 1)}
+        {usage.creditsUsed > 0 && ` + ${usage.creditsUsed} with credits`}
+        {usage.credits > 0 && ` · ${usage.credits} ${usage.credits === 1 ? "credit" : "credits"} left`}
+      </span>
       <span className="ubar" aria-hidden="true">
         <i style={{ width: `${pct}%` }} />
       </span>
@@ -62,7 +66,8 @@ function LimitNotice({ usage }: { usage: Usage }) {
   const [y, m] = usage.month.split("-").map(Number) as [number, number];
   return (
     <p className="alert" role="alert">
-      This month's free limit of {usage.cap} candidates is reached. Invited candidates can't start until 1 {monthName(y, m)};
+      This month's free limit of {usage.cap} candidates is reached{usage.creditsUsed > 0 && " and your credits are used up"}. Invited
+      candidates can't start until 1 {monthName(y, m)};
       anyone who already started can finish.
     </p>
   );

@@ -35,7 +35,7 @@ describe("migration 0013_platform_events", () => {
       journal.entries = journal.entries.filter((e) => e.tag < "0013");
       writeFileSync(journalPath, JSON.stringify(journal));
       await migrate(ownerDb, { migrationsFolder: before });
-      await ownerDb.execute(sql.raw(rlsSql.split(";\n").filter((stmt) => !stmt.includes("platform_events") && !stmt.includes("company_invitations")).join(";\n")));
+      await ownerDb.execute(sql.raw(rlsSql.split(";\n").filter((stmt) => !stmt.includes("platform_events") && !stmt.includes("company_invitations") && !stmt.includes("referral")).join(";\n")));
       const ws = "00000000-0000-4000-8000-0000000000aa";
       const old = "00000000-0000-4000-8000-0000000000bb";
       await ownerDb.execute(sql.raw(`

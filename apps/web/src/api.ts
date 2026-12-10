@@ -75,7 +75,15 @@ export type Me = {
 };
 export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string };
 
-export const signUp = (b: { companyName: string; name: string; email: string; password: string; acceptDpa: true; invite?: string }) =>
+export const signUp = (b: {
+  companyName: string;
+  name: string;
+  email: string;
+  password: string;
+  acceptDpa: true;
+  invite?: string;
+  ref?: string;
+}) =>
   request<{ userId: string; workspaceId: string }>("POST", "/api/auth/signup", b);
 export const signIn = (b: { email: string; password: string }) => request<{ ok: true }>("POST", "/api/auth/signin", b);
 export const signOut = () => request<void>("POST", "/api/auth/signout");
@@ -202,7 +210,17 @@ export const getTemplates = () => request<TemplateSummary[]>("GET", "/api/templa
 export const createFromTemplate = (templateId: string) =>
   request<ProjectDetail>("POST", "/api/projects/from-template", { templateId });
 
-export type Usage = { month: string; started: number; cap: number; reached: boolean; invitesSent: number; inviteLimit: number };
+export type Usage = {
+  month: string;
+  started: number;
+  cap: number;
+  /** Referral credits left; one is used per start once the cap is reached. */
+  credits: number;
+  creditsUsed: number;
+  reached: boolean;
+  invitesSent: number;
+  inviteLimit: number;
+};
 export type ExtraTime = 0 | 25 | 50 | 100;
 export type InvitationView = {
   id: string;
@@ -244,6 +262,56 @@ export type TakeView = {
 };
 
 export const getUsage = () => request<Usage>("GET", "/api/usage");
+
+export type Dashboard = {
+  usage: Usage;
+  projects: { active: number; ready: number; draft: number; activatedThisMonth: number };
+  inProgress: { count: number; startedToday: number };
+  submittedToday: number;
+  waiting: {
+    count: number;
+    oldestAt: number | null;
+    items: { attemptId: string; candidateName: string; projectName: string; percent: number; submittedAt: number }[];
+  };
+  score: { thisMonth: number | null; lastMonth: number | null };
+  week: { days: string[]; submitted: number[] };
+  funnel: { invited: number; started: number; submitted: number; decided: number };
+  activeProjects: {
+    id: string;
+    name: string;
+    status: "active" | "ready";
+    since: number;
+    invited: number;
+    started: number;
+    submitted: number;
+  }[];
+  decisions: {
+    attemptId: string;
+    by: string;
+    candidateName: string;
+    projectName: string;
+    decision: "advance" | "hold" | "reject";
+    at: number;
+  }[];
+};
+export type ReferralStatus = "invited" | "signed_up" | "earned";
+export type Referrals = {
+  code: string;
+  credits: number;
+  earned: number;
+  limit: number;
+  perReferral: number;
+  joined: number;
+  invited: number;
+  emailsLeft: number;
+  rows: { id: string; name: string; status: ReferralStatus; at: number; credits: number }[];
+  joinedThrough: { rewarded: boolean } | null;
+};
+export const getDashboard = () => request<Dashboard>("GET", "/api/dashboard");
+export const getReferrals = () => request<Referrals>("GET", "/api/referrals");
+export const sendReferral = (email: string) => request<{ sent: true }>("POST", "/api/referrals", { email });
+export const getReferrer = (code: string) =>
+  request<{ companyName: string }>("GET", `/api/referrals/code/${encodeURIComponent(code)}`);
 export const getCandidates = () => request<CandidateView[]>("GET", "/api/candidates");
 export const createCandidate = (b: { name: string; email: string; extraTime: ExtraTime }) =>
   request<CandidateView>("POST", "/api/candidates", b);
@@ -324,7 +392,7 @@ export type PlatformLastWeek = {
   candidates: number[];
   previous: { organizations: number; projects: number; candidates: number };
 };
-export const PLATFORM_EVENT_TYPES = ["account", "member", "project", "candidate", "evaluation", "platform"] as const;
+export const PLATFORM_EVENT_TYPES = ["account", "member", "project", "candidate", "evaluation", "referral", "platform"] as const;
 export type PlatformEventType = (typeof PLATFORM_EVENT_TYPES)[number];
 /** One row of the platform activity log. `kind` is `<type>.<what>`, e.g. `project.created`. */
 export type PlatformEvent = {

@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { DashboardPage } from "./pages/dashboard/DashboardPage";
 import { ChooseWorkspace } from "./pages/ChooseWorkspace";
 import { Join } from "./pages/Join";
 import { LegalRoute } from "./pages/LegalRoute";
@@ -36,7 +37,8 @@ export function App() {
       <Route path="/a/:token/test" element={<TestPage />} />
       <Route path="/app/projects/:projectId/preview" element={<PreviewPage />} />
       <Route path="/app" element={<AppShell />}>
-        <Route index element={<ProjectsPage />} />
+        <Route index element={<DashboardPage />} />
+        <Route path="projects" element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />
         <Route path="evaluations/:attemptId" element={<EvaluationPage />} />
         <Route path="candidates" element={<CandidatesPage />} />

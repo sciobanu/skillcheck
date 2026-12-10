@@ -152,3 +152,26 @@ CREATE POLICY pa_ci_all ON company_invitations FOR ALL
 CREATE POLICY ci_link ON company_invitations FOR ALL
   USING (id = NULLIF(current_setting('app.company_invitation_id', true), '')::uuid)
   WITH CHECK (id = NULLIF(current_setting('app.company_invitation_id', true), '')::uuid);
+
+-- referrals: each row is seen by the company that invited and the company that joined. A referral link (its code
+-- set as app.referral_code) opens only the inviting company's row of workspaces, read-only, to name it at sign-up
+-- and record the referral. The platform admin reads the rows and the sweep deletes unanswered email invitations.
+ALTER TABLE referrals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE referrals FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS rf_all ON referrals;
+DROP POLICY IF EXISTS pa_rf_all ON referrals;
+DROP POLICY IF EXISTS ws_ref ON workspaces;
+CREATE POLICY rf_all ON referrals FOR ALL
+  USING (
+    referrer_workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+    OR referred_workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+  )
+  WITH CHECK (
+    referrer_workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+    OR referred_workspace_id = NULLIF(current_setting('app.workspace_id', true), '')::uuid
+  );
+CREATE POLICY pa_rf_all ON referrals FOR ALL
+  USING (current_setting('app.platform_admin', true) = 'on')
+  WITH CHECK (current_setting('app.platform_admin', true) = 'on');
+CREATE POLICY ws_ref ON workspaces FOR SELECT
+  USING (referral_code = NULLIF(current_setting('app.referral_code', true), ''));

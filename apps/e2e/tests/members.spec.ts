@@ -25,7 +25,7 @@ async function joinAs(browser: Browser, request: APIRequestContext, email: strin
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Join" }).click();
-  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await page.goto("/app/members");
   await expect(page.getByRole("heading", { name: "Members", exact: true })).toBeVisible();
   return page;
@@ -48,7 +48,7 @@ test("owner, admin and member see different things on the members page and in se
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await page.goto(await linkTo(request, OWNER));
   await page.getByRole("link", { name: "Continue" }).click();
 
@@ -123,7 +123,7 @@ test("invitations: dialog, list, not sent, expired, cancel and the join page", a
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await page.goto(await linkTo(request, owner));
   await page.getByRole("link", { name: "Continue" }).click();
   await page.goto("/app/members");

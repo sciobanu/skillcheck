@@ -33,6 +33,21 @@ const company = (over: Partial<PlatformCompany> & { id: string; name: string }):
   lastActiveAt: null,
   ...over,
 });
+const emptyDashboard = {
+  usage: { month: "2026-12", started: 0, cap: 25, credits: 0, creditsUsed: 0, reached: false, invitesSent: 0, inviteLimit: 250 },
+  projects: { active: 0, ready: 0, draft: 0, activatedThisMonth: 0 },
+  inProgress: { count: 0, startedToday: 0 },
+  submittedToday: 0,
+  waiting: { count: 0, oldestAt: null, items: [] },
+  score: { thisMonth: null, lastMonth: null },
+  week: {
+    days: ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"],
+    submitted: [0, 0, 0, 0, 0, 0, 0],
+  },
+  funnel: { invited: 0, started: 0, submitted: 0, decided: 0 },
+  activeProjects: [],
+  decisions: [],
+};
 const acme = company({ id: "w1", name: "Acme", ownerEmail: "ada@example.test", started: 12, invitesSent: 40 });
 const globex = company({ id: "w2", name: "Globex", ownerEmail: "gina@example.test", started: 25, invitesSent: 250 });
 
@@ -124,6 +139,7 @@ async function setup(
           blockedOwned: [],
         });
       if (url === "/api/projects") return json([]);
+      if (url === "/api/dashboard") return json(emptyDashboard);
       if (url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 25, reached: false, invitesSent: 0, inviteLimit: 250 });
       if (method === "GET" && url === "/api/platform/companies")
         return platformAdmin ? json(list) : json({ error: "Not allowed." }, 403);
@@ -349,7 +365,8 @@ it("reset does nothing when not confirmed", async () => {
 it("a company admin who opens the page by URL is sent to the app", async () => {
   await setup([acme], false);
 
-  expect(await screen.findByRole("heading", { name: "Projects" })).toBeVisible();
+  // The app's home: the dashboard (a brand-new company sees the welcome).
+  expect(await screen.findByRole("heading", { name: "Welcome to Vettora, Ops" })).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Platform" })).toBeNull();
   expect(screen.queryByText("Not allowed.")).toBeNull();
 });
