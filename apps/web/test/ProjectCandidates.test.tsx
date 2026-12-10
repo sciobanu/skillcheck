@@ -1,0 +1,277 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../src/App";
+import type { CandidateView, InvitationView, ProjectDetail } from "../src/api";
+import { projectCandidatesCsv, projectStatus } from "../src/pages/projects/ProjectCandidates";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+function Probe() {
+  const l = useLocation();
+  return <span data-testid="location">{l.pathname + l.search}</span>;
+}
+
+const NOON = (d: number) => Date.UTC(2026, 11, d, 12, 0);
+
+const project = (over: Partial<ProjectDetail> = {}): ProjectDetail =>
+  ({
+    id: "p1",
+    name: "Backend round",
+    description: "",
+    welcome: "",
+    status: "active",
+    statusChangedAt: 1,
+    suspendedAt: null,
+    deletedAt: null,
+    linkDays: 14,
+    createdAt: 1,
+    fileName: "java.json",
+    uploadedAt: 1,
+    assessment: {
+      title: "Java basics",
+      description: "",
+      shuffleQuestions: false,
+      totalTimeMinutes: 8,
+      sections: [{ id: "A", title: "Reading", questions: [{ id: "A1", title: "Q", type: "RADIO", options: ["1", "2"], correctAnswers: ["1"], points: 2 }] }],
+    },
+    ...over,
+  }) as ProjectDetail;
+
+const inv = (over: Partial<InvitationView>): InvitationView => ({
+  id: "i?",
+  projectId: "p1",
+  projectName: "Backend round",
+  state: "invited",
+  sentAt: NOON(8),
+  expiresAt: NOON(22),
+  attempts: 0,
+  retakesLeft: 1,
+  score: null,
+  submittedAt: null,
+  decision: null,
+  ...over,
+});
+
+const cand = (id: string, name: string, invitations: InvitationView[], extraTime: CandidateView["extraTime"] = 0): CandidateView => ({
+  id,
+  name,
+  email: `${name.split(" ")[0]!.toLowerCase()}@example.com`,
+  extraTime,
+  createdAt: 1,
+  invitations,
+});
+
+const CANDIDATES: CandidateView[] = [
+  cand("c1", "Maya Lind", [inv({ id: "i1" })], 25),
+  cand("c2", "Daniel Okoro", [
+    inv({ id: "i2", state: "submitted", attempts: 1, retakesLeft: 0, score: { total: 34, max: 40, result: "ok" }, submittedAt: NOON(9), decision: "advance" }),
+    inv({ id: "i9", projectId: "p2", projectName: "Frontend round" }),
+  ]),
+  cand("c3", "Ines Costa", [inv({ id: "i3", state: "in_progress", attempts: 1 })]),
+  cand("c4", "Tom Weber", [inv({ id: "i4", state: "expired", sentAt: null, expiresAt: NOON(5) })]),
+  // Invited elsewhere only: not on this tab, but offered in the invite dialog.
+  cand("c5", "Lea Brandt", [inv({ id: "i5", projectId: "p2", projectName: "Frontend round" })]),
+];
+
+type Call = { method: string; url: string; body: unknown };
+
+function setup(p: ProjectDetail = project(), routes: Record<string, (body: unknown) => Response> = {}) {
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      if (url === "/api/me")
+        return json({
+          user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
+          workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true }],
+          currentWorkspaceId: "w1",
+          blockedOwned: [],
+        });
+      if (method === "GET" && url === "/api/candidates") return json(CANDIDATES);
+      if (method === "GET" && url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 50, reached: false, invitesSent: 0, inviteLimit: 500 });
+      if (method === "GET" && url.endsWith("/evaluations"))
+        return json({
+          project: { id: p.id, name: p.name, totalTimeMinutes: 8, sectionIds: ["A"] },
+          rows: [{ invitationId: "i2", attemptId: "a2" }],
+        });
+      if (method === "GET" && url.startsWith("/api/projects/")) return json(p);
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, url, body });
+      const route = routes[`${method} ${url}`];
+      return route ? route(body) : json({ error: "unexpected " + method + " " + url }, 500);
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={[`/app/projects/${p.id}?tab=candidates`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+        <Probe />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return calls;
+}
+
+const table = () => screen.findByRole("table", { name: "Candidates in Backend round" });
+const rowOf = (t: HTMLElement, name: string) => within(t).getByText(name).closest("tr") as HTMLElement;
+
+it("has a Candidates tab between Evaluations and Assessment", async () => {
+  setup();
+  const tabs = await screen.findAllByRole("tab");
+  expect(tabs.map((t) => t.textContent)).toEqual(["Evaluations", "Candidates", "Assessment"]);
+  expect(screen.getByRole("tab", { name: "Candidates" })).toHaveAttribute("aria-selected", "true");
+});
+
+it("lists only this project's candidates with status, invite date, link and extra time", async () => {
+  setup();
+  const t = await table();
+  expect(within(t).getAllByRole("row")).toHaveLength(5);
+  expect(within(t).queryByText("Lea Brandt")).toBeNull();
+
+  const maya = rowOf(t, "Maya Lind");
+  expect(maya).toHaveTextContent("Not started");
+  expect(maya).toHaveTextContent("8 Dec 2026");
+  expect(maya).toHaveTextContent("Expires 22 Dec 2026");
+  expect(maya).toHaveTextContent("+25%");
+  expect(within(maya).getByRole("button", { name: "Copy invitation link for Maya Lind" })).toBeVisible();
+  expect(within(maya).getByRole("button", { name: "Resend invitation to Maya Lind" })).toBeVisible();
+
+  const daniel = rowOf(t, "Daniel Okoro");
+  expect(daniel).toHaveTextContent("Submitted · 34/40 · Advance");
+  expect(daniel).toHaveTextContent("Submitted 9 Dec 2026");
+  expect(within(daniel).queryByRole("button", { name: /Copy invitation link/ })).toBeNull();
+  expect(within(daniel).queryByRole("button", { name: /Resend/ })).toBeNull();
+
+  expect(rowOf(t, "Ines Costa")).toHaveTextContent("Started");
+  const tom = rowOf(t, "Tom Weber");
+  expect(tom).toHaveTextContent("Not sent");
+  expect(tom).toHaveTextContent("Expired 5 Dec 2026");
+});
+
+it("filters by status chip and by search", async () => {
+  const user = userEvent.setup();
+  setup();
+  const t = await table();
+  expect(screen.getByRole("button", { name: "All 4" })).toHaveAttribute("aria-pressed", "true");
+  await user.click(screen.getByRole("button", { name: "Submitted 1" }));
+  expect(within(t).getAllByRole("row")).toHaveLength(2);
+  expect(within(t).getByText("Daniel Okoro")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "All 4" }));
+  await user.type(screen.getByRole("searchbox", { name: "Search this project's candidates" }), "ines@");
+  expect(within(t).getAllByRole("row")).toHaveLength(2);
+  expect(within(t).getByText("Ines Costa")).toBeVisible();
+});
+
+it("opens the evaluation from the row menu", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Actions for Daniel Okoro" }));
+  expect(screen.getByRole("menuitem", { name: "Allow a retake" })).toBeVisible();
+  await user.click(screen.getByRole("menuitem", { name: "Open evaluation" }));
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/app/evaluations/a2"));
+});
+
+it("a candidate without a submitted attempt has no evaluation or retake in the menu", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Actions for Maya Lind" }));
+  expect(screen.queryByRole("menuitem", { name: "Open evaluation" })).toBeNull();
+  expect(screen.queryByRole("menuitem", { name: "Allow a retake" })).toBeNull();
+  expect(screen.getByRole("menuitem", { name: "Remove from project" })).toBeVisible();
+});
+
+it("removes a candidate from the project after confirming", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), { "DELETE /api/invitations/i1": () => new Response(null, { status: 204 }) });
+  await table();
+  await user.click(screen.getByRole("button", { name: "Actions for Maya Lind" }));
+  await user.click(screen.getByRole("menuitem", { name: "Remove from project" }));
+  const dialog = screen.getByRole("dialog");
+  expect(dialog).toHaveTextContent("Remove Maya Lind from Backend round?");
+  await user.click(within(dialog).getByRole("button", { name: "Remove" }));
+  await waitFor(() => expect(calls).toContainEqual({ method: "DELETE", url: "/api/invitations/i1", body: undefined }));
+  expect(await screen.findByText("Maya Lind removed from Backend round.")).toBeVisible();
+});
+
+it("resends the invitation", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), { "POST /api/invitations/i1/resend": () => json(inv({ id: "i1" })) });
+  const t = await table();
+  await user.click(within(rowOf(t, "Maya Lind")).getByRole("button", { name: "Resend invitation to Maya Lind" }));
+  await waitFor(() => expect(calls.map((c) => `${c.method} ${c.url}`)).toContain("POST /api/invitations/i1/resend"));
+  expect(await screen.findByText("Email sent to maya@example.com.")).toBeVisible();
+});
+
+it("invites an existing candidate and a new one to this project only", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), {
+    "POST /api/candidates": () => json(cand("c6", "Noor Haddad", [])),
+    "POST /api/candidates/c5/invitations": () => json(inv({ id: "i6" })),
+    "POST /api/candidates/c6/invitations": () => json(inv({ id: "i7" })),
+  });
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog", { name: "Invite candidates to Backend round" });
+  // Only candidates not already in this project are offered.
+  const offered = within(dialog).getAllByRole("checkbox");
+  expect(offered).toHaveLength(1);
+  await user.click(within(dialog).getByRole("checkbox", { name: /Lea Brandt/ }));
+  await user.type(within(dialog).getByLabelText("Full name"), "Noor Haddad");
+  await user.type(within(dialog).getByLabelText("Email"), "noor@example.com");
+  await user.click(within(dialog).getByRole("button", { name: "Invite 2" }));
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(calls.filter((c) => c.method === "POST")).toEqual([
+    { method: "POST", url: "/api/candidates", body: { name: "Noor Haddad", email: "noor@example.com", extraTime: 0 } },
+    { method: "POST", url: "/api/candidates/c5/invitations", body: { projectId: "p1" } },
+    { method: "POST", url: "/api/candidates/c6/invitations", body: { projectId: "p1" } },
+  ]);
+  expect(await screen.findByText("2 candidates invited to Backend round.")).toBeVisible();
+});
+
+it("the invite dialog asks for a choice and shows a taken email", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), { "POST /api/candidates": () => json({ error: "A candidate with this email already exists." }, 409) });
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  expect(within(dialog).getByText("Tick a candidate or add a new one.")).toBeVisible();
+  await user.type(within(dialog).getByLabelText("Full name"), "Maya Lind");
+  await user.type(within(dialog).getByLabelText("Email"), "maya@example.com");
+  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  expect(await within(dialog).findByText("A candidate with this email already exists.")).toBeVisible();
+  expect(calls.filter((c) => c.url.endsWith("/invitations"))).toEqual([]);
+});
+
+it("a project that isn't active offers no invitations", async () => {
+  setup(project({ status: "suspended", suspendedAt: 2 }));
+  await table();
+  expect(screen.queryByRole("button", { name: "Invite candidates" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Download CSV" })).toBeEnabled();
+});
+
+it("an empty project says so", async () => {
+  setup(project({ id: "p3", name: "Empty round" }));
+  expect(await screen.findByText("No one is invited to this project yet.")).toBeVisible();
+});
+
+it("the CSV has one line per candidate in this project", () => {
+  const rows = CANDIDATES.flatMap((c) =>
+    c.invitations.filter((i) => i.projectId === "p1").map((i) => ({ candidate: c, invitation: i, status: projectStatus(i) })),
+  );
+  const lines = projectCandidatesCsv(rows).trim().split("\r\n");
+  expect(lines[0]).toBe("Name,Email,Status,Invited,Link,Extra time");
+  expect(lines).toHaveLength(5);
+  expect(lines[1]).toBe("Maya Lind,maya@example.com,Not started,8 Dec 2026,Expires 22 Dec 2026,+25%");
+  expect(lines[2]).toBe("Daniel Okoro,daniel@example.com,Submitted · 34/40 · Advance,8 Dec 2026,Submitted 9 Dec 2026,");
+});

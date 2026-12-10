@@ -11,6 +11,7 @@ import { dmy } from "../members/dates";
 import { EvaluationsTab } from "../evaluations/EvaluationsTab";
 import { AssessmentGuide } from "./AssessmentGuide";
 import { AssessmentView } from "./AssessmentView";
+import { ProjectCandidates } from "./ProjectCandidates";
 import { ProjectDialog } from "./ProjectDialog";
 import { QuestionDialog } from "./QuestionDialog";
 import { UploadZone } from "./UploadZone";
@@ -94,9 +95,10 @@ export function ProjectPage() {
   const editQuestion = question && file && file.assessment.sections.some((s) => s.questions.some((q) => q.id === question.id)) ? question : undefined;
   const section = editQuestion && file?.assessment.sections.find((s) => s.questions.some((q) => q.id === editQuestion.id));
   const asked = params.get("tab");
-  const tab = asked === "evaluations" || asked === "assessment" ? asked : file ? "evaluations" : "assessment";
+  const tab = asked === "evaluations" || asked === "candidates" || asked === "assessment" ? asked : file ? "evaluations" : "assessment";
   const tabs = [
     ["evaluations", "Evaluations"],
+    ["candidates", "Candidates"],
     ["assessment", "Assessment"],
   ] as const;
 
@@ -157,6 +159,8 @@ export function ProjectPage() {
       <section role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`}>
         {tab === "evaluations" ? (
           <EvaluationsTab projectId={p.id} hasFile={!!file} />
+        ) : tab === "candidates" ? (
+          <ProjectCandidates projectId={p.id} projectName={p.name} canInvite={p.status === "active" && !!file} />
         ) : (
           <>
             {!archived && <AssessmentGuide />}
