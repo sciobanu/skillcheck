@@ -11,6 +11,7 @@ import {
   type EvaluationDetail,
   type ReviewView,
 } from "../../api";
+import { useMe } from "../../shell/useMe";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { dur } from "../take/format";
 import { ResultChip } from "./EvaluationsTab";
@@ -200,6 +201,10 @@ export function EvaluationPage() {
   const evaluation = useQuery({ queryKey: key, queryFn: () => getEvaluation(attemptId) });
   const [message, setMessage] = useState("");
   const [asking, setAsking] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [pdfError, setPdfError] = useState("");
+  const me = useMe().data;
+  const workspace = me?.workspaces.find((w) => w.id === me.currentWorkspaceId);
 
   const retake = useMutation({
     mutationFn: (e: EvaluationDetail) => allowRetake(e.invitationId),
@@ -233,6 +238,21 @@ export function EvaluationPage() {
   const factor = c.timeFactor || 1;
   const pct = g ? percent(g.total, g.max) : 0;
 
+  const downloadPdf = async () => {
+    setPreparing(true);
+    setPdfError("");
+    try {
+      // The PDF code and jsPDF load on first use, apart from the app bundle.
+      const pdf = await import("./pdf");
+      const logo = workspace?.logoUrl ? await pdf.loadLogo(workspace.logoUrl) : null;
+      await pdf.downloadEvaluationPdf(e, { name: workspace?.name ?? "", color: workspace?.brandColor ?? "", logo });
+    } catch {
+      setPdfError("The PDF couldn't be created. Check your connection and try again.");
+    } finally {
+      setPreparing(false);
+    }
+  };
+
   return (
     <>
       <Link className="back" to={`/app/projects/${encodeURIComponent(e.project.id)}?tab=evaluations`}>
@@ -246,15 +266,23 @@ export function EvaluationPage() {
             <p className="muted">{e.drawn.title}</p>
           </div>
         </div>
-        {e.canRetake && (
+        {(g || e.canRetake) && (
           <div className="row">
-            <button type="button" className="btn outlined danger" disabled={retake.isPending} onClick={() => setAsking(true)}>
-              <Icon name="restart_alt" />Allow retake
-            </button>
+            {g && (
+              <button type="button" className="btn filled" disabled={preparing} onClick={() => void downloadPdf()}>
+                <Icon name={preparing ? "hourglass_top" : "picture_as_pdf"} />{preparing ? "Preparing…" : "Download PDF"}
+              </button>
+            )}
+            {e.canRetake && (
+              <button type="button" className="btn outlined danger" disabled={retake.isPending} onClick={() => setAsking(true)}>
+                <Icon name="restart_alt" />Allow retake
+              </button>
+            )}
           </div>
         )}
       </div>
       <p role="status" className="notice">{message}</p>
+      {pdfError && <p className="alert" role="alert">{pdfError}</p>}
       {retake.isError && <p className="alert" role="alert">{retake.error.message}</p>}
 
       {!g ? (

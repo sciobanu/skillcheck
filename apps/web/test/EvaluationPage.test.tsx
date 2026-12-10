@@ -5,9 +5,16 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import type { EvaluationDetail, ReviewView } from "../src/api";
+import type { EvaluationDetail, ReviewView, Workspace } from "../src/api";
+import { downloadEvaluationPdf, loadLogo } from "../src/pages/evaluations/pdf";
 
-afterEach(() => vi.unstubAllGlobals());
+vi.mock("../src/pages/evaluations/pdf", () => ({ downloadEvaluationPdf: vi.fn(), loadLogo: vi.fn() }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(downloadEvaluationPdf).mockReset();
+  vi.mocked(loadLogo).mockReset();
+});
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -83,7 +90,11 @@ const detail = (over: Partial<EvaluationDetail> = {}): EvaluationDetail => ({
 
 type Call = { method: string; url: string; body: unknown };
 
-function setup(d: EvaluationDetail, routes: Record<string, (body: unknown) => Response> = {}) {
+function setup(
+  d: EvaluationDetail,
+  routes: Record<string, (body: unknown) => Response> = {},
+  workspace: Partial<Workspace> = {},
+) {
   const calls: Call[] = [];
   let current = d;
   vi.stubGlobal(
@@ -93,7 +104,7 @@ function setup(d: EvaluationDetail, routes: Record<string, (body: unknown) => Re
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true, ...workspace }],
           currentWorkspaceId: "w1",
         });
       if (url === "/api/evaluations/att1" && method === "GET") return json(current);
@@ -130,7 +141,7 @@ it("shows score, time, result, sections and answers with the key", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Ana Pop" })).toBeVisible();
   expect(screen.getByText("Java basics")).toBeVisible();
   expect(screen.getByRole("link", { name: "Backend round" })).toHaveAttribute("href", "/app/projects/p1?tab=evaluations");
-  expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Download PDF" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "Allow retake" })).toBeNull();
 
   expect(tile("Score")).toBe("Score2/ 450%");
@@ -248,4 +259,39 @@ it("the decision radios and notes have labels", async () => {
   expect(within(group).getAllByRole("radio").map((r) => r.getAttribute("value"))).toEqual(["advance", "hold", "reject"]);
   for (const name of ["Advance", "Hold", "Reject"]) expect(within(group).getByRole("radio", { name })).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Notes for the hiring team" })).toHaveAttribute("maxlength", "2000");
+});
+
+it("download pdf shows preparing and saves the file", async () => {
+  const user = userEvent.setup();
+  const logo = { dataUrl: "data:image/png;base64,AAAA", width: 200, height: 50 };
+  vi.mocked(loadLogo).mockResolvedValue(logo);
+  let done = () => {};
+  vi.mocked(downloadEvaluationPdf).mockReturnValue(new Promise<void>((r) => (done = r)));
+  const d = detail();
+  setup(d, {}, { brandColor: "#00897b", logoUrl: "/api/logos/w1/abc" });
+  await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+  const busy = await screen.findByRole("button", { name: "Preparing…" });
+  expect(busy).toBeDisabled();
+  expect(loadLogo).toHaveBeenCalledWith("/api/logos/w1/abc");
+  expect(downloadEvaluationPdf).toHaveBeenCalledWith(d, { name: "Acme", color: "#00897b", logo });
+  done();
+  expect(await screen.findByRole("button", { name: "Download PDF" })).toBeEnabled();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("a pdf that can't be created shows an error", async () => {
+  const user = userEvent.setup();
+  vi.mocked(downloadEvaluationPdf).mockRejectedValue(new Error("load"));
+  setup(detail());
+  await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("The PDF couldn't be created. Check your connection and try again.");
+  expect(loadLogo).not.toHaveBeenCalled();
+  expect(downloadEvaluationPdf).toHaveBeenCalledWith(expect.anything(), { name: "Acme", color: "", logo: null });
+  expect(screen.getByRole("button", { name: "Download PDF" })).toBeEnabled();
+});
+
+it("an attempt in progress has no pdf", async () => {
+  setup(detail({ status: "in_progress", grade: null, clock: { ...detail().clock, submittedAt: null } }));
+  expect(await screen.findByText("This attempt is still in progress.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
 });
