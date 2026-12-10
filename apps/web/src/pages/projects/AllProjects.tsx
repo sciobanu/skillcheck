@@ -79,7 +79,6 @@ export function AllProjects({ projects, canAct }: { projects: ProjectSummary[]; 
             <span className="allp-h">All projects <span className="muted">· {projects.length}</span></span>
             <span className="muted">Every project in any state: drafts, ready, paused, archived and recently deleted.</span>
           </span>
-          <Icon name="chevron_down" className="chev" />
         </summary>
         <div className="allp-body">
           <div className="filters allp-f">
