@@ -435,6 +435,7 @@ it("new candidate creates and invites the ticked projects", async () => {
       project({ id: "p2", name: "Sales round" }),
       project({ id: "p3", name: "Old round", status: "archived" }),
       project({ id: "p4", name: "No file yet", status: "draft", assessment: null }),
+      project({ id: "p5", name: "Not open yet", status: "ready" }),
     ],
     respond: (c) =>
       c.url === "/api/candidates"
@@ -448,6 +449,7 @@ it("new candidate creates and invites the ticked projects", async () => {
 
   expect(within(dialog).queryByRole("checkbox", { name: "Old round" })).toBeNull();
   expect(within(dialog).queryByRole("checkbox", { name: "No file yet" })).toBeNull();
+  expect(within(dialog).queryByRole("checkbox", { name: "Not open yet" })).toBeNull();
   expect(within(dialog).getByText("An accommodation, for example for dyslexia.")).toBeVisible();
   await userEvent.type(within(dialog).getByLabelText("Full name"), "  Cora Dima ");
   await userEvent.type(within(dialog).getByLabelText("Email"), "cora@example.test");

@@ -121,6 +121,7 @@ export const ICONS = {
   quiz: FileQuestionMark,
   radio_button_checked: CircleDot,
   restart_alt: RotateCcw,
+  rotate_ccw: RotateCcw,
   save: Save,
   school: GraduationCap,
   search: Search,

@@ -60,11 +60,13 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     projectUrl = page.url();
   });
 
-  await test.step("activate the project", async () => {
-    // A template project starts ready; only an active one takes invitations. page.request carries the session cookie.
-    const projectId = new URL(projectUrl).pathname.split("/").at(-1)!;
-    const res = await page.request.post(`/api/projects/${projectId}/status`, { data: { action: "activate" } });
-    expect(res.status()).toBe(200);
+  await test.step("activate the project from the All projects list", async () => {
+    // A template project starts ready; only an active one takes invitations.
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
+    await page.locator("summary", { hasText: "All projects" }).click();
+    await page.getByRole("button", { name: `Activate ${TEMPLATE}` }).click();
+    await expect(page.getByText("Project activated")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Active · 1" })).toBeVisible();
   });
 
   await test.step("add Bea Lane and invite her", async () => {

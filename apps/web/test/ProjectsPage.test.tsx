@@ -98,31 +98,38 @@ function setup(projects: ProjectSummary[], templates: TemplateSummary[] = [], st
   return posts;
 }
 
-it("lists projects and hides archived ones until switched on", async () => {
+const java = { title: "Java basics", sectionCount: 1, questionCount: 1, fileQuestionCount: 5, points: 3, totalTimeMinutes: 30, pooled: true };
+
+it("only active projects are cards", async () => {
   setup([
-    summary({
-      id: "p1",
-      name: "Backend round",
-      description: "Spring round",
-      assessment: { title: "Java basics", sectionCount: 1, questionCount: 1, fileQuestionCount: 5, points: 3, totalTimeMinutes: 30, pooled: true },
-    }),
+    summary({ id: "p1", name: "Backend round", description: "Spring round", status: "active", candidateCount: 1, assessment: java }),
     summary({ id: "p2", name: "Empty one" }),
-    summary({ id: "p3", name: "Old round", status: "archived" }),
+    summary({ id: "p3", name: "Old round", status: "archived", assessment: java }),
     summary({ id: "p4", name: "Gone round", status: "deleted", deletedAt: 2 }),
   ]);
 
-  expect(await screen.findByText("Backend round")).toBeVisible();
-  expect(screen.getByText("Spring round")).toBeVisible();
-  expect(screen.getByText("Java basics")).toBeVisible();
-  expect(screen.getByText("1 question")).toBeVisible();
-  expect(screen.getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "30 min")).toBeVisible();
-  expect(screen.getByText("No assessment uploaded yet")).toBeVisible();
-  expect(screen.queryByText("Old round")).toBeNull();
+  expect(await screen.findByRole("heading", { name: "Active · 1" })).toBeVisible();
+  expect(screen.getByText("Open to candidates: you can invite people and they can take the test.")).toBeVisible();
+  const card = screen.getByRole("button", { name: /^Backend round/ });
+  expect(within(card).getByText("Spring round")).toBeVisible();
+  expect(within(card).getByText("Java basics")).toBeVisible();
+  expect(within(card).getByText("1 question")).toBeVisible();
+  expect(within(card).getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "30 min")).toBeVisible();
+  expect(within(card).getByText((_, el) => el?.tagName === "SPAN" && el.textContent === "1 candidate")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /^Empty one/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Old round/ })).toBeNull();
+  expect(screen.queryByRole("checkbox")).toBeNull();
 
-  await userEvent.click(screen.getByRole("checkbox", { name: "Show archived (1)" }));
-  expect(screen.getByText("Old round")).toBeVisible();
-  expect(screen.getByText("Archived")).toBeVisible();
-  expect(screen.queryByText("Gone round")).toBeNull();
+  await userEvent.click(card);
+  expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p1");
+});
+
+it("no active projects shows the hint", async () => {
+  setup([summary({ id: "p2", name: "Empty one" })]);
+
+  expect(await screen.findByText("No active projects. Activate a ready project from the list below.")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Active · 0" })).toBeVisible();
+  expect(screen.queryByText("No projects yet")).toBeNull();
 });
 
 it("shows the empty state, without the templates on the page", async () => {
@@ -132,8 +139,8 @@ it("shows the empty state, without the templates on the page", async () => {
   expect(
     screen.getByText("Choose New project to start from a template or upload your own assessment JSON, then assign candidates."),
   ).toBeVisible();
-  expect(screen.queryByRole("checkbox")).toBeNull();
   expect(screen.queryByText("Start from a template")).toBeNull();
+  expect(screen.queryByText(/All projects/)).toBeNull();
 });
 
 it("new project dialog hides templates until \"Start from a template\" is expanded", async () => {
