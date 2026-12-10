@@ -21,6 +21,25 @@ it.each([
   expect(container.querySelector("main")?.firstElementChild).toHaveTextContent(WARNING);
 });
 
+it("on the public site a legal page links back to the home page", () => {
+  render(<TermsOfService />);
+
+  expect(screen.getByRole("banner")).toContainElement(screen.getByRole("link", { name: "Vettora" }));
+  expect(screen.getByRole("link", { name: "Vettora" })).toHaveAttribute("href", "/");
+});
+
+it("in the app a legal page links back to the app", () => {
+  vi.stubGlobal("fetch", vi.fn());
+  render(
+    <MemoryRouter initialEntries={["/legal/terms"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <App />
+    </MemoryRouter>,
+  );
+
+  expect(screen.getByRole("link", { name: "Vettora" })).toHaveAttribute("href", "/app");
+  vi.unstubAllGlobals();
+});
+
 it("the privacy policy names the storage region", () => {
   render(<PrivacyPolicy />);
 
