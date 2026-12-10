@@ -6,9 +6,7 @@ import { EraseDialog } from "../pages/candidates/EraseDialog";
 import { useBrand } from "../theme/palette";
 import { useMe } from "./useMe";
 import { Icon } from "../ui/Icon";
-
-const initials = (name: string) =>
-  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+import { MenuButton, type MenuItem } from "../ui/MenuButton";
 
 function VerifyBanner({ email }: { email: string }) {
   const resend = useMutation({ mutationFn: resendVerification });
@@ -102,6 +100,25 @@ export function AppShell() {
     }
   }, [data, current, first, switchTo]);
 
+  const profileItems: MenuItem[] = data
+    ? [
+        { heading: data.user.name, sub: data.user.email },
+        ...(data.workspaces.length > 1
+          ? [
+              { heading: "Switch organization" },
+              ...data.workspaces.map((w) => ({
+                label: w.name,
+                checked: w.id === current?.id,
+                disabled: switcher.isPending,
+                onSelect: () => switcher.mutate(w.id),
+              })),
+            ]
+          : []),
+        { separator: true },
+        { label: "Sign out", icon: "log_out", disabled: out.isPending, onSelect: () => out.mutate() },
+      ]
+    : [];
+
   if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   if (me.isError) return <p className="alert" role="alert">{me.error.message}</p>;
   if (!data) return <p role="status" className="page">Loading…</p>;
@@ -160,34 +177,8 @@ export function AppShell() {
       </nav>
       <div className="main">
         <header className="top">
-          <div className="tb-title">
-            {data.workspaces.length > 1 ? (
-              <label className="row">
-                <span className="visually-hidden">Workspace</span>
-                <select
-                  className="sel"
-                  value={current?.id ?? ""}
-                  disabled={switcher.isPending}
-                  onChange={(e) => switcher.mutate(e.target.value)}
-                >
-                  {!current && <option value="" disabled>Choose a workspace</option>}
-                  {data.workspaces.map((w) => (
-                    <option key={w.id} value={w.id}>{w.name}</option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              (current?.name ?? "Vettora")
-            )}
-          </div>
-          <div className="me">
-            <span className="av s" aria-hidden="true">{initials(data.user.name)}</span>
-            <span className="me-n">
-              <span>{data.user.name}</span>
-              <small>{data.user.email}</small>
-            </span>
-            <button className="btn text" type="button" disabled={out.isPending} onClick={() => out.mutate()}>Sign out</button>
-          </div>
+          <div className="tb-title">{current?.name ?? "Vettora"}</div>
+          <MenuButton label={data.user.name} variant="profile" align="end" ariaLabel="Account" items={profileItems} />
         </header>
         <div className="page">
           {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}

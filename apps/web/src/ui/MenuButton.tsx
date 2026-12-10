@@ -6,7 +6,7 @@ export type MenuItem =
   | { separator: true }
   | { heading: string; sub?: string };
 
-const initials = (name: string) =>
+export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
 /**

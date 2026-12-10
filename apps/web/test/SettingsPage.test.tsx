@@ -279,7 +279,8 @@ it("unsaved changes are dropped when the workspace changes", async () => {
   const name = await screen.findByLabelText("Organisation name");
   await userEvent.type(name, " Ltd");
   await userEvent.click(screen.getByRole("button", { name: "Colour #d81b60" }));
-  await userEvent.selectOptions(screen.getByLabelText("Workspace"), "w2");
+  await userEvent.click(screen.getByRole("button", { name: "Account" }));
+  await userEvent.click(screen.getByRole("menuitemradio", { name: "Globex" }));
 
   await waitFor(() => expect(screen.getByLabelText("Organisation name")).toHaveValue("Globex"));
   expect(screen.getByRole("button", { name: "Colour #0b57d0" })).toHaveAttribute("aria-pressed", "true");

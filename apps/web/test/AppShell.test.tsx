@@ -29,6 +29,7 @@ function setup(
       return m instanceof Response ? m : json(m);
     }
     if (url === "/api/auth/verify/resend" && init?.method === "POST") return resend();
+    if (url === "/api/auth/signout" && init?.method === "POST") return json({ ok: true });
     if (url === "/api/projects" || url === "/api/templates") return json([]);
     if (url === "/api/members")
       return json([
@@ -316,4 +317,53 @@ it("a member who isn't the owner doesn't see the agreement banner", async () => 
   }));
   expect(await screen.findByText("Ada Owner")).toBeVisible();
   expect(screen.queryByText(/data-processing agreement/)).toBeNull();
+});
+
+const two = () => ({
+  user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+  workspaces: [ws("w1", "Acme", true), ws("w2", "Globex", false)],
+  currentWorkspaceId: "w1",
+  platformAdmin: false,
+  blockedOwned: [],
+});
+
+it("the profile menu shows name, email and Sign out", async () => {
+  setup("/app", two);
+  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  const menu = screen.getByRole("menu");
+  expect(within(menu).getByText("Ada Owner")).toBeVisible();
+  expect(within(menu).getByText("ada@example.test")).toBeVisible();
+  expect(within(menu).getByRole("menuitem", { name: "Sign out" })).toBeVisible();
+});
+
+it("Sign out from the profile menu signs out", async () => {
+  const fetchMock = setup("/app", two);
+  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Sign out" }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledWith("/api/auth/signout", expect.objectContaining({ method: "POST" })));
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/signin"));
+});
+
+it("organizations are listed in the profile menu and switching works", async () => {
+  const switched: string[] = [];
+  setup("/app", two, (id) => switched.push(id));
+  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  expect(screen.getByText("Switch organization")).toBeVisible();
+  expect(screen.getByRole("menuitemradio", { name: "Acme" })).toHaveAttribute("aria-checked", "true");
+  expect(screen.getByRole("menuitemradio", { name: "Globex" })).toHaveAttribute("aria-checked", "false");
+  await userEvent.click(screen.getByRole("menuitemradio", { name: "Globex" }));
+  await waitFor(() => expect(switched).toEqual(["w2"]));
+});
+
+it("a single organization shows no switcher in the profile menu", async () => {
+  setup("/app", () => ({ ...two(), workspaces: [ws("w1", "Acme", true)] }));
+  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  expect(screen.queryByText("Switch organization")).toBeNull();
+});
+
+it("there is no separate Sign out link or Workspace select", async () => {
+  setup("/app", two);
+  await screen.findByRole("button", { name: "Account" });
+  expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+  expect(screen.queryByRole("combobox")).toBeNull();
 });
