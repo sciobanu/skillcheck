@@ -23,6 +23,8 @@ const envSchema = z.object({
   MAIL_FROM: z.string().min(1),
   PORT: z.coerce.number().int().positive().default(3000),
   AUTH_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(10),
+  API_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(600),
+  LOOKUP_RATE_LIMIT_PER_MIN: z.coerce.number().int().positive().default(30),
   INVITE_RATE_LIMIT_PER_HOUR: z.coerce.number().int().positive().default(20),
   // Number of trusted proxy hops in front of the app; 0 trusts none.
   TRUST_PROXY: z.coerce.number().int().nonnegative().default(0),
@@ -66,6 +68,10 @@ export interface Config {
   mailFrom: string;
   port: number;
   authRateLimitPerMin: number;
+  /** Every /api route, per address. Candidates behind one office address share it, so it is generous. */
+  apiRateLimitPerMin: number;
+  /** Public lookups by a code or token in the URL, per address. */
+  lookupRateLimitPerMin: number;
   inviteRateLimitPerHour: number;
   trustProxy: number;
   webDist?: string;
@@ -125,6 +131,8 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
     mailFrom: e.MAIL_FROM,
     port: e.PORT,
     authRateLimitPerMin: e.AUTH_RATE_LIMIT_PER_MIN,
+    apiRateLimitPerMin: e.API_RATE_LIMIT_PER_MIN,
+    lookupRateLimitPerMin: e.LOOKUP_RATE_LIMIT_PER_MIN,
     inviteRateLimitPerHour: e.INVITE_RATE_LIMIT_PER_HOUR,
     trustProxy: e.TRUST_PROXY,
     webDist: e.WEB_DIST,

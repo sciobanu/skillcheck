@@ -68,3 +68,34 @@ describe("invite rate limit", () => {
     expect((await send(a, 5)).statusCode).toBe(429);
   });
 });
+
+describe("API rate limit", () => {
+  let t: Awaited<ReturnType<typeof testApp>>;
+  beforeAll(async () => {
+    t = await testApp({ apiRateLimitPerMin: 3 });
+  });
+  afterAll(() => t.close());
+
+  it("limits every API route per address", async () => {
+    const codes: number[] = [];
+    for (let i = 0; i < 4; i++) codes.push((await t.app.inject({ method: "GET", url: "/api/health" })).statusCode);
+    expect(codes).toEqual([200, 200, 200, 429]);
+  });
+});
+
+describe("public lookup rate limit", () => {
+  let t: Awaited<ReturnType<typeof testApp>>;
+  beforeAll(async () => {
+    t = await testApp({ lookupRateLimitPerMin: 2 });
+  });
+  afterAll(() => t.close());
+
+  it("limits lookups by code or token tighter than the rest", async () => {
+    const lookups = ["/api/referrals/code/0000000000", "/api/members/join-preview?token=x", "/api/company-invite/preview?token=x"];
+    const codes: number[] = [];
+    for (const url of lookups) codes.push((await t.app.inject({ method: "GET", url })).statusCode);
+    expect(codes.slice(0, 2)).not.toContain(429);
+    expect(codes[2]).toBe(429);
+    expect((await t.app.inject({ method: "GET", url: "/api/health" })).statusCode).toBe(200);
+  });
+});

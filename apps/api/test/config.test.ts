@@ -14,6 +14,8 @@ describe("parseConfig", () => {
     const c = parseConfig(env);
     expect(c.port).toBe(3000);
     expect(c.authRateLimitPerMin).toBe(10);
+    expect(c.apiRateLimitPerMin).toBe(600);
+    expect(c.lookupRateLimitPerMin).toBe(30);
   });
 
   it("rejects a short session secret", () => {

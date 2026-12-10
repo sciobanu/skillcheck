@@ -1,6 +1,7 @@
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
-import Fastify, { type FastifyInstance } from "fastify";
+import { registerCrossSiteGuard } from "./http/cross-site.js";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
 import type { Config } from "./config.js";
 import type { Db } from "./db/client.js";
@@ -35,6 +36,9 @@ declare module "fastify" {
   }
 }
 
+/** Public routes that look up a code or token from the URL: tightly limited, so guessing is slow. */
+const PUBLIC_LOOKUPS = new Set(["/api/referrals/code/:code", "/api/members/join-preview", "/api/company-invite/preview"]);
+
 export function buildApp(deps: AppDeps): FastifyInstance {
   const { db, mailer, config } = deps;
   // Fastify 5 treats a numeric trustProxy as "trust nothing", so express the hop
@@ -59,12 +63,21 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   // later, including by tests, are covered too.
   app.register(rateLimit, { global: false });
   app.after(() => {
+    // One hook (the plugin runs only the first per request); each group counts separately per address.
+    const group = (req: FastifyRequest) => {
+      const url = req.routeOptions.url ?? req.url;
+      if (url.startsWith("/api/auth/")) return "auth";
+      if (PUBLIC_LOOKUPS.has(url)) return "lookup";
+      return url.startsWith("/api/") ? "api" : null;
+    };
+    const max = { auth: config.authRateLimitPerMin, lookup: config.lookupRateLimitPerMin, api: config.apiRateLimitPerMin };
     app.addHook(
       "onRequest",
       app.rateLimit({
-        max: config.authRateLimitPerMin,
+        max: (req) => max[group(req) ?? "api"],
+        keyGenerator: (req) => `${group(req)}:${req.ip}`,
         timeWindow: "1 minute",
-        allowList: (req) => !(req.routeOptions.url ?? "").startsWith("/api/auth/"),
+        allowList: (req) => group(req) === null,
         errorResponseBuilder: (_req, ctx) => ({
           statusCode: ctx.statusCode,
           error: "Too Many Requests",
@@ -73,6 +86,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       }),
     );
   });
+  registerCrossSiteGuard(app, config.appUrl);
   registerSession(app);
 
   registerAuthRoutes(app);

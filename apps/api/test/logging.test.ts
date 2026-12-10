@@ -1,4 +1,5 @@
 import { Writable } from "node:stream";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SmtpMailer } from "../src/email/mailer.js";
 import { loggerOptions, redactUrl } from "../src/http/logging.js";
@@ -7,6 +8,7 @@ import { rejectingSmtpServer } from "./helpers/smtp.js";
 
 const TOKEN = "tok-3f9a1c7e5b2d4a6f8e0c";
 const ANSWER = "my-secret-answer-42";
+const PERSONAL = "ada.lovelace@personal.example";
 
 /** Collects the JSON lines the app logs. */
 function capture() {
@@ -115,6 +117,8 @@ describe("structured logs", () => {
       throw new Error("boom in a take route");
     });
     t.app.post("/api/echo-test", async () => ({ ok: true }));
+    // A failed query whose bound value is personal data.
+    t.app.get("/api/query-fail-test", async () => t.db.execute(sql`select ${PERSONAL}::int`));
   });
   afterAll(() => t.close());
 
@@ -147,6 +151,15 @@ describe("structured logs", () => {
       url: "/api/take/:token/answers-test?token=:token",
     });
     expect(error!.stack_trace).toMatch(/^Error: boom in a take route\n\s+at /);
+  });
+
+  it("a failed query logs its text and database error code, never the bound values", async () => {
+    log.lines.length = 0;
+    const res = await t.app.inject({ method: "GET", url: "/api/query-fail-test" });
+    expect(res.statusCode).toBe(500);
+    expect(log.lines.join("\n")).not.toContain(PERSONAL);
+    const error = log.entries().find((e) => e.severity === "ERROR");
+    expect(error!.stack_trace).toMatch(/^Error: Failed query: select \$1::int \(parameters omitted; database error 22P02\)\n\s+at /);
   });
 
   it("request bodies are never logged", async () => {

@@ -16,6 +16,7 @@ const cookieOf = (res: Res) => `sc_session=${res.cookies.find((x) => x.name === 
 
 const NOW = Date.UTC(2026, 11, 10, 12);
 const DAY = 86_400_000;
+const MINUTE = 60_000;
 const log = { info: () => {}, error: () => {} };
 
 describe("referrals and credits", () => {
@@ -151,9 +152,14 @@ describe("referrals and credits", () => {
     let o = await overview(w.cookie);
     expect(o.rows[0]).toMatchObject({ name: "friend@bakery.example", status: "invited" });
     expect(o.emailsLeft).toBe(19);
-    for (let i = 0; i < 19; i++) await call("POST", "/api/referrals", w.cookie, { email: `p${i}@many.example` });
+    for (let i = 0; i < 19; i++) {
+      t.clock.now += MINUTE;
+      expect((await call("POST", "/api/referrals", w.cookie, { email: `p${i}@many.example` })).statusCode).toBe(201);
+    }
+    t.clock.now += MINUTE;
     const over = await call("POST", "/api/referrals", w.cookie, { email: "one-more@many.example" });
     expect(over.statusCode).toBe(429);
+    t.clock.now = NOW;
 
     // Signing up with the invited address turns that row into the sign-up, without a second row.
     await signup("Bakery Co", code, "friend@bakery.example");
@@ -161,6 +167,62 @@ describe("referrals and credits", () => {
     expect(o.invited).toBe(20);
     expect(o.rows.find((r) => r.name === "Bakery Co")).toMatchObject({ status: "signed_up" });
     expect(o.rows.some((r) => r.name === "friend@bakery.example")).toBe(false);
+  });
+
+  it("referral emails need a confirmed address and wait a minute between sends", async () => {
+    const res = await call("POST", "/api/auth/signup", undefined, {
+      companyName: "Fresh Co",
+      name: "Fresh Owner",
+      email: "fresh@fresh.example",
+      password: PASSWORD,
+      acceptDpa: true,
+    });
+    const fresh = cookieOf(res);
+    const unverified = await call("POST", "/api/referrals", fresh, { email: "target@victim.example" });
+    expect(unverified.statusCode).toBe(403);
+    expect(unverified.json()).toEqual({ error: "Confirm your email address before inviting other companies." });
+
+    const w = await signup("Minute Co");
+    const before = t.mailer.sent.length;
+    expect((await call("POST", "/api/referrals", w.cookie, { email: "first@minute.example" })).statusCode).toBe(201);
+    t.clock.now += MINUTE - 1000;
+    const soon = await call("POST", "/api/referrals", w.cookie, { email: "second@minute.example" });
+    expect(soon.statusCode).toBe(429);
+    expect(soon.json()).toEqual({ error: "You can send one invitation a minute. Try again in a moment." });
+    t.clock.now += 1000;
+    expect((await call("POST", "/api/referrals", w.cookie, { email: "second@minute.example" })).statusCode).toBe(201);
+    t.clock.now = NOW;
+    // Only the two allowed emails went out, and none to the unverified company's target.
+    expect(t.mailer.sent.slice(before).map((m) => m.to)).toEqual(["first@minute.example", "second@minute.example"]);
+    expect(t.mailer.sent.some((m) => m.to === "target@victim.example")).toBe(false);
+  });
+
+  it("an address gets one referral email in 30 days, and all companies together send at most 200 a day", async () => {
+    const a = await signup("First Inviter");
+    const b = await signup("Second Inviter");
+    expect((await call("POST", "/api/referrals", a.cookie, { email: "popular@target.example" })).statusCode).toBe(201);
+    const twice = await call("POST", "/api/referrals", b.cookie, { email: "Popular@target.example" });
+    expect(twice.statusCode).toBe(429);
+    expect(twice.json()).toEqual({ error: "This address got an invitation to Vettora recently. Share your link instead." });
+    // 31 days later (moved in the data: sessions last 30 days).
+    await t.adminDb.update(referrals).set({ sentAt: new Date(NOW - 31 * DAY) }).where(eq(referrals.email, "popular@target.example"));
+    t.clock.now = NOW + MINUTE;
+    try {
+      expect((await call("POST", "/api/referrals", b.cookie, { email: "popular@target.example" })).statusCode).toBe(201);
+
+      // Fill the platform's daily budget.
+      const filler = await signup("Filler Co");
+      const sent = (await t.adminDb.select().from(referrals)).filter((r) => r.sentAt !== null && r.sentAt.getTime() >= t.clock.now - DAY).length;
+      await t.adminDb.insert(referrals).values(
+        Array.from({ length: 200 - sent }, (_, i) => ({ referrerWorkspaceId: filler.workspaceId, email: `bulk${i}@bulk.example`, sentAt: new Date(t.clock.now - 1000) })),
+      );
+      const paused = await call("POST", "/api/referrals", a.cookie, { email: "late@target.example" });
+      expect(paused.statusCode).toBe(429);
+      expect(paused.json()).toEqual({ error: "Invitations by email are paused for today. Share your link instead." });
+      await t.adminDb.delete(referrals).where(eq(referrals.referrerWorkspaceId, filler.workspaceId));
+    } finally {
+      t.clock.now = NOW;
+    }
   });
 
   it("an invitation that couldn't be emailed is not kept", async () => {
@@ -199,8 +261,10 @@ describe("referrals and credits", () => {
 
   it("deleting a company deletes its unanswered invitations and the addresses on the rest", async () => {
     const r = await signup("Leaving Co");
-    await call("POST", "/api/referrals", r.cookie, { email: "pending@example.test" });
-    await call("POST", "/api/referrals", r.cookie, { email: "joiner@example.test" });
+    expect((await call("POST", "/api/referrals", r.cookie, { email: "pending@example.test" })).statusCode).toBe(201);
+    t.clock.now += MINUTE;
+    expect((await call("POST", "/api/referrals", r.cookie, { email: "joiner@example.test" })).statusCode).toBe(201);
+    t.clock.now = NOW;
     await signup("Joined Co", (await overview(r.cookie)).code, "joiner@example.test");
     await deleteWorkspace(t.db, { id: r.userId }, r.workspaceId, "Leaving Co", NOW);
     const rows = await t.adminDb.select().from(referrals).where(eq(referrals.referrerWorkspaceId, r.workspaceId));

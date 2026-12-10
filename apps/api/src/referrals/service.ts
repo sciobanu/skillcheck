@@ -1,6 +1,6 @@
 import { and, count, desc, eq, gte, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
-import { withContext, withWorkspace, type Db, type Tx } from "../db/client.js";
+import { withContext, withPlatform, withWorkspace, type Db, type Tx } from "../db/client.js";
 import { memberships, referrals, users, workspaces } from "../db/schema.js";
 import { referralInvite } from "../email/templates.js";
 import type { Mailer } from "../email/mailer.js";
@@ -12,6 +12,10 @@ export const REFERRAL_CREDITS = 10;
 export const REFERRAL_CREDIT_LIMIT = 100;
 /** Invitation emails a company can send in a calendar month (UTC). */
 export const REFERRAL_EMAILS_PER_MONTH = 20;
+/** Abuse limits: a company sends one email a minute; an address gets one in 30 days; all companies send 200 a day. */
+export const REFERRAL_EMAIL_INTERVAL_MS = 60_000;
+export const REFERRAL_RECIPIENT_DAYS = 30;
+export const REFERRAL_EMAILS_PER_DAY = 200;
 /** Unanswered email invitations are deleted after this many months (the address is personal data). */
 export const REFERRAL_RETENTION_MONTHS = 3;
 
@@ -206,7 +210,11 @@ export async function sendReferralInvite(
   input: { workspaceId: string; userId: string; email: string },
 ): Promise<void> {
   const now = deps.now();
+  const [sender] = await deps.db.select({ verifiedAt: users.emailVerifiedAt }).from(users).where(eq(users.id, input.userId));
+  if (!sender?.verifiedAt) throw new HttpError(403, "Confirm your email address before inviting other companies.");
   const prepared = await withWorkspace(deps.db, input.workspaceId, async (tx) => {
+    // One send at a time per company, so the minute and month limits hold under parallel requests.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${input.workspaceId}, 0))`);
     const [w] = await tx
       .select({ name: workspaces.name, code: workspaces.referralCode })
       .from(workspaces)
@@ -226,6 +234,28 @@ export async function sendReferralInvite(
     if (n >= REFERRAL_EMAILS_PER_MONTH) {
       throw new HttpError(429, `You can send up to ${REFERRAL_EMAILS_PER_MONTH} invitations a month. Share your link instead.`);
     }
+    const [mine] = await tx
+      .select({ id: referrals.id })
+      .from(referrals)
+      .where(and(eq(referrals.referrerWorkspaceId, input.workspaceId), eq(referrals.email, input.email)));
+    if (mine) throw new HttpError(409, `You've already invited ${input.email}.`);
+    const [recent] = await tx
+      .select({ id: referrals.id })
+      .from(referrals)
+      .where(and(eq(referrals.referrerWorkspaceId, input.workspaceId), gte(referrals.sentAt, new Date(now - REFERRAL_EMAIL_INTERVAL_MS + 1))));
+    if (recent) throw new HttpError(429, "You can send one invitation a minute. Try again in a moment.");
+    // Across companies, which RLS hides from this one: counts only, nothing else is read.
+    const [{ toAddress, today }] = await withPlatform(deps.db, async (ptx) => {
+      const rows = await ptx
+        .select({
+          toAddress: sql<number>`count(*) filter (where ${referrals.email} = ${input.email} and ${referrals.sentAt} >= ${new Date(now - REFERRAL_RECIPIENT_DAYS * 86_400_000).toISOString()})`.mapWith(Number),
+          today: sql<number>`count(*) filter (where ${referrals.sentAt} >= ${new Date(now - 86_400_000).toISOString()})`.mapWith(Number),
+        })
+        .from(referrals);
+      return rows as [{ toAddress: number; today: number }];
+    });
+    if (toAddress > 0) throw new HttpError(429, "This address got an invitation to Vettora recently. Share your link instead.");
+    if (today >= REFERRAL_EMAILS_PER_DAY) throw new HttpError(429, "Invitations by email are paused for today. Share your link instead.");
     const [row] = await tx
       .insert(referrals)
       .values({ referrerWorkspaceId: input.workspaceId, email: input.email, invitedBy: input.userId, sentAt: new Date(now) })

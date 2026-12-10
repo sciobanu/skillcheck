@@ -38,6 +38,21 @@ export function errorReport(err: unknown): {
 } {
   return {
     "@type": "type.googleapis.com/google.devtools.clouderrorreporting.v1beta1.ReportedErrorEvent",
-    stack_trace: err instanceof Error && err.stack ? err.stack : String(err),
+    stack_trace: stackOf(err),
   };
+}
+
+/**
+ * A failed query's message lists its bound values (emails, names, answers, hashes), and so does the stack's first line.
+ * Keep the query text and the database error code; drop the values.
+ */
+function stackOf(err: unknown): string {
+  if (!(err instanceof Error)) return String(err);
+  const q = err as Error & { query?: unknown; params?: unknown; cause?: { code?: unknown } };
+  if (typeof q.query === "string" && "params" in q) {
+    const code = typeof q.cause?.code === "string" ? `; database error ${q.cause.code}` : "";
+    const frames = (err.stack ?? "").split("\n").filter((l) => /^\s+at /.test(l));
+    return [`${err.name}: Failed query: ${q.query} (parameters omitted${code})`, ...frames].join("\n");
+  }
+  return err.stack ?? String(err);
 }

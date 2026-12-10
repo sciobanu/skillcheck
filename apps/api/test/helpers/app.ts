@@ -11,6 +11,8 @@ export const testConfig: Config = {
   smtpUrl: "smtp://localhost:1025",
   mailFrom: "Vettora <no-reply@example.com>",
   authRateLimitPerMin: 1000,
+  apiRateLimitPerMin: 1000,
+  lookupRateLimitPerMin: 1000,
   inviteRateLimitPerHour: 1000,
   trustProxy: 0,
   platformAdminEmails: [],
