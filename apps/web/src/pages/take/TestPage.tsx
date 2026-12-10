@@ -10,6 +10,7 @@ import { clock, plural } from "./format";
 import { ThankYou } from "./ThankYou";
 import { serverDriver, useAttempt, type AttemptDriver } from "./useAttempt";
 import { Icon } from "../../ui/Icon";
+import { Toast } from "../../ui/Toast";
 
 const LARGE_KEY = "vettora-large-text";
 
@@ -49,21 +50,6 @@ function ServerTest() {
       </AuthCard>
     );
   return <Test driver={driver} done={done} logoUrl={take.data?.logoUrl ?? null} />;
-}
-
-function Toast({ message }: { message: { text: string; at: number } | null }) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    if (!message) return;
-    setOn(true);
-    const t = setTimeout(() => setOn(false), 3600);
-    return () => clearTimeout(t);
-  }, [message]);
-  return (
-    <div className={`toast${on ? " on" : ""}`} role="status">
-      {message?.text}
-    </div>
-  );
 }
 
 function useLargeText() {

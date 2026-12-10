@@ -21,6 +21,7 @@ import { downloadCandidatesCsv } from "./csv";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { EraseDialog } from "./EraseDialog";
 import { Icon } from "../../ui/Icon";
+import { Toast, type ToastMessage } from "../../ui/Toast";
 import { initials, MenuButton, type MenuItem } from "../../ui/MenuButton";
 
 const PILL: Record<CandidateStatus, string> = {
@@ -74,7 +75,7 @@ export function CandidatesPage() {
   const [asking, setAsking] = useState<{ title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null>(null);
   const [dialog, setDialog] = useState<{ candidate?: CandidateView } | null>(null);
   const [erasing, setErasing] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<ToastMessage | null>(null);
   const [actionError, setActionError] = useState<string>();
 
   const usage = useQuery({ queryKey: ["usage", workspaceId], queryFn: getUsage });
@@ -84,10 +85,9 @@ export function CandidatesPage() {
   const refresh = () => qc.invalidateQueries({ queryKey: ["candidates"] });
   const done = (text: string) => {
     setActionError(undefined);
-    setMessage(text);
+    setMessage({ text, at: Date.now() });
   };
   const failed = (e: Error) => {
-    setMessage("");
     setActionError(e.message);
   };
 
@@ -164,7 +164,7 @@ export function CandidatesPage() {
       ...c.invitations
         .filter((i) => i.state === "submitted" && i.retakesLeft === 0)
         .map((i) => ({
-          label: `Allow retake for ${i.projectName}`,
+          label: many ? `Allow retake for ${i.projectName}` : "Allow retake",
           icon: "restart_alt" as const,
           disabled: busy,
           onSelect: () =>
@@ -178,7 +178,7 @@ export function CandidatesPage() {
       { label: "Edit", icon: "pencil", onSelect: () => setDialog({ candidate: c }) },
       { separator: true },
       ...c.invitations.map((i) => ({
-        label: `Cancel ${i.projectName}`,
+        label: many ? `Cancel ${i.projectName}` : "Cancel invitation",
         icon: "cancel" as const,
         danger: true,
         disabled: busy,
@@ -275,7 +275,7 @@ export function CandidatesPage() {
         {usage.data && <UsageMeter usage={usage.data} />}
       </div>
       {usage.data?.reached && <LimitNotice usage={usage.data} />}
-      <p role="status" className="notice">{message}</p>
+      <Toast message={message} />
       {actionError && <p className="alert" role="alert">{actionError}</p>}
       {candidates.isError && <p className="alert" role="alert">{candidates.error.message}</p>}
       {candidates.isPending ? (

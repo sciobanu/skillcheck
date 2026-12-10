@@ -110,3 +110,19 @@ it("an icon-only button is named by ariaLabel", () => {
   render(<MenuButton label="" variant="icon" icon="more_vert" ariaLabel="More actions" items={[]} />);
   expect(screen.getByRole("button", { name: "More actions" })).toBeInTheDocument();
 });
+
+it("an item's count is read apart from its label", async () => {
+  const { user, button } = setup([
+    { label: "Not invited", count: 1, checked: false, onSelect: () => {} },
+    { label: "Edit", onSelect: () => {} },
+  ]);
+  await user.click(button);
+  expect(screen.getByRole("menuitemradio", { name: "Not invited (1)" })).toBeInTheDocument();
+  expect(screen.getByRole("menuitem", { name: "Edit" })).toBeInTheDocument();
+});
+
+it("a long heading sub keeps its full text as a title", async () => {
+  const { user, button } = setup([{ heading: "Ada", sub: "a-very-long-address@example.test" }]);
+  await user.click(button);
+  expect(screen.getByText("a-very-long-address@example.test")).toHaveAttribute("title", "a-very-long-address@example.test");
+});

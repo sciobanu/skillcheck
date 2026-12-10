@@ -355,6 +355,16 @@ it("organizations are listed in the profile menu and switching works", async () 
   await waitFor(() => expect(switched).toEqual(["w2"]));
 });
 
+it("choosing the current organization does not switch", async () => {
+  const switched: string[] = [];
+  setup("/app", two, (id) => switched.push(id));
+  await userEvent.click(await screen.findByRole("button", { name: "Account" }));
+  await userEvent.click(screen.getByRole("menuitemradio", { name: "Acme" }));
+  expect(screen.queryByRole("menu")).toBeNull();
+  await new Promise((r) => setTimeout(r, 50));
+  expect(switched).toEqual([]);
+});
+
 it("a single organization shows no switcher in the profile menu", async () => {
   setup("/app", () => ({ ...two(), workspaces: [ws("w1", "Acme", true)] }));
   await userEvent.click(await screen.findByRole("button", { name: "Account" }));

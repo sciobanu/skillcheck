@@ -100,7 +100,7 @@ export function MenuButton({
               return (
                 <div key={i} role="presentation" className="menu-hd">
                   <b>{item.heading}</b>
-                  {item.sub && <span>{item.sub}</span>}
+                  {item.sub && <span title={item.sub}>{item.sub}</span>}
                 </div>
               );
             const radio = item.checked !== undefined;
@@ -110,6 +110,7 @@ export function MenuButton({
                 type="button"
                 role={radio ? "menuitemradio" : "menuitem"}
                 aria-checked={radio ? item.checked : undefined}
+                aria-label={item.count !== undefined ? `${item.label} (${item.count})` : undefined}
                 tabIndex={-1}
                 disabled={item.disabled}
                 className={`mi${item.danger ? " danger" : ""}`}

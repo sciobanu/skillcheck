@@ -23,7 +23,7 @@ const noProject = () => new HttpError(404, "Project not found.");
 type Prepared = { view: InvitationView; to: string; mail: ReturnType<typeof candidateInvite> };
 
 /** Spec 5.1: nothing is sent to candidates before the signed-in person's own email is confirmed. */
-export async function requireVerifiedEmail(app: FastifyInstance, userId: string): Promise<void> {
+async function requireVerifiedEmail(app: FastifyInstance, userId: string): Promise<void> {
   const [u] = await app.db.select({ verifiedAt: users.emailVerifiedAt }).from(users).where(eq(users.id, userId));
   if (!u?.verifiedAt) throw new HttpError(403, "Confirm your email address before inviting candidates.");
 }

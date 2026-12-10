@@ -110,7 +110,9 @@ export function AppShell() {
                 label: w.name,
                 checked: w.id === current?.id,
                 disabled: switcher.isPending,
-                onSelect: () => switcher.mutate(w.id),
+                onSelect: () => {
+                  if (w.id !== current?.id) switcher.mutate(w.id);
+                },
               })),
             ]
           : []),

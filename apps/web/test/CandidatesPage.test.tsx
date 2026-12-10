@@ -6,7 +6,13 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { CandidateView, InvitationView, ProjectSummary, Usage } from "../src/api";
 
-afterEach(() => vi.unstubAllGlobals());
+const { createObjectURL, revokeObjectURL } = URL;
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+  URL.createObjectURL = createObjectURL;
+  URL.revokeObjectURL = revokeObjectURL;
+});
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -248,7 +254,9 @@ it("copy invitation link copies the link and says so", async () => {
 
   await userEvent.click(await screen.findByRole("button", { name: "Copy invitation link" }));
 
-  expect(await screen.findByText("Invitation link copied")).toBeVisible();
+  const toast = await screen.findByText("Invitation link copied");
+  expect(toast).toHaveClass("toast", "on");
+  expect(toast).toHaveAttribute("aria-live", "polite");
   expect(writeText).toHaveBeenCalledWith("https://app.example.test/take/abc");
 });
 
@@ -286,7 +294,7 @@ it("no copy button for not invited, expired or submitted-only candidates", async
 it("the row menu has Invite to another project, Resend invitation, Edit and Delete", async () => {
   setup({ candidates: [candidate({ ...cara, invitations: [cara.invitations[0]!] })] });
   await openRowMenu("Cara Dinu");
-  expect(menuItems()).toEqual(["Invite to another project", "Resend invitation", "Edit", "Cancel Backend round", "Delete"]);
+  expect(menuItems()).toEqual(["Invite to another project", "Resend invitation", "Edit", "Cancel invitation", "Delete"]);
 });
 
 it("with several invitations the row menu names the project", async () => {
@@ -342,7 +350,6 @@ it("Download CSV exports the visible rows", async () => {
     r.readAsText(created[0]!);
   });
   expect(text.replace(/^﻿/, "")).toBe("Name,Email,Status,Projects,Extra time\nCara Dinu,cara@example.test,Expired,\"Backend round; Old round\",");
-  click.mockRestore();
 });
 
 it("new candidate creates and invites the ticked projects", async () => {
@@ -555,7 +562,7 @@ it("allow retake asks in the app dialog, calls the API and shows the status", as
     respond: (c) => (c.url === "/api/invitations/i1/retake" ? json({ ...done, state: "invited", retakesLeft: 1 }) : undefined),
   });
   await openRowMenu("Ana Popescu");
-  await userEvent.click(screen.getByRole("menuitem", { name: "Allow retake for Backend round" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Allow retake" }));
 
   const ask = await screen.findByRole("dialog", { name: "Allow retake" });
   expect(
