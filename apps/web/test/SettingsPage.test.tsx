@@ -182,6 +182,11 @@ it("a member who isn't the owner sees read-only settings", async () => {
   expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
 });
 
+it("says older candidate data is deleted every hour", async () => {
+  setup(settings());
+  expect(await screen.findByText("Older candidate data is deleted automatically every hour.")).toBeVisible();
+});
+
 it("the notification switch saves", async () => {
   const calls = setup(settings({ isOwner: false }));
   const box = await screen.findByRole("checkbox", { name: "Email me when a candidate submits" });

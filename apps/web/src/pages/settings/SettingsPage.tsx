@@ -229,7 +229,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
             ))}
           </select>
         </label>
-        <p className="hint">Older candidate data is deleted automatically every day.</p>
+        <p className="hint">Older candidate data is deleted automatically every hour.</p>
 
         <FormError message={save.error?.message} />
         {savedNote && <p role="status">Settings saved.</p>}
