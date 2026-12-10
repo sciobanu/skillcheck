@@ -33,8 +33,13 @@ const Icon = ({ name }: { name: string }) => (
 
 /** The workspace's brand, privacy notice and data retention; only the owner can change them. */
 export function SettingsPage() {
-  const qc = useQueryClient();
   const workspaceId = useMe().data?.currentWorkspaceId;
+  // Each workspace gets a fresh form: unsaved changes never carry over to another workspace.
+  return <Settings key={workspaceId ?? ""} workspaceId={workspaceId} />;
+}
+
+function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
+  const qc = useQueryClient();
   const key = ["settings", workspaceId];
   const settings = useQuery({ queryKey: key, queryFn: getSettings });
   // Unsaved changes; null shows the saved values.

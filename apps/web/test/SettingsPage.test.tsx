@@ -183,3 +183,56 @@ it("every input has a label", async () => {
   expect(controls.length).toBeGreaterThan(10);
   for (const c of controls) expect(c).toHaveAccessibleName();
 });
+
+it("unsaved changes are dropped when the workspace changes", async () => {
+  let currentId = "w1";
+  const byId: Record<string, WorkspaceSettings> = { w1: settings(), w2: settings({ name: "Globex" }) };
+  const calls: { method: string; url: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, url, body });
+      if (url === "/api/me")
+        return json({
+          ...me(true),
+          workspaces: [
+            { id: "w1", name: "Acme", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null },
+            { id: "w2", name: "Globex", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null },
+          ],
+          currentWorkspaceId: currentId,
+        });
+      if (url === "/api/workspaces/current" && method === "POST") {
+        currentId = body.workspaceId;
+        return json({ ok: true });
+      }
+      if (url === "/api/settings" && method === "GET") return json(byId[currentId]);
+      if (url === "/api/settings" && method === "PATCH") return json((byId[currentId] = { ...byId[currentId]!, ...body }));
+      return json({ error: "unexpected " + url }, 500);
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/app/settings"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+
+  const name = await screen.findByLabelText("Organisation name");
+  await userEvent.type(name, " Ltd");
+  await userEvent.click(screen.getByRole("button", { name: "Colour #d81b60" }));
+  await userEvent.selectOptions(screen.getByLabelText("Workspace"), "w2");
+
+  await waitFor(() => expect(screen.getByLabelText("Organisation name")).toHaveValue("Globex"));
+  expect(screen.getByRole("button", { name: "Colour #0b57d0" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+  await waitFor(() => expect(calls.some((c) => c.method === "PATCH")).toBe(true));
+  expect(calls.find((c) => c.method === "PATCH")?.body).toEqual({
+    name: "Globex",
+    brandColor: "#0b57d0",
+    privacyNotice: "",
+    retentionMonths: 6,
+  });
+});
