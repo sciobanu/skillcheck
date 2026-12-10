@@ -59,6 +59,7 @@ function setup() {
           user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
           workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true, privacyNotice: "Acme keeps your answers for six months." }],
           currentWorkspaceId: "w1",
+          blockedOwned: [],
         });
       if (url === "/api/projects/p1") return json(detail());
       return json({ error: "unexpected " + url }, 500);

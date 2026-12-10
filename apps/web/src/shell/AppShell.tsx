@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { acceptDpa, ApiError, resendVerification, signOut, switchWorkspace } from "../api";
+import { acceptDpa, ApiError, eraseCandidateInBlocked, resendVerification, signOut, switchWorkspace } from "../api";
+import { EraseDialog } from "../pages/candidates/EraseDialog";
 import { useBrand } from "../theme/palette";
 import { useMe } from "./useMe";
 
@@ -39,6 +40,31 @@ function DpaBanner({ workspace }: { workspace: string }) {
       </button>
       {accept.error && <span role="alert">{accept.error.message}</span>}
     </div>
+  );
+}
+
+/** The owner of a blocked company can still delete everything about a candidate's email address. */
+function BlockedErase({ workspace }: { workspace: { id: string; name: string } }) {
+  const headingId = useId();
+  const [erasing, setErasing] = useState(false);
+  const [message, setMessage] = useState("");
+  return (
+    <section aria-labelledby={headingId}>
+      <h2 id={headingId}>Delete candidate data for {workspace.name}</h2>
+      <p>Your organization's access is blocked, but you can still delete everything about a candidate's email address.</p>
+      <button className="btn text danger" type="button" onClick={() => setErasing(true)}>Delete by email</button>
+      <p role="status" className="notice">{message}</p>
+      {erasing && (
+        <EraseDialog
+          erase={(email) => eraseCandidateInBlocked(workspace.id, email)}
+          onClose={() => setErasing(false)}
+          onErased={(email) => {
+            setErasing(false);
+            setMessage(`Everything about ${email} is deleted.`);
+          }}
+        />
+      )}
+    </section>
   );
 }
 
@@ -84,7 +110,12 @@ export function AppShell() {
   ) : first ? (
     <p role="status">Switching workspace…</p>
   ) : (
-    <p>You don't have access to any organization. If your organization's access was blocked, contact Vettora support.</p>
+    <>
+      <p>You don't have access to any organization. If your organization's access was blocked, contact Vettora support.</p>
+      {data.blockedOwned.map((w) => (
+        <BlockedErase key={w.id} workspace={w} />
+      ))}
+    </>
   );
 
   return (

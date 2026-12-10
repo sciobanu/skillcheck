@@ -80,6 +80,7 @@ it.each(["/", "/somewhere-else"])("the app opens %s at /app, without the landing
     workspaces: [{ id: "w1", name: "Acme", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true }],
     currentWorkspaceId: "w1",
     platformAdmin: false,
+    blockedOwned: [],
   };
   vi.stubGlobal(
     "fetch",

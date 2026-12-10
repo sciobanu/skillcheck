@@ -61,6 +61,7 @@ function setup(companies: PlatformCompany[], platformAdmin = true, funnel: Funne
           workspaces: [{ id: "w0", name: "Vettora Ops", isOwner: true, dpaAccepted: true }],
           currentWorkspaceId: "w0",
           platformAdmin,
+          blockedOwned: [],
         });
       if (url === "/api/projects") return json([]);
       if (url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 25, reached: false, invitesSent: 0, inviteLimit: 250 });

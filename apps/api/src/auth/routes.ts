@@ -126,6 +126,15 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         .where(and(eq(memberships.userId, user.id), eq(workspaces.status, "active")))
         .orderBy(asc(memberships.createdAt)),
     );
+    // A blocked company's owner can still erase its candidates (the company stays the data controller).
+    const blockedOwned = await withUser(app.db, user.id, (tx) =>
+      tx
+        .select({ id: workspaces.id, name: workspaces.name })
+        .from(memberships)
+        .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
+        .where(and(eq(memberships.userId, user.id), eq(memberships.isOwner, true), eq(workspaces.status, "blocked")))
+        .orderBy(asc(memberships.createdAt)),
+    );
     return {
       user: { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt },
       // The notice candidates are shown (the default when the workspace has none): the preview shows it too.
@@ -137,6 +146,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       })),
       currentWorkspaceId: req.workspaceId,
       platformAdmin: await isPlatformAdmin(app, user),
+      blockedOwned,
     };
   });
 }

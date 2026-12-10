@@ -15,6 +15,7 @@ import {
 import {
   acceptInvite,
   deleteWorkspace,
+  eraseForBlockedOwner,
   inviteMember,
   isMemberOf,
   listMembers,
@@ -96,6 +97,17 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     async (req, reply) => {
       await deleteWorkspace(app.db, req.user!, req.workspaceId!, req.body.confirmName, app.now());
       return reply.code(204).send();
+    },
+  );
+
+  // Only for the owner of a blocked company: active ones use POST /api/candidates/erase.
+  r.post(
+    "/api/workspaces/:id/erase-candidate",
+    { preHandler: requireUser, schema: { params: z.object({ id: z.string() }), body: z.object({ email }) } },
+    async (req) => {
+      if (!UUID.test(req.params.id)) throw new HttpError(404, "Not found");
+      await eraseForBlockedOwner(app.db, req.user!.id, req.params.id, req.body.email);
+      return { ok: true };
     },
   );
 

@@ -69,6 +69,8 @@ export type Me = {
   workspaces: Workspace[];
   currentWorkspaceId: string | null;
   platformAdmin: boolean;
+  /** Blocked companies the user owns: they can still erase candidates there, and nothing else. */
+  blockedOwned: { id: string; name: string }[];
 };
 export type Member = { userId: string; name: string; email: string; isOwner: boolean };
 
@@ -221,6 +223,9 @@ export const updateCandidate = (id: string, b: { name?: string; email?: string; 
 export const deleteCandidate = (id: string) => request<void>("DELETE", `/api/candidates/${encodeURIComponent(id)}`);
 /** Deletes the candidate with this email, if any; the answer is the same either way. */
 export const eraseCandidate = (email: string) => request<{ ok: true }>("POST", "/api/candidates/erase", { email });
+/** The same, for the owner of a blocked company. */
+export const eraseCandidateInBlocked = (workspaceId: string, email: string) =>
+  request<{ ok: true }>("POST", `/api/workspaces/${encodeURIComponent(workspaceId)}/erase-candidate`, { email });
 export const inviteCandidate = (candidateId: string, projectId: string) =>
   request<InvitationView>("POST", `/api/candidates/${encodeURIComponent(candidateId)}/invitations`, { projectId });
 export const resendInvitation = (id: string) =>

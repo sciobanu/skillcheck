@@ -63,6 +63,7 @@ function setup(projects: ProjectSummary[], templates: TemplateSummary[] = [], st
         user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
         workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
         currentWorkspaceId: "w1",
+        blockedOwned: [],
       });
     if (url === "/api/projects" && init?.method === "GET") return json(projects);
     if (url === "/api/templates") return json(templates);

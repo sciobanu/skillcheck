@@ -5,6 +5,7 @@ import { findUserByEmail, isUniqueViolation, type AuthDeps } from "../auth/servi
 import { consumeEmailToken, createEmailToken, MEMBER_INVITE_TTL_MS, peekEmailToken } from "../auth/tokens.js";
 import { withContext, withUser, withWorkspace, type Db } from "../db/client.js";
 import { candidates, emailTokens, memberships, projects, usage, users, workspaces } from "../db/schema.js";
+import { eraseCandidate } from "../candidates/service.js";
 import { memberInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { isWorkspaceActive, WORKSPACE_BLOCKED } from "../http/session.js";
@@ -196,5 +197,22 @@ export async function deleteWorkspace(
       .update(workspaces)
       .set({ status: "deleted", deletedAt: new Date(now), logo: null, privacyNotice: "" })
       .where(eq(workspaces.id, workspaceId));
+  });
+}
+
+/**
+ * The owner of a blocked company deletes everything about a candidate's email address (the company stays the data
+ * controller). Active companies use POST /api/candidates/erase; the answer is the same whether or not a candidate had it.
+ */
+export async function eraseForBlockedOwner(db: Db, callerId: string, workspaceId: string, email: string): Promise<void> {
+  await withWorkspace(db, workspaceId, async (tx) => {
+    const [row] = await tx
+      .select({ status: workspaces.status, isOwner: memberships.isOwner })
+      .from(workspaces)
+      .leftJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.userId, callerId)))
+      .where(eq(workspaces.id, workspaceId));
+    if (!row || row.status === "deleted") throw new HttpError(404, "Not found");
+    if (!row.isOwner || row.status !== "blocked") throw new HttpError(403, NOT_OWNER);
+    await eraseCandidate(tx, workspaceId, email);
   });
 }

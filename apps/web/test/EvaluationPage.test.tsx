@@ -106,6 +106,7 @@ function setup(
           user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
           workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true, ...workspace }],
           currentWorkspaceId: "w1",
+          blockedOwned: [],
         });
       if (url === "/api/evaluations/att1" && method === "GET") return json(current);
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;

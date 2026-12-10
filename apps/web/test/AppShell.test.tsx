@@ -69,6 +69,7 @@ it("owner sees members with owner actions, the invite form and the unverified ba
     workspaces: [ws("w1", "Acme", true)],
     currentWorkspaceId: "w1",
     platformAdmin: false,
+    blockedOwned: [],
   }));
 
   expect(await screen.findByText("Bob Member")).toBeVisible();
@@ -84,6 +85,7 @@ it("a non-owner can invite but has no owner actions and can leave", async () => 
     workspaces: [ws("w1", "Acme", false)],
     currentWorkspaceId: "w1",
     platformAdmin: false,
+    blockedOwned: [],
   }));
 
   expect(await screen.findByText("Ada Owner")).toBeVisible();
@@ -98,6 +100,7 @@ const unverified = (): Me => ({
   workspaces: [ws("w1", "Acme", true)],
   currentWorkspaceId: "w1",
   platformAdmin: false,
+  blockedOwned: [],
 });
 
 it("resends the verification link and shows a confirmation", async () => {
@@ -133,6 +136,7 @@ it("switches to the first workspace when the current one is not the user's", asy
       workspaces: [ws("w1", "Acme", true), ws("w2", "Globex", false)],
       currentWorkspaceId: current,
       platformAdmin: false,
+      blockedOwned: [],
     }),
     (id) => (current = id),
   );
@@ -152,6 +156,7 @@ it("the rail has a Candidates link to /app/candidates", async () => {
     workspaces: [ws("w1", "Acme", true)],
     currentWorkspaceId: "w1",
     platformAdmin: false,
+    blockedOwned: [],
   }));
   const link = await screen.findByRole("link", { name: /Candidates/ });
   expect(link).toHaveAttribute("href", "/app/candidates");
@@ -163,6 +168,7 @@ it("the Platform link shows only for platform admins", async () => {
     workspaces: [ws("w1", "Acme", true)],
     currentWorkspaceId: "w1",
     platformAdmin,
+    blockedOwned: [],
   });
   setup("/app", me(false));
   await screen.findByRole("link", { name: /Candidates/ });
@@ -183,6 +189,7 @@ it("a user with no organization left, e.g. a blocked one, is told to contact Vet
       workspaces: [],
       currentWorkspaceId: null,
       platformAdmin: false,
+      blockedOwned: [],
     }),
     onSwitch,
   );
@@ -193,6 +200,41 @@ it("a user with no organization left, e.g. a blocked one, is told to contact Vet
     ),
   ).toBeVisible();
   expect(onSwitch).not.toHaveBeenCalled();
+  expect(screen.queryByRole("heading", { name: /Delete candidate data/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Delete by email" })).toBeNull();
+});
+
+it("the owner of a blocked company can still delete everything about a candidate's email address", async () => {
+  const fetchMock = setup("/app", () => ({
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+    workspaces: [],
+    currentWorkspaceId: null,
+    platformAdmin: false,
+    blockedOwned: [{ id: "w9", name: "Gone Co" }],
+  }));
+  const base = fetchMock.getMockImplementation()!;
+  fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+    url === "/api/workspaces/w9/erase-candidate" && init?.method === "POST" ? json({ ok: true }) : base(url, init),
+  );
+
+  expect(await screen.findByText(/You don't have access to any organization/)).toBeVisible();
+  const section = screen.getByRole("region", { name: "Delete candidate data for Gone Co" });
+  expect(
+    within(section).getByText(
+      "Your organization's access is blocked, but you can still delete everything about a candidate's email address.",
+    ),
+  ).toBeVisible();
+  await userEvent.click(within(section).getByRole("button", { name: "Delete by email" }));
+  const dialog = await screen.findByRole("dialog", { name: "Delete everything about an email address" });
+  await userEvent.type(within(dialog).getByLabelText("Email address"), "bea@example.test");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete everything" }));
+
+  expect(await within(section).findByText("Everything about bea@example.test is deleted.")).toBeVisible();
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/workspaces/w9/erase-candidate",
+    expect.objectContaining({ method: "POST", body: JSON.stringify({ email: "bea@example.test" }) }),
+  );
+  expect(screen.queryByRole("dialog", { name: "Delete everything about an email address" })).toBeNull();
 });
 
 it("applies the workspace brand colour and logo", async () => {
@@ -201,6 +243,7 @@ it("applies the workspace brand colour and logo", async () => {
     workspaces: [{ ...ws("w1", "Acme", true), brandColor: "#d81b60", logoUrl: "/api/logos/w1/0123456789abcdef" }],
     currentWorkspaceId: "w1",
     platformAdmin: false,
+    blockedOwned: [],
   }));
 
   const logo = await screen.findByRole("img", { name: "Acme" });
@@ -216,6 +259,7 @@ it("the owner sees the agreement banner until accepting", async () => {
     workspaces: [{ ...ws("w1", "Acme", true), dpaAccepted: accepted }],
     currentWorkspaceId: "w1",
     platformAdmin: false,
+    blockedOwned: [],
   }));
   const base = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -240,6 +284,7 @@ it("a member who isn't the owner doesn't see the agreement banner", async () => 
     workspaces: [{ ...ws("w1", "Acme", false), dpaAccepted: false }],
     currentWorkspaceId: "w1",
     platformAdmin: false,
+    blockedOwned: [],
   }));
   expect(await screen.findByText("Ada Owner")).toBeVisible();
   expect(screen.queryByText(/data-processing agreement/)).toBeNull();

@@ -55,6 +55,7 @@ describe("auth", () => {
       ],
       currentWorkspaceId: body.workspaceId,
       platformAdmin: false,
+      blockedOwned: [],
     });
     expect(lastMailTo("ana@example.com").text).toContain("http://localhost:5173/verify?token=");
   });

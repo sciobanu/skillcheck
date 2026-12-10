@@ -31,6 +31,7 @@ const me = (isOwner: boolean): Me => ({
   workspaces: [{ id: "w1", name: "Acme", isOwner, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true }],
   currentWorkspaceId: "w1",
   platformAdmin: false,
+  blockedOwned: [],
 });
 
 function setup(initial: WorkspaceSettings) {
@@ -256,6 +257,7 @@ it("unsaved changes are dropped when the workspace changes", async () => {
             { id: "w2", name: "Globex", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true },
           ],
           currentWorkspaceId: currentId,
+          blockedOwned: [],
         });
       if (url === "/api/workspaces/current" && method === "POST") {
         currentId = body.workspaceId;

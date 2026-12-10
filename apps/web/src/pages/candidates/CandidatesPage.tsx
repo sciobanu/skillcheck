@@ -1,10 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import {
   allowRetake,
   cancelInvitation,
   deleteCandidate,
-  eraseCandidate,
   getCandidates,
   getInvitationLink,
   getProjects,
@@ -20,8 +19,7 @@ import { ImportDialog } from "./ImportDialog";
 import { InvitationChip } from "./InvitationChip";
 import { candidateStatus, STATUS_LABEL, STATUS_ORDER, type CandidateStatus } from "./status";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
-import { Dialog } from "../../ui/Dialog";
-import { FormError } from "../AuthCard";
+import { EraseDialog } from "./EraseDialog";
 
 const TONE: Record<CandidateStatus, string> = {
   in_progress: "pri",
@@ -49,35 +47,6 @@ function UsageLine({ usage }: { usage: Usage }) {
         </p>
       )}
     </>
-  );
-}
-
-/** "Delete everything about this email address": the answer is the same whether or not a candidate had it. */
-function EraseDialog({ onClose, onErased }: { onClose: () => void; onErased: (email: string) => void }) {
-  const [email, setEmail] = useState("");
-  const erase = useMutation({ mutationFn: eraseCandidate, onSuccess: (_, sent) => onErased(sent) });
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    erase.mutate(email.trim());
-  };
-  return (
-    <Dialog open title="Delete everything about an email address" onClose={onClose}>
-      <form onSubmit={submit}>
-        <p className="muted">
-          Deletes the candidate with this email address, with their invitations, answers and decisions. This can't be undone.
-          Copies in backups are gone within 30 days.
-        </p>
-        <label className="tf">
-          <span>Email address</span>
-          <input type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <FormError message={erase.error?.message} />
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled danger" type="submit" disabled={erase.isPending}>Delete everything</button>
-        </div>
-      </form>
-    </Dialog>
   );
 }
 

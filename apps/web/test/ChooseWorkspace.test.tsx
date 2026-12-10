@@ -17,6 +17,7 @@ const me = (workspaces: Me["workspaces"]): Me => ({
   workspaces,
   currentWorkspaceId: workspaces[0]?.id ?? null,
   platformAdmin: false,
+  blockedOwned: [],
 });
 const ACME = { id: "w1", name: "Acme", isOwner: true, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };
 const GLOBEX = { id: "w2", name: "Globex", isOwner: false, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };

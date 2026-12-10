@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { users, workspaces } from "../src/db/schema.js";
+import { candidates, invitations, projects, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 import { PASSWORD, takeKit } from "./helpers/take.js";
 
@@ -41,6 +41,7 @@ describe("platform admin blocks a company", () => {
     (await call("GET", "/api/me", cookie)).json() as {
       workspaces: Array<{ id: string }>;
       currentWorkspaceId: string | null;
+      blockedOwned: Array<{ id: string; name: string }>;
     };
 
   async function signup(email: string, companyName = `Company ${++n}`) {
@@ -191,6 +192,112 @@ describe("platform admin blocks a company", () => {
     expect((await call("GET", "/api/projects", ops.cookie)).statusCode).toBe(403);
     expect((await call("GET", "/api/platform/companies", ops.cookie)).statusCode).toBe(200);
     expect((await unblock(ops.workspaceId)).statusCode).toBe(200);
+  });
+
+  describe("the owner of a blocked company can still erase candidates", () => {
+    const eraseIn = (workspaceId: string, cookie: string | undefined, email: string) =>
+      call("POST", `/api/workspaces/${workspaceId}/erase-candidate`, cookie, { email });
+    /** A candidate with one invitation, added while the company is active. */
+    async function candidate(ws: { cookie: string; workspaceId: string }, email: string) {
+      const res = await call("POST", "/api/candidates", ws.cookie, { name: "Bea Lane", email });
+      expect(res.statusCode).toBe(201);
+      const id = res.json().id as string;
+      const [p] = await t.adminDb.insert(projects).values({ workspaceId: ws.workspaceId, name: "Support" }).returning();
+      await t.adminDb
+        .insert(invitations)
+        .values({ workspaceId: ws.workspaceId, projectId: p!.id, candidateId: id, expiresAt: new Date(t.clock.now + 86400000) });
+      return id;
+    }
+    const exists = async (id: string) => (await t.adminDb.select().from(candidates).where(eq(candidates.id, id))).length === 1;
+
+    it("erases the candidate with their invitations, answers the same for an unknown email, and nothing else", async () => {
+      const owner = await signup("erase-blocked-owner@example.test", "Erase Co");
+      const bea = await candidate(owner, "bea.lane@example.test");
+      const other = await candidate(owner, "cid@example.test");
+      expect((await block(owner.workspaceId)).statusCode).toBe(200);
+
+      const res = await eraseIn(owner.workspaceId, owner.cookie, " BEA.LANE@example.TEST ");
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ ok: true });
+      expect(await exists(bea)).toBe(false);
+      expect(await t.adminDb.select().from(invitations).where(eq(invitations.candidateId, bea))).toEqual([]);
+      expect(await exists(other)).toBe(true);
+
+      const unknown = await eraseIn(owner.workspaceId, owner.cookie, "nobody@example.test");
+      expect(unknown.statusCode).toBe(200);
+      expect(unknown.json()).toEqual({ ok: true });
+      expect((await eraseIn(owner.workspaceId, owner.cookie, "not an email")).statusCode).toBe(400);
+      expect((await eraseIn(owner.workspaceId, undefined, "cid@example.test")).statusCode).toBe(401);
+      expect(await exists(other)).toBe(true);
+      // Still blocked for everything else.
+      expect((await call("GET", "/api/candidates", owner.cookie)).statusCode).toBe(403);
+      expect(await statusOf(owner.workspaceId)).toBe("blocked");
+    });
+
+    it("doesn't reach another workspace", async () => {
+      const a = await signup("erase-reach-a@example.test", "Reach A");
+      const b = await signup("erase-reach-b@example.test", "Reach B");
+      const inA = await candidate(a, "same@example.test");
+      const inB = await candidate(b, "same@example.test");
+      expect((await block(a.workspaceId)).statusCode).toBe(200);
+      expect((await block(b.workspaceId)).statusCode).toBe(200);
+      expect((await eraseIn(a.workspaceId, a.cookie, "same@example.test")).statusCode).toBe(200);
+      expect(await exists(inA)).toBe(false);
+      expect(await exists(inB)).toBe(true);
+      // Nor with another company's id.
+      const res = await eraseIn(b.workspaceId, a.cookie, "same@example.test");
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toEqual({ error: "Only the owner can do this." });
+      expect(await exists(inB)).toBe(true);
+    });
+
+    it("a member who isn't the owner gets 403", async () => {
+      const owner = await signup("erase-member-owner@example.test", "Member Co");
+      const member = await signup("erase-member@example.test");
+      const token = await inviteToken(owner.cookie, "erase-member@example.test");
+      expect((await call("POST", "/api/members/accept", member.cookie, { token })).statusCode).toBe(200);
+      const bea = await candidate(owner, "bea@example.test");
+      expect((await block(owner.workspaceId)).statusCode).toBe(200);
+
+      const res = await eraseIn(owner.workspaceId, member.cookie, "bea@example.test");
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toEqual({ error: "Only the owner can do this." });
+      expect(await exists(bea)).toBe(true);
+    });
+
+    it("the owner can't use it on an active company, a deleted one or an unknown id", async () => {
+      const owner = await signup("erase-active-owner@example.test", "Active Co");
+      const bea = await candidate(owner, "bea@example.test");
+      const active = await eraseIn(owner.workspaceId, owner.cookie, "bea@example.test");
+      expect(active.statusCode).toBe(403);
+      expect(active.json()).toEqual({ error: "Only the owner can do this." });
+      expect(await exists(bea)).toBe(true);
+
+      const gone = await signup("erase-deleted-owner@example.test", "Deleted Co");
+      expect((await block(gone.workspaceId)).statusCode).toBe(200);
+      await t.adminDb.update(workspaces).set({ status: "deleted", deletedAt: new Date(t.clock.now) }).where(eq(workspaces.id, gone.workspaceId));
+      expect((await eraseIn(gone.workspaceId, gone.cookie, "bea@example.test")).statusCode).toBe(404);
+
+      for (const id of ["00000000-0000-4000-8000-000000000000", "not-a-uuid"]) {
+        expect((await eraseIn(id, owner.cookie, "bea@example.test")).statusCode).toBe(404);
+      }
+    });
+
+    it("/api/me lists blocked companies the user owns, never active, deleted or merely joined ones", async () => {
+      const owner = await signup("listed-owner@example.test", "Listed Co");
+      const member = await signup("listed-member@example.test", "Member Own Co");
+      const token = await inviteToken(owner.cookie, "listed-member@example.test");
+      expect((await call("POST", "/api/members/accept", member.cookie, { token })).statusCode).toBe(200);
+      expect((await me(owner.cookie)).blockedOwned).toEqual([]);
+
+      expect((await block(owner.workspaceId)).statusCode).toBe(200);
+      expect((await me(owner.cookie)).blockedOwned).toEqual([{ id: owner.workspaceId, name: "Listed Co" }]);
+      expect((await me(member.cookie)).blockedOwned).toEqual([]);
+
+      // Deleted (membership kept here, to check the status filter on its own).
+      await t.adminDb.update(workspaces).set({ status: "deleted", deletedAt: new Date(t.clock.now) }).where(eq(workspaces.id, owner.workspaceId));
+      expect((await me(owner.cookie)).blockedOwned).toEqual([]);
+    });
   });
 
   describe("candidates are unaffected", () => {

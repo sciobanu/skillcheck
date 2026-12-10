@@ -23,6 +23,7 @@ it("previews, imports and shows each row's result", async () => {
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
           workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
           currentWorkspaceId: "w1",
+          blockedOwned: [],
         });
       if (url === "/api/usage") {
         usageCalls++;
@@ -98,6 +99,7 @@ it("picking the same file again works after reading it", async () => {
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
           workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
           currentWorkspaceId: "w1",
+          blockedOwned: [],
         });
       if (url === "/api/usage")
         return json({ month: "2026-12", started: 0, cap: 25, reached: false, invitesSent: 0, inviteLimit: 100 });

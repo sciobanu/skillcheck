@@ -65,6 +65,7 @@ function setup(opts: {
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
           workspaces: [{ id: "w1", name: "Acme", isOwner: true, dpaAccepted: true }],
           currentWorkspaceId: "w1",
+          blockedOwned: [],
         });
       if (method === "GET" && url === "/api/usage") return json(opts.usage ?? usage());
       if (method === "GET" && url === "/api/candidates") {
