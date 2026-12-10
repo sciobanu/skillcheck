@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { deleteProject, duplicateProject, getProject, updateProject, type ProjectDetail } from "../../api";
 import { EvaluationsTab } from "../evaluations/EvaluationsTab";
+import { AssessmentGuide } from "./AssessmentGuide";
 import { AssessmentView } from "./AssessmentView";
 import { ProjectDialog } from "./ProjectDialog";
 import { QuestionDialog } from "./QuestionDialog";
@@ -114,6 +115,7 @@ export function ProjectPage() {
           <EvaluationsTab projectId={p.id} hasFile={!!file} />
         ) : (
           <>
+            <AssessmentGuide />
             {file && <AssessmentView project={file} onEdit={setQuestion} />}
             <UploadZone
               key={p.id}
