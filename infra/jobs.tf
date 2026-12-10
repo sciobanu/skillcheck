@@ -51,7 +51,7 @@ resource "google_cloud_run_v2_job" "sweep" {
           value_source {
             secret_key_ref {
               secret  = google_secret_manager_secret.this["db_app_password"].secret_id
-              version = "latest"
+              version = google_secret_manager_secret_version.db_app_password.version
             }
           }
         }
@@ -60,7 +60,7 @@ resource "google_cloud_run_v2_job" "sweep" {
           value_source {
             secret_key_ref {
               secret  = google_secret_manager_secret.this["session_secret"].secret_id
-              version = "latest"
+              version = google_secret_manager_secret_version.session_secret.version
             }
           }
         }

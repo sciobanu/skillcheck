@@ -7,7 +7,21 @@ const INV = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
 
 describe("candidate links", () => {
   it("a signed link reads back", () => {
-    expect(readLink(SECRET, signLink(SECRET, WS, INV))).toEqual({ workspaceId: WS, invitationId: INV });
+    expect(readLink(SECRET, signLink(SECRET, WS, INV))).toEqual({ workspaceId: WS, invitationId: INV, version: 0 });
+  });
+
+  it("a link carries its version: version 0 is the original 86-character link, later ones are new links", () => {
+    const v0 = signLink(SECRET, WS, INV);
+    const v1 = signLink(SECRET, WS, INV, 1);
+    const v2 = signLink(SECRET, WS, INV, 2);
+    expect(v0).toBe(signLink(SECRET, WS, INV, 0));
+    expect(v1).toMatch(/^[A-Za-z0-9_-]{91}$/);
+    expect(new Set([v0, v1, v2]).size).toBe(3);
+    expect(readLink(SECRET, v2)).toEqual({ workspaceId: WS, invitationId: INV, version: 2 });
+    // The version is signed: changing it breaks the link.
+    const raw = Buffer.from(v1, "base64url");
+    raw.writeUInt32BE(2, 32);
+    expect(readLink(SECRET, raw.toString("base64url"))).toBeNull();
   });
 
   it("the token is 86 base64url characters", () => {

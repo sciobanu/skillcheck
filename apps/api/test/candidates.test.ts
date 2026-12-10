@@ -63,6 +63,14 @@ describe("candidates", () => {
     expect(gone.json()).toEqual(NOT_FOUND);
   });
 
+  it("a name with control characters is refused (it would reach email subjects)", async () => {
+    const { cookie } = await signup("c1-control@example.com");
+    const res = await create(cookie, { name: "Bea\r\nBcc: someone@example.test", email: "bea@example.test" });
+    expect(res.statusCode).toBe(400);
+    const ok = (await create(cookie, { name: "Bea", email: "bea@example.test" })).json();
+    expect((await call("PATCH", `/api/candidates/${ok.id}`, cookie, { name: "Bea\u0007" })).statusCode).toBe(400);
+  });
+
   it("extra time defaults to 0 and a malformed id is a 404", async () => {
     const { cookie } = await signup("c1b@example.com");
     const c = (await create(cookie, { name: "Cy", email: "cy@example.test" })).json();

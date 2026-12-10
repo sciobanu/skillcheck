@@ -15,8 +15,8 @@ export function registerWeb(app: FastifyInstance, webDist: string): void {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         // Inline styles: the palette is written into <style id="brandcss"> at runtime.
-        styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
-        fontSrc: ["'self'", "https://fonts.gstatic.com"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        fontSrc: ["'self'"],
         imgSrc: ["'self'", "data:"],
         connectSrc: ["'self'"],
         frameAncestors: ["'none'"],

@@ -110,7 +110,7 @@ function setup(p: ProjectDetail = project(), routes: Record<string, (body: unkno
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={[`/app/projects/${p.id}?tab=candidates`]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[`/app/projects/${p.id}?tab=candidates`]}>
         <App />
         <Probe />
       </MemoryRouter>

@@ -91,6 +91,8 @@ describe("projects", () => {
       { name: "" },
       { name: "   " },
       { name: "x".repeat(81) },
+      // Control characters would reach email subjects.
+      { name: "Role\r\nBcc: someone@example.test" },
       { name: "ok", description: "x".repeat(301) },
       { name: "ok", welcome: "x".repeat(601) },
     ]) {

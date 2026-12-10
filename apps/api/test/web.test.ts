@@ -84,8 +84,8 @@ describe("web app serving", () => {
       );
       expect(directives.get("default-src")).toBe("'self'");
       expect(directives.get("script-src")).toBe("'self'");
-      expect(directives.get("style-src")).toBe("'self' 'unsafe-inline' https://fonts.googleapis.com");
-      expect(directives.get("font-src")).toBe("'self' https://fonts.gstatic.com");
+      expect(directives.get("style-src")).toBe("'self' 'unsafe-inline'");
+      expect(directives.get("font-src")).toBe("'self'");
       expect(directives.get("connect-src")).toBe("'self'");
       expect(directives.get("frame-ancestors")).toBe("'none'");
       expect(res.headers["strict-transport-security"]).toContain("max-age=31536000");

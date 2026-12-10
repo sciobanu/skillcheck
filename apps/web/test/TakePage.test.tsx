@@ -24,7 +24,7 @@ function open(res: Response | ((url: string, init?: RequestInit) => Response | P
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[path]}>
         <App />
         <Probe />
       </MemoryRouter>

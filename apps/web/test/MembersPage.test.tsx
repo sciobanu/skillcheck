@@ -50,7 +50,7 @@ function setup(userId: string, invitations: MemberInvitation[] = []) {
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <Loaded />
       </MemoryRouter>
     </QueryClientProvider>,

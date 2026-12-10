@@ -108,6 +108,7 @@ async function resolve(
   tx: Tx,
   workspaceId: string,
   invitationId: string,
+  linkVersion: number,
   now: number,
   lock: boolean,
 ): Promise<Resolved | null> {
@@ -118,7 +119,8 @@ async function resolve(
     .innerJoin(projects, eq(projects.id, invitations.projectId))
     .where(eq(invitations.id, invitationId));
   const [row] = await (lock ? q.for("update", { of: invitations }) : q);
-  if (!row) return null;
+  // A link from before the latest resend is no longer this invitation's link.
+  if (!row || row.invitation.linkVersion !== linkVersion) return null;
   const { invitation, candidate, project } = row;
   const [w] = await tx
     .select({
@@ -180,7 +182,7 @@ export async function takeView(app: FastifyInstance, token: string): Promise<Tak
   if (!link) throw invalidLink();
   const now = app.now();
   const r = await withWorkspace(app.db, link.workspaceId, (tx) =>
-    resolve(tx, link.workspaceId, link.invitationId, now, false),
+    resolve(tx, link.workspaceId, link.invitationId, link.version, now, false),
   );
   if (!r) throw invalidLink();
   return r.view;
@@ -209,7 +211,7 @@ export async function beginAttempt(
   let justReached = false;
   try {
     const attemptId = await withWorkspace(app.db, link.workspaceId, async (tx) => {
-      const r = await resolve(tx, link.workspaceId, link.invitationId, now, true);
+      const r = await resolve(tx, link.workspaceId, link.invitationId, link.version, now, true);
       if (!r) throw invalidLink();
       if (r.view.state !== "available") throw new HttpError(409, REFUSAL[r.view.state]);
       const file = r.file!;
@@ -308,6 +310,11 @@ async function withAttempt<R>(
   if (!link) throw invalidLink();
   const now = app.now();
   return withWorkspace(app.db, link.workspaceId, async (tx) => {
+    const [inv] = await tx
+      .select({ linkVersion: invitations.linkVersion })
+      .from(invitations)
+      .where(eq(invitations.id, link.invitationId));
+    if (!inv || inv.linkVersion !== link.version) throw invalidLink();
     const all = await tx
       .select()
       .from(attempts)

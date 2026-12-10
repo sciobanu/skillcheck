@@ -70,7 +70,7 @@ function setup() {
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/app/projects/p1/preview"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/app/projects/p1/preview"]}>
         <App />
         <Probe />
       </MemoryRouter>

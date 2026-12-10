@@ -18,7 +18,7 @@ it("sign-in shows the server error message", async () => {
 
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <SignIn />
       </MemoryRouter>
     </QueryClientProvider>,

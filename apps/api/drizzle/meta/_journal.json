@@ -127,6 +127,13 @@
       "when": 1796944584754,
       "tag": "0017_signin_security",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796945726079,
+      "tag": "0018_invitation_link_version",
+      "breakpoints": true
     }
   ]
 }

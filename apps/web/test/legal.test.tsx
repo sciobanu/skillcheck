@@ -31,7 +31,7 @@ it("on the public site a legal page links back to the home page", () => {
 it("in the app a legal page links back to the app", () => {
   vi.stubGlobal("fetch", vi.fn());
   render(
-    <MemoryRouter initialEntries={["/legal/terms"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={["/legal/terms"]}>
       <App />
     </MemoryRouter>,
   );
@@ -64,7 +64,7 @@ it("an unknown region is named as it is", () => {
 it("/legal/dpa renders the agreement in the app", () => {
   vi.stubGlobal("fetch", vi.fn());
   render(
-    <MemoryRouter initialEntries={["/legal/dpa"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <MemoryRouter initialEntries={["/legal/dpa"]}>
       <App />
     </MemoryRouter>,
   );

@@ -102,7 +102,7 @@ function setup(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter
         initialEntries={[path]}
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+       
       >
         <App />
         <Probe />
@@ -371,7 +371,7 @@ it("a missing project shows the error and a way back", async () => {
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/app/projects/gone"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/app/projects/gone"]}>
         <App />
         <Probe />
       </MemoryRouter>

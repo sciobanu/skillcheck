@@ -58,7 +58,7 @@ function setup(initial: WorkspaceSettings) {
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/app/settings"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/app/settings"]}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -286,7 +286,7 @@ it("unsaved changes are dropped when the workspace changes", async () => {
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/app/settings"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/app/settings"]}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,

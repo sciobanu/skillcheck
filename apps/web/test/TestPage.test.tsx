@@ -104,7 +104,7 @@ function open(start: AttemptView, handler: Handler = () => undefined) {
   );
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={["/a/tok123/test"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/a/tok123/test"]}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,

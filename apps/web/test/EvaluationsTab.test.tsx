@@ -25,7 +25,7 @@ function setup(data: EvaluationsView = view(), hasFile = true) {
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/app/projects/p1"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/app/projects/p1"]}>
         <Routes>
           <Route path="/app/projects/:projectId" element={<EvaluationsTab projectId="p1" hasFile={hasFile} />} />
           <Route path="*" element={null} />

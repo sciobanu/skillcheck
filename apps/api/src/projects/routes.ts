@@ -19,7 +19,13 @@ import { recordEvent } from "../platform/events.js";
 import { PROJECT_ACTIONS } from "./states.js";
 import { templateSummaries } from "./templates.js";
 
-const nameField = z.string().trim().min(1).max(MAX_NAME);
+// No control characters: names reach email subjects, where CR/LF could add headers.
+const nameField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_NAME)
+  .refine((v) => !/\p{Cc}/u.test(v), "must not contain control characters");
 const description = z.string().trim().max(300);
 const welcome = z.string().trim().max(600);
 // Any string: a malformed id is answered 404 by the service, like a missing project.

@@ -13,7 +13,7 @@ function open(status: number, body: object) {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })));
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={["/verify?token=abc"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/verify?token=abc"]}>
         <Verify />
       </MemoryRouter>
     </QueryClientProvider>,

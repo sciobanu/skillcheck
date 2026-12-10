@@ -20,6 +20,7 @@ import { rejectionText, startTestDb } from "./helpers/db.js";
 type TestDb = Awaited<ReturnType<typeof startTestDb>>;
 
 const RLS = /row-level security/;
+const DENIED = /permission denied/;
 
 describe("workspace isolation (RLS)", () => {
   let t: TestDb;
@@ -107,9 +108,9 @@ describe("workspace isolation (RLS)", () => {
       expect(del).toHaveLength(0);
       const updWs = await tx.update(workspaces).set({ name: "Hacked" }).where(eq(workspaces.id, wsB)).returning();
       expect(updWs).toHaveLength(0);
-      const delWs = await tx.delete(workspaces).where(eq(workspaces.id, wsB)).returning();
-      expect(delWs).toHaveLength(0);
     });
+    // The app's role can't delete a workspace at all.
+    expect(await rejectionText(withWorkspace(t.appDb, wsA, (tx) => tx.delete(workspaces).where(eq(workspaces.id, wsB))))).toMatch(DENIED);
     await expectBUnchanged();
   });
 
@@ -125,9 +126,8 @@ describe("workspace isolation (RLS)", () => {
         expect(del).toHaveLength(0);
         const updWs = await tx.update(workspaces).set({ name: "Hacked" }).where(eq(workspaces.id, wid)).returning();
         expect(updWs).toHaveLength(0);
-        const delWs = await tx.delete(workspaces).where(eq(workspaces.id, wid)).returning();
-        expect(delWs).toHaveLength(0);
       });
+      expect(await rejectionText(withUser(t.appDb, uid, (tx) => tx.delete(workspaces).where(eq(workspaces.id, wid))))).toMatch(DENIED);
     }
     await expectBUnchanged();
   });
@@ -368,9 +368,9 @@ describe("workspace isolation (RLS)", () => {
         expect(rows.map((r) => r.id)).toEqual([attA]);
         const upd = await tx.update(attempts).set({ seed: "x" }).where(eq(attempts.id, attB)).returning();
         expect(upd).toHaveLength(0);
-        const del = await tx.delete(attempts).where(eq(attempts.id, attB)).returning();
-        expect(del).toHaveLength(0);
       });
+      // Attempts go only with their project: the app's role can't delete one.
+      expect(await rejectionText(withWorkspace(t.appDb, wsA, (tx) => tx.delete(attempts).where(eq(attempts.id, attB))))).toMatch(DENIED);
       const b = await t.adminDb.select().from(attempts).where(eq(attempts.id, attB));
       expect(b).toEqual([expect.objectContaining({ workspaceId: wsB, seed: "s", answers: {}, events: [] })]);
     });
@@ -489,7 +489,7 @@ describe("workspace isolation (RLS)", () => {
     });
 
     it("reviews: deleting an attempt deletes its review", async () => {
-      await withWorkspace(t.appDb, wsA, (tx) => tx.delete(attempts).where(eq(attempts.id, attRA)));
+      await t.adminDb.delete(attempts).where(eq(attempts.id, attRA));
       expect(await t.adminDb.select().from(reviews).where(eq(reviews.attemptId, attRA))).toHaveLength(0);
     });
   });
@@ -542,9 +542,10 @@ describe("workspace isolation (RLS)", () => {
       await withWorkspace(t.appDb, wsA, async (tx) => {
         const rows = await tx.select().from(workspaceActivity);
         expect(rows.map((r) => r.workspaceId)).toEqual([wsA]);
-        const del = await tx.delete(workspaceActivity).where(eq(workspaceActivity.workspaceId, wsB)).returning();
-        expect(del).toHaveLength(0);
       });
+      expect(
+        await rejectionText(withWorkspace(t.appDb, wsA, (tx) => tx.delete(workspaceActivity).where(eq(workspaceActivity.workspaceId, wsB)))),
+      ).toMatch(DENIED);
       expect(
         await rejectionText(
           withWorkspace(t.appDb, wsA, (tx) => tx.insert(workspaceActivity).values({ workspaceId: wsB, day: "2030-01-02" })),
@@ -562,9 +563,8 @@ describe("workspace isolation (RLS)", () => {
       await withPlatform(t.appDb, async (tx) => {
         const rows = await tx.select().from(workspaceActivity);
         expect(rows.map((r) => r.workspaceId).sort()).toEqual([wsA, wsB].sort());
-        const del = await tx.delete(workspaceActivity).returning();
-        expect(del).toHaveLength(0);
       });
+      expect(await rejectionText(withPlatform(t.appDb, (tx) => tx.delete(workspaceActivity)))).toMatch(DENIED);
       expect(
         await rejectionText(
           withPlatform(t.appDb, (tx) => tx.insert(workspaceActivity).values({ workspaceId: wsA, day: "2030-01-03" })),

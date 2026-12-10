@@ -229,6 +229,8 @@ export const invitations = pgTable(
     sentAt: timestamp("sent_at", { withTimezone: true }),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     attemptsAllowed: integer("attempts_allowed").notNull().default(1),
+    /** Signed into the candidate's link; a resend raises it, so the previous link stops working. */
+    linkVersion: integer("link_version").notNull().default(0),
     createdAt: createdAt(),
   },
   (t) => [

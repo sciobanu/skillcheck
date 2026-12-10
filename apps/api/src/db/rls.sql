@@ -17,6 +17,12 @@ $$;
 
 GRANT USAGE ON SCHEMA public TO skillcheck_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO skillcheck_app;
+-- Less than that where the app never needs it, so a bug or an injected statement can't either: accounts and
+-- companies are never deleted (a deleted one stays as a marked row), attempts go only with their project (the
+-- cascade runs as the owner), the platform log is append-only and activity days are only ever added.
+REVOKE DELETE ON users, workspaces, attempts FROM skillcheck_app;
+REVOKE UPDATE ON platform_events FROM skillcheck_app;
+REVOKE UPDATE, DELETE ON workspace_activity FROM skillcheck_app;
 
 ALTER TABLE workspaces ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspaces FORCE ROW LEVEL SECURITY;

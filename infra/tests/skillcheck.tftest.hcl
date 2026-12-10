@@ -10,6 +10,31 @@ mock_provider "random" {}
 
 # The service account member strings are computed by Google; give them their
 # real shape so the IAM bindings can be checked at plan time.
+# Secret versions are numbered by Google; the containers pin the one Terraform wrote.
+override_resource {
+  target          = google_secret_manager_secret_version.db_admin_password
+  override_during = plan
+  values = {
+    version = "1"
+  }
+}
+
+override_resource {
+  target          = google_secret_manager_secret_version.db_app_password
+  override_during = plan
+  values = {
+    version = "1"
+  }
+}
+
+override_resource {
+  target          = google_secret_manager_secret_version.session_secret
+  override_during = plan
+  values = {
+    version = "1"
+  }
+}
+
 override_resource {
   target          = google_service_account.run
   override_during = plan

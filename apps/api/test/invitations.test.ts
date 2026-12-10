@@ -67,7 +67,7 @@ describe("invitations", () => {
   }
   const invite = (cookie: string, candidateId: string, projectId: string) =>
     call("POST", `/api/candidates/${candidateId}/invitations`, cookie, { projectId });
-  const tokenOf = (text: string) => /\/a\/([A-Za-z0-9_-]{86})/.exec(text)![1]!;
+  const tokenOf = (text: string) => /\/a\/([A-Za-z0-9_-]{86,91})/.exec(text)![1]!;
   const take = (token: string) => call("GET", `/api/take/${token}`);
 
   it("inviting emails the candidate a working link", async () => {
@@ -128,7 +128,7 @@ describe("invitations", () => {
     expect(t.mailer.sent).toHaveLength(1);
   });
 
-  it("resend sends the same link again and restarts the expiry", async () => {
+  it("resend sends a new link, the old one stops working, and the expiry restarts", async () => {
     const { cookie, candidateId, projectId } = await setup();
     t.mailer.sent.length = 0;
     const view = (await invite(cookie, candidateId, projectId)).json();
@@ -142,9 +142,25 @@ describe("invitations", () => {
       expiresAt: t.clock.now + 14 * DAY,
     });
     expect(t.mailer.sent).toHaveLength(2);
-    expect(tokenOf(t.mailer.sent[1]!.text)).toBe(tokenOf(t.mailer.sent[0]!.text));
+    const [oldToken, newToken] = [tokenOf(t.mailer.sent[0]!.text), tokenOf(t.mailer.sent[1]!.text)];
+    expect(newToken).not.toBe(oldToken);
+    expect((await take(oldToken)).statusCode).toBe(404);
+    // Copy link gives the current one.
+    expect((await call("GET", `/api/invitations/${view.id}/link`, cookie)).json().url).toBe(`http://localhost:5173/a/${newToken}`);
     t.clock.now += 10 * DAY;
-    expect((await take(tokenOf(t.mailer.sent[1]!.text))).json().state).toBe("available");
+    expect((await take(newToken)).json().state).toBe("available");
+  });
+
+  it("resend while the candidate is taking the assessment keeps their link", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    const view = (await invite(cookie, candidateId, projectId)).json();
+    const token = tokenOf(t.mailer.sent[0]!.text);
+    const started = await call("POST", `/api/take/${token}/begin`, undefined, { fields: [], consent: true });
+    expect(started.statusCode).toBe(201);
+    expect((await call("POST", `/api/invitations/${view.id}/resend`, cookie)).statusCode).toBe(200);
+    expect(tokenOf(t.mailer.sent[1]!.text)).toBe(token);
+    expect((await take(token)).json().state).toBe("in_progress");
   });
 
   it("invitation emails link the workspace logo", async () => {

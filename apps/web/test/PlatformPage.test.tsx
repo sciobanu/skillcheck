@@ -198,7 +198,7 @@ async function setup(
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/app/platform"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/app/platform"]}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,

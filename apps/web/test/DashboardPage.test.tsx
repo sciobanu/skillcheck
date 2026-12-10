@@ -74,7 +74,7 @@ function setup(d: Dashboard, r: Referrals, onPost?: (body: unknown) => Response)
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <MemoryRouter initialEntries={["/app"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/app"]}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,

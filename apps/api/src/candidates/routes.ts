@@ -16,7 +16,13 @@ import {
   updateCandidate,
 } from "./service.js";
 
-const nameField = z.string().trim().min(1).max(MAX_NAME);
+// No control characters: names reach email subjects, where CR/LF could add headers.
+const nameField = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_NAME)
+  .refine((v) => !/\p{Cc}/u.test(v), "must not contain control characters");
 const emailField = z.string().trim().max(MAX_EMAIL).pipe(z.email());
 const extraTime = z.union([z.literal(0), z.literal(25), z.literal(50), z.literal(100)]);
 // Any string: a malformed id is answered 404 by the service, like a missing candidate.

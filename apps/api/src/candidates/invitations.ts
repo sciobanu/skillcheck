@@ -100,8 +100,9 @@ function prepare(
   workspaceId: string,
   names: { workspace: string; logoPath: string | null; candidate: string; email: string; project: string },
   view: InvitationView,
+  linkVersion: number,
 ): Prepared {
-  const link = linkUrl(app.config.appUrl, signLink(app.config.sessionSecret, workspaceId, view.id));
+  const link = linkUrl(app.config.appUrl, signLink(app.config.sessionSecret, workspaceId, view.id, linkVersion));
   return {
     view,
     to: names.email,
@@ -163,6 +164,7 @@ export async function invite(
         project: project.name,
       },
       await viewOf(tx, id, now),
+      0,
     );
   });
   return deliver(app, workspaceId, prepared);
@@ -178,19 +180,27 @@ export async function resend(
   const prepared = await withWorkspace(app.db, workspaceId, async (tx) => {
     if (!UUID.test(invitationId)) throw noInvitation();
     const [row] = await tx
-      .select({ candidate: candidates, project: projects })
+      .select({ candidate: candidates, project: projects, linkVersion: invitations.linkVersion })
       .from(invitations)
       .innerJoin(candidates, eq(candidates.id, invitations.candidateId))
       .innerJoin(projects, eq(projects.id, invitations.projectId))
-      .where(eq(invitations.id, invitationId));
+      .where(eq(invitations.id, invitationId))
+      .for("update", { of: invitations });
     if (!row) throw noInvitation();
     requireActiveProject(row.project);
 
     const now = app.now();
+    // A new link, so a leaked or forwarded one stops working; but not while the candidate is in the assessment.
+    const [running] = await tx
+      .select({ id: attempts.id })
+      .from(attempts)
+      .where(and(eq(attempts.invitationId, invitationId), eq(attempts.status, "in_progress")))
+      .limit(1);
+    const linkVersion = running ? row.linkVersion : row.linkVersion + 1;
     // The new expiry counts from this email; "sent" is set again only once the mail has gone out.
     await tx
       .update(invitations)
-      .set({ expiresAt: new Date(now + row.project.linkDays * DAY_MS), sentAt: null })
+      .set({ expiresAt: new Date(now + row.project.linkDays * DAY_MS), sentAt: null, linkVersion })
       .where(eq(invitations.id, invitationId));
     await countInviteEmail(tx, workspaceId, now);
     return prepare(
@@ -203,22 +213,24 @@ export async function resend(
         project: row.project.name,
       },
       await viewOf(tx, invitationId, now),
+      linkVersion,
     );
   });
   return deliver(app, workspaceId, prepared);
 }
 
 export async function copyLink(app: FastifyInstance, workspaceId: string, invitationId: string): Promise<{ url: string }> {
-  await withWorkspace(app.db, workspaceId, async (tx) => {
+  const linkVersion = await withWorkspace(app.db, workspaceId, async (tx) => {
     if (!UUID.test(invitationId)) throw noInvitation();
     const [row] = await tx
-      .select({ id: invitations.id })
+      .select({ id: invitations.id, linkVersion: invitations.linkVersion })
       .from(invitations)
       .innerJoin(projects, eq(projects.id, invitations.projectId))
       .where(and(eq(invitations.id, invitationId), ne(projects.status, "deleted")));
     if (!row) throw noInvitation();
+    return row.linkVersion;
   });
-  return { url: linkUrl(app.config.appUrl, signLink(app.config.sessionSecret, workspaceId, invitationId)) };
+  return { url: linkUrl(app.config.appUrl, signLink(app.config.sessionSecret, workspaceId, invitationId, linkVersion)) };
 }
 
 export async function cancel(app: FastifyInstance, workspaceId: string, invitationId: string): Promise<void> {

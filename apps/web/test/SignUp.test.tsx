@@ -17,7 +17,7 @@ it("sign-up needs the agreement box", async () => {
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter>
         <SignUp />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -63,7 +63,7 @@ function openInvite(preview: Response) {
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={["/signup?invite=tok_123"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/signup?invite=tok_123"]}>
         <SignUp />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -110,7 +110,7 @@ it("a referral link names the inviting company and sends its code", async () => 
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={["/signup?ref=abc123def0"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={["/signup?ref=abc123def0"]}>
         <SignUp />
       </MemoryRouter>
     </QueryClientProvider>,
