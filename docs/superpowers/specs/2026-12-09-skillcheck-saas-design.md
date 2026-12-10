@@ -36,7 +36,7 @@ The goal is to turn it into a hosted, multi-company web product that small and m
 **Non-goals for v1** (they come later, if companies pay)
 - Payment of any kind: Stripe, plans, prices, invoices, VAT. The design for them (subscriptions with a monthly candidate allowance) is kept in section 11 for later.
 - Question statistics, candidate comparison and blind review (all exist in the prototype; port later).
-- Separate reviewer or read-only roles. Every company member is an admin.
+- Read-only or reviewer roles beyond the three roles in section 5.1 (Owner, Admin, Member).
 - Company single sign-on (SAML, Microsoft or Google sign-in for admins).
 - Connections to applicant tracking systems (Greenhouse, Workable and the like), and a public API.
 - Generating question sets with AI inside the app. The external prompt (`assessment-generator-prompt.md`) remains the way to produce new files.
@@ -63,7 +63,11 @@ Within option 2, Java 21 + Spring Boot was considered against TypeScript through
 ### 5.1 Companies, sign-up and members
 - Sign-up with company name, the person's name, email and password. The email must be verified before the first assessment is sent.
 - Each company is a **workspace**. All data belongs to exactly one workspace.
-- Members are invited by email. Every member is an admin. The person who signed up is the **owner**, the only one who can manage billing and delete the workspace. Ownership can be handed to another member.
+- Members are invited by email. Each member has one of three roles in the organization:
+  - **Owner**: the person who signed up. Can do everything, and is the only one who can manage billing, delete the organization and hand ownership to another member. After a handover the previous owner becomes an Admin. The owner's role can't be changed and the owner can't be removed.
+  - **Admin**: everything except deleting the organization and handing over ownership. Edits the organization's settings, and removes and changes the role of Admins and Members (never the owner).
+  - **Member**: works with projects, candidates and evaluations, may invite colleagues, and sees the member list without changing it. Can leave the organization.
+  - Every member, whatever the role, switches their own submission emails on or off.
 - Admin sign-in: email and password, password reset by email. Optional two-step sign-in (an authenticator app) for admins. *(In the follow-up release, section 5.11.)*
 - A person can belong to more than one workspace and switch between them.
 
@@ -175,7 +179,7 @@ Because it's built part-time, the work ships in two steps.
 ## 7. Data model (outline)
 
 - **Workspace**: name, brand (colour, logo), privacy notice, retention months, plan ("free" for now), status, monthly cap.
-- **User** (admins): name, email, password hash, two-step secret. **Membership**: user, workspace, owner flag.
+- **User** (admins): name, email, password hash, two-step secret. **Membership**: user, workspace, owner flag, role (admin or member; the owner is always Owner).
 - **Project**: workspace, name, description, welcome message, archived, current assessment (JSON) and its file name and upload time.
 - **Candidate**: workspace, name, email, extra time.
 - **Invitation**: project, candidate, link token (stored hashed), status, sent and expiry times.

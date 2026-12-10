@@ -17,6 +17,14 @@ export async function isWorkspaceActive(db: Db, workspaceId: string): Promise<bo
   return row?.status === "active";
 }
 
+/** A member's role in an organization. The owner is the membership with is_owner; their stored role is ignored. */
+export type Role = "owner" | "admin" | "member";
+
+export const roleOf = (m: { isOwner: boolean; role: string }): Role =>
+  m.isOwner ? "owner" : m.role === "admin" ? "admin" : "member";
+
+export const NOT_ADMIN = "Only admins can do this.";
+
 export const SESSION_COOKIE = "sc_session";
 const SESSION_MS = 30 * 24 * 3600 * 1000;
 
@@ -35,6 +43,8 @@ declare module "fastify" {
   interface FastifyRequest {
     user: SessionUser | null;
     workspaceId: string | null;
+    /** The caller's role in the current workspace; set by requireMember. */
+    role: Role | null;
   }
 }
 
@@ -44,6 +54,7 @@ const hashToken = (token: string) => createHash("sha256").update(token).digest("
 export function registerSession(app: FastifyInstance): void {
   app.decorateRequest("user", null);
   app.decorateRequest("workspaceId", null);
+  app.decorateRequest("role", null);
 
   app.addHook("preHandler", async (req) => {
     const raw = req.cookies[SESSION_COOKIE];
@@ -78,17 +89,24 @@ export async function requireMember(req: FastifyRequest): Promise<void> {
   const userId = req.user.id;
   const rows = await withContext(req.server.db, { workspaceId, userId }, (tx) =>
     tx
-      .select({ userId: memberships.userId })
+      .select({ isOwner: memberships.isOwner, role: memberships.role })
       .from(memberships)
       .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId))),
   );
   if (rows.length === 0) throw new HttpError(403, "Not a member of this organization");
+  req.role = roleOf(rows[0]!);
   // For the funnel's "active in week N"; a failure here must never fail the member's request.
   try {
     await recordActivity(req.server.db, workspaceId, req.server.now());
   } catch (err) {
     req.log.error({ code: (err as { code?: unknown }).code, workspaceId }, "activity not recorded");
   }
+}
+
+/** A member who is the owner or an admin. The services check the role again inside their transaction. */
+export async function requireAdmin(req: FastifyRequest): Promise<void> {
+  await requireMember(req);
+  if (req.role !== "owner" && req.role !== "admin") throw new HttpError(403, NOT_ADMIN);
 }
 
 /** The Vettora operator: a verified user whose email is in PLATFORM_ADMIN_EMAILS. */

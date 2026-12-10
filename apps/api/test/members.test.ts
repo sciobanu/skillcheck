@@ -73,6 +73,7 @@ describe("members and workspaces", () => {
         id: owner.workspaceId,
         name: "Acme",
         isOwner: false,
+        role: "member",
         privacyNotice: DEFAULT_PRIVACY_NOTICE,
         brandColor: "#0b57d0",
         logoUrl: null,
@@ -82,8 +83,8 @@ describe("members and workspaces", () => {
 
     const list = await call("GET", "/api/members", owner.cookie);
     expect(list.json()).toEqual([
-      { userId: owner.userId, name: "Ana", email: "owner1@example.com", isOwner: true },
-      { userId: m.user.id, name: "Newbie", email: "new.person@example.com", isOwner: false },
+      { userId: owner.userId, name: "Ana", email: "owner1@example.com", isOwner: true, role: "owner", joinedAt: expect.any(String) },
+      { userId: m.user.id, name: "Newbie", email: "new.person@example.com", isOwner: false, role: "member", joinedAt: expect.any(String) },
     ]);
     // A plain member can read the list too.
     expect((await call("GET", "/api/members", cookie)).statusCode).toBe(200);
@@ -182,6 +183,7 @@ describe("members and workspaces", () => {
         id: a.workspaceId,
         name: "Alpha5b",
         isOwner: true,
+        role: "owner",
         privacyNotice: DEFAULT_PRIVACY_NOTICE,
         brandColor: "#0b57d0",
         logoUrl: null,
@@ -193,6 +195,7 @@ describe("members and workspaces", () => {
         id: b.workspaceId,
         name: "Bravo5b",
         isOwner: true,
+        role: "owner",
         privacyNotice: "Bravo keeps answers for six months.",
         brandColor: "#0b57d0",
         logoUrl: null,
@@ -217,7 +220,7 @@ describe("members and workspaces", () => {
     );
   });
 
-  it("only the owner removes others; owner cannot be removed; ownership can be handed over", async () => {
+  it("a member cannot remove others; owner cannot be removed; ownership can be handed over", async () => {
     const owner = await signup("owner6@example.com");
     const join = async (email: string) => {
       await invite(owner.cookie, email);
@@ -240,10 +243,10 @@ describe("members and workspaces", () => {
           .where(and(eq(memberships.workspaceId, owner.workspaceId), eq(memberships.userId, userId)))
       ).length === 1;
 
-    // Non-owner cannot remove someone else.
+    // A member cannot remove someone else.
     const denied = await call("DELETE", `/api/members/${m2.userId}`, m1.cookie);
     expect(denied.statusCode).toBe(403);
-    expect(denied.json().error).toBe("Only the owner can do this.");
+    expect(denied.json().error).toBe("Only admins can do this.");
     expect(await isMember(m2.userId)).toBe(true);
 
     // Owner cannot be removed, by anyone, including themself.
@@ -279,7 +282,7 @@ describe("members and workspaces", () => {
       isOwner: boolean;
     }>;
     expect(list.filter((x) => x.isOwner).map((x) => x.userId)).toEqual([m3.userId]);
-    // The former owner is now an ordinary member and may leave; the new owner may not.
+    // The former owner is now an admin and may leave; the new owner may not.
     expect((await call("POST", "/api/workspaces/owner", owner.cookie, { userId: owner.userId })).statusCode).toBe(403);
     expect((await call("DELETE", `/api/members/${m3.userId}`, m3.cookie)).statusCode).toBe(403);
     expect((await call("DELETE", `/api/members/${owner.userId}`, owner.cookie)).statusCode).toBe(204);

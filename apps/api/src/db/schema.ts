@@ -64,6 +64,8 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id),
     isOwner: boolean("is_owner").notNull().default(false),
+    /** "admin" or "member"; ignored for the owner, whose role is always "owner". */
+    role: text("role").notNull().default("member"),
     /** This member's own switch for the submission emails. */
     notifySubmissions: boolean("notify_submissions").notNull().default(true),
     createdAt: createdAt(),
@@ -72,6 +74,7 @@ export const memberships = pgTable(
     primaryKey({ columns: [t.workspaceId, t.userId] }),
     // At most one owner per workspace; the handover clears the old owner before setting the new one.
     uniqueIndex("memberships_one_owner").on(t.workspaceId).where(sql`${t.isOwner}`),
+    check("memberships_role_check", sql`${t.role} IN ('admin', 'member')`),
   ],
 );
 

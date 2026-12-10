@@ -14,7 +14,7 @@ const cookieOf = (res: Res) => {
 };
 const tokenIn = (text: string) => new URL(/https?:\/\/\S+/.exec(text)![0]).searchParams.get("token")!;
 const PASSWORD = "correct horse battery";
-const NOT_OWNER = { error: "Only the owner can do this." };
+const NOT_ADMIN = { error: "Only admins can do this." };
 const NOT_AN_IMAGE = { error: "This file isn't a PNG, JPEG or WebP image." };
 
 const PNG = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("rest of a png")]);
@@ -69,9 +69,9 @@ describe("workspace settings", () => {
     };
     const res = await call("GET", "/api/settings", o.cookie);
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ ...expected, isOwner: true });
+    expect(res.json()).toEqual({ ...expected, isOwner: true, role: "owner" });
     const m = await memberOf(o.cookie);
-    expect((await call("GET", "/api/settings", m)).json()).toEqual({ ...expected, isOwner: false });
+    expect((await call("GET", "/api/settings", m)).json()).toEqual({ ...expected, isOwner: false, role: "member" });
     expect((await call("GET", "/api/settings")).statusCode).toBe(401);
   });
 
@@ -114,13 +114,13 @@ describe("workspace settings", () => {
     expect((await call("PUT", "/api/settings/notifications", undefined, { submissions: false })).statusCode).toBe(401);
   });
 
-  it("a member who isn't the owner can't change settings", async () => {
+  it("a member who isn't an admin can't change settings", async () => {
     const o = await owner();
     const m = await memberOf(o.cookie);
     const res = await call("PATCH", "/api/settings", m, { name: "Hijacked" });
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual(NOT_OWNER);
-    expect((await uploadLogo(m, dataUrl("image/png", PNG))).json()).toEqual(NOT_OWNER);
+    expect(res.json()).toEqual(NOT_ADMIN);
+    expect((await uploadLogo(m, dataUrl("image/png", PNG))).json()).toEqual(NOT_ADMIN);
     expect((await call("DELETE", "/api/settings/logo", m)).statusCode).toBe(403);
     expect((await call("GET", "/api/settings", o.cookie)).json().name).toBe("Acme");
   });

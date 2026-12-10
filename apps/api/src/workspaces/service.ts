@@ -8,20 +8,30 @@ import { candidates, emailTokens, memberships, projects, usage, users, workspace
 import { eraseCandidate } from "../candidates/service.js";
 import { memberInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
-import { isWorkspaceActive, WORKSPACE_BLOCKED } from "../http/session.js";
+import { isWorkspaceActive, NOT_ADMIN, roleOf, WORKSPACE_BLOCKED, type Role } from "../http/session.js";
 
 const NOT_OWNER = "Only the owner can do this.";
 const NOT_FOUND = "Member not found.";
 
-export async function listMembers(deps: AuthDeps, workspaceId: string) {
-  return withWorkspace(deps.db, workspaceId, (tx) =>
+export type Member = { userId: string; name: string; email: string; isOwner: boolean; role: Role; joinedAt: string };
+
+export async function listMembers(deps: AuthDeps, workspaceId: string): Promise<Member[]> {
+  const rows = await withWorkspace(deps.db, workspaceId, (tx) =>
     tx
-      .select({ userId: users.id, name: users.name, email: users.email, isOwner: memberships.isOwner })
+      .select({
+        userId: users.id,
+        name: users.name,
+        email: users.email,
+        isOwner: memberships.isOwner,
+        role: memberships.role,
+        joinedAt: memberships.createdAt,
+      })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(eq(memberships.workspaceId, workspaceId))
       .orderBy(asc(memberships.createdAt)),
   );
+  return rows.map((m) => ({ ...m, role: roleOf(m), joinedAt: m.joinedAt.toISOString() }));
 }
 
 export async function inviteMember(
@@ -128,12 +138,36 @@ export async function removeMember(
     const me = list.find((m) => m.userId === caller.id);
     const target = list.find((m) => m.userId === targetId);
     if (!me) throw new HttpError(403, "Not a member of this organization");
-    if (!me.isOwner && targetId !== caller.id) throw new HttpError(403, NOT_OWNER);
+    // Anyone may leave; removing someone else takes the owner or an admin.
+    if (targetId !== caller.id && roleOf(me) === "member") throw new HttpError(403, NOT_ADMIN);
     if (!target) throw new HttpError(404, NOT_FOUND);
     if (target.isOwner) throw new HttpError(403, "The owner can't be removed. Hand over ownership first.");
     await tx
       .delete(memberships)
       .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, targetId)));
+  });
+}
+
+/** The owner or an admin makes another member (or themself, if not the owner) an admin or a member. */
+export async function changeRole(
+  deps: AuthDeps,
+  actorId: string,
+  workspaceId: string,
+  userId: string,
+  role: "admin" | "member",
+): Promise<void> {
+  await withWorkspace(deps.db, workspaceId, async (tx) => {
+    const list = await tx.select().from(memberships).where(eq(memberships.workspaceId, workspaceId)).for("update");
+    const me = list.find((m) => m.userId === actorId);
+    const target = list.find((m) => m.userId === userId);
+    if (!me) throw new HttpError(403, "Not a member of this organization");
+    if (roleOf(me) === "member") throw new HttpError(403, NOT_ADMIN);
+    if (!target) throw new HttpError(404, NOT_FOUND);
+    if (target.isOwner) throw new HttpError(400, "The owner's role can't be changed.");
+    await tx
+      .update(memberships)
+      .set({ role })
+      .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)));
   });
 }
 
@@ -159,7 +193,8 @@ export async function transferOwnership(
     if (!list.some((m) => m.userId === targetId)) throw new HttpError(404, NOT_FOUND);
     if (targetId === caller.id) return;
     const where = (id: string) => and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, id));
-    await tx.update(memberships).set({ isOwner: false }).where(where(caller.id));
+    // The previous owner stays on as an admin.
+    await tx.update(memberships).set({ isOwner: false, role: "admin" }).where(where(caller.id));
     const promoted = await tx.update(memberships).set({ isOwner: true }).where(where(targetId)).returning();
     if (promoted.length !== 1) throw new HttpError(404, NOT_FOUND); // rolls back the demotion
   });

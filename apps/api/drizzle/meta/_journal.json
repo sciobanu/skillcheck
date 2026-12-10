@@ -64,6 +64,13 @@
       "when": 1796866249411,
       "tag": "0008_funnel",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796899870407,
+      "tag": "0009_member_roles",
+      "breakpoints": true
     }
   ]
 }

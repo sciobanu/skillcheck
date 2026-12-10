@@ -47,6 +47,7 @@ describe("auth", () => {
           id: body.workspaceId,
           name: "Acme",
           isOwner: true,
+          role: "owner",
           privacyNotice: DEFAULT_PRIVACY_NOTICE,
           brandColor: "#0b57d0",
           logoUrl: null,

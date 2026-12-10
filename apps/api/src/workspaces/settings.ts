@@ -3,6 +3,7 @@ import { DEFAULT_PRIVACY_NOTICE } from "../attempts/service.js";
 import { withWorkspace, type Db, type Tx } from "../db/client.js";
 import { memberships, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
+import { NOT_ADMIN, roleOf, type Role } from "../http/session.js";
 import { logoUrl, parseLogo, type StoredLogo } from "./logo.js";
 
 export type WorkspaceSettings = {
@@ -14,6 +15,7 @@ export type WorkspaceSettings = {
   defaultPrivacyNotice: string;
   retentionMonths: number;
   isOwner: boolean;
+  role: Role;
   /** The caller's own switch for the submission emails. */
   notifySubmissions: boolean;
 };
@@ -22,7 +24,12 @@ export type SettingsPatch = Partial<Pick<WorkspaceSettings, "name" | "brandColor
 
 async function read(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceSettings> {
   const [row] = await tx
-    .select({ workspace: workspaces, isOwner: memberships.isOwner, notifySubmissions: memberships.notifySubmissions })
+    .select({
+      workspace: workspaces,
+      isOwner: memberships.isOwner,
+      role: memberships.role,
+      notifySubmissions: memberships.notifySubmissions,
+    })
     .from(workspaces)
     .innerJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.userId, userId)))
     .where(eq(workspaces.id, workspaceId));
@@ -36,6 +43,7 @@ async function read(tx: Tx, workspaceId: string, userId: string): Promise<Worksp
     defaultPrivacyNotice: DEFAULT_PRIVACY_NOTICE,
     retentionMonths: w.retentionMonths,
     isOwner: row.isOwner,
+    role: roleOf(row),
     notifySubmissions: row.notifySubmissions,
   };
 }
@@ -44,23 +52,35 @@ export function getSettings(db: Db, workspaceId: string, userId: string): Promis
   return withWorkspace(db, workspaceId, (tx) => read(tx, workspaceId, userId));
 }
 
-/** Checks the caller is the owner, then applies one change to the workspace row; returns the settings after it. */
-export function asOwner(
+type Change = () => Partial<typeof workspaces.$inferInsert>;
+
+/** Checks the caller may act, then applies one change to the workspace row; returns the settings after it. */
+function changeAs(
   db: Db,
   workspaceId: string,
   userId: string,
-  change: () => Partial<typeof workspaces.$inferInsert>,
+  allowed: (role: Role) => boolean,
+  denied: string,
+  change: Change,
 ): Promise<WorkspaceSettings> {
   return withWorkspace(db, workspaceId, async (tx) => {
-    if (!(await read(tx, workspaceId, userId)).isOwner) throw new HttpError(403, "Only the owner can do this.");
+    if (!allowed((await read(tx, workspaceId, userId)).role)) throw new HttpError(403, denied);
     const set = change();
     if (Object.keys(set).length > 0) await tx.update(workspaces).set(set).where(eq(workspaces.id, workspaceId));
     return read(tx, workspaceId, userId);
   });
 }
 
+/** For what only the owner may change. */
+export const asOwner = (db: Db, workspaceId: string, userId: string, change: Change) =>
+  changeAs(db, workspaceId, userId, (role) => role === "owner", "Only the owner can do this.", change);
+
+/** For what the owner and the admins may change. */
+export const asAdmin = (db: Db, workspaceId: string, userId: string, change: Change) =>
+  changeAs(db, workspaceId, userId, (role) => role !== "member", NOT_ADMIN, change);
+
 export const updateSettings = (db: Db, workspaceId: string, userId: string, patch: SettingsPatch) =>
-  asOwner(db, workspaceId, userId, () => patch);
+  asAdmin(db, workspaceId, userId, () => patch);
 
 /** Any member switches their own submission emails. */
 export async function setNotifications(
@@ -83,10 +103,10 @@ export async function setNotifications(
 export type LogoUpload = { dataUrl: string; width: number; height: number };
 
 export const setLogo = (db: Db, workspaceId: string, userId: string, upload: LogoUpload) =>
-  asOwner(db, workspaceId, userId, () => ({ logo: parseLogo(upload.dataUrl, upload.width, upload.height) }));
+  asAdmin(db, workspaceId, userId, () => ({ logo: parseLogo(upload.dataUrl, upload.width, upload.height) }));
 
 export const removeLogo = (db: Db, workspaceId: string, userId: string) =>
-  asOwner(db, workspaceId, userId, () => ({ logo: null }));
+  asAdmin(db, workspaceId, userId, () => ({ logo: null }));
 
 /**
  * The public logo of an active workspace when `hash` names the current file. Read inside that one

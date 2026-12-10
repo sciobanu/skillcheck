@@ -7,6 +7,7 @@ import { HttpError } from "../http/errors.js";
 import {
   isWorkspaceActive,
   issueSession,
+  requireAdmin,
   requireMember,
   requireUser,
   setCurrentWorkspace,
@@ -14,6 +15,7 @@ import {
 } from "../http/session.js";
 import {
   acceptInvite,
+  changeRole,
   deleteWorkspace,
   eraseForBlockedOwner,
   inviteMember,
@@ -36,6 +38,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
   });
   const r = app.withTypeProvider<ZodTypeProvider>();
   const member = { preHandler: requireMember };
+  const admin = { preHandler: requireAdmin };
 
   // Invitations send mail to arbitrary addresses: limit per signed-in user (IP as fallback).
   // createRateLimit rather than rateLimit, which runs at most once per request. Built on first use
@@ -74,6 +77,18 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     { ...member, schema: { params: z.object({ userId: z.uuid() }) } },
     async (req, reply) => {
       await removeMember(deps(), req.user!, req.workspaceId!, req.params.userId);
+      return reply.code(204).send();
+    },
+  );
+
+  r.patch(
+    "/api/members/:userId",
+    {
+      ...admin,
+      schema: { params: z.object({ userId: z.uuid() }), body: z.object({ role: z.enum(["admin", "member"]) }) },
+    },
+    async (req, reply) => {
+      await changeRole(deps(), req.user!.id, req.workspaceId!, req.params.userId, req.body.role);
       return reply.code(204).send();
     },
   );
@@ -121,7 +136,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
   r.patch(
     "/api/settings",
     {
-      ...member,
+      ...admin,
       schema: {
         body: z.object({
           name: name.optional(),
@@ -144,7 +159,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
   r.put(
     "/api/settings/logo",
     {
-      ...member,
+      ...admin,
       schema: {
         body: z.object({
           dataUrl: z.string(),
@@ -156,7 +171,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     async (req) => setLogo(app.db, req.workspaceId!, req.user!.id, req.body),
   );
 
-  r.delete("/api/settings/logo", member, async (req) => removeLogo(app.db, req.workspaceId!, req.user!.id));
+  r.delete("/api/settings/logo", admin, async (req) => removeLogo(app.db, req.workspaceId!, req.user!.id));
 
   // Public (emails and the candidate page show it); the hash in the path makes it safe to cache for good.
   r.get(
