@@ -1,0 +1,191 @@
+import { gradeAttempt, type AssessmentFile } from "@skillcheck/engine";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../src/App";
+import type { EvaluationDetail, ReviewView, Workspace } from "../src/api";
+import { downloadEvaluationPdf, loadLogo } from "../src/pages/evaluations/pdf";
+
+vi.mock("../src/pages/evaluations/pdf", () => ({ downloadEvaluationPdf: vi.fn(), loadLogo: vi.fn() }));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.mocked(downloadEvaluationPdf).mockReset();
+  vi.mocked(loadLogo).mockReset();
+});
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+function Probe() {
+  const l = useLocation();
+  return <span data-testid="location">{l.pathname + l.search}</span>;
+}
+
+const start = Date.UTC(2026, 11, 9, 9, 0);
+
+const drawn: AssessmentFile = {
+  title: "Java basics",
+  description: "Short screening.",
+  totalTimeMinutes: 8,
+  sections: [
+    {
+      id: "A",
+      title: "Reading",
+      timeLimitMinutes: 3,
+      questions: [
+        {
+          id: "A1",
+          title: "What does this print?",
+          type: "RADIO",
+          options: ["1", "2"],
+          correctAnswers: ["1"],
+          points: 2,
+          answerExplanation: "Because x is true.",
+        },
+      ],
+    },
+    {
+      id: "B",
+      title: "Design",
+      questions: [{ id: "B1", title: "Pick one", type: "RADIO", options: ["x", "y"], correctAnswers: ["y"], points: 2 }],
+    },
+  ],
+  hrOnly: { provisionalMinimumTotal: 3, limitations: "Sample thresholds only." },
+} as AssessmentFile;
+const answers = { A1: ["1"], B1: ["x"] };
+
+const detail = (over: Partial<EvaluationDetail> = {}): EvaluationDetail => ({
+  attemptId: "att1",
+  invitationId: "inv1",
+  project: { id: "p1", name: "Backend round" },
+  candidate: { id: "c1", name: "Ana Pop", email: "ana@example.test", extraTime: 25 },
+  status: "submitted",
+  drawn,
+  answers,
+  flags: ["B1"],
+  qtimes: { A1: 75_000 },
+  events: [
+    { t: start + 60_000, k: "leave", s: 0 },
+    { t: start + 90_000, k: "return", s: 0 },
+    { t: start + 200_000, k: "paste", s: 1 },
+  ],
+  fields: [{ title: "City", value: "Cluj" }],
+  clock: {
+    startedAt: start,
+    submittedAt: start + 6 * 60_000,
+    autoSubmitted: true,
+    timeFactor: 1.25,
+    sectionTimes: { A: 225_000, B: 135_000 },
+    timedOut: ["A"],
+  },
+  grade: gradeAttempt(drawn, answers),
+  review: null,
+  previous: [],
+  canRetake: false,
+  ...over,
+});
+
+type Call = { method: string; url: string; body: unknown };
+
+function setup(
+  d: EvaluationDetail,
+  routes: Record<string, (body: unknown) => Response> = {},
+  workspace: Partial<Workspace> = {},
+) {
+  const calls: Call[] = [];
+  let current = d;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      if (url === "/api/me")
+        return json({
+          user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+          workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true, ...workspace }],
+          currentWorkspaceId: "w1",
+          blockedOwned: [],
+        });
+      if (url === "/api/evaluations/att1" && method === "GET") return json(current);
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, url, body });
+      const route = routes[`${method} ${url}`];
+      if (!route) return json({ error: "unexpected " + method + " " + url }, 500);
+      const res = route(body);
+      if (url.endsWith("/retake")) current = { ...current, canRetake: false };
+      return res;
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/app/evaluations/att1"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+        <Probe />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return calls;
+}
+
+
+const withMinimum = { ...drawn, hrOnly: { ...drawn.hrOnly, minimumSectionPoints: { B: 1 } } } as AssessmentFile;
+
+it("points bars use section points and max", async () => {
+  setup(detail());
+  const fig = await screen.findByRole("figure", { name: /^Points by section/ });
+  expect(within(fig).getByText("Points by section")).toBeVisible();
+  const a = within(fig).getByTitle("A · Reading: 2 of 2 points");
+  expect(a.querySelector<HTMLElement>(".fill")!.style.width).toBe("100%");
+  expect(within(fig).getByTitle("B · Design: 0 of 2 points")).toBeVisible();
+});
+
+it("minimum marker comes from hrOnly.minimumSectionPoints and a below-minimum icon shows", async () => {
+  setup(detail({ drawn: withMinimum, grade: gradeAttempt(withMinimum, answers) }));
+  const fig = await screen.findByRole("figure", { name: /^Points by section/ });
+  const b = within(fig).getByTitle("B · Design: 0 of 2 points, minimum 1");
+  expect(within(b).getByText("min 1")).toBeVisible();
+  expect(within(b).getByLabelText("Below the minimum")).toBeVisible();
+  const a = within(fig).getByTitle("A · Reading: 2 of 2 points");
+  expect(within(a).queryByText(/^min /)).toBeNull();
+  expect(within(a).queryByLabelText("Below the minimum")).toBeNull();
+});
+
+it("time bars use sectionTimes against the section limit scaled by timeFactor", async () => {
+  setup(detail({ clock: { ...detail().clock, sectionTimes: { A: 112_500, B: 135_000 } } }));
+  const fig = await screen.findByRole("figure", { name: /^Time used of the limit/ });
+  const a = within(fig).getByTitle("A: 1:53 used of 3:45, time ran out");
+  expect(a.querySelector<HTMLElement>(".fill")!.style.width).toBe("50%");
+  expect(within(a).getByText("time out")).toBeVisible();
+  const b = within(fig).getByTitle("B: 2:15 used, no time limit");
+  expect(within(b).queryByText("time out")).toBeNull();
+});
+
+it("timeline orders sections and marks leave/return pairs", async () => {
+  setup(detail());
+  const fig = await screen.findByRole("figure", { name: /^Timeline of the 6:00 attempt/ });
+  expect(fig).toHaveAccessibleName(/section A from 0:00 to 3:45, section B from 3:45 to 6:00; away from the page 1:00 to 1:30/);
+  const segs = [...fig.querySelectorAll<HTMLElement>(".seg")];
+  expect(segs.map((s) => s.title)).toEqual(["Section A · 0:00–3:45", "Section B · 3:45–6:00"]);
+  expect(segs[0]!.style.left).toBe("0%");
+  const away = within(fig).getByTitle("Away 1:00–1:30 (0:30)");
+  expect(parseFloat(away.style.left)).toBeCloseTo(16.667, 2);
+  expect(within(fig).getByText("away 0:30")).toBeVisible();
+  expect(within(fig).getByText("Section in progress")).toBeVisible();
+  expect(within(fig).getByText("Away from the page")).toBeVisible();
+  expect(within(fig).getAllByTitle(/^Away /)).toHaveLength(1);
+});
+
+it("an open leave at submit runs to the end", async () => {
+  setup(detail({ events: [{ t: start + 300_000, k: "leave", s: 1 }, { t: start + 310_000, k: "copy", s: 1 }] }));
+  const fig = await screen.findByRole("figure", { name: /^Timeline/ });
+  expect(within(fig).getByTitle("Away 5:00–6:00 (1:00)")).toBeVisible();
+  expect(within(fig).getByText("away 1:00")).toBeVisible();
+});
+
+it("charts are hidden while the attempt is in progress (no grade)", async () => {
+  setup(detail({ grade: null, status: "in_progress" }));
+  expect(await screen.findByText("This attempt is still in progress.")).toBeVisible();
+  expect(screen.queryByRole("figure")).toBeNull();
+});

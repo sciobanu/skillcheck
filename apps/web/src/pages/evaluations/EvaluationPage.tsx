@@ -17,6 +17,7 @@ import { dur } from "../take/format";
 import { ResultChip } from "./EvaluationsTab";
 import { DECISION_CHIP, DECISION_LABEL, activityText, dt, extraTime, percent } from "./labels";
 import { Icon, type IconName } from "../../ui/Icon";
+import { AttemptTimeline, ResultCharts } from "./Charts";
 
 const CHECK_ICON: Record<CheckLevel, IconName> = { ok: "check_circle", warn: "warning", fail: "cancel", info: "info" };
 const EVENT_LABEL = { leave: "Left the page", return: "Came back", copy: "Copied text", paste: "Pasted text" } as const;
@@ -84,7 +85,7 @@ function DecisionForm({ attemptId, review, onSaved }: { attemptId: string; revie
   );
 }
 
-function Activity({ e }: { e: EvaluationDetail }) {
+function Activity({ e }: { e: EvaluationDetail & { grade: NonNullable<EvaluationDetail["grade"]> } }) {
   const act = activitySummary(e.events, e.clock.submittedAt ?? e.clock.startedAt);
   const moved = act.leaves || act.copies || act.pastes;
   return (
@@ -93,6 +94,7 @@ function Activity({ e }: { e: EvaluationDetail }) {
       <p style={{ marginTop: 6 }}>
         {moved ? <><Icon name="visibility_off" /> The candidate {activityText(act)}.</> : <><Icon name="check_circle" /> The candidate stayed on the page the whole time.</>}
       </p>
+      <AttemptTimeline e={e} />
       {e.events.length > 0 && (
         <ul className="evlist">
           {e.events.map((ev, i) => {
@@ -316,6 +318,7 @@ export function EvaluationPage() {
               <span className="muted">started {dt(c.startedAt)}</span>
             </div>
           </div>
+          <ResultCharts e={{ ...e, grade: g }} />
           <DecisionForm key={e.attemptId} attemptId={e.attemptId} review={e.review} onSaved={decided} />
           {e.fields.length > 0 && (
             <div className="kv card">
