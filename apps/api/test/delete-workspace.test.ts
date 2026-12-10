@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { candidates, invitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
+import { candidates, emailTokens, invitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 import { PASSWORD } from "./helpers/take.js";
 
@@ -63,11 +63,15 @@ describe("deleting a workspace", () => {
 
   it("the owner deletes the workspace and its data", async () => {
     const { owner } = await fullWorkspace("Gone Co");
+    // A pending invitation besides the used one.
+    expect((await call("POST", "/api/members/invite", owner.cookie, { email: "pending@example.test" })).statusCode).toBe(202);
+    const id = owner.workspaceId;
+    expect(await t.adminDb.select().from(emailTokens).where(eq(emailTokens.workspaceId, id))).toHaveLength(2);
     t.clock.now += 60_000;
     const res = await remove(owner.cookie, "Gone Co");
     expect(res.statusCode).toBe(204);
 
-    const id = owner.workspaceId;
+    expect(await t.adminDb.select().from(emailTokens).where(eq(emailTokens.workspaceId, id))).toEqual([]);
     expect(await t.adminDb.select().from(projects).where(eq(projects.workspaceId, id))).toEqual([]);
     expect(await t.adminDb.select().from(candidates).where(eq(candidates.workspaceId, id))).toEqual([]);
     expect(await t.adminDb.select().from(invitations).where(eq(invitations.workspaceId, id))).toEqual([]);
@@ -128,5 +132,27 @@ describe("deleting a workspace", () => {
       expect(res.json()).toEqual({ error: "This company is deleted." });
     }
     expect((await row(owner.workspaceId)).status).toBe("deleted");
+  });
+
+  it("a block that reads the company before a deletion commits still can't bring it back", async () => {
+    const { owner } = await fullWorkspace("Racing Co");
+    const id = owner.workspaceId;
+    let block: Promise<{ statusCode: number; json(): unknown }> | undefined;
+    await t.adminDb.transaction(async (tx) => {
+      // The deletion holds the row: the block reads the company as active, then its UPDATE waits on the lock.
+      await tx.update(workspaces).set({ status: "deleted", deletedAt: new Date(t.clock.now) }).where(eq(workspaces.id, id));
+      block = call("POST", `/api/platform/companies/${id}/block`, ops.cookie);
+      for (;;) {
+        const waiting = await t.adminDb.execute<{ n: number }>(
+          sql`select count(*)::int as n from pg_stat_activity where wait_event_type = 'Lock' and query ilike 'update "workspaces"%'`,
+        );
+        if (waiting[0]!.n > 0) break;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    });
+    const res = await block!;
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: "This company is deleted." });
+    expect((await row(id)).status).toBe("deleted");
   });
 });

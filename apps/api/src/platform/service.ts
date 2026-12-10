@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
 import { memberships, usage, users, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
@@ -84,11 +84,14 @@ export async function resetUsage(tx: Tx, workspaceId: string, now: number): Prom
  */
 export async function setBlocked(tx: Tx, workspaceId: string, blocked: boolean, now: number): Promise<PlatformCompany> {
   const company = await getCompany(tx, workspaceId, now);
-  if (company.deleted) throw new HttpError(409, "This company is deleted.");
   await tx.execute(sql`select set_config('app.workspace_id', ${workspaceId}, true)`);
-  await tx
+  // The status is checked by the UPDATE itself (re-evaluated on the locked row), so a deletion that commits between
+  // the read above and this write still wins.
+  const changed = await tx
     .update(workspaces)
     .set({ status: blocked ? "blocked" : "active" })
-    .where(eq(workspaces.id, workspaceId));
+    .where(and(eq(workspaces.id, workspaceId), ne(workspaces.status, "deleted")))
+    .returning({ id: workspaces.id });
+  if (changed.length === 0) throw new HttpError(409, "This company is deleted.");
   return { ...company, blocked };
 }

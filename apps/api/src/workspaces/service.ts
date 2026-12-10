@@ -4,7 +4,7 @@ import { and, asc, eq } from "drizzle-orm";
 import { findUserByEmail, isUniqueViolation, type AuthDeps } from "../auth/service.js";
 import { consumeEmailToken, createEmailToken, MEMBER_INVITE_TTL_MS, peekEmailToken } from "../auth/tokens.js";
 import { withContext, withUser, withWorkspace, type Db } from "../db/client.js";
-import { candidates, memberships, projects, usage, users, workspaces } from "../db/schema.js";
+import { candidates, emailTokens, memberships, projects, usage, users, workspaces } from "../db/schema.js";
 import { memberInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { isWorkspaceActive, WORKSPACE_BLOCKED } from "../http/session.js";
@@ -166,7 +166,8 @@ export async function transferOwnership(
 
 /**
  * The owner deletes the workspace, confirmed by typing its name: candidates (with their invitations, attempts and
- * decisions), projects, usage and memberships go at once; the row stays, emptied, as `deleted` for the funnel.
+ * decisions), projects, usage, memberships and member invitations go at once; the row stays, emptied, as `deleted`
+ * for the funnel.
  */
 export async function deleteWorkspace(
   db: Db,
@@ -189,6 +190,8 @@ export async function deleteWorkspace(
     await tx.delete(projects).where(eq(projects.workspaceId, workspaceId));
     await tx.delete(usage).where(eq(usage.workspaceId, workspaceId));
     await tx.delete(memberships).where(eq(memberships.workspaceId, workspaceId));
+    // Member invitations (used or not) hold the invitees' email addresses.
+    await tx.delete(emailTokens).where(eq(emailTokens.workspaceId, workspaceId));
     await tx
       .update(workspaces)
       .set({ status: "deleted", deletedAt: new Date(now), logo: null, privacyNotice: "" })
