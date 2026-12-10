@@ -6,6 +6,7 @@ WORKDIR /src
 RUN corepack enable
 COPY . .
 RUN pnpm install --frozen-lockfile
+ARG VITE_DATA_REGION=europe-west1
 RUN pnpm build
 # Production dependencies of the API only; the engine is bundled into dist.
 RUN pnpm --filter @skillcheck/api deploy --prod /out

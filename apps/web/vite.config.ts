@@ -5,7 +5,11 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
-  define: { __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()) },
+  define: {
+    __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
+    // The region named on the legal pages; the Docker build passes it, other builds use the default.
+    "import.meta.env.VITE_DATA_REGION": JSON.stringify(process.env.VITE_DATA_REGION || "europe-west1"),
+  },
   server: {
     proxy: { "/api": "http://localhost:3000" },
     // The PDF report fetches the Noto fonts from the repo's fonts/ folder.

@@ -1,14 +1,9 @@
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
-import { Landing } from "../pages/landing/Landing";
-import { APP_URL } from "./appUrl";
+import { pageFor } from "./pages";
 
 const root = document.getElementById("root")!;
-const page = (
-  <StrictMode>
-    <Landing appUrl={APP_URL} />
-  </StrictMode>
-);
+const page = <StrictMode>{pageFor(location.pathname).render()}</StrictMode>;
 
 // The built page arrives prerendered; the dev server serves it empty.
 if (root.firstElementChild) hydrateRoot(root, page);

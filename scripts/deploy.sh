@@ -125,7 +125,7 @@ echo "==> Building and pushing $IMAGE"
 # A token login needs no docker-credential-gcloud helper on PATH.
 gcloud auth print-access-token |
   docker login -u oauth2accesstoken --password-stdin "https://$REGION-docker.pkg.dev"
-docker build --platform linux/amd64 -t "$IMAGE" .
+docker build --platform linux/amd64 --build-arg VITE_DATA_REGION="$REGION" -t "$IMAGE" .
 docker push "$IMAGE"
 
 echo "==> Running the database migrations"
@@ -151,7 +151,7 @@ gcloud run services update-traffic "$service" --to-latest --region "$REGION" --p
 deploy_site() {
   echo "==> Building the landing page (its links open $url)"
   pnpm install --frozen-lockfile &&
-    VITE_APP_URL="$url" VITE_SITE_URL="https://$SITE_DOMAIN" pnpm --filter @skillcheck/web build:site &&
+    VITE_APP_URL="$url" VITE_SITE_URL="https://$SITE_DOMAIN" VITE_DATA_REGION="$REGION" pnpm --filter @skillcheck/web build:site &&
     site_id="$("${TF[@]}" output -raw site_id)" &&
     echo "==> Uploading the landing page to Firebase Hosting site $site_id" &&
     # The token goes through a pipe: never on a command line or the screen.

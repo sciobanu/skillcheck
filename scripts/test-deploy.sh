@@ -72,7 +72,7 @@ exit 0
 STUB
 cat > "$WORK/bin/pnpm" <<'STUB'
 #!/usr/bin/env bash
-echo "pnpm $* VITE_APP_URL=${VITE_APP_URL:-} VITE_SITE_URL=${VITE_SITE_URL:-}" >> "$STUB_LOG"
+echo "pnpm $* VITE_APP_URL=${VITE_APP_URL:-} VITE_SITE_URL=${VITE_SITE_URL:-} VITE_DATA_REGION=${VITE_DATA_REGION:-}" >> "$STUB_LOG"
 case "$*" in *build:site*) [ -z "${STUB_SITE_BUILD_FAIL:-}" ] || exit 1 ;; esac
 exit 0
 STUB
@@ -166,6 +166,7 @@ check "registry login uses a token, not a credential helper" not_called "configu
 check "docker login gets the token on stdin" \
   called "docker login -u oauth2accesstoken --password-stdin https://europe-west1-docker.pkg.dev"
 check "the token reached docker login" called "docker login got the token on stdin"
+check "the image is built with the data region" called "docker build --platform linux/amd64 --build-arg VITE_DATA_REGION=europe-west1 "
 check "the token is never logged or printed" \
   bash -c '! grep -qF STUB-SECRET-TOKEN "$STUB_LOG" "$OUT_LOG"'
 check "health check hits the run.app URL" \
@@ -188,7 +189,7 @@ run "landing page" 0 "Landing page: https://site.example.test" SKILLCHECK_SITE_D
 check "site domain reaches both applies" \
   bash -c '[ "$(grep -c -- "-var site_domain=site.example.test" "$STUB_LOG")" = 2 ]'
 check "site is built with the app and site URLs" \
-  called "pnpm --filter @skillcheck/web build:site VITE_APP_URL=https://example.test VITE_SITE_URL=https://site.example.test"
+  called "pnpm --filter @skillcheck/web build:site VITE_APP_URL=https://example.test VITE_SITE_URL=https://site.example.test VITE_DATA_REGION=europe-west1"
 check "site is uploaded to the Terraform site" \
   called "node scripts/deploy-site.mjs --site skillcheck-123 --project my-project --dir apps/web/dist-site"
 check "the uploader gets the token on stdin" called "node got the token on stdin"

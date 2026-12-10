@@ -17,8 +17,9 @@ import { gzipSync } from "node:zlib";
 
 export const API = "https://firebasehosting.googleapis.com/v1beta1";
 
-/** Hosting configuration of every version: the hashed build assets never change. */
+/** Hosting configuration of every version: /privacy serves privacy.html; the hashed build assets never change. */
 export const CONFIG = {
+  cleanUrls: true,
   headers: [{ glob: "/assets/**", headers: { "Cache-Control": "public, max-age=31536000, immutable" } }],
 };
 

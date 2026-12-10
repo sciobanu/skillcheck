@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { ChooseWorkspace } from "./pages/ChooseWorkspace";
 import { Join } from "./pages/Join";
+import { LegalRoute } from "./pages/LegalRoute";
 import { Members } from "./pages/Members";
 import { PreviewPage } from "./pages/projects/PreviewPage";
 import { ResetConfirm } from "./pages/ResetConfirm";
@@ -30,6 +31,7 @@ export function App() {
       <Route path="/reset" element={<ResetRequest />} />
       <Route path="/reset/confirm" element={<ResetConfirm />} />
       <Route path="/join" element={<Join />} />
+      <Route path="/legal/:doc" element={<LegalRoute />} />
       <Route path="/a/:token" element={<TakePage />} />
       <Route path="/a/:token/test" element={<TestPage />} />
       <Route path="/app/projects/:projectId/preview" element={<PreviewPage />} />

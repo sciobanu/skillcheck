@@ -1,8 +1,9 @@
 import { renderToString } from "react-dom/server";
-import { Landing } from "../pages/landing/Landing";
-import { APP_URL } from "./appUrl";
+import { pageFor } from "./pages";
 
-/** Prerenders the landing page at build time (see vite.site.config.ts). */
-export function render(): string {
-  return renderToString(<Landing appUrl={APP_URL} />);
+export { SITE_PAGES } from "./pages";
+
+/** Prerenders the page at `path` at build time (see vite.site.config.ts). */
+export function render(path: string): string {
+  return renderToString(pageFor(path).render());
 }

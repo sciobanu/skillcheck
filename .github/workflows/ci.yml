@@ -28,6 +28,7 @@ jobs:
         env:
           VITE_APP_URL: https://app.example.test
           VITE_SITE_URL: https://example.test
+          VITE_DATA_REGION: europe-west1
 
       - name: Pull Postgres image for Testcontainers
         run: docker pull postgres:16

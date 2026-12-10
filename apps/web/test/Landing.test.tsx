@@ -53,6 +53,20 @@ it("the landing page shows the headline, the early-access note and both calls to
   expect(fetchMock).not.toHaveBeenCalled();
 });
 
+it("the footer links the four legal pages", () => {
+  vi.stubGlobal("fetch", vi.fn());
+  render(<Landing appUrl={APP} />);
+
+  const legal = within(screen.getByRole("contentinfo")).getByRole("list", { name: "Legal" });
+  const links = within(legal).getAllByRole("link");
+  expect(links.map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+    ["Privacy policy", "/privacy"],
+    ["Terms of service", "/terms"],
+    ["Data-processing agreement", "/dpa"],
+    ["Sub-processors", "/subprocessors"],
+  ]);
+});
+
 it("the illustrations have text alternatives", () => {
   vi.stubGlobal("fetch", vi.fn());
   render(<Landing appUrl={APP} />);

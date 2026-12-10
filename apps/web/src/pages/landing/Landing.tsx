@@ -409,6 +409,20 @@ export function Landing({ appUrl }: { appUrl: string }) {
                 <a href={`${appUrl}/signup`}>Sign up free</a>
               </li>
             </ul>
+            <ul aria-label="Legal">
+              <li>
+                <a href="/privacy">Privacy policy</a>
+              </li>
+              <li>
+                <a href="/terms">Terms of service</a>
+              </li>
+              <li>
+                <a href="/dpa">Data-processing agreement</a>
+              </li>
+              <li>
+                <a href="/subprocessors">Sub-processors</a>
+              </li>
+            </ul>
           </nav>
         </div>
         <div className="lp-wrap lp-footer-base">

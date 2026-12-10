@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { gunzipSync } from "node:zlib";
-import { deploySite, prepareFiles } from "./deploy-site.mjs";
+import { CONFIG, deploySite, prepareFiles } from "./deploy-site.mjs";
 
 const TOKEN = "TEST-SECRET-TOKEN";
 let dir;
@@ -19,6 +19,10 @@ before(async () => {
   await writeFile(join(dir, "assets", "site-abc.js"), "console.log(1)");
 });
 after(() => rm(dir, { recursive: true, force: true }));
+
+test("the hosting config uses clean urls", () => {
+  assert.equal(CONFIG.cleanUrls, true);
+});
 
 test("files are keyed by site path and hashed after gzip", async () => {
   const files = await prepareFiles(dir);
