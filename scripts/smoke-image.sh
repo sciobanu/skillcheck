@@ -99,7 +99,7 @@ echo "ok: /api/nope is a JSON 404"
 
 code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$BASE/api/auth/signup" \
   -H 'content-type: application/json' \
-  -d '{"companyName":"Smoke Test Co","name":"Smoke Tester","email":"smoke@example.test","password":"smoke-test-password-1"}')"
+  -d '{"companyName":"Smoke Test Co","name":"Smoke Tester","email":"smoke@example.test","password":"smoke-test-password-1","acceptDpa":true}')"
 [ "$code" = "201" ] || fail "POST /api/auth/signup returned $code"
 echo "ok: signup 201"
 

@@ -5,7 +5,8 @@ const BASE_URL = "http://127.0.0.1:4310";
 export default defineConfig({
   testDir: "tests",
   retries: process.env.CI ? 1 : 0,
-  reporter: "list",
+  // On CI the github reporter turns failures into annotations readable without signing in.
+  reporter: process.env.CI ? [["list"], ["github"]] : "list",
   use: {
     baseURL: BASE_URL,
     trace: "on-first-retry",
