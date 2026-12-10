@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { candidates, invitations, projects, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
+import { unlockPlatform } from "./helpers/platform.js";
 import { PASSWORD, takeKit } from "./helpers/take.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
@@ -31,6 +32,7 @@ describe("platform admin blocks a company", () => {
       }) as typeof req.log.info;
     });
     ops = await signup("ops@example.test", "Vettora Ops");
+    await unlockPlatform(t, ops.cookie);
   });
   afterAll(() => t.close());
 

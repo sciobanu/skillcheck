@@ -270,21 +270,21 @@ describe("members and workspaces", () => {
     expect((await call("DELETE", "/api/members/not-a-uuid", owner.cookie)).statusCode).toBe(400);
 
     // Handover: only the owner, only to a member.
-    const noOwn = await call("POST", "/api/workspaces/owner", m3.cookie, { userId: m3.userId });
+    const noOwn = await call("POST", "/api/workspaces/owner", m3.cookie, { userId: m3.userId, password: PASSWORD });
     expect(noOwn.statusCode).toBe(403);
     expect(noOwn.json().error).toBe("Only the owner can do this.");
-    const stranger = await call("POST", "/api/workspaces/owner", owner.cookie, { userId: m1.userId });
+    const stranger = await call("POST", "/api/workspaces/owner", owner.cookie, { userId: m1.userId, password: PASSWORD });
     expect(stranger.statusCode).toBe(404);
     expect(stranger.json().error).toBe("Member not found.");
 
-    expect((await call("POST", "/api/workspaces/owner", owner.cookie, { userId: m3.userId })).statusCode).toBe(200);
+    expect((await call("POST", "/api/workspaces/owner", owner.cookie, { userId: m3.userId, password: PASSWORD })).statusCode).toBe(200);
     const list = (await call("GET", "/api/members", owner.cookie)).json() as Array<{
       userId: string;
       isOwner: boolean;
     }>;
     expect(list.filter((x) => x.isOwner).map((x) => x.userId)).toEqual([m3.userId]);
     // The former owner is now an admin and may leave; the new owner may not.
-    expect((await call("POST", "/api/workspaces/owner", owner.cookie, { userId: owner.userId })).statusCode).toBe(403);
+    expect((await call("POST", "/api/workspaces/owner", owner.cookie, { userId: owner.userId, password: PASSWORD })).statusCode).toBe(403);
     expect((await call("DELETE", `/api/members/${m3.userId}`, m3.cookie)).statusCode).toBe(403);
     expect((await call("DELETE", `/api/members/${owner.userId}`, owner.cookie)).statusCode).toBe(204);
   });
@@ -341,7 +341,7 @@ describe("members and workspaces", () => {
     });
     const memberId = (await me(cookieOf(acc))).user.id as string;
     expect((await call("DELETE", `/api/members/${memberId}`, owner.cookie)).statusCode).toBe(204);
-    const res = await call("POST", "/api/workspaces/owner", owner.cookie, { userId: memberId });
+    const res = await call("POST", "/api/workspaces/owner", owner.cookie, { userId: memberId, password: PASSWORD });
     expect(res.statusCode).toBe(404);
     const rows = await t.adminDb.select().from(memberships).where(eq(memberships.workspaceId, owner.workspaceId));
     expect(rows.filter((r) => r.isOwner).map((r) => r.userId)).toEqual([owner.userId]);

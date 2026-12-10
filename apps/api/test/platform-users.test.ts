@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { memberships, platformEvents, sessions, users, workspaces } from "../src/db/schema.js";
 import type { PlatformUser, UserPage } from "../src/platform/users.js";
 import { testApp } from "./helpers/app.js";
+import { unlockPlatform } from "./helpers/platform.js";
 import { PASSWORD } from "./helpers/take.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
@@ -19,6 +20,7 @@ describe("platform: all users", () => {
     t = await testApp({ platformAdminEmails: ["ops@example.test"] });
     t.clock.now = NOW;
     ops = (await signup("ops@example.test", "Ops", "Vettora Ops")).cookie;
+    await unlockPlatform(t, ops);
   });
   afterAll(() => t.close());
 

@@ -4,6 +4,7 @@ import { withPlatform, withWorkspace } from "../src/db/client.js";
 import { candidates, invitations, projects, usage, users, workspaceActivity, workspaces } from "../src/db/schema.js";
 import { countStart } from "../src/usage/service.js";
 import { testApp } from "./helpers/app.js";
+import { unlockPlatform } from "./helpers/platform.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
 type Res = { cookies: Array<{ name: string; value: string }> };
@@ -28,6 +29,7 @@ describe("platform admin", () => {
     // Listed in any case: the check ignores case.
     ops = await signup("Ops@Example.test", "Vettora Ops");
     await verify(ops.userId);
+    await unlockPlatform(t, ops.cookie);
     unverified = await signup("unverified-ops@example.test", "Unverified Co");
   });
   afterAll(() => t.close());

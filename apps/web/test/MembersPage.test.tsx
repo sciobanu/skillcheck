@@ -104,7 +104,7 @@ it("a member only gets Leave on their own row", async () => {
   await waitFor(() => expect(writes).toEqual([{ method: "DELETE", url: "/api/members/u3", body: undefined }]));
 });
 
-it("Make owner and Remove ask first", async () => {
+it("Make owner and Remove ask first; Make owner needs the password", async () => {
   const writes = setup("u1");
   await screen.findByText("Bob Admin");
   await itemsOf("Bob Admin");
@@ -112,6 +112,17 @@ it("Make owner and Remove ask first", async () => {
   expect(screen.getByText("Make Bob Admin the owner? You will become an admin.")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(writes).toEqual([]);
+
+  await itemsOf("Bob Admin");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Make owner" }));
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).getByRole("button", { name: "Make owner" })).toBeDisabled();
+  await userEvent.type(within(dialog).getByLabelText("Your password"), "correct horse battery");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Make owner" }));
+  await waitFor(() =>
+    expect(writes).toEqual([{ method: "POST", url: "/api/workspaces/owner", body: { userId: "u2", password: "correct horse battery" } }]),
+  );
+  writes.length = 0;
   await userEvent.click(menuOf("Cy Member")!);
   await userEvent.click(screen.getByRole("menuitem", { name: "Remove" }));
   await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Remove" }));

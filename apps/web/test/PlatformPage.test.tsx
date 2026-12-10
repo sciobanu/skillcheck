@@ -12,6 +12,7 @@ afterEach(() => {
   people = [];
   userCalls = [];
   autoOpen = true;
+  platformMfa = "ok";
 });
 beforeEach(() => {
   vi.stubGlobal("confirm", vi.fn(() => true));
@@ -72,6 +73,7 @@ let people: PlatformUser[] = [];
 let userCalls: URL[] = [];
 /** False to keep the sections as the page opens them (closed). */
 let autoOpen = true;
+let platformMfa = "ok";
 const person = (over: Partial<PlatformUser> & { id: string; name: string; email: string }): PlatformUser => ({
   createdAt: Date.UTC(2026, 11, 2, 9),
   lastSeenAt: Date.UTC(2026, 11, 10, 17, 3),
@@ -136,6 +138,7 @@ async function setup(
           workspaces: [{ id: "w0", name: "Vettora Ops", role: "owner", dpaAccepted: true }],
           currentWorkspaceId: "w0",
           platformAdmin,
+          platformMfa: platformAdmin ? platformMfa : null,
           blockedOwned: [],
         });
       if (url === "/api/projects") return json([]);
@@ -208,6 +211,16 @@ async function setup(
   }
   return calls;
 }
+
+it("without a code in this session, shows the code screen and loads nothing of the platform", async () => {
+  platformMfa = "code";
+  autoOpen = false;
+  await setup([acme]);
+  expect(await screen.findByRole("heading", { name: "Enter your code" })).toBeVisible();
+  expect(screen.queryByText("Acme")).toBeNull();
+  const urls = vi.mocked(fetch).mock.calls.map((c) => String(c[0]));
+  expect(urls.filter((u) => u.startsWith("/api/platform"))).toEqual([]);
+});
 
 it("lists companies", async () => {
   await setup([acme, globex]);

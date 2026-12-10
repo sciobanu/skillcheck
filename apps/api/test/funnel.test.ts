@@ -4,6 +4,7 @@ import { memberships, users, workspaceActivity, workspaces } from "../src/db/sch
 import { runSweep } from "../src/jobs/sweep.js";
 import type { FunnelCohort } from "../src/platform/funnel.js";
 import { testApp } from "./helpers/app.js";
+import { unlockPlatform } from "./helpers/platform.js";
 import { PASSWORD, supportFile, takeKit } from "./helpers/take.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
@@ -29,6 +30,7 @@ describe("funnel", () => {
     t = await testApp({ platformAdminEmails: ["ops@example.test"] });
     t.clock.now = NOW;
     ops = await signup("ops@example.test");
+    await unlockPlatform(t, ops.cookie);
   });
   afterAll(() => t.close());
 
@@ -228,7 +230,7 @@ describe("funnel", () => {
     const s = await signup();
     await t.adminDb.update(workspaces).set({ createdAt: at("2030-08-06T09:00:00Z") }).where(eq(workspaces.id, s.workspaceId));
     const name = (await workspace(s.workspaceId)).name;
-    expect((await call("DELETE", "/api/workspaces/current", s.cookie, { confirmName: name })).statusCode).toBe(204);
+    expect((await call("DELETE", "/api/workspaces/current", s.cookie, { confirmName: name, password: PASSWORD })).statusCode).toBe(204);
     expect(await cohort("2030-08-05")).toMatchObject({ signups: 1, deleted: 1 });
   });
 

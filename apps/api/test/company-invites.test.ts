@@ -4,6 +4,7 @@ import { companyInvitations, platformEvents, users } from "../src/db/schema.js";
 import { runSweep } from "../src/jobs/sweep.js";
 import type { CompanyInvitation } from "../src/platform/company-invites.js";
 import { testApp } from "./helpers/app.js";
+import { keepPlatformOpen, unlockPlatform } from "./helpers/platform.js";
 import { PASSWORD } from "./helpers/take.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
@@ -22,6 +23,7 @@ describe("company invitations", () => {
     t = await testApp({ platformAdminEmails: ["ops@example.test"] });
     t.clock.now = NOW;
     ops = await signup("ops@example.test", "Vettora Ops");
+    await unlockPlatform(t, ops);
     other = await signup("someone@example.test", "Other Co");
   });
   afterAll(() => t.close());
@@ -161,6 +163,7 @@ describe("company invitations", () => {
     const first = linkIn("resend@example.test");
     const row = await rowOf("resend@example.test");
     t.clock.now = NOW + 2 * DAY;
+    await keepPlatformOpen(t);
     const res = await call("POST", `/api/platform/company-invitations/${row.id}/resend`, ops);
     expect(res.statusCode).toBe(200);
     expect(linkIn("resend@example.test")).toBe(first);
@@ -178,6 +181,7 @@ describe("company invitations", () => {
     await invite({ email: "late@example.test", companyName: "Late Co" });
     const token = linkIn("late@example.test");
     t.clock.now = NOW + 8 * DAY;
+    await keepPlatformOpen(t);
     expect((await call("GET", `/api/company-invite/preview?token=${token}`)).statusCode).toBe(400);
     expect((await rowOf("late@example.test")).status).toBe("expired");
     t.clock.now = NOW;

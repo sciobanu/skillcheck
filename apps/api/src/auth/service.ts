@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { hash, verify } from "@node-rs/argon2";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { withContext, withUser } from "../db/client.js";
 import { memberships, sessions, users, workspaces } from "../db/schema.js";
@@ -119,16 +119,71 @@ export async function verifyEmailToken(deps: AuthDeps, token: string, signedInUs
   });
 }
 
+/** Wrong passwords or codes allowed before an account waits; then 1, 2, 4… minutes, at most an hour. */
+const FREE_FAILURES = 5;
+const MAX_LOCK_MINUTES = 60;
+
+/** Throws 429 while the account waits after too many failures. */
+export function assertNotLocked(user: { signinLockedUntil: Date | null }, now: number): void {
+  const until = user.signinLockedUntil?.getTime() ?? 0;
+  if (until <= now) return;
+  const minutes = Math.ceil((until - now) / 60_000);
+  throw new HttpError(429, `Too many failed attempts. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`);
+}
+
+/** Counts a wrong password or code against the account (not the address it came from), and locks it past the free ones. */
+export async function recordFailedSignin(db: Db, userId: string, now: number): Promise<void> {
+  const [row] = await db
+    .update(users)
+    .set({ failedSignins: sql`${users.failedSignins} + 1` })
+    .where(eq(users.id, userId))
+    .returning({ n: users.failedSignins });
+  const over = (row?.n ?? 0) - FREE_FAILURES;
+  if (over > 0) {
+    const minutes = Math.min(2 ** Math.min(over - 1, 10), MAX_LOCK_MINUTES);
+    await db.update(users).set({ signinLockedUntil: new Date(now + minutes * 60_000) }).where(eq(users.id, userId));
+  }
+}
+
+export async function clearFailedSignins(db: Db, user: { id: string; failedSignins: number; signinLockedUntil: Date | null }): Promise<void> {
+  if (user.failedSignins === 0 && user.signinLockedUntil === null) return;
+  await db.update(users).set({ failedSignins: 0, signinLockedUntil: null }).where(eq(users.id, user.id));
+}
+
+/** Checks the password, with the account's failure count and wait. Returns the user row, or throws the generic 401. */
+export async function checkPassword(deps: AuthDeps, email: string, password: string) {
+  const user = await findUserByEmail(deps.db, email);
+  if (user) assertNotLocked(user, deps.now());
+  const ok = await verify(user ? user.passwordHash : await getDummyHash(), password).catch(() => false);
+  if (!user) throw new HttpError(401, WRONG_CREDENTIALS);
+  if (!ok) {
+    await recordFailedSignin(deps.db, user.id, deps.now());
+    throw new HttpError(401, WRONG_CREDENTIALS);
+  }
+  if (user.blockedAt) throw new HttpError(403, ACCOUNT_BLOCKED);
+  return user;
+}
+
+/** For risky actions: the signed-in user types the password again. Wrong ones count toward the sign-in wait. */
+export async function confirmPassword(deps: AuthDeps, userId: string, password: string): Promise<void> {
+  const [user] = await deps.db.select().from(users).where(eq(users.id, userId));
+  if (!user) throw new HttpError(401, "Sign in required");
+  assertNotLocked(user, deps.now());
+  if (!(await verify(user.passwordHash, password).catch(() => false))) {
+    await recordFailedSignin(deps.db, user.id, deps.now());
+    throw new HttpError(403, "Wrong password.");
+  }
+  await clearFailedSignins(deps.db, user);
+}
+
 /** Returns the user id and current workspace to sign in with, or throws the generic 401. */
 export async function checkCredentials(
   deps: AuthDeps,
   email: string,
   password: string,
 ): Promise<{ userId: string; workspaceId: string | null }> {
-  const user = await findUserByEmail(deps.db, email);
-  const ok = await verify(user ? user.passwordHash : await getDummyHash(), password).catch(() => false);
-  if (!user || !ok) throw new HttpError(401, WRONG_CREDENTIALS);
-  if (user.blockedAt) throw new HttpError(403, ACCOUNT_BLOCKED);
+  const user = await checkPassword(deps, email, password);
+  await clearFailedSignins(deps.db, user);
   return { userId: user.id, workspaceId: await oldestWorkspaceId(deps.db, user.id) };
 }
 
@@ -158,7 +213,7 @@ export async function confirmPasswordReset(
     // Following the emailed reset link proves the owner reads this mailbox.
     await tx
       .update(users)
-      .set({ passwordHash, emailVerifiedAt: user?.emailVerifiedAt ?? new Date(deps.now()) })
+      .set({ passwordHash, emailVerifiedAt: user?.emailVerifiedAt ?? new Date(deps.now()), failedSignins: 0, signinLockedUntil: null })
       .where(eq(users.id, row.userId));
     await tx.delete(sessions).where(eq(sessions.userId, row.userId));
     return row.userId;

@@ -45,6 +45,8 @@ declare module "fastify" {
     workspaceId: string | null;
     /** The caller's role in the current workspace; set by requireMember. */
     role: Role | null;
+    /** When this session last entered an authenticator code. */
+    mfaAt: Date | null;
   }
 }
 
@@ -67,6 +69,7 @@ export function registerSession(app: FastifyInstance): void {
   app.decorateRequest("user", null);
   app.decorateRequest("workspaceId", null);
   app.decorateRequest("role", null);
+  app.decorateRequest("mfaAt", null);
 
   app.addHook("preHandler", async (req) => {
     const raw = req.cookies[SESSION_COOKIE];
@@ -79,6 +82,7 @@ export function registerSession(app: FastifyInstance): void {
         name: users.name,
         email: users.email,
         workspaceId: sessions.currentWorkspaceId,
+        mfaAt: sessions.mfaAt,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
@@ -93,6 +97,7 @@ export function registerSession(app: FastifyInstance): void {
       );
     if (!row) return;
     req.user = { id: row.id, name: row.name, email: row.email };
+    req.mfaAt = row.mfaAt;
     try {
       await recordSeen(app.db, row.id, app.now());
     } catch (err) {
@@ -144,9 +149,41 @@ export async function isPlatformAdmin(app: FastifyInstance, user: SessionUser): 
   return !!row?.verifiedAt;
 }
 
-export async function requirePlatformAdmin(req: FastifyRequest): Promise<void> {
+/** The operator, before the authenticator code: for setting up the authenticator and entering a code. */
+export async function requireOperator(req: FastifyRequest): Promise<void> {
   if (!req.user) throw new HttpError(401, "Sign in required");
   if (!(await isPlatformAdmin(req.server, req.user))) throw new HttpError(403, "Not allowed.");
+}
+
+/** How long an authenticator code opens the platform for, in one session. */
+export const PLATFORM_MFA_MS = 12 * 3600 * 1000;
+
+/** "ok" when this session entered a code in the last 12 hours, else what the operator must do; null for anyone else. */
+export async function platformMfaState(req: FastifyRequest): Promise<"ok" | "code" | "setup" | null> {
+  if (!req.user || !(await isPlatformAdmin(req.server, req.user))) return null;
+  const at = req.mfaAt?.getTime();
+  if (at !== undefined && req.server.now() - at <= PLATFORM_MFA_MS) return "ok";
+  const [row] = await req.server.db.select({ enabledAt: users.totpEnabledAt }).from(users).where(eq(users.id, req.user.id));
+  return row?.enabledAt ? "code" : "setup";
+}
+
+/** The operator, with an authenticator code entered in this session in the last 12 hours. */
+export async function requirePlatformAdmin(req: FastifyRequest): Promise<void> {
+  await requireOperator(req);
+  const state = await platformMfaState(req);
+  if (state === "setup") throw new HttpError(403, "Set up an authenticator app to use the platform.", { mfa: "setup" });
+  if (state === "code") throw new HttpError(403, "Enter the code from your authenticator app.", { mfa: "code" });
+}
+
+/** Records that this session entered an authenticator code now. */
+export async function markSessionMfa(req: FastifyRequest): Promise<void> {
+  const raw = req.cookies[SESSION_COOKIE];
+  const unsigned = raw ? req.unsignCookie(raw) : null;
+  if (!unsigned?.valid) throw new HttpError(401, "Sign in required");
+  await req.server.db
+    .update(sessions)
+    .set({ mfaAt: new Date(req.server.now()) })
+    .where(eq(sessions.id, hashToken(unsigned.value)));
 }
 
 export async function issueSession(

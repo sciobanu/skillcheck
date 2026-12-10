@@ -14,6 +14,7 @@ import { registerWeb } from "./http/web.js";
 import { registerSession } from "./http/session.js";
 import { registerCandidateRoutes } from "./candidates/routes.js";
 import { registerEvaluationRoutes } from "./evaluations/routes.js";
+import { registerPlatformMfaRoutes } from "./platform/mfa.js";
 import { registerPlatformRoutes } from "./platform/routes.js";
 import { registerProjectRoutes } from "./projects/routes.js";
 import { registerReferralRoutes } from "./referrals/routes.js";
@@ -98,6 +99,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerUsageRoutes(app);
   registerReferralRoutes(app);
   registerPlatformRoutes(app);
+  registerPlatformMfaRoutes(app);
   app.get("/api/health", async () => ({ ok: true }));
   if (config.webDist) registerWeb(app, config.webDist);
 

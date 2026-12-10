@@ -1,6 +1,6 @@
 import { Writable } from "node:stream";
 import { sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { SmtpMailer } from "../src/email/mailer.js";
 import { loggerOptions, redactUrl } from "../src/http/logging.js";
 import { testApp } from "./helpers/app.js";
@@ -93,15 +93,15 @@ describe("mail errors", () => {
         payload: { companyName: "Acme", name: "Ana", email: ADDRESS, password: "a-long-password-1", acceptDpa: true },
       });
       expect(signUp.statusCode).toBe(201);
-      // The password reset doesn't catch it: the error handler logs it.
+      // The password reset answers without waiting for the mail, and logs the failed send.
       const reset = await t.app.inject({
         method: "POST",
         url: "/api/auth/password-reset/request",
         payload: { email: ADDRESS },
       });
-      expect(reset.statusCode).toBe(500);
-      const errors = log.entries().filter((e) => e.severity === "ERROR");
-      expect(errors.map((e) => e.message)).toEqual(["failed to send verification email", "unhandled error"]);
+      expect(reset.statusCode).toBe(202);
+      const errors = () => log.entries().filter((e) => e.severity === "ERROR").map((e) => e.message);
+      await vi.waitFor(() => expect(errors()).toEqual(["failed to send verification email", "failed to send reset email"]));
       expect(log.lines.join("\n")).not.toContain(ADDRESS);
     });
   });

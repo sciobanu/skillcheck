@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { AssessmentFile, AttemptClock } from "@skillcheck/engine";
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -66,6 +67,14 @@ export const users = pgTable("users", {
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
   /** When the person last used the app, to the quarter hour. */
   lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
+  /** Wrong passwords or codes since the last successful sign-in; past a few, sign-in waits until signin_locked_until. */
+  failedSignins: integer("failed_signins").notNull().default(0),
+  signinLockedUntil: timestamp("signin_locked_until", { withTimezone: true }),
+  /** The authenticator secret, encrypted (auth/totp.ts). Set at setup; in use once totp_enabled_at is set. */
+  totpSecret: text("totp_secret"),
+  totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
+  /** The last 30-second step a code was accepted for, so a code works once. */
+  totpLastStep: bigint("totp_last_step", { mode: "number" }),
   createdAt: createdAt(),
 });
 
@@ -100,6 +109,8 @@ export const sessions = pgTable("sessions", {
     .references(() => users.id),
   currentWorkspaceId: uuid("current_workspace_id").references(() => workspaces.id),
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  /** When this session last entered an authenticator code; the platform needs it within PLATFORM_MFA_MS. */
+  mfaAt: timestamp("mfa_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 

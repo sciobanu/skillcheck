@@ -109,10 +109,10 @@ describe("owner, admin and member roles", () => {
     expect(rm.statusCode).toBe(403);
     expect(rm.json()).toEqual({ error: "The owner can't be removed. Hand over ownership first." });
     // Owner-only actions stay with the owner.
-    const handover = await call("POST", "/api/workspaces/owner", o.admin.cookie, { userId: o.admin.userId });
+    const handover = await call("POST", "/api/workspaces/owner", o.admin.cookie, { userId: o.admin.userId, password: PASSWORD });
     expect(handover.statusCode).toBe(403);
     expect(handover.json()).toEqual({ error: "Only the owner can do this." });
-    const del = await call("DELETE", "/api/workspaces/current", o.admin.cookie, { confirmName: "Northwind" });
+    const del = await call("DELETE", "/api/workspaces/current", o.admin.cookie, { confirmName: "Northwind", password: PASSWORD });
     expect(del.statusCode).toBe(403);
     expect(del.json()).toEqual({ error: "Only the owner can do this." });
     // A role change on the owner is refused for anybody.
@@ -167,7 +167,7 @@ describe("owner, admin and member roles", () => {
 
   it("handover makes the previous owner admin and leaves one owner", async () => {
     const o = await org();
-    expect((await call("POST", "/api/workspaces/owner", o.owner.cookie, { userId: o.member.userId })).statusCode).toBe(200);
+    expect((await call("POST", "/api/workspaces/owner", o.owner.cookie, { userId: o.member.userId, password: PASSWORD })).statusCode).toBe(200);
     const rows = await t.adminDb.select().from(memberships).where(eq(memberships.workspaceId, o.owner.workspaceId));
     expect(rows.filter((r) => r.isOwner).map((r) => r.userId)).toEqual([o.member.userId]);
     const list = (await call("GET", "/api/members", o.member.cookie)).json() as Array<{ userId: string; role: string }>;
@@ -175,7 +175,7 @@ describe("owner, admin and member roles", () => {
     expect(list.find((m) => m.userId === o.owner.userId)?.role).toBe("admin");
     // The former owner keeps admin rights, not owner rights.
     expect((await call("PATCH", "/api/settings", o.owner.cookie, { name: "Still Admin" })).statusCode).toBe(200);
-    const del = await call("DELETE", "/api/workspaces/current", o.owner.cookie, { confirmName: "Still Admin" });
+    const del = await call("DELETE", "/api/workspaces/current", o.owner.cookie, { confirmName: "Still Admin", password: PASSWORD });
     expect(del.statusCode).toBe(403);
   });
 

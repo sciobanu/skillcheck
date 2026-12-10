@@ -274,8 +274,9 @@ function DeleteWorkspace({ name }: { name: string }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
   const remove = useMutation({
-    mutationFn: deleteWorkspace,
+    mutationFn: () => deleteWorkspace(typed, password),
     onSuccess: async () => {
       await qc.invalidateQueries();
       navigate("/app");
@@ -283,7 +284,7 @@ function DeleteWorkspace({ name }: { name: string }) {
   });
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    remove.mutate(typed);
+    remove.mutate();
   };
   return (
     <section className="card settings-card danger-zone" style={{ marginTop: 16 }}>
@@ -294,9 +295,13 @@ function DeleteWorkspace({ name }: { name: string }) {
           <span>{`Type ${name} to confirm`}</span>
           <input value={typed} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
         </label>
+        <label className="tf">
+          <span>Your password</span>
+          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
         <FormError message={remove.error?.message} />
         <div className="row end">
-          <button type="submit" className="btn filled danger" disabled={typed !== name || remove.isPending}>
+          <button type="submit" className="btn filled danger" disabled={typed !== name || !password || remove.isPending}>
             <Icon name="delete_forever" />
             Delete organization
           </button>

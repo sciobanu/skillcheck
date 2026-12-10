@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useMe } from "../../shell/useMe";
-import { getPlatformCompanies, getPlatformLastWeek, resetCompanyUsage, setCompanyBlocked, type PlatformCompany } from "../../api";
+import { ApiError, getPlatformCompanies, getPlatformLastWeek, resetCompanyUsage, setCompanyBlocked, type PlatformCompany } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { Activity } from "./Activity";
 import { CompanyInvites } from "./CompanyInvites";
 import { LastWeek } from "./LastWeek";
+import { PlatformUnlock } from "./PlatformUnlock";
 import { AllUsers } from "./AllUsers";
 import { Section } from "./Section";
 
@@ -26,8 +27,27 @@ const utcDay = (t: number) =>
  * every user, and every company with its usage this month, with a reset and a block.
  */
 export function PlatformPage() {
-  const qc = useQueryClient();
   const me = useMe();
+  if (me.data && !me.data.platformAdmin) return <Navigate to="/app" replace />;
+  if (!me.data) return null;
+  const state = me.data.platformMfa;
+  if (state === "setup" || state === "code") {
+    return (
+      <>
+        <div className="ph">
+          <div>
+            <h1>Platform</h1>
+          </div>
+        </div>
+        <PlatformUnlock state={state} />
+      </>
+    );
+  }
+  return <Dashboard />;
+}
+
+function Dashboard() {
+  const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState<string>();
@@ -64,7 +84,11 @@ export function PlatformPage() {
     },
   });
 
-  if (me.data && !me.data.platformAdmin) return <Navigate to="/app" replace />;
+  // The code holds for 12 hours: once it lapses, the platform answers 403 and /api/me says to ask again.
+  const lapsed = [companies.error, lastWeek.error].some((e) => e instanceof ApiError && e.status === 403);
+  useEffect(() => {
+    if (lapsed) void qc.invalidateQueries({ queryKey: ["me"] });
+  }, [lapsed, qc]);
 
   const say = (text: string) => {
     setActionError(undefined);

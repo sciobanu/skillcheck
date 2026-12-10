@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { email, name, password, token } from "../auth/routes.js";
-import { sendVerificationEmail, type AuthDeps } from "../auth/service.js";
+import { confirmPassword, sendVerificationEmail, type AuthDeps } from "../auth/service.js";
 import { HttpError } from "../http/errors.js";
 import { errorReport } from "../http/logging.js";
 import {
@@ -173,8 +173,9 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
 
   r.delete(
     "/api/workspaces/current",
-    { ...member, schema: { body: z.object({ confirmName: z.string().max(200) }) } },
+    { ...member, schema: { body: z.object({ confirmName: z.string().max(200), password: z.string().min(1).max(200) }) } },
     async (req, reply) => {
+      await confirmPassword(deps(), req.user!.id, req.body.password);
       await deleteWorkspace(app.db, req.user!, req.workspaceId!, req.body.confirmName, app.now());
       return reply.code(204).send();
     },
@@ -256,8 +257,9 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
 
   r.post(
     "/api/workspaces/owner",
-    { ...member, schema: { body: z.object({ userId: z.uuid() }) } },
+    { ...member, schema: { body: z.object({ userId: z.uuid(), password: z.string().min(1).max(200) }) } },
     async (req, reply) => {
+      await confirmPassword(deps(), req.user!.id, req.body.password);
       await transferOwnership(deps(), req.user!, req.workspaceId!, req.body.userId);
       return reply.code(200).send({ ok: true });
     },

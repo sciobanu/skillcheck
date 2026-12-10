@@ -204,7 +204,7 @@ it("the notification switch saves", async () => {
   expect(writes(calls).at(-1)).toEqual({ method: "PUT", url: "/api/settings/notifications", body: { submissions: true } });
 });
 
-it("deleting the workspace needs its name", async () => {
+it("deleting the workspace needs its name and the owner's password", async () => {
   const calls = setup(settings());
   const section = (await screen.findByRole("heading", { name: "Delete organization" })).closest("section")!;
   expect(
@@ -217,12 +217,16 @@ it("deleting the workspace needs its name", async () => {
   expect(button).toBeDisabled();
   await userEvent.clear(confirm);
   await userEvent.type(confirm, "Acme");
+  expect(button).toBeDisabled();
+  await userEvent.type(within(section).getByLabelText("Your password"), "correct horse battery");
   expect(button).toBeEnabled();
   expect(writes(calls)).toEqual([]);
 
   await userEvent.click(button);
   await waitFor(() => expect(screen.queryByRole("heading", { name: "Settings" })).toBeNull());
-  expect(writes(calls)).toEqual([{ method: "DELETE", url: "/api/workspaces/current", body: { confirmName: "Acme" } }]);
+  expect(writes(calls)).toEqual([
+    { method: "DELETE", url: "/api/workspaces/current", body: { confirmName: "Acme", password: "correct horse battery" } },
+  ]);
 });
 
 it("an admin edits the settings but has no delete section", async () => {

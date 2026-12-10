@@ -70,6 +70,8 @@ export type Me = {
   workspaces: Workspace[];
   currentWorkspaceId: string | null;
   platformAdmin: boolean;
+  /** For the operator: "ok" once this session entered an authenticator code; else what the platform asks for. */
+  platformMfa?: "ok" | "code" | "setup" | null;
   /** Blocked companies the user owns: they can still erase candidates there, and nothing else. */
   blockedOwned: { id: string; name: string }[];
 };
@@ -124,10 +126,13 @@ export const changeRole = (b: { userId: string; role: "admin" | "member" }) =>
   request<void>("PATCH", `/api/members/${b.userId}`, { role: b.role });
 export const switchWorkspace = (workspaceId: string) =>
   request<{ ok: true }>("POST", "/api/workspaces/current", { workspaceId });
-export const transferOwnership = (userId: string) => request<{ ok: true }>("POST", "/api/workspaces/owner", { userId });
+/** Owner only; `password` is the owner's own, typed again. */
+export const transferOwnership = (userId: string, password: string) =>
+  request<{ ok: true }>("POST", "/api/workspaces/owner", { userId, password });
 export const acceptDpa = () => request<{ ok: true }>("POST", "/api/workspaces/dpa");
-/** Owner only; `confirmName` must be the workspace's name. */
-export const deleteWorkspace = (confirmName: string) => request<void>("DELETE", "/api/workspaces/current", { confirmName });
+/** Owner only; `confirmName` must be the workspace's name, `password` the owner's own. */
+export const deleteWorkspace = (confirmName: string, password: string) =>
+  request<void>("DELETE", "/api/workspaces/current", { confirmName, password });
 
 export type WorkspaceSettings = {
   name: string;
@@ -543,3 +548,7 @@ export const saveReview = (attemptId: string, b: { decision: Decision; note: str
   request<ReviewView>("PUT", `/api/evaluations/${encodeURIComponent(attemptId)}/review`, b);
 export const clearReview = (attemptId: string) =>
   request<void>("DELETE", `/api/evaluations/${encodeURIComponent(attemptId)}/review`);
+
+/** The operator's authenticator: a new secret to add to the app, then a code from it. */
+export const setupPlatformMfa = () => request<{ secret: string; uri: string }>("POST", "/api/platform/mfa/setup");
+export const verifyPlatformMfa = (code: string) => request<{ ok: true }>("POST", "/api/platform/mfa/verify", { code });

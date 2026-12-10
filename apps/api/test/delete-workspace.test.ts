@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createEmailToken, MEMBER_INVITE_TTL_MS } from "../src/auth/tokens.js";
 import { candidates, emailTokens, invitations, memberInvitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
+import { unlockPlatform } from "./helpers/platform.js";
 import { PASSWORD } from "./helpers/take.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
@@ -18,13 +19,14 @@ describe("deleting a workspace", () => {
   beforeAll(async () => {
     t = await testApp({ platformAdminEmails: ["ops@example.test"] });
     ops = await signup("Vettora Ops", "ops@example.test");
+    await unlockPlatform(t, ops.cookie);
   });
   afterAll(() => t.close());
 
   const call = (method: "GET" | "POST" | "DELETE", url: string, cookie?: string, payload?: object) =>
     t.app.inject({ method, url, payload, headers: cookie ? { cookie } : {} });
   const remove = (cookie: string, confirmName: string) =>
-    call("DELETE", "/api/workspaces/current", cookie, { confirmName });
+    call("DELETE", "/api/workspaces/current", cookie, { confirmName, password: PASSWORD });
   const row = async (id: string) => (await t.adminDb.select().from(workspaces).where(eq(workspaces.id, id)))[0]!;
 
   async function signup(companyName: string, email = `del${++n}@example.test`) {

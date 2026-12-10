@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Dashboard } from "../src/dashboard/service.js";
 import { withWorkspace } from "../src/db/client.js";
-import { projects, referrals, reviews, users, workspaces } from "../src/db/schema.js";
+import { projects, referrals, reviews, sessions, users, workspaces } from "../src/db/schema.js";
 import { runSweep } from "../src/jobs/sweep.js";
 import type { ReferralOverview } from "../src/referrals/service.js";
 import { countStart, getUsage } from "../src/usage/service.js";
@@ -247,6 +247,8 @@ describe("referrals and credits", () => {
     await t.adminDb.update(workspaces).set({ firstAssessedAt: new Date(NOW) }).where(eq(workspaces.id, joined.workspaceId));
     await t.adminDb.insert(referrals).values({ referrerWorkspaceId: r.workspaceId, email: "old@example.test", sentAt: new Date(NOW) });
     t.clock.now = NOW + 100 * DAY;
+    // The sweep deletes expired sessions; these tests keep theirs.
+    await t.adminDb.update(sessions).set({ expiresAt: new Date(NOW + 200 * DAY) });
     try {
       const report = await runSweep({ db: t.db, mailer: t.mailer, appUrl: "http://localhost:5173", now: () => t.clock.now, log });
       expect(report.referralsRewarded).toBe(1);

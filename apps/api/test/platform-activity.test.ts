@@ -5,6 +5,7 @@ import { memberships, platformEvents, users } from "../src/db/schema.js";
 import { runSweep } from "../src/jobs/sweep.js";
 import { purgeOldEvents, recordEvent, type ActivityPage, type LastWeek } from "../src/platform/events.js";
 import { testApp } from "./helpers/app.js";
+import { unlockPlatform } from "./helpers/platform.js";
 import { PASSWORD, takeKit } from "./helpers/take.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
@@ -24,6 +25,7 @@ describe("platform activity log", () => {
     t = await testApp({ platformAdminEmails: ["ops@example.test"] });
     t.clock.now = NOW;
     ops = await signup("ops@example.test", "Vettora Ops");
+    await unlockPlatform(t, ops.cookie);
   });
   afterAll(() => t.close());
 

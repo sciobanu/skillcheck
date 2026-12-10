@@ -8,7 +8,6 @@ import {
   memberInvitationLink,
   removeMember,
   resendMemberInvitation,
-  transferOwnership,
   type Member,
   type MemberInvitation,
 } from "../api";
@@ -21,6 +20,7 @@ import { Toast, type ToastMessage } from "../ui/Toast";
 import { FormError } from "./AuthCard";
 import { dmy } from "./members/dates";
 import { InvitationsTable } from "./members/InvitationsTable";
+import { HandOverDialog } from "./members/HandOverDialog";
 import { InviteDialog, type Sent } from "./members/InviteDialog";
 import { ROLE_LABEL } from "./roles";
 
@@ -38,6 +38,7 @@ export function Members() {
   const myRole = workspace?.role ?? "member";
   const [inviting, setInviting] = useState(false);
   const [asking, setAsking] = useState<Asking | null>(null);
+  const [handingOver, setHandingOver] = useState<{ userId: string; name: string } | null>(null);
   const [message, setMessage] = useState<ToastMessage | null>(null);
 
   const members = useQuery({ queryKey: ["members", workspaceId], queryFn: getMembers });
@@ -84,13 +85,6 @@ export function Members() {
       if (v.userId !== me.user.id) tell(`${v.name} was removed from the organization.`);
     },
   });
-  const handOver = useMutation({
-    mutationFn: ({ userId }: { userId: string; name: string }) => transferOwnership(userId),
-    onSuccess: (_r, v) => {
-      void refresh();
-      tell(`${v.name} is now the owner.`);
-    },
-  });
   const setRole = useMutation({
     mutationFn: changeRole,
     onSuccess: (_r, v) => {
@@ -98,7 +92,7 @@ export function Members() {
       tell(`${members.data?.find((m) => m.userId === v.userId)?.name ?? "The member"} is now ${v.role === "admin" ? "an admin" : "a member"}.`);
     },
   });
-  const error = remove.error ?? handOver.error ?? setRole.error ?? resend.error ?? cancel.error ?? members.error ?? invitations.error;
+  const error = remove.error ?? setRole.error ?? resend.error ?? cancel.error ?? members.error ?? invitations.error;
 
   const menuFor = (m: Member): MenuItem[] => {
     if (m.userId === me.user.id) {
@@ -121,13 +115,7 @@ export function Members() {
     if (myRole === "owner")
       items.push({
         label: "Make owner",
-        onSelect: () =>
-          setAsking({
-            title: "Make owner",
-            text: `Make ${m.name} the owner? You will become an admin.`,
-            confirmLabel: "Make owner",
-            onConfirm: () => handOver.mutate({ userId: m.userId, name: m.name }),
-          }),
+        onSelect: () => setHandingOver({ userId: m.userId, name: m.name }),
       });
     items.push({
       label: "Remove",
@@ -217,6 +205,16 @@ export function Members() {
         <InviteDialog organization={workspace?.name} canInviteAdmins={myRole !== "member"} onSent={onSent} onClose={() => setInviting(false)} />
       )}
       {asking && <ConfirmDialog {...asking} onClose={() => setAsking(null)} />}
+      {handingOver && (
+        <HandOverDialog
+          member={handingOver}
+          onDone={() => {
+            void refresh();
+            tell(`${handingOver.name} is now the owner.`);
+          }}
+          onClose={() => setHandingOver(null)}
+        />
+      )}
       <Toast message={message} />
     </>
   );

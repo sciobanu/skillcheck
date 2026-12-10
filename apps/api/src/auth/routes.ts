@@ -6,7 +6,7 @@ import { DEFAULT_PRIVACY_NOTICE } from "../attempts/service.js";
 import { withUser } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
 import { errorReport } from "../http/logging.js";
-import { clearSession, isPlatformAdmin, issueSession, requireUser, roleOf } from "../http/session.js";
+import { clearSession, isPlatformAdmin, issueSession, platformMfaState, requireUser, roleOf } from "../http/session.js";
 import { acceptCompanyInvite } from "../platform/company-invites.js";
 import { recordEvent } from "../platform/events.js";
 import { recordReferralSignUp, REFERRAL_CODE } from "../referrals/service.js";
@@ -200,6 +200,8 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       })),
       currentWorkspaceId: req.workspaceId,
       platformAdmin: await isPlatformAdmin(app, user),
+      /** For the operator: "ok" once this session entered an authenticator code, else "code" or "setup". */
+      platformMfa: await platformMfaState(req),
       blockedOwned,
     };
   });
