@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { createFromTemplate, createProject, getTemplates, updateProject, type ProjectDetail } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
@@ -12,16 +12,10 @@ export function ProjectDialog({
   project,
   onClose,
   onSaved,
-  actions,
-  error: outerError,
 }: {
   project?: ProjectDetail;
   onClose: () => void;
   onSaved: (saved: ProjectDetail) => void;
-  /** Extra buttons for edit mode (duplicate, archive, delete). */
-  actions?: ReactNode;
-  /** An error from one of those actions. */
-  error?: string | undefined;
 }) {
   const [name, setName] = useState(project?.name ?? "");
   const [description, setDescription] = useState(project?.description ?? "");
@@ -112,9 +106,8 @@ export function ProjectDialog({
             <input type="number" min={1} max={90} value={linkDays} onChange={(e) => setLinkDays(e.target.value)} />
           </label>
         )}
-        <FormError message={error ?? outerError} />
+        <FormError message={error} />
         <div className="dlg-act">
-          {actions}
           <button className="btn text" type="button" onClick={onClose}>Cancel</button>
           <button className="btn filled" type="submit" disabled={busy}>{project ? "Save" : "Create"}</button>
         </div>

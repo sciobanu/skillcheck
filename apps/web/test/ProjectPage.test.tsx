@@ -73,6 +73,7 @@ function setup(
   initial: ProjectDetail,
   routes: Record<string, (body: unknown) => Response> = {},
   path = `/app/projects/${initial.id}?tab=assessment`,
+  role = "owner",
 ) {
   const calls: Call[] = [];
   vi.stubGlobal(
@@ -82,7 +83,7 @@ function setup(
       if (url === "/api/me")
         return json({
           user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
-          workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true }],
+          workspaces: [{ id: "w1", name: "Acme", role, dpaAccepted: true }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
         });
@@ -111,6 +112,7 @@ function setup(
   return calls;
 }
 
+const OPEN = "More project actions";
 const fileInput = () => document.querySelector<HTMLInputElement>("input[type=file]")!;
 const jsonFile = (content: string, name = "q.json") => new File([content], name, { type: "application/json" });
 
@@ -210,7 +212,7 @@ it("uploads a valid file", async () => {
   await userEvent.upload(fileInput(), jsonFile(JSON.stringify({ ...assessment, title: "New title" }), "new.json"));
 
   expect(await screen.findByText("Uploaded “New title”: 2 questions")).toBeVisible();
-  expect(screen.getByRole("status")).toHaveTextContent("Uploaded “New title”: 2 questions");
+  expect(document.querySelector(".notice")).toHaveTextContent("Uploaded “New title”: 2 questions");
   expect(calls).toEqual([
     { method: "PUT", url: "/api/projects/p1/assessment", body: { fileName: "new.json", assessment: { ...assessment, title: "New title" } } },
   ]);
@@ -302,24 +304,17 @@ it("shows engine messages for an invalid edit and the server's messages", async 
   expect(await within(dialog).findByText("From the server.")).toBeVisible();
 });
 
-it("saves the project and archives it", async () => {
+it("saves the project", async () => {
   const calls = setup(detail(), {
     "PATCH /api/projects/p1": (b) => json(detail({ ...(b as object) })),
-    "POST /api/projects/p1/status": () => json(detail({ status: "archived" })),
   });
   await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
-  let dialog = await screen.findByRole("dialog", { name: "Edit project" });
+  const dialog = await screen.findByRole("dialog", { name: "Edit project" });
   expect(within(dialog).getByLabelText("Name")).toHaveValue("Backend round");
   await userEvent.type(within(dialog).getByLabelText("Name"), " v2");
   await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Project saved")).toBeVisible();
   expect(calls[0]).toMatchObject({ method: "PATCH", body: { name: "Backend round v2", description: "Spring round", welcome: "" } });
-
-  await userEvent.click(screen.getByRole("button", { name: "Edit project" }));
-  dialog = await screen.findByRole("dialog", { name: "Edit project" });
-  await userEvent.click(within(dialog).getByRole("button", { name: "Archive" }));
-  expect(await screen.findByText("Project archived")).toBeVisible();
-  expect(calls[1]).toMatchObject({ method: "POST", url: "/api/projects/p1/status", body: { action: "archive" } });
 });
 
 it("sends the link expiry days", async () => {
@@ -341,39 +336,21 @@ it("reactivates an archived project", async () => {
   const calls = setup(detail({ status: "archived" }), {
     "POST /api/projects/p1/status": () => json(detail()),
   });
-  expect(await screen.findByText("Archived")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Edit project" }));
-  await userEvent.click(within(await screen.findByRole("dialog", { name: "Edit project" })).getByRole("button", { name: "Reactivate" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Reactivate" }));
   expect(await screen.findByText("Project reactivated")).toBeVisible();
-  expect(calls[0]).toMatchObject({ method: "POST", url: "/api/projects/p1/status", body: { action: "reactivate" } });
+  expect(calls).toEqual([{ method: "POST", url: "/api/projects/p1/status", body: { action: "reactivate" } }]);
+  expect(await screen.findByRole("button", { name: "Edit project" })).toBeVisible();
 });
 
 it("duplicates and opens the copy", async () => {
   const calls = setup(detail(), {
     "POST /api/projects/p1/duplicate": () => json(detail({ id: "p2", name: "Backend round (copy)" }), 201),
   });
-  await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
-  await userEvent.click(within(await screen.findByRole("dialog", { name: "Edit project" })).getByRole("button", { name: "Duplicate" }));
+  await userEvent.click(await screen.findByRole("button", { name: OPEN }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Duplicate" }));
 
   await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p2"));
   expect(calls).toEqual([{ method: "POST", url: "/api/projects/p1/duplicate", body: undefined }]);
-});
-
-it("asks before deleting, then returns to the project list", async () => {
-  const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValueOnce(true);
-  const calls = setup(detail(), { "DELETE /api/projects/p1": () => new Response(null, { status: 204 }) });
-  await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
-  const del = () => within(screen.getByRole("dialog", { name: "Edit project" })).getByRole("button", { name: "Delete" });
-
-  await userEvent.click(del());
-  expect(confirm).toHaveBeenCalledWith("Delete “Backend round”? The project and its assessment will be deleted. Its invitations and results are deleted too.");
-  expect(calls).toEqual([]);
-
-  await userEvent.click(del());
-  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app$/));
-  expect(await screen.findByText("Project deleted")).toBeVisible();
-  expect(calls).toEqual([{ method: "DELETE", url: "/api/projects/p1", body: undefined }]);
-  confirm.mockRestore();
 });
 
 it("a missing project shows the error and a way back", async () => {
@@ -409,12 +386,118 @@ it("a missing project shows the error and a way back", async () => {
 
 it("preview is offered when a file exists", async () => {
   setup(detail());
-  const link = await screen.findByRole("link", { name: "Preview as candidate" });
+  const link = await screen.findByRole("link", { name: "Preview test" });
   expect(link).toHaveAttribute("href", "/app/projects/p1/preview");
 });
 
 it("preview is not offered without a file", async () => {
   setup(detail({ assessment: null, fileName: null, uploadedAt: null }));
   await screen.findByText("Upload the assessment");
-  expect(screen.queryByRole("link", { name: "Preview as candidate" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Preview test" })).toBeNull();
+});
+
+const menuNames = () => within(screen.getByRole("menu")).getAllByRole("menuitem").map((i) => i.textContent);
+
+it("shows the state chip next to the name", async () => {
+  setup(detail({ status: "active" }));
+  const h1 = await screen.findByRole("heading", { name: "Backend round" });
+  expect(within(h1.parentElement!).getByText("Active")).toHaveClass("st", "ps-active");
+});
+
+it("draft shows the upload banner", async () => {
+  setup(detail({ status: "draft", assessment: null, fileName: null, uploadedAt: null }));
+  await screen.findByRole("heading", { name: "Backend round" });
+  expect(screen.getByText("Upload an assessment on the Assessment tab to get this project ready.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Activate" })).toBeNull();
+});
+
+it("ready shows Activate and the ready banner", async () => {
+  const calls = setup(detail({ status: "ready" }), {
+    "POST /api/projects/p1/status": () => json(detail({ status: "active" })),
+  });
+  expect(await screen.findByText("The assessment is uploaded and checked. Preview it, then activate the project to start inviting candidates.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Preview test" })).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Activate" }));
+  expect(await screen.findByText("Project activated")).toBeVisible();
+  expect(calls).toEqual([{ method: "POST", url: "/api/projects/p1/status", body: { action: "activate" } }]);
+  await waitFor(() => expect(screen.queryByText(/The assessment is uploaded and checked/)).toBeNull());
+});
+
+it("suspended shows Resume and the suspended banner", async () => {
+  setup(detail({ status: "suspended", suspendedAt: Date.UTC(2026, 11, 5, 9, 0) }));
+  expect(
+    await screen.findByText(
+      "Suspended on 5 Dec 2026. Candidates who open their link see that the test is paused; anyone already in the test can finish. Link expiry is paused too: on Resume, links get back the days they lost.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Resume" })).toBeVisible();
+  expect(screen.getByRole("button", { name: "Edit project" })).toBeVisible();
+});
+
+it("archived is read-only and shows Reactivate", async () => {
+  setup(detail({ status: "archived", statusChangedAt: Date.UTC(2026, 11, 7, 9, 0) }));
+  expect(
+    await screen.findByText(
+      "Archived on 7 Dec 2026. Results stay readable; candidate links are closed. Reactivate the project to invite candidates again.",
+    ),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: "Reactivate" })).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Edit project" })).toBeNull();
+  expect(screen.queryByText("Replace the assessment")).toBeNull();
+  expect(fileInput()).toBeNull();
+  await userEvent.click(screen.getByText("Questions and answers"));
+  expect(screen.getByText("What does this print?")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+});
+
+it("active menu has Suspend, Archive, Duplicate and a disabled Delete with its hint", async () => {
+  setup(detail());
+  await userEvent.click(await screen.findByRole("button", { name: OPEN }));
+  expect(menuNames()).toEqual(["Suspend", "Archive", "Duplicate", "DeleteSuspend or archive the project first."]);
+  const del = screen.getByRole("menuitem", { name: "Delete" });
+  expect(del).toBeDisabled();
+  expect(del).toHaveAccessibleDescription("Suspend or archive the project first.");
+  expect(screen.queryByRole("button", { name: "Activate" })).toBeNull();
+});
+
+it("suspending from the menu asks first, then shows the banner", async () => {
+  const calls = setup(detail(), {
+    "POST /api/projects/p1/status": () => json(detail({ status: "suspended", suspendedAt: Date.UTC(2026, 11, 5) })),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: OPEN }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Suspend" }));
+  const dialog = await screen.findByRole("dialog", { name: "Suspend project" });
+  expect(dialog).toHaveTextContent("Suspend “Backend round”? New candidates can't start until you resume it. People already in the test can finish.");
+  expect(calls).toEqual([]);
+  await userEvent.click(within(dialog).getByRole("button", { name: "Suspend" }));
+  expect(await screen.findByText("Project suspended")).toBeVisible();
+  expect(calls).toEqual([{ method: "POST", url: "/api/projects/p1/status", body: { action: "suspend" } }]);
+  expect(await screen.findByText(/^Suspended on 5 Dec 2026\./)).toBeVisible();
+});
+
+it("deleting from the menu goes back to the projects with a notice", async () => {
+  const calls = setup(detail({ status: "archived" }), {
+    "POST /api/projects/p1/status": () => json(detail({ status: "deleted", deletedAt: 5 })),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: OPEN }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+  const dialog = await screen.findByRole("dialog", { name: "Delete project" });
+  await userEvent.click(within(dialog).getByRole("button", { name: "Delete" }));
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app$/));
+  expect(calls).toEqual([{ method: "POST", url: "/api/projects/p1/status", body: { action: "delete" } }]);
+  expect(await screen.findByText("Project deleted. You can restore it for 30 days.")).toBeVisible();
+});
+
+it("member sees Duplicate only", async () => {
+  setup(detail({ status: "suspended", suspendedAt: 1 }), {}, "/app/projects/p1?tab=assessment", "member");
+  await userEvent.click(await screen.findByRole("button", { name: OPEN }));
+  expect(menuNames()).toEqual(["Duplicate"]);
+  expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+});
+
+it("the edit dialog no longer holds archive, delete or duplicate", async () => {
+  setup(detail());
+  await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit project" });
+  for (const name of ["Delete", "Archive", "Duplicate"]) expect(within(dialog).queryByRole("button", { name })).toBeNull();
 });

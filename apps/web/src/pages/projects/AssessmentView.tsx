@@ -23,7 +23,7 @@ function thresholds(file: WithFile["assessment"]): string[] {
   return lines;
 }
 
-export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit: (question: Question) => void }) {
+export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit?: ((question: Question) => void) | undefined }) {
   const file = project.assessment;
   const summary = assessmentSummary(file);
   const lines = thresholds(file);
@@ -94,9 +94,11 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit:
                 <li key={q.id}>
                   <div className="qh">
                     <span className="qid">{q.id} · {q.type === "CHECKBOX" ? "Select all" : "Single choice"} · {q.points} pts</span>
-                    <button className="btn text push" type="button" onClick={() => onEdit(q)}>
-                      <Icon name="edit" />Edit
-                    </button>
+                    {onEdit && (
+                      <button className="btn text push" type="button" onClick={() => onEdit(q)}>
+                        <Icon name="edit" />Edit
+                      </button>
+                    )}
                   </div>
                   <p className="pre">{q.title}</p>
                   {q.code && <pre className="code">{q.code}</pre>}

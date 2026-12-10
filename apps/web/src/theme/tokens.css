@@ -236,6 +236,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--sc)}
 .mi{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:14px Roboto,sans-serif;text-align:left;cursor:pointer;overflow-wrap:anywhere}
 .mi:hover,.mi:focus{background:var(--sc)}.mi:focus:not(:focus-visible){outline:0}.mi:focus-visible{outline:2px solid var(--pr);outline-offset:-2px}.mi:disabled{opacity:.45;cursor:default;background:none}
 .mi .ic{width:18px;height:18px;color:var(--ink2)}.mi .chk{color:var(--pr)}.mi-sp{width:18px;flex:none}.mi.danger,.mi.danger .ic{color:var(--err)}
+.mi-t{display:flex;flex-direction:column;gap:2px}.mi-t small{font-size:12px;color:var(--ink2)}.mi:disabled .mi-t small{color:inherit}
 .mi .ct{margin-left:auto;padding-left:16px;color:var(--ink2);font-size:12px}
 
 .ab{display:inline-flex;gap:4px;justify-content:flex-end}.tb{position:relative;width:36px;height:36px;border:0;border-radius:18px;background:none;color:var(--ink2);display:inline-grid;place-items:center;cursor:pointer;flex:none}.tb:hover{background:var(--sc)}.tb.dz{color:var(--err)}.tb.ok{color:var(--ok)}.tb.gap{visibility:hidden}.tb:disabled{opacity:.5;cursor:default}
@@ -276,3 +277,6 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .pager label{display:inline-flex;align-items:center;gap:8px}.pager select{height:32px;padding:0 8px;border:1px solid var(--ol);border-radius:8px;background:var(--sf);color:var(--ink);font:14px Roboto,sans-serif}
 .pager-b{display:inline-flex;align-items:center;gap:4px}.pager .icon-btn:disabled{opacity:.38;cursor:default}
 .pg{width:36px;height:36px;border:0;border-radius:18px;background:none;color:var(--ink);font:14px Roboto,sans-serif;cursor:pointer}.pg:hover{background:var(--sc)}.pg[aria-current=page]{background:var(--sec);color:var(--onsec);font-weight:500}
+
+.ph-t{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.ph-t h1{margin:0}
+.pbanner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;margin:0 0 16px;font-size:14px}.pbanner .ic{flex:none}

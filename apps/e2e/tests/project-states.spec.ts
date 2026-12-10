@@ -87,4 +87,29 @@ test("an owner moves a project through its states from the All projects list", a
     await expect(stateOf(page)).toHaveText("Archived");
     await expect(rowOf(page).getByRole("link", { name: TEMPLATE })).toBeVisible();
   });
+
+  await test.step("suspend from the project page header, see the banner, resume", async () => {
+    await rowOf(page).getByRole("link", { name: TEMPLATE }).click();
+    await expect(page.getByRole("heading", { name: TEMPLATE, exact: true })).toBeVisible();
+    await expect(page.locator(".ph .st")).toHaveText("Archived");
+    await expect(page.getByText(/^Archived on \d{1,2} \w{3} \d{4}\. Results stay readable/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Edit project" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Reactivate" }).click();
+    await expect(page.getByText("Project reactivated")).toBeVisible();
+    await expect(page.locator(".ph .st")).toHaveText("Active");
+
+    await page.getByRole("button", { name: "More project actions" }).click();
+    await expect(page.getByRole("menuitem", { name: "Delete" })).toBeDisabled();
+    await page.getByRole("menuitem", { name: "Suspend" }).click();
+    await page.getByRole("dialog", { name: "Suspend project" }).getByRole("button", { name: "Suspend" }).click();
+    await expect(page.getByText("Project suspended")).toBeVisible();
+    await expect(page.locator(".ph .st")).toHaveText("Suspended");
+    await expect(page.getByText(/^Suspended on \d{1,2} \w{3} \d{4}\. Candidates who open their link see that the test is paused/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Resume" }).click();
+    await expect(page.getByText("Project resumed")).toBeVisible();
+    await expect(page.locator(".ph .st")).toHaveText("Active");
+    await expect(page.getByText(/^Suspended on /)).toHaveCount(0);
+  });
 });

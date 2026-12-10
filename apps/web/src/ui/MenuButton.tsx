@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Icon, type IconName } from "./Icon";
 
 export type MenuItem =
-  | { label: string; icon?: IconName; onSelect: () => void; checked?: boolean; count?: number; danger?: boolean; disabled?: boolean }
+  | { label: string; icon?: IconName; onSelect: () => void; checked?: boolean; count?: number; danger?: boolean; disabled?: boolean; hint?: string }
   | { separator: true }
   | { heading: string; sub?: string };
 
@@ -112,7 +112,8 @@ export function MenuButton({
                 type="button"
                 role={radio ? "menuitemradio" : "menuitem"}
                 aria-checked={radio ? item.checked : undefined}
-                aria-label={item.count !== undefined ? `${item.label} (${item.count})` : undefined}
+                aria-describedby={item.hint ? `${menuId}-h${i}` : undefined}
+                aria-label={item.count !== undefined ? `${item.label} (${item.count})` : item.hint ? item.label : undefined}
                 tabIndex={-1}
                 disabled={item.disabled}
                 className={`mi${item.danger ? " danger" : ""}`}
@@ -122,7 +123,14 @@ export function MenuButton({
                 }}
               >
                 {radio ? (item.checked ? <Icon name="check" className="chk" /> : <span className="mi-sp" />) : item.icon && <Icon name={item.icon} />}
-                <span>{item.label}</span>
+                {item.hint ? (
+                  <span className="mi-t">
+                    <span>{item.label}</span>
+                    <small id={`${menuId}-h${i}`}>{item.hint}</small>
+                  </span>
+                ) : (
+                  <span>{item.label}</span>
+                )}
                 {item.count !== undefined && <span className="ct">{item.count}</span>}
               </button>
             );

@@ -103,3 +103,22 @@ export const MENU_ACTIONS: Record<ProjectStatus, ProjectAction[]> = {
 
 /** Only Owner and Admin change a project's state. */
 export const canChangeState = (role: Role | undefined) => role === "owner" || role === "admin";
+
+/** Why Delete is not offered on an active project. */
+export const DELETE_ACTIVE_HINT = "Suspend or archive the project first.";
+
+/** The banner under the header: what the state means. `date` is the formatted suspended or archived day. */
+export function stateBanner(status: ProjectStatus, date: string): string | null {
+  switch (status) {
+    case "draft":
+      return "Upload an assessment on the Assessment tab to get this project ready.";
+    case "ready":
+      return "The assessment is uploaded and checked. Preview it, then activate the project to start inviting candidates.";
+    case "suspended":
+      return `Suspended on ${date}. Candidates who open their link see that the test is paused; anyone already in the test can finish. Link expiry is paused too: on Resume, links get back the days they lost.`;
+    case "archived":
+      return `Archived on ${date}. Results stay readable; candidate links are closed. Reactivate the project to invite candidates again.`;
+    default:
+      return null;
+  }
+}
