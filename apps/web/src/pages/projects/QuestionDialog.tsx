@@ -6,6 +6,7 @@ import { Dialog } from "../../ui/Dialog";
 import { FormError } from "../AuthCard";
 import { formatOptionLines, parseOptionLines } from "./optionLines";
 import { ProblemList } from "./UploadZone";
+import { Icon } from "../../ui/Icon";
 
 /** The file as the server will build it from the edit. */
 function applyEdit(file: AssessmentFile, id: string, edit: QuestionEdit): AssessmentFile {
@@ -92,11 +93,11 @@ export function QuestionDialog({
           <div className="seg">
             <label>
               <input type="radio" name="type" checked={type === "RADIO"} onChange={() => setType("RADIO")} />
-              <span><span className="ms" aria-hidden="true">radio_button_checked</span>Single choice</span>
+              <span><Icon name="radio_button_checked" />Single choice</span>
             </label>
             <label>
               <input type="radio" name="type" checked={type === "CHECKBOX"} onChange={() => setType("CHECKBOX")} />
-              <span><span className="ms" aria-hidden="true">check_box</span>Select all that apply</span>
+              <span><Icon name="check_box" />Select all that apply</span>
             </label>
           </div>
         </div>

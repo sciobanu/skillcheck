@@ -16,6 +16,7 @@ import { brandVars } from "../../theme/palette";
 import { FormError } from "../AuthCard";
 import { Hero } from "../take/Hero";
 import { readLogo } from "./readLogo";
+import { Icon } from "../../ui/Icon";
 
 const SWATCHES = ["#0b57d0", "#00897b", "#2e7d32", "#e65100", "#d81b60", "#6a1b9a", "#37474f"];
 const MONTHS = Array.from({ length: 24 }, (_, i) => i + 1);
@@ -27,12 +28,6 @@ const draftOf = (s: WorkspaceSettings): Draft => ({
   privacyNotice: s.privacyNotice,
   retentionMonths: s.retentionMonths,
 });
-
-const Icon = ({ name }: { name: string }) => (
-  <span className="ms" aria-hidden="true">
-    {name}
-  </span>
-);
 
 /** The workspace's brand, privacy notice and data retention; only the owner can change them. */
 export function SettingsPage() {

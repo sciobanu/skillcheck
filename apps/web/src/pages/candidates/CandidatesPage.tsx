@@ -20,6 +20,7 @@ import { InvitationChip } from "./InvitationChip";
 import { candidateStatus, STATUS_LABEL, STATUS_ORDER, type CandidateStatus } from "./status";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { EraseDialog } from "./EraseDialog";
+import { Icon } from "../../ui/Icon";
 
 const TONE: Record<CandidateStatus, string> = {
   in_progress: "pri",
@@ -136,7 +137,7 @@ export function CandidatesPage() {
           <button className="btn text danger" type="button" onClick={() => setErasing(true)}>Delete by email</button>
           <button className="btn outlined" type="button" onClick={() => setImporting(true)}>Import CSV</button>
           <button className="fab" type="button" onClick={() => setDialog({})}>
-            <span className="ms" aria-hidden="true">add</span>New candidate
+            <Icon name="add" />New candidate
           </button>
         </div>
       </div>
@@ -149,7 +150,7 @@ export function CandidatesPage() {
       ) : all.length === 0 ? (
         !candidates.isError && (
           <div className="empty">
-            <span className="ms" aria-hidden="true">group</span>
+            <Icon name="group" />
             <p className="muted">No candidates yet. Add one, or import a CSV file.</p>
           </div>
         )

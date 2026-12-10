@@ -2,6 +2,7 @@ import { assessmentSummary, validateAssessment } from "@skillcheck/engine";
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type DragEvent } from "react";
 import { ApiError, uploadAssessment, type ProjectDetail } from "../../api";
+import { Icon } from "../../ui/Icon";
 
 const MAX_BYTES = 1_048_576;
 const SHOWN = 10;
@@ -20,7 +21,7 @@ export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" :
 export function ProblemList({ errors }: { errors: string[] }) {
   return (
     <div className="alert" role="alert">
-      <span className="ms" aria-hidden="true">error</span>
+      <Icon name="error" />
       <div>
         <b>This file can't be used</b>
         <ul>
@@ -101,7 +102,7 @@ export function UploadZone({
           hidden
           onChange={(e) => void read(e.target.files?.[0])}
         />
-        <span className="ms" aria-hidden="true">upload_file</span>
+        <Icon name="upload_file" />
         <b>{replacing ? "Replace the assessment" : "Upload the assessment"}</b>
         <span className="muted">
           Drop a .json file here or choose one: sections with questions, options, correct answers, points and time limits.

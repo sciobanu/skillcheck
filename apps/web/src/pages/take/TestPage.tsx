@@ -9,14 +9,9 @@ import { useActivity } from "./activity";
 import { clock, plural } from "./format";
 import { ThankYou } from "./ThankYou";
 import { serverDriver, useAttempt, type AttemptDriver } from "./useAttempt";
+import { Icon } from "../../ui/Icon";
 
 const LARGE_KEY = "vettora-large-text";
-
-const Icon = ({ name }: { name: string }) => (
-  <span className="ms" aria-hidden="true">
-    {name}
-  </span>
-);
 
 /**
  * The candidate's test. Without props it runs the attempt of the link in the URL against the server;

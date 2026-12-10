@@ -6,18 +6,13 @@ import { FormError } from "../AuthCard";
 import { Hero } from "./Hero";
 import { minutes, plural } from "./format";
 import { forgetStored } from "./useAttempt";
+import { Icon } from "../../ui/Icon";
 
 const PRACTICE = {
   title: "Practice: which of these is a day of the week?",
   options: ["January", "Monday", "Winter", "Midnight"],
   correct: "Monday",
 };
-
-const Icon = ({ name }: { name: string }) => (
-  <span className="ms" aria-hidden="true">
-    {name}
-  </span>
-);
 
 /** `preview` runs the intro for an admin: Begin needs no consent and calls this instead of the server. */
 type Props = { token: string; take: TakeView & { intro: NonNullable<TakeView["intro"]> }; preview?: (fields: string[]) => void };

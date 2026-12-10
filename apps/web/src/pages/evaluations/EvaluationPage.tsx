@@ -16,9 +16,9 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { dur } from "../take/format";
 import { ResultChip } from "./EvaluationsTab";
 import { DECISION_CHIP, DECISION_LABEL, activityText, dt, extraTime, percent } from "./labels";
+import { Icon, type IconName } from "../../ui/Icon";
 
-const Icon = ({ name }: { name: string }) => <span className="ms" aria-hidden="true">{name}</span>;
-const CHECK_ICON: Record<CheckLevel, string> = { ok: "check_circle", warn: "warning", fail: "cancel", info: "info" };
+const CHECK_ICON: Record<CheckLevel, IconName> = { ok: "check_circle", warn: "warning", fail: "cancel", info: "info" };
 const EVENT_LABEL = { leave: "Left the page", return: "Came back", copy: "Copied text", paste: "Pasted text" } as const;
 const MINUTE = 60_000;
 

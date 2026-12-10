@@ -1,6 +1,7 @@
 import { assessmentSummary, candidateMaxPoints, sectionCandidatePoints, type Question } from "@skillcheck/engine";
 import type { ProjectDetail } from "../../api";
 import { downloadAssessment } from "./download";
+import { Icon } from "../../ui/Icon";
 
 type WithFile = ProjectDetail & { assessment: NonNullable<ProjectDetail["assessment"]> };
 
@@ -33,14 +34,14 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit:
         <div className="ph tight">
           <h2>{file.title}</h2>
           <button className="btn outlined" type="button" onClick={() => downloadAssessment(file)}>
-            <span className="ms" aria-hidden="true">download</span>Download JSON
+            <Icon name="download" />Download JSON
           </button>
         </div>
         {file.description && <p className="muted pre">{file.description}</p>}
         <div className="chips">
-          {file.shuffleQuestions && <span className="chip"><span className="ms" aria-hidden="true">shuffle</span>Questions shuffled</span>}
-          {file.shuffleOptions && <span className="chip"><span className="ms" aria-hidden="true">shuffle</span>Options shuffled</span>}
-          {summary.pooled && <span className="chip"><span className="ms" aria-hidden="true">casino</span>Random question pools</span>}
+          {file.shuffleQuestions && <span className="chip"><Icon name="shuffle" />Questions shuffled</span>}
+          {file.shuffleOptions && <span className="chip"><Icon name="shuffle" />Options shuffled</span>}
+          {summary.pooled && <span className="chip"><Icon name="casino" />Random question pools</span>}
         </div>
         <div className="kv">
           <div><small>Time limit</small><b>{file.totalTimeMinutes} min</b></div>
@@ -74,7 +75,7 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit:
             <h3>Thresholds (visible to admins only)</h3>
             <ul className="checks">
               {lines.map((l) => (
-                <li key={l} className="c-info"><span className="ms" aria-hidden="true">info</span>{l}</li>
+                <li key={l} className="c-info"><Icon name="info" />{l}</li>
               ))}
             </ul>
             {file.hrOnly?.limitations && <p className="muted small">{file.hrOnly.limitations}</p>}
@@ -94,7 +95,7 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit:
                   <div className="qh">
                     <span className="qid">{q.id} · {q.type === "CHECKBOX" ? "Select all" : "Single choice"} · {q.points} pts</span>
                     <button className="btn text push" type="button" onClick={() => onEdit(q)}>
-                      <span className="ms" aria-hidden="true">edit</span>Edit
+                      <Icon name="edit" />Edit
                     </button>
                   </div>
                   <p className="pre">{q.title}</p>

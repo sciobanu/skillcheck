@@ -15,6 +15,7 @@ import {
   percent,
   type Result,
 } from "./labels";
+import { Icon, type IconName } from "../../ui/Icon";
 
 type SortKey = "name" | "score" | "time" | "submitted";
 type Filters = {
@@ -49,17 +50,15 @@ function narrow(rows: EvaluationRow[], f: Filters, sort: SortKey, dir: 1 | -1): 
     });
 }
 
-function Empty({ icon, title, text }: { icon: string; title: string; text: string }) {
+function Empty({ icon, title, text }: { icon: IconName; title: string; text: string }) {
   return (
     <div className="empty">
-      <span className="ms" aria-hidden="true">{icon}</span>
+      <Icon name={icon} />
       <b>{title}</b>
       <p className="muted">{text}</p>
     </div>
   );
 }
-
-const Icon = ({ name }: { name: string }) => <span className="ms" aria-hidden="true">{name}</span>;
 
 export function StatusChip({ status }: { status: EvaluationRow["status"] }) {
   if (status === "not_started") return <span className="chip">Not started</span>;

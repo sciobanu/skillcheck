@@ -1,4 +1,4 @@
-/* Landing page. Every rule is scoped under .lp so the app's Material styles stay untouched. */
+/* Landing page. Every rule is scoped under .lp so the app's styles stay untouched. */
 .lp{
   --navy:#121a33;--navy-2:#0b1126;--navy-3:#1a2448;--ink:#101d46;--muted:#4a5578;--line:#e2e6f3;--paper:#f6f7fc;--white:#fff;
   --violet:#6034eb;--violet-l:#9139f5;--blue:#087cfa;--cyan:#00dce9;--on-dark:#f5f7ff;--on-dark-2:#b9c2e0;

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { getProjects, type ProjectSummary } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { ProjectDialog } from "./ProjectDialog";
+import { Icon } from "../../ui/Icon";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -12,13 +13,13 @@ function ProjectCard({ project, onOpen }: { project: ProjectSummary; onOpen: () 
   return (
     <button type="button" className={`card pcard${project.archived ? " arch" : ""}`} onClick={onOpen}>
       <span className="row pc-top">
-        <span className="pc-ic"><span className="ms" aria-hidden="true">{project.archived ? "inventory_2" : "assignment"}</span></span>
+        <span className="pc-ic"><Icon name={project.archived ? "inventory_2" : "assignment"} /></span>
         {project.archived && <span className="chip">Archived</span>}
       </span>
       <span className="pc-t">{project.name}</span>
       {project.description && <span className="muted pc-d">{project.description}</span>}
       <span className="pc-a">
-        <span className="ms" aria-hidden="true">{a ? "quiz" : "upload_file"}</span>
+        <Icon name={a ? "quiz" : "upload_file"} />
         {a ? a.title : "No assessment uploaded yet"}
       </span>
       {a && (
@@ -58,7 +59,7 @@ export function ProjectsPage() {
           <p className="muted">Each project holds one assessment, its candidates and their evaluations.</p>
         </div>
         <button className="fab" type="button" onClick={() => setCreating(true)}>
-          <span className="ms" aria-hidden="true">add</span>New project
+          <Icon name="add" />New project
         </button>
       </div>
       <p role="status" className="notice">{notice}</p>
@@ -80,7 +81,7 @@ export function ProjectsPage() {
       ) : (
         !projects.isError && (
           <div className="empty">
-            <span className="ms" aria-hidden="true">folder_open</span>
+            <Icon name="folder_open" />
             <h2>No projects yet</h2>
             <p className="muted">Choose New project to start from a template or upload your own assessment JSON, then assign candidates.</p>
           </div>

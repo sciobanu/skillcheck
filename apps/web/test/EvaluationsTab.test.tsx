@@ -36,12 +36,8 @@ function setup(data: EvaluationsView = view(), hasFile = true) {
   );
 }
 
-/** Text without the icon ligatures. */
-const text = (el: Element) => {
-  const c = el.cloneNode(true) as Element;
-  c.querySelectorAll(".ms").forEach((m) => m.remove());
-  return c.textContent ?? "";
-};
+/** An element's text (icons are SVGs and add none). */
+const text = (el: Element) => el.textContent ?? "";
 const bodyRows = () => within(screen.getByRole("table")).getAllByRole("row").slice(1);
 const names = () => bodyRows().map((r) => within(r).getAllByRole("cell")[0]!.textContent);
 

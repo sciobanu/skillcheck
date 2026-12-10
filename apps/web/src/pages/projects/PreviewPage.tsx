@@ -11,6 +11,7 @@ import { Intro } from "../take/Intro";
 import { dur } from "../take/format";
 import { localDriver, type LocalAttempt } from "../take/localDriver";
 import { TestPage } from "../take/TestPage";
+import { Icon } from "../../ui/Icon";
 
 const RESULT_TEXT = {
   ok: "Meets the thresholds",
@@ -39,7 +40,7 @@ export function PreviewPage() {
 
   const bar = (
     <div className="pvbar" role="region" aria-label="Preview">
-      <span className="ms" aria-hidden="true">visibility</span>
+      <Icon name="visibility" />
       <span className="pvtext">Preview. You see what candidates see. Nothing is saved.</span>
       {attempt && !attempt.outcome() && (
         <button

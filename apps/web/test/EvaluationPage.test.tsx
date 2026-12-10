@@ -129,12 +129,8 @@ function setup(
   return calls;
 }
 
-/** Text without the icon ligatures. */
-const text = (el: Element) => {
-  const c = el.cloneNode(true) as Element;
-  c.querySelectorAll(".ms").forEach((m) => m.remove());
-  return c.textContent ?? "";
-};
+/** An element's text (icons are SVGs and add none). */
+const text = (el: Element) => el.textContent ?? "";
 const tile = (label: string) => text(screen.getByText(label, { selector: ".stat small" }).closest(".stat")!);
 
 it("shows score, time, result, sections and answers with the key", async () => {

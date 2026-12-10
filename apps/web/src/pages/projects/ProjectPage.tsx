@@ -8,6 +8,7 @@ import { AssessmentView } from "./AssessmentView";
 import { ProjectDialog } from "./ProjectDialog";
 import { QuestionDialog } from "./QuestionDialog";
 import { UploadZone } from "./UploadZone";
+import { Icon } from "../../ui/Icon";
 
 export function ProjectPage() {
   const { projectId = "" } = useParams();
@@ -52,7 +53,7 @@ export function ProjectPage() {
   if (!p) {
     return project.isError ? (
       <>
-        <Link className="back" to="/app"><span className="ms" aria-hidden="true">arrow_back</span>Projects</Link>
+        <Link className="back" to="/app"><Icon name="arrow_back" />Projects</Link>
         <p className="alert" role="alert">{project.error.message}</p>
       </>
     ) : (
@@ -72,7 +73,7 @@ export function ProjectPage() {
 
   return (
     <>
-      <Link className="back" to="/app"><span className="ms" aria-hidden="true">arrow_back</span>Projects</Link>
+      <Link className="back" to="/app"><Icon name="arrow_back" />Projects</Link>
       <div className="ph">
         <div>
           <h1>{p.name}</h1>
@@ -82,11 +83,11 @@ export function ProjectPage() {
         <div className="row">
           {file && (
             <Link className="btn outlined" to={`/app/projects/${encodeURIComponent(p.id)}/preview`}>
-              <span className="ms" aria-hidden="true">visibility</span>Preview as candidate
+              <Icon name="visibility" />Preview as candidate
             </Link>
           )}
           <button className="btn tonal" type="button" onClick={() => setEditing(true)}>
-            <span className="ms" aria-hidden="true">edit</span>Edit project
+            <Icon name="edit" />Edit project
           </button>
         </div>
       </div>

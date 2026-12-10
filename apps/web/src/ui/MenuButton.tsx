@@ -1,0 +1,128 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Icon, type IconName } from "./Icon";
+
+export type MenuItem =
+  | { label: string; icon?: IconName; onSelect: () => void; checked?: boolean; count?: number; danger?: boolean; disabled?: boolean }
+  | { separator: true }
+  | { heading: string; sub?: string };
+
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+
+/**
+ * A button that opens a popover menu. Items with `checked` set are radio items (a filter's choices).
+ * Keyboard: Enter, Space or ArrowDown opens; arrows move; Escape closes and returns focus to the button.
+ */
+export function MenuButton({
+  label,
+  icon,
+  items,
+  variant = "pill",
+  align = "start",
+  ariaLabel,
+}: {
+  label: string;
+  icon?: IconName;
+  items: MenuItem[];
+  variant?: "pill" | "icon" | "profile";
+  align?: "start" | "end";
+  ariaLabel?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+
+  const enabled = () => [...(menu.current?.querySelectorAll<HTMLButtonElement>("[role^=menuitem]:not(:disabled)") ?? [])];
+
+  useEffect(() => {
+    if (!open) return;
+    const all = enabled();
+    (all.find((b) => b.getAttribute("aria-checked") === "true") ?? all[0])?.focus();
+    const outside = (e: MouseEvent) => {
+      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", outside);
+    return () => document.removeEventListener("mousedown", outside);
+  }, [open]);
+
+  const close = () => {
+    setOpen(false);
+    button.current?.focus();
+  };
+
+  const onMenuKey = (e: KeyboardEvent) => {
+    const all = enabled();
+    const at = all.indexOf(document.activeElement as HTMLButtonElement);
+    const go = (i: number) => all[(i + all.length) % all.length]?.focus();
+    if (e.key === "ArrowDown") go(at + 1);
+    else if (e.key === "ArrowUp") go(at < 0 ? -1 : at - 1);
+    else if (e.key === "Home") go(0);
+    else if (e.key === "End") go(-1);
+    else if (e.key === "Escape") close();
+    else if (e.key === "Tab") setOpen(false);
+    else return;
+    if (e.key !== "Tab") e.preventDefault();
+  };
+
+  return (
+    <div className="mb" ref={wrap}>
+      <button
+        ref={button}
+        type="button"
+        className={variant === "icon" ? "icon-btn" : `mb-${variant}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-label={ariaLabel}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" && !open) {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        {variant === "profile" && <span className="av s" aria-hidden="true">{initials(label)}</span>}
+        {icon && <Icon name={icon} />}
+        {variant !== "icon" && <span>{label}</span>}
+        {variant !== "icon" && <Icon name="chevron_down" className="mb-chev" />}
+      </button>
+      {open && (
+        <div id={menuId} ref={menu} role="menu" className={`menu${align === "end" ? " end" : ""}`} onKeyDown={onMenuKey}>
+          {items.map((item, i) => {
+            if ("separator" in item) return <div key={i} role="separator" className="menu-sep" />;
+            if ("heading" in item)
+              return (
+                <div key={i} className="menu-hd">
+                  <b>{item.heading}</b>
+                  {item.sub && <span>{item.sub}</span>}
+                </div>
+              );
+            const radio = item.checked !== undefined;
+            return (
+              <button
+                key={i}
+                type="button"
+                role={radio ? "menuitemradio" : "menuitem"}
+                aria-checked={radio ? item.checked : undefined}
+                tabIndex={-1}
+                disabled={item.disabled}
+                className={`mi${item.danger ? " danger" : ""}`}
+                onClick={() => {
+                  close();
+                  item.onSelect();
+                }}
+              >
+                {radio ? (item.checked ? <Icon name="check" className="chk" /> : <span className="mi-sp" />) : item.icon && <Icon name={item.icon} />}
+                <span>{item.label}</span>
+                {item.count !== undefined && <span className="ct">{item.count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

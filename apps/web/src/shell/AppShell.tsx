@@ -5,6 +5,7 @@ import { acceptDpa, ApiError, eraseCandidateInBlocked, resendVerification, signO
 import { EraseDialog } from "../pages/candidates/EraseDialog";
 import { useBrand } from "../theme/palette";
 import { useMe } from "./useMe";
+import { Icon } from "../ui/Icon";
 
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
@@ -13,7 +14,7 @@ function VerifyBanner({ email }: { email: string }) {
   const resend = useMutation({ mutationFn: resendVerification });
   return (
     <div className="banner" role="status">
-      <span className="ms" aria-hidden="true">mail</span>
+      <Icon name="mail" />
       <span><b>Verify your email.</b> We sent a link to {email}.</span>
       <button className="btn text" type="button" disabled={resend.isPending} onClick={() => resend.mutate()}>
         Resend link
@@ -30,7 +31,7 @@ function DpaBanner({ workspace }: { workspace: string }) {
   const accept = useMutation({ mutationFn: acceptDpa, onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
   return (
     <div className="banner" role="status">
-      <span className="ms" aria-hidden="true">gavel</span>
+      <Icon name="gavel" />
       <span>{workspace} hasn't accepted the data-processing agreement yet.</span>
       <a className="btn text" href="/legal/dpa" target="_blank" rel="noopener">
         Read the agreement
@@ -131,28 +132,28 @@ export function AppShell() {
           {current?.logoUrl ? (
             <img src={current.logoUrl} alt={current.name} />
           ) : (
-            <span className="ms" aria-hidden="true">fact_check</span>
+            <Icon name="fact_check" />
           )}
         </div>
         <NavLink to="/app" end className="rail-i">
-          <span className="ind"><span className="ms" aria-hidden="true">folder_open</span></span>
+          <span className="ind"><Icon name="folder_kanban" /></span>
           <span>Projects</span>
         </NavLink>
         <NavLink to="/app/candidates" className="rail-i">
-          <span className="ind"><span className="ms" aria-hidden="true">group</span></span>
+          <span className="ind"><Icon name="users" /></span>
           <span>Candidates</span>
         </NavLink>
         <NavLink to="/app/members" className="rail-i">
-          <span className="ind"><span className="ms" aria-hidden="true">group</span></span>
+          <span className="ind"><Icon name="user_cog" /></span>
           <span>Members</span>
         </NavLink>
         <NavLink to="/app/settings" className="rail-i">
-          <span className="ind"><span className="ms" aria-hidden="true">settings</span></span>
+          <span className="ind"><Icon name="settings" /></span>
           <span>Settings</span>
         </NavLink>
         {data.platformAdmin && (
           <NavLink to="/app/platform" className="rail-i">
-            <span className="ind"><span className="ms" aria-hidden="true">admin_panel_settings</span></span>
+            <span className="ind"><Icon name="shield" /></span>
             <span>Platform</span>
           </NavLink>
         )}

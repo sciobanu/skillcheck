@@ -1,0 +1,100 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, it, vi } from "vitest";
+import { MenuButton, type MenuItem } from "../src/ui/MenuButton";
+
+function setup(items: MenuItem[], label = "Actions") {
+  const user = userEvent.setup();
+  render(<MenuButton label={label} items={items} />);
+  return { user, button: screen.getByRole("button", { name: label }) };
+}
+
+it("opens on click and lists items as menuitems", async () => {
+  const edit = vi.fn();
+  const { user, button } = setup([
+    { heading: "Ada Example", sub: "ada@example.test" },
+    { label: "Edit", icon: "pencil", onSelect: edit },
+    { separator: true },
+    { label: "Delete", icon: "trash", danger: true, onSelect: () => {} },
+  ]);
+  expect(button).toHaveAttribute("aria-haspopup", "menu");
+  expect(button).toHaveAttribute("aria-expanded", "false");
+  expect(screen.queryByRole("menu")).toBeNull();
+
+  await user.click(button);
+  expect(button).toHaveAttribute("aria-expanded", "true");
+  const menu = screen.getByRole("menu");
+  expect(menu).toBeInTheDocument();
+  expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Edit", "Delete"]);
+  expect(screen.getByText("ada@example.test")).toBeInTheDocument();
+  expect(screen.getByRole("separator")).toBeInTheDocument();
+
+  await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+  expect(edit).toHaveBeenCalledOnce();
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("arrow keys move and Enter selects", async () => {
+  const a = vi.fn();
+  const b = vi.fn();
+  const c = vi.fn();
+  const { user, button } = setup([
+    { label: "First", onSelect: a },
+    { label: "Off", onSelect: () => {}, disabled: true },
+    { label: "Second", onSelect: b },
+    { label: "Third", onSelect: c },
+  ]);
+  button.focus();
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("menuitem", { name: "First" })).toHaveFocus();
+  await user.keyboard("{ArrowDown}");
+  expect(screen.getByRole("menuitem", { name: "Second" })).toHaveFocus();
+  await user.keyboard("{ArrowUp}{ArrowUp}");
+  expect(screen.getByRole("menuitem", { name: "Third" })).toHaveFocus();
+  await user.keyboard("{ArrowDown}{ArrowDown}");
+  expect(screen.getByRole("menuitem", { name: "Second" })).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(b).toHaveBeenCalledOnce();
+  expect(a).not.toHaveBeenCalled();
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(button).toHaveFocus();
+});
+
+it("Escape closes and returns focus to the button", async () => {
+  const { user, button } = setup([{ label: "Edit", onSelect: () => {} }]);
+  button.focus();
+  await user.keyboard(" ");
+  expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(button).toHaveFocus();
+});
+
+it("closes on a click outside", async () => {
+  const { user, button } = setup([{ label: "Edit", onSelect: () => {} }]);
+  await user.click(button);
+  await user.click(document.body);
+  expect(screen.queryByRole("menu")).toBeNull();
+});
+
+it("checked items are menuitemradio with aria-checked", async () => {
+  const { user, button } = setup(
+    [
+      { label: "All", count: 7, checked: true, onSelect: () => {} },
+      { label: "Invited", count: 2, checked: false, onSelect: () => {} },
+    ],
+    "Status: All",
+  );
+  await user.click(button);
+  const radios = screen.getAllByRole("menuitemradio");
+  expect(radios).toHaveLength(2);
+  expect(radios[0]).toHaveAttribute("aria-checked", "true");
+  expect(radios[1]).toHaveAttribute("aria-checked", "false");
+  expect(radios[1]).toHaveTextContent("Invited2");
+  expect(radios[0]).toHaveFocus();
+});
+
+it("an icon-only button is named by ariaLabel", () => {
+  render(<MenuButton label="" variant="icon" icon="more_vert" ariaLabel="More actions" items={[]} />);
+  expect(screen.getByRole("button", { name: "More actions" })).toBeInTheDocument();
+});
