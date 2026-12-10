@@ -129,6 +129,16 @@ describe("project states in the candidate flow", () => {
     expect((await invite(o.cookie, c2, id)).statusCode).toBe(201);
   });
 
+  it("an active project without an assessment refuses invitations", async () => {
+    const o = await org();
+    const id = await project(o.cookie, ["activate"]);
+    const c = await candidate(o.cookie);
+    await setStatus(id, "active", { assessment: null });
+    const res = await invite(o.cookie, c, id);
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: "Upload the assessment first." });
+  });
+
   it("candidate link of a suspended project shows paused and begin is refused", async () => {
     const s = await kit.setup();
     await setStatus(s.projectId, "suspended", { suspendedAt: new Date(t.clock.now) });

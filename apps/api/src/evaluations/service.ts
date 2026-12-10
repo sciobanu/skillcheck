@@ -5,6 +5,7 @@ import { catchUpWorkspace, type ExtraTime } from "../candidates/service.js";
 import type { Tx } from "../db/client.js";
 import { attempts, candidates, invitations, projects, reviews, users } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
+import type { ProjectStatus } from "../projects/states.js";
 
 export type Decision = "advance" | "hold" | "reject";
 export type ReviewView = { decision: Decision; note: string; decidedBy: string; decidedAt: number };
@@ -39,7 +40,7 @@ export type EvaluationsView = {
 export type EvaluationDetail = {
   attemptId: string;
   invitationId: string;
-  project: { id: string; name: string };
+  project: { id: string; name: string; status: ProjectStatus };
   candidate: CandidateRef;
   status: "in_progress" | "submitted";
   drawn: AssessmentFile;
@@ -195,7 +196,7 @@ export async function listEvaluations(tx: Tx, projectId: string, now: number): P
 async function loadAttempt(tx: Tx, attemptId: string, now: number) {
   if (!UUID.test(attemptId)) throw noResult();
   const [head] = await tx
-    .select({ invitation: invitations, candidate: candidates, project: { id: projects.id, name: projects.name } })
+    .select({ invitation: invitations, candidate: candidates, project: { id: projects.id, name: projects.name, status: projects.status } })
     .from(attempts)
     .innerJoin(invitations, eq(invitations.id, attempts.invitationId))
     .innerJoin(candidates, eq(candidates.id, invitations.candidateId))
@@ -223,7 +224,7 @@ export async function getEvaluation(tx: Tx, attemptId: string, now: number): Pro
   return {
     attemptId: row.id,
     invitationId: invitation.id,
-    project,
+    project: { ...project, status: project.status as ProjectStatus },
     candidate: candidateRef(candidate),
     status: row.status,
     drawn: row.drawn,

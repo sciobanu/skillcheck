@@ -196,7 +196,7 @@ describe("evaluations", () => {
     expect(d).toEqual({
       attemptId: second,
       invitationId: inv.invitationId,
-      project: { id: s.projectId, name: "Support" },
+      project: { id: s.projectId, name: "Support", status: "active" },
       candidate: { id: inv.candidateId, name: "Ada Byrne", email: expect.any(String), extraTime: 0 },
       status: "submitted",
       drawn,

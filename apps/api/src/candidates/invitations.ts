@@ -42,10 +42,11 @@ export async function onResume(tx: Tx, project: typeof projects.$inferSelect, no
     .where(and(eq(invitations.projectId, project.id), gt(invitations.expiresAt, since)));
 }
 
-/** Only an active project takes new invitations, resends and retakes. */
-function requireActiveProject(p: { status: string }): void {
+/** Only an active project with its assessment takes new invitations, resends and retakes. */
+function requireActiveProject(p: { status: string; assessment: unknown }): void {
   switch (p.status) {
     case "active":
+      if (!p.assessment) throw new HttpError(409, "Upload the assessment first.");
       return;
     case "suspended":
       throw new HttpError(409, "This project is suspended. Resume it to invite candidates.");

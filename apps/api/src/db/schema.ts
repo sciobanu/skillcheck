@@ -164,7 +164,7 @@ export const projects = pgTable(
     ),
     check(
       "projects_status_before_delete_check",
-      sql`${t.statusBeforeDelete} IS NULL OR ${t.statusBeforeDelete} IN ('draft', 'ready', 'active', 'suspended', 'archived', 'deleted')`,
+      sql`${t.statusBeforeDelete} IS NULL OR ${t.statusBeforeDelete} IN ('draft', 'ready', 'active', 'suspended', 'archived')`,
     ),
   ],
 );

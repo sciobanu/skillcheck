@@ -1,1 +1,1 @@
-ALTER TABLE "projects" ADD CONSTRAINT "projects_status_before_delete_check" CHECK ("projects"."status_before_delete" IS NULL OR "projects"."status_before_delete" IN ('draft', 'ready', 'active', 'suspended', 'archived', 'deleted'));
+ALTER TABLE "projects" ADD CONSTRAINT "projects_status_before_delete_check" CHECK ("projects"."status_before_delete" IS NULL OR "projects"."status_before_delete" IN ('draft', 'ready', 'active', 'suspended', 'archived'));

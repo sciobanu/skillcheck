@@ -920,7 +920,7 @@
         },
         "projects_status_before_delete_check": {
           "name": "projects_status_before_delete_check",
-          "value": "\"projects\".\"status_before_delete\" IS NULL OR \"projects\".\"status_before_delete\" IN ('draft', 'ready', 'active', 'suspended', 'archived', 'deleted')"
+          "value": "\"projects\".\"status_before_delete\" IS NULL OR \"projects\".\"status_before_delete\" IN ('draft', 'ready', 'active', 'suspended', 'archived')"
         }
       },
       "isRLSEnabled": false

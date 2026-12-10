@@ -152,6 +152,17 @@ describe("project states", () => {
     expect((await act(o.owner.cookie, id, "nope")).statusCode).toBe(400);
   });
 
+  it("a draft that has an assessment activates as if ready", async () => {
+    // The previous revision can still write draft rows with a file during a deploy.
+    const o = await org();
+    const id = await project(o.owner.cookie);
+    await t.adminDb.update(projects).set({ status: "draft" }).where(eq(projects.id, id));
+    t.clock.now += 1000;
+    const res = await act(o.owner.cookie, id, "activate");
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({ id, status: "active", statusChangedAt: t.clock.now });
+  });
+
   it("delete from active is refused", async () => {
     const o = await org();
     const id = await project(o.owner.cookie, ["activate"]);
@@ -435,6 +446,11 @@ describe("migration 0011_project_status", () => {
         await expect(
           readDb.execute(sql.raw("UPDATE projects SET status = 'paused' WHERE name = 'Live'")),
         ).rejects.toThrow();
+        // The state before delete is one of the five others, never deleted itself.
+        await expect(
+          readDb.execute(sql.raw("UPDATE projects SET status_before_delete = 'deleted' WHERE name = 'Live'")),
+        ).rejects.toThrow();
+        await readDb.execute(sql.raw("UPDATE projects SET status_before_delete = 'archived' WHERE name = 'Live'"));
       } finally {
         await readDb.$client.end();
       }

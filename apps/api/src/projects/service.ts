@@ -231,7 +231,8 @@ export async function changeStatus(
     .where(and(eq(memberships.workspaceId, current.workspaceId), eq(memberships.userId, userId)));
   if (!me || roleOf(me) === "member") throw new HttpError(403, NOT_ADMIN);
 
-  const from = current.status as ProjectStatus;
+  // A draft with an assessment counts as ready: the previous revision can still write such rows during a deploy.
+  const from = (current.status === "draft" && current.assessment ? "ready" : current.status) as ProjectStatus;
   // Delete always stores the state before it; a deleted row without one is a bug, not something to guess around.
   if (current.deletedAt && !current.statusBeforeDelete) throw new Error(`Deleted project ${id} has no status before delete.`);
   const status = nextStatus(
