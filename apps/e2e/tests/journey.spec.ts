@@ -1,0 +1,122 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+
+const OWNER = "owner@example.test";
+const CANDIDATE = "bea@example.test";
+const PASSWORD = "correct horse battery";
+const TEMPLATE = "Customer Support Associate – Screening";
+
+type Mail = { subject: string; text: string };
+
+/** Waits for the latest email to `to` to have a subject matching `subject` (the e2e server's mail route). */
+async function mailTo(request: APIRequestContext, to: string, subject: RegExp): Promise<Mail> {
+  let mail: Mail | undefined;
+  await expect
+    .poll(async () => {
+      const res = await request.get(`/__e2e/mail?to=${encodeURIComponent(to)}`);
+      mail = res.ok() ? ((await res.json()) as Mail) : undefined;
+      return mail?.subject ?? "";
+    })
+    .toMatch(subject);
+  return mail!;
+}
+
+const linkIn = (text: string) => /https?:\/\/\S+/.exec(text)![0];
+
+/** The status chip in a candidate's row on the Candidates page. */
+const statusOf = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name }).locator(".chip").first();
+
+test("a company signs up, invites a candidate who takes the test, and decides", async ({ page, browser, request }) => {
+  test.setTimeout(60_000);
+  let projectUrl = "";
+
+  await test.step("sign up", async () => {
+    await page.goto("/signup");
+    await page.getByLabel("Company name").fill("Acme Hiring");
+    await page.getByLabel("Your name").fill("Ana Owner");
+    await page.getByLabel("Email").fill(OWNER);
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+  });
+
+  await test.step("open the verification link", async () => {
+    const mail = await mailTo(request, OWNER, /^Confirm your Vettora email$/);
+    await page.goto(linkIn(mail.text));
+    await expect(page.getByText("Your email is verified.")).toBeVisible();
+    await page.getByRole("link", { name: "Continue" }).click();
+    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+    await expect(page.getByText("Verify your email.")).toHaveCount(0);
+  });
+
+  await test.step("copy the Customer support template", async () => {
+    await page.getByRole("button", { name: "New project" }).click();
+    await page.getByRole("button", { name: `Use template ${TEMPLATE}` }).click();
+    await expect(page.getByRole("heading", { name: TEMPLATE })).toBeVisible();
+    projectUrl = page.url();
+  });
+
+  await test.step("add Bea Lane and invite her", async () => {
+    await page.getByRole("link", { name: "Candidates" }).click();
+    await page.getByRole("button", { name: "New candidate" }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Full name").fill("Bea Lane");
+    await dialog.getByLabel("Email").fill(CANDIDATE);
+    await dialog.getByRole("checkbox", { name: TEMPLATE }).check();
+    await dialog.getByRole("button", { name: "Create" }).click();
+    await expect(statusOf(page, "Bea Lane")).toHaveText("Invited");
+  });
+
+  await test.step("Bea takes the test from her email", async () => {
+    const mail = await mailTo(request, CANDIDATE, /^Acme Hiring invited you to an assessment$/);
+    const context = await browser.newContext();
+    const bea = await context.newPage();
+    await bea.goto(linkIn(mail.text));
+    await expect(bea.getByLabel("Candidate name")).toHaveValue("Bea Lane");
+    await bea.getByRole("checkbox", { name: /I have read the privacy notice/ }).check();
+    await bea.getByRole("button", { name: "Begin assessment" }).click();
+
+    const progress = bea.getByText(/^Section 1 of \d+$/);
+    await expect(progress).toBeVisible();
+    const count = Number(/of (\d+)/.exec((await progress.textContent()) ?? "")?.[1]);
+    expect(count).toBeGreaterThan(1);
+    for (let i = 1; i <= count; i++) {
+      const last = i === count;
+      await expect(bea.getByText(`Section ${i} of ${count}`)).toBeVisible();
+      await bea.locator("#q-0 input").first().check();
+      await expect(bea.getByRole("button", { name: "Question 1, answered" })).toBeVisible();
+      await bea.getByRole("button", { name: last ? "Submit assessment" : "Next section" }).click();
+      await bea.getByRole("dialog").getByRole("button", { name: last ? "Submit" : "Next section" }).click();
+    }
+    await expect(bea.getByRole("heading", { name: "Thank you, Bea!" })).toBeVisible();
+    await context.close();
+  });
+
+  await test.step("the admin sees her submission to review", async () => {
+    await page.goto("/app/candidates");
+    await expect(statusOf(page, "Bea Lane")).toHaveText(/^To review · \d+\/\d+$/);
+  });
+
+  await test.step("the admin advances her from the project's Evaluations tab", async () => {
+    await page.goto(projectUrl);
+    await page.getByRole("tab", { name: "Evaluations" }).click();
+    await page.getByRole("row").filter({ hasText: "Bea Lane" }).click();
+    await expect(page.getByRole("heading", { name: "Bea Lane" })).toBeVisible();
+    // The radio itself is hidden under its segment; a person clicks the label.
+    await page.getByRole("radiogroup", { name: "Decision" }).locator("label", { hasText: "Advance" }).click();
+    await expect(page.getByRole("radio", { name: "Advance" })).toBeChecked();
+    await page.getByLabel("Notes for the hiring team").fill("Clear writing; invite her to an interview.");
+    await page.getByRole("button", { name: "Save decision" }).click();
+    await expect(page.getByText(/^Last saved .+ by .+\.$/)).toBeVisible();
+  });
+
+  await test.step("the candidate shows as advanced", async () => {
+    await page.goto("/app/candidates");
+    await expect(statusOf(page, "Bea Lane")).toHaveText("Advanced");
+  });
+
+  await test.step("the submission email reached the owner", async () => {
+    const mail = await mailTo(request, OWNER, new RegExp(`^Bea Lane submitted ${TEMPLATE}$`));
+    expect(mail.text).toContain("/app/evaluations/");
+  });
+});

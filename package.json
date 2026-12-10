@@ -10,6 +10,7 @@
     "build": "pnpm --filter @skillcheck/web build && pnpm --filter @skillcheck/api build",
     "test": "pnpm -r test && node --test scripts/deploy-site.test.mjs",
     "typecheck": "pnpm -r typecheck",
+    "e2e": "pnpm --filter @skillcheck/web build && pnpm --filter @skillcheck/e2e e2e",
     "lint": "pnpm typecheck"
   },
   "devDependencies": {

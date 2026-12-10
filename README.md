@@ -7,7 +7,7 @@ Vettora was called SkillCheck while it was a prototype. The repository, the code
 This repository holds two things:
 
 1. **[The prototype](#the-prototype)** (`index.html`). The complete experience in a single page that runs in the browser, with no server. Use it to try Vettora today.
-2. **[The hosted version](#the-hosted-version-in-development)** (`apps/`, `packages/`). A web app with a server and a database, for many companies at once. It is being built in stages: accounts, teams, projects with question files, candidates and invitations, taking an assessment and previewing it as a candidate work now.
+2. **[The hosted version](#the-hosted-version-in-development)** (`apps/`, `packages/`). A web app with a server and a database, for many companies at once. Release 1 is built: accounts, teams, projects with question files, candidates and invitations, taking an assessment and previewing it as a candidate, reviewing the results, branding, data retention and placeholder legal pages.
 
 ---
 
@@ -171,6 +171,10 @@ The hosted version turns the prototype into a web app that many companies can us
 - **Candidates:** add candidates with optional extra time, import them from a CSV file (up to 500 rows), and invite them to projects by email with a personal link. The monthly free cap is counted. The link opens the assessment.
 - **Taking an assessment:** candidates open their link, read the rules, try a practice question, agree to the privacy notice and begin. The server owns the timer: answers are saved as they are given, kept on the device while offline and sent when the connection is back, sections and the whole test close on time, and the candidate sees a thank-you page at the end. Admins see "In progress" and the score on the Candidates page and can allow a retake.
 - **Preview as candidate:** from a project with a question file, admins walk through the same intro and test in memory, with a skip button and a result at the end. Nothing is saved and no candidate is counted.
+- **Reviewing:** each project has an Evaluations tab with the score, result, decision, time spent and activity of every invited candidate, with search, filters, sorting and a CSV download. The detail page shows the threshold checks, the time per section, every answer and the activity log, and takes an Advance / Hold / Reject decision with notes ("Last saved … by …"). The report downloads as a PDF made in the browser. The Candidates page shows each candidate's status at a glance (In progress, To review with the score, Advanced, and so on), and members get an email when a candidate submits (each can switch it off in Settings).
+- **Branding:** the owner sets the workspace name, a logo (PNG, JPEG or WebP up to 200 KB), a colour and the privacy notice candidates agree to. The brand shows on the candidate pages, the invitation emails and the PDF reports.
+- **Retention and deletion:** candidate data is deleted automatically when nothing happened for the months the owner chose (default 6, 1 to 24), every candidate can be erased by email address, and the owner can delete the whole workspace. Sign-up asks the company to accept the data-processing agreement.
+- **Legal pages:** privacy policy, terms of service, data-processing agreement and sub-processors, on the public site and in the app (`/legal/...`). They are **placeholders**: each page says so, and the legal entity, country and contact address are in brackets.
 - **Privacy:** each company's data is kept apart twice, by the server and by the database itself (PostgreSQL row-level security). Passwords are stored as argon2 hashes.
 - **The assessment engine:** reading and checking question files, random question draws, the server-side timer and scoring all exist as a tested library (`packages/engine`), with the same rules as the prototype. The candidate pages and the server use them.
 
@@ -211,6 +215,17 @@ pnpm --filter @skillcheck/web exec vite preview --config vite.site.config.ts   #
 ```
 
 Its "Sign up free" and "Sign in" buttons open the app at `VITE_APP_URL`; `VITE_SITE_URL` is the site's own address for the canonical link, the Open Graph tags, `robots.txt` and `sitemap.xml`. The build refuses to run without both, so a published page never points to localhost; only the Vite dev server and preview fall back to `http://localhost:5173` and `http://localhost:4173`.
+
+## Run the end-to-end test
+
+One Playwright test walks the whole journey in a real browser: a company signs up and verifies its email, copies the Customer support template, invites a candidate, the candidate takes the test from the emailed link and submits, and the admin advances her from the Evaluations tab. Docker must be running (it starts its own PostgreSQL); the first time, install the browser:
+
+```bash
+pnpm --filter @skillcheck/e2e exec playwright install chromium
+pnpm e2e      # builds the web app, then runs apps/e2e on http://localhost:4310
+```
+
+The test server (`apps/e2e/server.ts`) keeps emails in memory and shows the latest one to an address at `/__e2e/mail?to=...`; that route exists only in the test server. A failed run leaves its trace in `apps/e2e/test-results`.
 
 ## Platform admin
 
@@ -270,7 +285,8 @@ export SKILLCHECK_STATE_BUCKET=my-project-skillcheck-state
 export SKILLCHECK_MAIL_FROM='Vettora <no-reply@example.com>'
 # optional: SKILLCHECK_REGION (default europe-west1), SKILLCHECK_DOMAIN (the app),
 #           SKILLCHECK_SITE_DOMAIN (the landing page, see Custom domains below),
-#           SKILLCHECK_PLATFORM_ADMINS (see Platform admin above)
+#           SKILLCHECK_PLATFORM_ADMINS (see Platform admin above),
+#           SKILLCHECK_ALERT_EMAIL (see Background jobs and alerts below)
 
 scripts/deploy.sh
 ```
@@ -338,6 +354,22 @@ terraform -chdir=infra import \
 
 Then run `scripts/deploy.sh` as usual.
 
+### Background jobs and alerts
+
+Besides the server, the deploy creates a **sweep** job (Cloud Run job `skillcheck-sweep`) that Cloud Scheduler starts every hour. It closes attempts whose time ran out, emails the members about submissions nobody was told of yet, and deletes candidate data past each workspace's retention. Running it more often is harmless. Its logs:
+
+```bash
+gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=skillcheck-sweep' --project "$SKILLCHECK_PROJECT" --limit 50
+```
+
+Set `SKILLCHECK_ALERT_EMAIL` (for example `alerts@example.test`) to get an email from Cloud Monitoring when the app's health check fails, when the server logs an error (Google Cloud Error Reporting reads the server's own logs; there is no SDK and no extra service) or when a job fails. Without it the checks still run but nobody is told.
+
+The legal pages name the region where the data is stored, from `SKILLCHECK_REGION` (default `europe-west1`, Belgium). The deploy passes it to both the app and the landing page, so redeploy both after changing the region.
+
+**Before you invite companies:** the legal texts (privacy policy, terms, data-processing agreement, sub-processors) are placeholders. Have a lawyer review them, fill in the legal entity, country and contact address, and remove the placeholder warning (`apps/web/src/legal/`).
+
+**Restoring the database:** the runbook [`docs/operations/restore.md`](docs/operations/restore.md) restores a backup into a new Cloud SQL instance, runs the sweep against it so data deleted since the backup is deleted again, checks it, and only then switches the app over. Rehearse it once after the first deploy.
+
 ### 6. Every later deploy
 
 Commit, then run `scripts/deploy.sh`. Migrations must stay compatible with the running version: the old version keeps serving while the new one is prepared, and if a migration fails the server is left unchanged.
@@ -395,7 +427,7 @@ A budget alert is created at 30 a month in your billing account's currency (`bud
 - One server instance only: the rate-limit store is in memory.
 - The database is single-zone on a shared core.
 - The first visit after a quiet period takes a few seconds.
-- There is no error monitoring yet.
+- Errors in the browser are not collected; only the server's are.
 
 ### 10. Tearing down
 
@@ -417,7 +449,9 @@ Then delete the state bucket (`gcloud storage rm -r gs://$SKILLCHECK_STATE_BUCKE
 
 `pnpm typecheck` checks the types and `pnpm test` runs the tests of all packages and of the landing page uploader (`scripts/deploy-site.test.mjs`). `scripts/test-deploy.sh` checks the deploy script with fake `gcloud`, `terraform`, `docker`, `pnpm` and `node` commands; `terraform test` in `infra/` checks the infrastructure without touching Google Cloud. The API tests start PostgreSQL in Docker, so Docker must be running. Docker Desktop users may need to point to its socket first, for example `export DOCKER_HOST=unix://$HOME/.docker/desktop/docker.sock`. The engine tests also compare the engine with the Python checker in `assessment-generator-prompt.md`, which needs `python3`.
 
-The same checks run on GitHub for every push.
+`pnpm e2e` runs the end-to-end test (see [Run the end-to-end test](#run-the-end-to-end-test)).
+
+The same checks, the end-to-end test included, run on GitHub for every push.
 
 ## Plans
 
@@ -427,7 +461,7 @@ The same checks run on GitHub for every push.
 - [Release 1, plan 4: taking an assessment](docs/superpowers/plans/2026-12-09-skillcheck-r1-p4-taking.md): built. The server-owned test flow with autosave, offline handling and time-outs, preview as candidate, progress and scores for admins, and retakes. Open items from its reviews are in [the follow-ups](docs/superpowers/plans/2026-12-09-skillcheck-r1-p4-followups.md).
 - [Deploy to Google Cloud](docs/superpowers/plans/2026-12-09-skillcheck-gcp-deploy.md): built (see [Deploy to Google Cloud](#deploy-to-google-cloud)). One Docker image on Cloud Run, PostgreSQL on Cloud SQL and email through any SMTP provider, in one EU region for about $15 a month at low traffic.
 - [Deploy to AWS](docs/superpowers/plans/2026-12-09-skillcheck-aws-deploy.md): planned, not built yet. The same app on ECS Fargate behind an HTTPS load balancer, PostgreSQL on RDS and email through Amazon SES, in one EU region for about $45-60 a month. Google Cloud is the cheaper start; the two plans share their first tasks.
-- Candidates, invitations and taking an assessment work now; the review pages come in the next plans.
+- [Release 1, plan 5: reviewing, branding, data protection and launch](docs/superpowers/plans/2026-12-10-skillcheck-r1-p5-review.md): built. Evaluations and decisions, the Candidates status, CSV and PDF reports, workspace branding and settings, the submission email, the hourly sweep, retention and erasure, the data-processing agreement, the placeholder legal pages, the owner's funnel numbers, error alerts, the restore runbook and the end-to-end test. This finishes Release 1.
 
 ---
 
@@ -443,6 +477,7 @@ The same checks run on GitHub for every push.
 | `examples/` | A valid sample question file |
 | `packages/engine/` | Hosted version: question-file checks, draws, timer and scoring; runs on the server and in the browser |
 | `apps/api/` | Hosted version: the server (Fastify, PostgreSQL with Drizzle) |
+| `apps/e2e/` | Hosted version: the end-to-end test (Playwright) |
 | `apps/web/` | Hosted version: the web app (React), and the landing page built from it as a static site (`site.html`, `vite.site.config.ts`) |
 | `docker-compose.yml`, `.env.example` | Local PostgreSQL and Mailpit, and the settings template |
 | `.github/workflows/` | Checks that run on GitHub |

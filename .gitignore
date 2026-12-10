@@ -11,3 +11,4 @@ infra/.terraform/
 *.tfvars.json
 dist-site
 dist-site-ssr
+test-results/
