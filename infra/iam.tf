@@ -12,6 +12,14 @@ resource "google_service_account" "migrate" {
   depends_on = [google_project_service.this]
 }
 
+# Starts the sweep job on schedule; its only grant is run.invoker on that job (jobs.tf).
+resource "google_service_account" "scheduler" {
+  account_id   = "skillcheck-scheduler"
+  display_name = "SkillCheck sweep scheduler"
+
+  depends_on = [google_project_service.this]
+}
+
 locals {
   service_account_members = {
     run     = google_service_account.run.member

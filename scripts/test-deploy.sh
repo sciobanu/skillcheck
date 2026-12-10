@@ -43,6 +43,7 @@ if [ "$1" = output ]; then
     image_repository) echo europe-west1-docker.pkg.dev/my-project/skillcheck ;;
     service_name) echo skillcheck ;;
     migrate_job) echo skillcheck-migrate ;;
+    sweep_job) echo skillcheck-sweep ;;
     site_id) echo skillcheck-123 ;;
     site_default_url) echo https://skillcheck-123.web.app ;;
   esac
@@ -141,6 +142,7 @@ check "no rollout without the SMTP URL" not_called "run deploy"
 run "migration failure stops before the rollout" 1 "Migration failed" STUB_JOB_FAIL=1
 check "migration was attempted" called "run jobs execute"
 check "server was not redeployed" not_called "run deploy"
+check "the sweep job keeps its image when the migration fails" not_called "run jobs update skillcheck-sweep"
 
 run "full run" 0 "https://example.test"
 check "server was deployed" called "run deploy skillcheck"
@@ -156,6 +158,10 @@ in_order() { # in_order PATTERN... : first matches appear in increasing line ord
 check "steps run in order" in_order " init " "-target=google_project_service" "secrets versions list" \
   "auth print-access-token" "docker login" "docker build" "docker push" "run jobs update" "run jobs execute" \
   "run deploy" "update-traffic skillcheck --to-latest" "run services describe skillcheck" "curl"
+check "the sweep job gets the new image" \
+  called "gcloud run jobs update skillcheck-sweep --image europe-west1-docker.pkg.dev/my-project/skillcheck/skillcheck:"
+check "the sweep job is updated after the migrations, before the rollout" \
+  in_order "run jobs execute skillcheck-migrate" "run jobs update skillcheck-sweep" "run deploy"
 check "registry login uses a token, not a credential helper" not_called "configure-docker"
 check "docker login gets the token on stdin" \
   called "docker login -u oauth2accesstoken --password-stdin https://europe-west1-docker.pkg.dev"

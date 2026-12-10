@@ -1,5 +1,5 @@
 # Production image for Cloud Run (linux/amd64).
-# Service: node dist/server.js (default). Migration job: node dist/migrate.js.
+# Service: node dist/server.js (default). Migration job: node dist/migrate.js. Sweep job: node dist/sweep.js.
 
 FROM node:22-bookworm-slim AS build
 WORKDIR /src

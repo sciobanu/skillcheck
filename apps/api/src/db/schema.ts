@@ -55,6 +55,8 @@ export const memberships = pgTable(
       .notNull()
       .references(() => users.id),
     isOwner: boolean("is_owner").notNull().default(false),
+    /** This member's own switch for the submission emails. */
+    notifySubmissions: boolean("notify_submissions").notNull().default(true),
     createdAt: createdAt(),
   },
   (t) => [
@@ -185,6 +187,8 @@ export const attempts = pgTable(
     consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
     status: text("status", { enum: ["in_progress", "submitted"] }).notNull(),
     score: jsonb("score").$type<{ total: number; max: number; result: "ok" | "warn" | "fail" | null }>(),
+    /** When the members were emailed about the submission (claimed before sending, so it goes out once). */
+    submissionNotifiedAt: timestamp("submission_notified_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

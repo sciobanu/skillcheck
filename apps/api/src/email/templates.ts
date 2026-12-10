@@ -86,4 +86,20 @@ export const candidateInvite = (
   return { ...mail, html: img + mail.html };
 };
 
-export const templates = { verifyEmail, resetPassword, memberInvite, capReached, candidateInvite };
+export const submissionReceived = (
+  workspaceName: string,
+  candidateName: string,
+  projectName: string,
+  score: { total: number; max: number },
+  autoSubmitted: boolean,
+  link: string,
+): EmailContent =>
+  build(
+    `${candidateName} submitted ${projectName}`,
+    `${candidateName} submitted the ${projectName} assessment${autoSubmitted ? " when the time ran out" : ""}. Score: ${score.total} / ${score.max}.`,
+    "Open the result",
+    link,
+    `You get this email as a member of ${workspaceName}. You can switch these emails off in Settings.`,
+  );
+
+export const templates = { verifyEmail, resetPassword, memberInvite, capReached, candidateInvite, submissionReceived };

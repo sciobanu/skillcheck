@@ -65,6 +65,7 @@ describe("workspace settings", () => {
       privacyNotice: "",
       defaultPrivacyNotice: DEFAULT_PRIVACY_NOTICE,
       retentionMonths: 6,
+      notifySubmissions: true,
     };
     const res = await call("GET", "/api/settings", o.cookie);
     expect(res.statusCode).toBe(200);
@@ -95,6 +96,22 @@ describe("workspace settings", () => {
     expect(again.json()).toMatchObject({ name: "Acme Labs", privacyNotice: "", retentionMonths: 12 });
     const me = (await call("GET", "/api/me", o.cookie)).json();
     expect(me.workspaces[0]).toMatchObject({ name: "Acme Labs", brandColor: "#AA3300", logoUrl: null });
+  });
+
+  it("a member switches their own submission emails", async () => {
+    const o = await owner();
+    const m = await memberOf(o.cookie);
+    const off = await call("PUT", "/api/settings/notifications", m, { submissions: false });
+    expect(off.statusCode).toBe(200);
+    expect(off.json()).toEqual({ submissions: false });
+    expect((await call("GET", "/api/settings", m)).json().notifySubmissions).toBe(false);
+    // The owner's own switch is untouched.
+    expect((await call("GET", "/api/settings", o.cookie)).json().notifySubmissions).toBe(true);
+    const on = await call("PUT", "/api/settings/notifications", m, { submissions: true });
+    expect(on.json()).toEqual({ submissions: true });
+    expect((await call("GET", "/api/settings", m)).json().notifySubmissions).toBe(true);
+    expect((await call("PUT", "/api/settings/notifications", m, { submissions: "no" })).statusCode).toBe(400);
+    expect((await call("PUT", "/api/settings/notifications", undefined, { submissions: false })).statusCode).toBe(401);
   });
 
   it("a member who isn't the owner can't change settings", async () => {

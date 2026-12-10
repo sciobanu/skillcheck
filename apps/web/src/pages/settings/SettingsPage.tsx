@@ -3,6 +3,7 @@ import { useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent 
 import {
   getSettings,
   removeLogo,
+  setNotifications,
   updateSettings,
   uploadLogo,
   type SettingsPatch,
@@ -62,6 +63,11 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
     },
   });
   const upload = useMutation({ mutationFn: uploadLogo, onSuccess: stored });
+  const notify = useMutation({
+    mutationFn: setNotifications,
+    onSuccess: ({ submissions }) =>
+      qc.setQueryData<WorkspaceSettings>(key, (s) => (s ? { ...s, notifySubmissions: submissions } : s)),
+  });
   const remove = useMutation({ mutationFn: removeLogo, onSuccess: stored });
 
   if (settings.isError) return <FormError message={settings.error.message} />;
@@ -245,6 +251,20 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
           </div>
         )}
       </form>
+
+      <section className="card" style={{ marginTop: 16 }}>
+        <h2>Your notifications</h2>
+        <label className="sw" style={{ marginTop: 16 }}>
+          <input
+            type="checkbox"
+            checked={s.notifySubmissions}
+            disabled={notify.isPending}
+            onChange={(e) => notify.mutate(e.target.checked)}
+          />
+          Email me when a candidate submits
+        </label>
+        <FormError message={notify.error?.message} />
+      </section>
     </>
   );
 }

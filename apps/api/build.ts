@@ -9,7 +9,7 @@ const outDir = process.argv[2] ?? here("./dist");
 rmSync(outDir, { recursive: true, force: true });
 
 await build({
-  entryPoints: [here("./src/server.ts"), here("./src/migrate.ts")],
+  entryPoints: [here("./src/server.ts"), here("./src/migrate.ts"), here("./src/sweep.ts")],
   outdir: outDir,
   bundle: true,
   format: "esm",

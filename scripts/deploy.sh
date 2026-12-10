@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deploys SkillCheck to Google Cloud: infrastructure, image, migrations, server,
-# and, with SKILLCHECK_SITE_DOMAIN, the landing page on Firebase Hosting.
+# the hourly sweep job, and, with SKILLCHECK_SITE_DOMAIN, the landing page on Firebase Hosting.
 # Needs bash, git, terraform, gcloud, docker and curl, and a signed-in gcloud
 # (gcloud auth login, gcloud auth application-default login). The landing page
 # also needs node 22 and pnpm.
@@ -117,6 +117,7 @@ echo "==> Terraform apply, part 2: everything else"
 repository="$("${TF[@]}" output -raw image_repository)"
 service="$("${TF[@]}" output -raw service_name)"
 job="$("${TF[@]}" output -raw migrate_job)"
+sweep_job="$("${TF[@]}" output -raw sweep_job)"
 url="$("${TF[@]}" output -raw url)"
 IMAGE="$repository/skillcheck:$TAG"
 
@@ -134,6 +135,10 @@ if ! gcloud run jobs execute "$job" --region "$REGION" --project "$PROJECT" --wa
   echo "Read the job's logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$job' --project $PROJECT --limit 50" >&2
   exit 1
 fi
+
+# After the migrations: the sweep's next hourly run uses the new schema.
+echo "==> Updating the sweep job"
+gcloud run jobs update "$sweep_job" --image "$IMAGE" --region "$REGION" --project "$PROJECT"
 
 echo "==> Rolling out the server"
 gcloud run deploy "$service" --image "$IMAGE" --region "$REGION" --project "$PROJECT"
@@ -190,3 +195,4 @@ echo "Deployed $TAG: $url"
 [ -z "$SITE_DOMAIN" ] || echo "Landing page: https://$SITE_DOMAIN"
 echo "Server logs: gcloud run services logs read $service --region $REGION --project $PROJECT"
 echo "Migration logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$job' --project $PROJECT --limit 50"
+echo "Sweep logs: gcloud logging read 'resource.type=cloud_run_job AND resource.labels.job_name=$sweep_job' --project $PROJECT --limit 50"

@@ -28,6 +28,15 @@ override_resource {
   }
 }
 
+override_resource {
+  target          = google_service_account.scheduler
+  override_during = plan
+  values = {
+    email  = "skillcheck-scheduler@test-project.iam.gserviceaccount.com"
+    member = "serviceAccount:skillcheck-scheduler@test-project.iam.gserviceaccount.com"
+  }
+}
+
 # The connection name feeds DB_HOST; a set with an unknown element cannot be
 # inspected at plan time.
 override_resource {
@@ -343,5 +352,115 @@ run "secrets_stay_in_the_region" {
       length(s.replication[0].auto) == 0 && s.replication[0].user_managed[0].replicas[*].location == tolist(["europe-west1"])
     ])
     error_message = "Every secret must be stored only in the chosen region."
+  }
+}
+
+run "sweep_job_runs_hourly_as_the_scheduler" {
+  command = plan
+
+  assert {
+    condition     = google_cloud_scheduler_job.sweep.schedule == "0 * * * *" && google_cloud_scheduler_job.sweep.time_zone == "Etc/UTC"
+    error_message = "The sweep must be started at the top of every hour, UTC."
+  }
+
+  assert {
+    condition     = google_cloud_scheduler_job.sweep.region == "europe-west1"
+    error_message = "The scheduler job must run in the app's region."
+  }
+
+  assert {
+    condition = (
+      google_cloud_scheduler_job.sweep.http_target[0].http_method == "POST" &&
+      google_cloud_scheduler_job.sweep.http_target[0].uri == "https://run.googleapis.com/v2/projects/test-project/locations/europe-west1/jobs/skillcheck-sweep:run"
+    )
+    error_message = "The scheduler must POST to the Cloud Run Jobs API's run method of the sweep job."
+  }
+
+  assert {
+    condition     = google_cloud_scheduler_job.sweep.http_target[0].oauth_token[0].service_account_email == "skillcheck-scheduler@test-project.iam.gserviceaccount.com"
+    error_message = "The scheduler must call the API as its own service account."
+  }
+
+  assert {
+    condition = (
+      google_cloud_run_v2_job.sweep.name == "skillcheck-sweep" &&
+      google_cloud_run_v2_job.sweep.template[0].template[0].service_account == "skillcheck-run@test-project.iam.gserviceaccount.com" &&
+      google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].command == tolist(["node", "dist/sweep.js"]) &&
+      google_cloud_run_v2_job.sweep.template[0].template[0].max_retries == 1 &&
+      google_cloud_run_v2_job.sweep.template[0].template[0].timeout == "900s"
+    )
+    error_message = "The sweep job must run node dist/sweep.js as the server account, retried once, within 15 minutes."
+  }
+
+  assert {
+    condition     = contains(keys(google_project_service.this), "cloudscheduler.googleapis.com")
+    error_message = "The Cloud Scheduler API must be enabled."
+  }
+
+  assert {
+    condition     = output.sweep_job == "skillcheck-sweep"
+    error_message = "The sweep_job output must name the sweep job."
+  }
+}
+
+run "scheduler_may_only_run_the_sweep_job" {
+  command = plan
+
+  assert {
+    condition = (
+      google_cloud_run_v2_job_iam_member.sweep_invoker.name == "skillcheck-sweep" &&
+      google_cloud_run_v2_job_iam_member.sweep_invoker.role == "roles/run.invoker" &&
+      google_cloud_run_v2_job_iam_member.sweep_invoker.member == "serviceAccount:skillcheck-scheduler@test-project.iam.gserviceaccount.com"
+    )
+    error_message = "The scheduler account must be run.invoker on the sweep job."
+  }
+
+  assert {
+    condition = length([
+      for b in google_project_iam_member.cloudsql_client : b
+      if b.member == "serviceAccount:skillcheck-scheduler@test-project.iam.gserviceaccount.com"
+    ]) == 0
+    error_message = "The scheduler account must not get any project role."
+  }
+
+  assert {
+    condition = length([
+      for b in google_secret_manager_secret_iam_member.access : b
+      if b.member == "serviceAccount:skillcheck-scheduler@test-project.iam.gserviceaccount.com"
+    ]) == 0
+    error_message = "The scheduler account must not read any secret."
+  }
+}
+
+run "sweep_job_reads_only_server_secrets" {
+  command = plan
+
+  assert {
+    condition = sort([
+      for e in google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env : e.name if length(e.value_source) > 0
+    ]) == tolist(["DB_PASSWORD", "SESSION_SECRET", "SMTP_URL"])
+    error_message = "The sweep job must receive exactly the server's secrets: DB_PASSWORD, SESSION_SECRET and SMTP_URL."
+  }
+
+  assert {
+    condition = alltrue([
+      for e in google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env : e.value == null && length(e.value_source) == 1
+      if can(regex("PASSWORD|SECRET|SMTP_URL", e.name))
+    ])
+    error_message = "The sweep job's secrets must come from Secret Manager, never as plain values."
+  }
+
+  assert {
+    condition = sort([
+      for e in google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env : e.name if length(e.value_source) == 0
+    ]) == tolist(["APP_URL", "DB_HOST", "DB_NAME", "DB_USER", "MAIL_FROM"])
+    error_message = "The sweep job must get the server's plain settings without WEB_DIST, TRUST_PROXY and PLATFORM_ADMIN_EMAILS."
+  }
+
+  assert {
+    condition = one([
+      for e in google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env : e.value if e.name == "DB_USER"
+    ]) == "skillcheck_app"
+    error_message = "The sweep job must use the app's database user, so row-level security applies."
   }
 }

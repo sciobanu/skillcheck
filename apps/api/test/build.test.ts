@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -41,8 +41,8 @@ describe("production build", () => {
     });
   }
 
-  it("bundles server and migrate with the migrations next to them", () => {
-    for (const file of ["server.js", "migrate.js", "rls.sql", "drizzle/meta/_journal.json"]) {
+  it("bundles server, migrate and sweep with the migrations next to them", () => {
+    for (const file of ["server.js", "migrate.js", "sweep.js", "rls.sql", "drizzle/meta/_journal.json"]) {
       expect(existsSync(join(outDir, file)), file).toBe(true);
     }
   });
@@ -74,5 +74,36 @@ describe("production build", () => {
     } finally {
       await app.end();
     }
+  });
+
+  it("the bundled sweep runs once as the app user and logs its report", () => {
+    // The native argon2 module sits next to the bundle in the image; here it comes from the package's own.
+    symlinkSync(join(apiDir, "node_modules"), join(outDir, "node_modules"));
+    const result = spawnSync("node", [join(outDir, "sweep.js")], {
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        DB_HOST: container.getHost(),
+        DB_PORT: String(container.getPort()),
+        DB_NAME: container.getDatabase(),
+        DB_USER: "skillcheck_app",
+        DB_PASSWORD: APP_PASSWORD,
+        SESSION_SECRET: "test-secret-test-secret-test-secret-00",
+        APP_URL: "http://localhost:5173",
+        SMTP_URL: "smtp://localhost:1025",
+        MAIL_FROM: "Vettora <no-reply@example.com>",
+      },
+    });
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout.trim())).toEqual({
+      severity: "INFO",
+      message: "sweep finished",
+      workspaces: 0,
+      submitted: 0,
+      notified: 0,
+      deleted: 0,
+      failed: 0,
+    });
   });
 });

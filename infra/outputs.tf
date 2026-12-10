@@ -23,6 +23,11 @@ output "migrate_job" {
   value       = google_cloud_run_v2_job.migrate.name
 }
 
+output "sweep_job" {
+  description = "Cloud Run job that runs the hourly sweep."
+  value       = google_cloud_run_v2_job.sweep.name
+}
+
 output "dns_records" {
   description = "DNS records to add at the app domain's registrar; empty without a domain."
   value = var.domain == "" ? [] : [

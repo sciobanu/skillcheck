@@ -163,15 +163,20 @@ async function findRow(tx: Tx, id: string): Promise<Row> {
   return row;
 }
 
-/** Closes every in-progress attempt whose time ran out, so no list shows one as running. Locks the rows first (see catchUp). */
-export async function catchUpWorkspace(tx: Tx, now: number): Promise<void> {
+/**
+ * Closes every in-progress attempt whose time ran out, so no list shows one as running. Locks the rows first
+ * (see catchUp). Returns how many it submitted.
+ */
+export async function catchUpWorkspace(tx: Tx, now: number): Promise<number> {
   const running = await tx
     .select()
     .from(attempts)
     .where(eq(attempts.status, "in_progress"))
     .orderBy(asc(attempts.id))
     .for("update");
-  for (const row of running) await catchUp(tx, row, now);
+  let submitted = 0;
+  for (const row of running) if ((await catchUp(tx, row, now)).status === "submitted") submitted++;
+  return submitted;
 }
 
 export async function listCandidates(tx: Tx, now: number): Promise<CandidateView[]> {

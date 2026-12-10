@@ -22,6 +22,7 @@ const settings = (over: Partial<WorkspaceSettings> = {}): WorkspaceSettings => (
   defaultPrivacyNotice: "Your answers are shared only with the hiring team.",
   retentionMonths: 6,
   isOwner: true,
+  notifySubmissions: true,
   ...over,
 });
 
@@ -46,6 +47,10 @@ function setup(initial: WorkspaceSettings) {
       if (url === "/api/settings" && method === "PATCH") return json((current = { ...current, ...body }));
       if (url === "/api/settings/logo" && method === "PUT") return json((current = { ...current, logoUrl: LOGO }));
       if (url === "/api/settings/logo" && method === "DELETE") return json((current = { ...current, logoUrl: null }));
+      if (url === "/api/settings/notifications" && method === "PUT") {
+        current = { ...current, notifySubmissions: body.submissions };
+        return json({ submissions: body.submissions });
+      }
       return json({ error: "unexpected " + url }, 500);
     }),
   );
@@ -174,6 +179,22 @@ it("a member who isn't the owner sees read-only settings", async () => {
   expect(screen.queryByRole("button", { name: "Discard changes" })).toBeNull();
   expect(screen.queryByRole("button", { name: /logo/ })).toBeNull();
   expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+});
+
+it("the notification switch saves", async () => {
+  const calls = setup(settings({ isOwner: false }));
+  const box = await screen.findByRole("checkbox", { name: "Email me when a candidate submits" });
+  expect(screen.getByRole("heading", { name: "Your notifications" })).toBeVisible();
+  expect(box).toBeChecked();
+  expect(box).toBeEnabled();
+
+  await userEvent.click(box);
+  await waitFor(() => expect(box).not.toBeChecked());
+  expect(writes(calls)).toEqual([{ method: "PUT", url: "/api/settings/notifications", body: { submissions: false } }]);
+
+  await userEvent.click(box);
+  await waitFor(() => expect(box).toBeChecked());
+  expect(writes(calls).at(-1)).toEqual({ method: "PUT", url: "/api/settings/notifications", body: { submissions: true } });
 });
 
 it("every input has a label", async () => {

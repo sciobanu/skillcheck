@@ -20,7 +20,7 @@ import {
   removeMember,
   transferOwnership,
 } from "./service.js";
-import { findLogo, getSettings, removeLogo, setLogo, updateSettings } from "./settings.js";
+import { findLogo, getSettings, removeLogo, setLogo, setNotifications, updateSettings } from "./settings.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -104,6 +104,12 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
       },
     },
     async (req) => updateSettings(app.db, req.workspaceId!, req.user!.id, req.body),
+  );
+
+  r.put(
+    "/api/settings/notifications",
+    { ...member, schema: { body: z.object({ submissions: z.boolean() }) } },
+    async (req) => setNotifications(app.db, req.workspaceId!, req.user!.id, req.body.submissions),
   );
 
   // A 200 KB logo is about 270 KB as a data URL, well inside Fastify's default 1 MB body limit.

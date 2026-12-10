@@ -100,6 +100,8 @@ export type WorkspaceSettings = {
   defaultPrivacyNotice: string;
   retentionMonths: number;
   isOwner: boolean;
+  /** The caller's own switch for the submission emails. */
+  notifySubmissions: boolean;
 };
 export type SettingsPatch = Partial<Pick<WorkspaceSettings, "name" | "brandColor" | "privacyNotice" | "retentionMonths">>;
 
@@ -108,6 +110,8 @@ export const updateSettings = (patch: SettingsPatch) => request<WorkspaceSetting
 export const uploadLogo = (b: { dataUrl: string; width: number; height: number }) =>
   request<WorkspaceSettings>("PUT", "/api/settings/logo", b);
 export const removeLogo = () => request<WorkspaceSettings>("DELETE", "/api/settings/logo");
+export const setNotifications = (submissions: boolean) =>
+  request<{ submissions: boolean }>("PUT", "/api/settings/notifications", { submissions });
 
 export type ProjectSummary = {
   id: string;

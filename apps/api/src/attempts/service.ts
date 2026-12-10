@@ -24,6 +24,7 @@ import { readLink } from "../candidates/links.js";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { attempts, candidates, invitations, projects, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
+import { notifySubmission } from "./notify.js";
 import { countStart, getUsage, notifyCapReached } from "../usage/service.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 
@@ -406,12 +407,25 @@ export async function goNext(app: FastifyInstance, token: string, sectionIndex: 
   });
 }
 
-/** Submits from the last section and scores the attempt. */
+/** Submits from the last section and scores the attempt; then emails the members (the sweep retries what this misses). */
 export async function submitAttempt(app: FastifyInstance, token: string, sectionIndex: number): Promise<AttemptView> {
-  return withAttempt(app, token, async (tx, row, now) => {
-    if (row.status !== "in_progress" || sectionIndex !== row.clock.sectionIndex) return attemptView(row, now);
+  const { view, submitted } = await withAttempt(app, token, async (tx, row, now) => {
+    if (row.status !== "in_progress" || sectionIndex !== row.clock.sectionIndex) {
+      return { view: attemptView(row, now), submitted: null };
+    }
     if (sectionIndex !== row.drawn.sections.length - 1) throw new HttpError(400, "This isn't the last section.");
     const clock = submit(row.drawn, row.clock, now, false);
-    return attemptView(await update(tx, row, { clock, status: "submitted", score: scoreOf(row) }), now);
+    const saved = await update(tx, row, { clock, status: "submitted", score: scoreOf(row) });
+    return { view: attemptView(saved, now), submitted: saved };
   });
+  if (submitted) {
+    const deps = { db: app.db, mailer: app.mailer, appUrl: app.config.appUrl, now: app.now, log: app.log };
+    // Best effort: the candidate's submission is saved whatever happens to the email.
+    try {
+      await notifySubmission(deps, submitted.workspaceId, submitted.id);
+    } catch (err) {
+      app.log.error({ code: (err as { code?: string }).code }, "submission notification failed");
+    }
+  }
+  return view;
 }

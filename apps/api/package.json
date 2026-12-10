@@ -8,6 +8,7 @@
     "build": "tsx build.ts",
     "start": "node dist/server.js",
     "db:setup": "tsx --env-file=../../.env src/db/setup.ts",
+    "sweep": "tsx --env-file=../../.env src/sweep.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "drizzle-kit": "drizzle-kit"

@@ -14,13 +14,15 @@ export type WorkspaceSettings = {
   defaultPrivacyNotice: string;
   retentionMonths: number;
   isOwner: boolean;
+  /** The caller's own switch for the submission emails. */
+  notifySubmissions: boolean;
 };
 
 export type SettingsPatch = Partial<Pick<WorkspaceSettings, "name" | "brandColor" | "privacyNotice" | "retentionMonths">>;
 
 async function read(tx: Tx, workspaceId: string, userId: string): Promise<WorkspaceSettings> {
   const [row] = await tx
-    .select({ workspace: workspaces, isOwner: memberships.isOwner })
+    .select({ workspace: workspaces, isOwner: memberships.isOwner, notifySubmissions: memberships.notifySubmissions })
     .from(workspaces)
     .innerJoin(memberships, and(eq(memberships.workspaceId, workspaces.id), eq(memberships.userId, userId)))
     .where(eq(workspaces.id, workspaceId));
@@ -34,6 +36,7 @@ async function read(tx: Tx, workspaceId: string, userId: string): Promise<Worksp
     defaultPrivacyNotice: DEFAULT_PRIVACY_NOTICE,
     retentionMonths: w.retentionMonths,
     isOwner: row.isOwner,
+    notifySubmissions: row.notifySubmissions,
   };
 }
 
@@ -58,6 +61,24 @@ function asOwner(
 
 export const updateSettings = (db: Db, workspaceId: string, userId: string, patch: SettingsPatch) =>
   asOwner(db, workspaceId, userId, () => patch);
+
+/** Any member switches their own submission emails. */
+export async function setNotifications(
+  db: Db,
+  workspaceId: string,
+  userId: string,
+  submissions: boolean,
+): Promise<{ submissions: boolean }> {
+  const [row] = await withWorkspace(db, workspaceId, (tx) =>
+    tx
+      .update(memberships)
+      .set({ notifySubmissions: submissions })
+      .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)))
+      .returning({ submissions: memberships.notifySubmissions }),
+  );
+  if (!row) throw new HttpError(403, "Not a member of this workspace");
+  return row;
+}
 
 export type LogoUpload = { dataUrl: string; width: number; height: number };
 
