@@ -54,3 +54,9 @@ variable "min_instances" {
   type        = number
   default     = 0
 }
+
+variable "alert_email" {
+  description = "Email address that receives the alerts (errors, job failures, uptime); empty for no notifications."
+  type        = string
+  default     = ""
+}

@@ -173,6 +173,7 @@ check "health check hits the run.app URL" \
   called "curl -fsS https://skillcheck-abc123-ew.a.run.app/api/health"
 check "no DNS records without a domain" bash -c '! grep -qF STUB-DNS-RECORD "$OUT_LOG"'
 check "no platform admins by default" called "-var platform_admin_emails= -var"
+check "no alert email by default" called "-var alert_email= "
 check "no landing page by default" bash -c '! grep -qE "^(pnpm|node) " "$STUB_LOG"'
 check "empty site domain reaches Terraform" called "-var site_domain= "
 check "no site DNS records without a site domain" bash -c '! grep -qF STUB-SITE-DNS-RECORD "$OUT_LOG"'
@@ -180,6 +181,10 @@ check "no site DNS records without a site domain" bash -c '! grep -qF STUB-SITE-
 run "platform admins" 0 "https://example.test" SKILLCHECK_PLATFORM_ADMINS=ops@example.test,second@example.test
 check "platform admins reach both applies" \
   bash -c '[ "$(grep -c -- "-var platform_admin_emails=ops@example.test,second@example.test " "$STUB_LOG")" = 2 ]'
+
+run "alert email" 0 "https://example.test" SKILLCHECK_ALERT_EMAIL=alerts@example.test
+check "alert email reaches both applies" \
+  bash -c '[ "$(grep -c -- "-var alert_email=alerts@example.test " "$STUB_LOG")" = 2 ]'
 
 run "custom domain: DNS records printed even when the health check fails" 1 "STUB-DNS-RECORD" \
   SKILLCHECK_DOMAIN=skillcheck.example.com STUB_CURL_FAIL=1

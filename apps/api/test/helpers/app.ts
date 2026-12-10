@@ -1,4 +1,4 @@
-import { buildApp } from "../../src/app.js";
+import { buildApp, type AppDeps } from "../../src/app.js";
 import type { Config } from "../../src/config.js";
 import { MemoryMailer } from "../../src/email/mailer.js";
 import { startTestDb } from "./db.js";
@@ -20,7 +20,7 @@ export const testConfig: Config = {
  * Builds the app against a throwaway Postgres container. Routes can still be
  * registered on `app` before the first request. Call `close()` in `afterAll`.
  */
-export async function testApp(overrides: Partial<Config> = {}) {
+export async function testApp(overrides: Partial<Config> = {}, deps: Pick<AppDeps, "logger"> = {}) {
   const testDb = await startTestDb();
   const mailer = new MemoryMailer();
   const clock = { now: Date.now() };
@@ -29,6 +29,7 @@ export async function testApp(overrides: Partial<Config> = {}) {
     mailer,
     config: { ...testConfig, ...overrides },
     now: () => clock.now,
+    ...deps,
   });
   return {
     app,

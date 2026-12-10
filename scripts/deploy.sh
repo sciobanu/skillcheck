@@ -17,6 +17,8 @@
 #                               e.g. example.com; default none: no landing page
 #   SKILLCHECK_PLATFORM_ADMINS  comma-separated emails of the platform admins
 #                               (Vettora operators), default none
+#   SKILLCHECK_ALERT_EMAIL      email address that receives the alerts (errors,
+#                               job failures, uptime), default none: no notifications
 #   SKILLCHECK_AUTO_APPROVE=1   apply Terraform without asking for approval
 #
 # Usage: scripts/deploy.sh
@@ -61,6 +63,7 @@ TF_VARS=(
   -var "billing_account=$SKILLCHECK_BILLING_ACCOUNT"
   -var "mail_from=$SKILLCHECK_MAIL_FROM"
   -var "platform_admin_emails=${SKILLCHECK_PLATFORM_ADMINS:-}"
+  -var "alert_email=${SKILLCHECK_ALERT_EMAIL:-}"
   -var "region=$REGION"
   -var "domain=$DOMAIN"
   -var "site_domain=$SITE_DOMAIN"

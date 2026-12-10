@@ -47,6 +47,15 @@ override_resource {
   }
 }
 
+# The check id feeds the uptime alert's filter.
+override_resource {
+  target          = google_monitoring_uptime_check_config.app
+  override_during = plan
+  values = {
+    uptime_check_id = "vettora-health-test"
+  }
+}
+
 variables {
   project_id      = "test-project"
   billing_account = "000000-000000-000000"
@@ -462,5 +471,131 @@ run "sweep_job_reads_only_server_secrets" {
       for e in google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env : e.value if e.name == "DB_USER"
     ]) == "skillcheck_app"
     error_message = "The sweep job must use the app's database user, so row-level security applies."
+  }
+}
+
+run "uptime_check_targets_the_health_endpoint" {
+  command = plan
+
+  variables {
+    domain = "app.example.test"
+  }
+
+  assert {
+    condition = (
+      google_monitoring_uptime_check_config.app.monitored_resource[0].type == "uptime_url" &&
+      google_monitoring_uptime_check_config.app.monitored_resource[0].labels.host == "app.example.test"
+    )
+    error_message = "The uptime check must target the app's host."
+  }
+
+  assert {
+    condition = (
+      google_monitoring_uptime_check_config.app.http_check[0].path == "/api/health" &&
+      google_monitoring_uptime_check_config.app.http_check[0].request_method == "GET" &&
+      google_monitoring_uptime_check_config.app.http_check[0].use_ssl == true &&
+      google_monitoring_uptime_check_config.app.http_check[0].port == 443 &&
+      google_monitoring_uptime_check_config.app.http_check[0].accepted_response_status_codes[0].status_value == 200
+    )
+    error_message = "The uptime check must GET https://<host>/api/health and expect 200."
+  }
+
+  assert {
+    condition     = google_monitoring_uptime_check_config.app.period == "300s"
+    error_message = "The uptime check must run every 5 minutes."
+  }
+
+  assert {
+    condition = (
+      google_monitoring_alert_policy.uptime.conditions[0].condition_threshold[0].duration == "600s" &&
+      strcontains(google_monitoring_alert_policy.uptime.conditions[0].condition_threshold[0].filter, "monitoring.googleapis.com/uptime_check/check_passed")
+    )
+    error_message = "The uptime alert must fire when the check fails for 10 minutes."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in ["monitoring.googleapis.com", "logging.googleapis.com", "clouderrorreporting.googleapis.com"] : contains(keys(google_project_service.this), s)
+    ])
+    error_message = "The Monitoring, Logging and Error Reporting APIs must be enabled."
+  }
+}
+
+run "uptime_check_uses_the_run_app_host_without_a_domain" {
+  command = plan
+
+  assert {
+    condition     = can(regex("^skillcheck-[^.]+\\.europe-west1\\.run\\.app$", google_monitoring_uptime_check_config.app.monitored_resource[0].labels.host))
+    error_message = "Without a domain the uptime check must target the run.app host."
+  }
+}
+
+run "alerts_go_to_the_alert_email_when_set" {
+  command = plan
+
+  variables {
+    alert_email = "alerts@example.test"
+  }
+
+  override_resource {
+    target          = google_monitoring_notification_channel.email
+    override_during = plan
+    values = {
+      id = "projects/test-project/notificationChannels/123"
+    }
+  }
+
+  assert {
+    condition = (
+      length(google_monitoring_notification_channel.email) == 1 &&
+      google_monitoring_notification_channel.email[0].type == "email" &&
+      google_monitoring_notification_channel.email[0].labels.email_address == "alerts@example.test"
+    )
+    error_message = "An alert email must get exactly one email notification channel."
+  }
+
+  assert {
+    condition = (
+      google_monitoring_alert_policy.uptime.notification_channels == tolist(["projects/test-project/notificationChannels/123"]) &&
+      google_monitoring_alert_policy.errors.notification_channels == tolist(["projects/test-project/notificationChannels/123"])
+    )
+    error_message = "Both alert policies must notify the email channel."
+  }
+}
+
+run "no_notification_channel_without_an_alert_email" {
+  command = plan
+
+  assert {
+    condition     = length(google_monitoring_notification_channel.email) == 0
+    error_message = "Without an alert email there must be no notification channel."
+  }
+
+  assert {
+    condition = (
+      length(coalesce(google_monitoring_alert_policy.uptime.notification_channels, [])) == 0 &&
+      length(coalesce(google_monitoring_alert_policy.errors.notification_channels, [])) == 0
+    )
+    error_message = "Without an alert email the alert policies must have no channel."
+  }
+}
+
+run "error_alert_covers_the_server_and_the_sweep_job" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for s in [
+        "severity>=ERROR",
+        "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"skillcheck\"",
+        "resource.type=\"cloud_run_job\" AND resource.labels.job_name=\"skillcheck-sweep\"",
+      ] : strcontains(google_monitoring_alert_policy.errors.conditions[0].condition_matched_log[0].filter, s)
+    ])
+    error_message = "The error alert must match severity>=ERROR logs of the skillcheck service and the skillcheck-sweep job."
+  }
+
+  assert {
+    condition     = google_monitoring_alert_policy.errors.alert_strategy[0].notification_rate_limit[0].period == "300s"
+    error_message = "The error alert must notify at most once every 5 minutes."
   }
 }

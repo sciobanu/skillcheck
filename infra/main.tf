@@ -12,6 +12,9 @@ locals {
     "iam.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "cloudscheduler.googleapis.com",
+    "monitoring.googleapis.com",
+    "logging.googleapis.com",
+    "clouderrorreporting.googleapis.com",
     ], var.site_domain == "" ? [] : [
     "firebase.googleapis.com",
     "firebasehosting.googleapis.com",

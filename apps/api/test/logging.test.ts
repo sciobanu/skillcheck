@@ -1,0 +1,95 @@
+import { Writable } from "node:stream";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { redactUrl } from "../src/http/logging.js";
+import { testApp } from "./helpers/app.js";
+
+const TOKEN = "tok-3f9a1c7e5b2d4a6f8e0c";
+const ANSWER = "my-secret-answer-42";
+
+/** Collects the JSON lines the app logs. */
+function capture() {
+  const lines: string[] = [];
+  const destination = new Writable({
+    write(chunk, _enc, done) {
+      lines.push(...String(chunk).split("\n").filter(Boolean));
+      done();
+    },
+  });
+  return { destination, lines, entries: () => lines.map((l) => JSON.parse(l) as Record<string, unknown>) };
+}
+
+describe("redactUrl", () => {
+  it("redactUrl hides link tokens", () => {
+    expect(redactUrl(`/api/take/${TOKEN}`)).toBe("/api/take/:token");
+    expect(redactUrl(`/api/take/${TOKEN}/answers`)).toBe("/api/take/:token/answers");
+    expect(redactUrl(`/api/take/${TOKEN}?x=1`)).toBe("/api/take/:token?x=1");
+    expect(redactUrl(`/a/${TOKEN}`)).toBe("/a/:token");
+    expect(redactUrl(`/a/${TOKEN}/`)).toBe("/a/:token/");
+    expect(redactUrl(`/verify-email?token=${TOKEN}`)).toBe("/verify-email?token=:token");
+    expect(redactUrl(`/join?next=1&token=${TOKEN}&x=2`)).toBe("/join?next=1&token=:token&x=2");
+    expect(redactUrl("/api/projects/abc")).toBe("/api/projects/abc");
+    expect(redactUrl("/app/members")).toBe("/app/members");
+  });
+});
+
+describe("structured logs", () => {
+  let t: Awaited<ReturnType<typeof testApp>>;
+  const log = capture();
+  beforeAll(async () => {
+    t = await testApp({}, { logger: { destination: log.destination } });
+    // Shaped like PUT /api/take/:token/answers, but failing with an unexpected error.
+    t.app.put("/api/take/:token/answers-test", async () => {
+      throw new Error("boom in a take route");
+    });
+    t.app.post("/api/echo-test", async () => ({ ok: true }));
+  });
+  afterAll(() => t.close());
+
+  it("log lines use severity and message", async () => {
+    log.lines.length = 0;
+    await t.app.inject({ method: "GET", url: "/api/health" });
+    const entries = log.entries();
+    const incoming = entries.find((e) => e.message === "incoming request");
+    expect(incoming).toMatchObject({ severity: "INFO", req: { method: "GET", url: "/api/health" } });
+    for (const e of entries) {
+      expect(e).not.toHaveProperty("level");
+      expect(e).not.toHaveProperty("msg");
+    }
+  });
+
+  it("an error on a take route logs no token and no answers", async () => {
+    log.lines.length = 0;
+    const res = await t.app.inject({
+      method: "PUT",
+      url: `/api/take/${TOKEN}/answers-test?token=${TOKEN}`,
+      payload: { answers: [{ questionId: "q1", value: ANSWER }] },
+    });
+    expect(res.statusCode).toBe(500);
+    const text = log.lines.join("\n");
+    expect(text).not.toContain(TOKEN);
+    expect(text).not.toContain(ANSWER);
+    const error = log.entries().find((e) => e.severity === "ERROR");
+    expect(error).toMatchObject({
+      "@type": "type.googleapis.com/google.devtools.clouderrorreporting.v1beta1.ReportedErrorEvent",
+      url: "/api/take/:token/answers-test?token=:token",
+    });
+    expect(error!.stack_trace).toMatch(/^Error: boom in a take route\n\s+at /);
+  });
+
+  it("request bodies are never logged", async () => {
+    log.lines.length = 0;
+    await t.app.inject({
+      method: "POST",
+      url: "/api/echo-test",
+      headers: { cookie: "sid=cookie-value-x", authorization: "Bearer auth-value-x" },
+      payload: { email: "someone@example.test", password: "pw-value-x" },
+    });
+    const text = log.lines.join("\n");
+    expect(log.lines.length).toBeGreaterThan(0);
+    for (const secret of ["someone@example.test", "pw-value-x", "cookie-value-x", "auth-value-x"]) {
+      expect(text).not.toContain(secret);
+    }
+    const incoming = log.entries().find((e) => e.message === "incoming request");
+    expect(Object.keys(incoming!.req as object).sort()).toEqual(["method", "url"]);
+  });
+});

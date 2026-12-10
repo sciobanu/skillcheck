@@ -1,6 +1,7 @@
 import type {} from "@fastify/static";
 import type { FastifyInstance } from "fastify";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
+import { errorReport, redactUrl } from "./logging.js";
 
 export class HttpError extends Error {
   constructor(
@@ -49,7 +50,7 @@ export function registerErrorHandling(app: FastifyInstance): void {
       const message = (err as { message?: string }).message ?? "Bad request";
       return reply.code(status).send({ error: message });
     }
-    req.log.error({ err }, "unhandled error");
+    req.log.error({ ...errorReport(err), url: redactUrl(req.url) }, "unhandled error");
     return reply.code(500).send({ error: "Internal error" });
   });
 }

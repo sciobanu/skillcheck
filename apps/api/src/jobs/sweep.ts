@@ -4,6 +4,7 @@ import { deleteExpiredCandidates } from "../candidates/retention.js";
 import { catchUpWorkspace } from "../candidates/service.js";
 import { withPlatform, withWorkspace } from "../db/client.js";
 import { attempts, workspaces } from "../db/schema.js";
+import { errorReport } from "../http/logging.js";
 
 export type SweepDeps = NotifyDeps;
 
@@ -55,7 +56,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
       for (const a of pending) report.notified += await notifySubmission(deps, workspaceId, a.id);
     } catch (err) {
       report.failed++;
-      deps.log.error({ workspaceId, code: (err as { code?: unknown }).code }, "sweep failed for a workspace");
+      deps.log.error({ ...errorReport(err), workspaceId }, "sweep failed for a workspace");
     }
   }
   return report;

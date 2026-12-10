@@ -6,6 +6,7 @@ import type { Config } from "./config.js";
 import type { Db } from "./db/client.js";
 import type { Mailer } from "./email/mailer.js";
 import { registerErrorHandling } from "./http/errors.js";
+import { loggerOptions } from "./http/logging.js";
 import { registerAttemptRoutes } from "./attempts/routes.js";
 import { registerAuthRoutes } from "./auth/routes.js";
 import { registerWeb } from "./http/web.js";
@@ -23,7 +24,8 @@ export interface AppDeps {
   config: Config;
   /** Clock in epoch milliseconds; injectable for tests. */
   now?: () => number;
-  logger?: boolean;
+  /** true: JSON logs for Cloud Logging on stdout; a destination: the same lines written there (tests). */
+  logger?: boolean | { destination: NodeJS.WritableStream };
 }
 
 declare module "fastify" {
@@ -38,7 +40,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   // count as a function: trust the first `trustProxy` addresses from the socket.
   const hops = config.trustProxy;
   const app = Fastify({
-    logger: deps.logger ?? false,
+    logger: deps.logger ? loggerOptions(deps.logger === true ? undefined : deps.logger.destination) : false,
     trustProxy: hops > 0 ? (_addr: string, i: number) => i < hops : false,
   });
   app.setValidatorCompiler(validatorCompiler);
