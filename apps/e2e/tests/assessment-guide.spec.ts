@@ -85,8 +85,17 @@ test("the Assessment tab guides the owner to an AI-made file: view, copy and dow
   await expect(page.getByText("Claude opened in a new tab with the prompt filled in. Press send to start.")).toBeVisible();
   const chatgpt = await runIn("ChatGPT");
   expect(chatgpt.searchParams.get("q")).toBe(claude.searchParams.get("q"));
-  const gemini = await runIn("Gemini");
-  expect(gemini.href).toBe("https://gemini.google.com/app");
-  await expect(page.getByText("Gemini opened in a new tab. The prompt is copied: paste it as the first message and send.")).toBeVisible();
   expect((await page.evaluate(() => navigator.clipboard.readText())).startsWith("# Role")).toBe(true);
+
+  // Gemini can't take the prompt in a link: Run explains how to upload it as a file instead.
+  await page.getByRole("radio", { name: "Gemini" }).check();
+  await page.getByRole("button", { name: "Run in Gemini" }).click();
+  const dialog = page.getByRole("dialog", { name: "Use the prompt in Gemini" });
+  await expect(dialog).toContainText("Gemini doesn't accept a prompt this long in a link.");
+  await expect(dialog.getByRole("link", { name: "Open Gemini" })).toHaveAttribute("href", "https://gemini.google.com/app");
+  const file = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download prompt" }).click();
+  expect((await file).suggestedFilename()).toBe("vettora-assessment-prompt.md");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(dialog).toHaveCount(0);
 });

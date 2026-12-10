@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { writeClipboardText } from "../../ui/clipboard";
 
@@ -28,14 +29,16 @@ const loadPrompt = (): Promise<string> => {
 /**
  * AI chats the prompt can run in. Tested 2026-12-10: ChatGPT's `?q=` carries the whole prompt (about 57 KB as a URL) and
  * sends it; Claude's `?q=` carries it and only fills the message box; Gemini has no such parameter and refuses a URL that
- * long, so it opens empty and the user pastes the copied prompt.
+ * long, so for Gemini Run explains how to upload the prompt as a file instead.
  */
 const CHATS = [
   { id: "chatgpt", name: "ChatGPT", dot: "#10a37f", url: (t: string) => `https://chatgpt.com/?q=${encodeURIComponent(t)}`, done: "ChatGPT opened in a new tab with the prompt." },
   { id: "claude", name: "Claude", dot: "#d97757", url: (t: string) => `https://claude.ai/new?q=${encodeURIComponent(t)}`, done: "Claude opened in a new tab with the prompt filled in. Press send to start." },
-  { id: "gemini", name: "Gemini", dot: "#4f7df3", url: () => "https://gemini.google.com/app", done: "Gemini opened in a new tab. The prompt is copied: paste it as the first message and send." },
+  { id: "gemini", name: "Gemini", dot: "#4f7df3", url: null, done: "" },
 ] as const;
 type Chat = (typeof CHATS)[number];
+
+const GEMINI_URL = "https://gemini.google.com/app";
 
 const sizeLabel = (text: string) => `${text.split("\n").length} lines · ${(new Blob([text]).size / 1024).toFixed(0)} KB`;
 
@@ -47,6 +50,7 @@ export function AssessmentGuide() {
   const [notice, setNotice] = useState<string>();
   const [chat, setChat] = useState<Chat>(CHATS[0]);
   const [error, setError] = useState<string>();
+  const [gemini, setGemini] = useState(false);
 
   const toggle = () => {
     setOpen(!open);
@@ -63,15 +67,17 @@ export function AssessmentGuide() {
       },
     );
   };
-  // The tab opens inside the click, so pop-up blockers allow it; the prompt is copied too, for chats that can't take it in the link.
+  // The tab opens inside the click, so pop-up blockers allow it. The prompt is copied too, in case the chat drops it.
   const run = () => {
     if (text === undefined) return;
     setError(undefined);
     setNotice(undefined);
+    if (chat.url === null) return setGemini(true);
     window.open(chat.url(text), "_blank", "noopener");
+    const done = chat.done;
     writeClipboardText(() => Promise.resolve(text)).then(
-      () => setNotice(chat.done),
-      (e: Error) => (chat.id === "gemini" ? setError(e.message) : setNotice(chat.done)),
+      () => setNotice(done),
+      () => setNotice(done),
     );
   };
   const download = async () => {
@@ -179,6 +185,25 @@ export function AssessmentGuide() {
             If the assistant can run code, it checks the file with the checker included in the prompt. Vettora checks it again when you upload it. Review the questions before you use them for hiring.
           </p>
         </div>
+      )}
+      {gemini && (
+        <Dialog open title="Use the prompt in Gemini" onClose={() => setGemini(false)}>
+          <p className="muted">Gemini doesn't accept a prompt this long in a link. Download the prompt as a file, then upload it in Gemini:</p>
+          <ol className="muted" style={{ margin: "0 0 8px", paddingLeft: 20, lineHeight: 1.7 }}>
+            <li>Download the prompt.</li>
+            <li>Open Gemini and attach the file with the + button.</li>
+            <li>Send it, and answer Gemini's questions.</li>
+          </ol>
+          <div className="dlg-act">
+            <button type="button" className="btn text" onClick={() => setGemini(false)}>Close</button>
+            <a className="btn outlined" href={GEMINI_URL} target="_blank" rel="noopener noreferrer">
+              <Icon name="external" />Open Gemini
+            </a>
+            <button type="button" className="btn filled" onClick={() => void download()}>
+              <Icon name="download" />Download prompt
+            </button>
+          </div>
+        </Dialog>
       )}
     </section>
   );
