@@ -11,7 +11,7 @@ const pct = (part: number, whole: number) => (whole > 0 ? Math.min(100, Math.max
 export function SectionPoints({ e }: { e: Graded }) {
   const minimums = e.drawn.hrOnly?.minimumSectionPoints ?? {};
   return (
-    <figure className="chart" aria-label="Points by section, each bar out of the section's maximum">
+    <figure className="ch-fig" aria-label="Points by section, each bar out of the section's maximum">
       <figcaption>
         <b>Points by section</b>
         <span className="muted small">Points out of each section's maximum. The line marks a section's minimum.</span>
@@ -21,21 +21,21 @@ export function SectionPoints({ e }: { e: Graded }) {
         const below = min !== undefined && s.points < min;
         const title = `${s.id} · ${s.title}: ${s.points} of ${s.max} points${min !== undefined ? `, minimum ${min}` : ""}`;
         return (
-          <div className="bar-row" key={s.id} title={title}>
+          <div className="ch-row" key={s.id} title={title}>
             <span>{s.id} · {s.title}</span>
-            <span className="track">
-              <span className="fill" style={{ width: `${pct(s.points, s.max)}%` }} />
+            <span className="ch-track">
+              <span className="ch-fill" style={{ width: `${pct(s.points, s.max)}%` }} />
               {min !== undefined && (
                 <>
-                  <span className="minline" style={{ left: `${pct(min, s.max)}%` }} />
-                  <span className="minlbl" style={{ left: `calc(${pct(min, s.max)}% + 6px)` }}>min {min}</span>
+                  <span className="ch-min" style={{ left: `${pct(min, s.max)}%` }} />
+                  <span className="ch-minlbl" style={{ left: `calc(${pct(min, s.max)}% + 6px)` }}>min {min}</span>
                 </>
               )}
             </span>
-            <span className="bv">
+            <span className="ch-val">
               <b>{s.points}</b> <span className="muted">/ {s.max}</span>
               {below && (
-                <span role="img" aria-label="Below the minimum" className="below"><Icon name="cancel" size={16} /></span>
+                <span role="img" aria-label="Below the minimum" className="ch-below"><Icon name="cancel" size={16} /></span>
               )}
             </span>
           </div>
@@ -49,7 +49,7 @@ export function SectionPoints({ e }: { e: Graded }) {
 export function SectionTime({ e }: { e: Graded }) {
   const factor = e.clock.timeFactor || 1;
   return (
-    <figure className="chart" aria-label="Time used of the limit, per section">
+    <figure className="ch-fig" aria-label="Time used of the limit, per section">
       <figcaption>
         <b>Time used of the limit</b>
         <span className="muted small">The full track is the section's time limit.</span>
@@ -63,12 +63,12 @@ export function SectionTime({ e }: { e: Graded }) {
             ? `${s.id}: no time recorded`
             : `${s.id}: ${dur(used)} used${limit ? ` of ${dur(limit)}` : ", no time limit"}${out ? ", time ran out" : ""}`;
         return (
-          <div className="bar-row" key={s.id} title={title}>
+          <div className="ch-row" key={s.id} title={title}>
             <span>{s.id} · {s.title}</span>
-            <span className="track">
-              {used !== undefined && limit !== undefined && <span className="fill" style={{ width: `${pct(used, limit)}%` }} />}
+            <span className="ch-track">
+              {used !== undefined && limit !== undefined && <span className="ch-fill" style={{ width: `${pct(used, limit)}%` }} />}
             </span>
-            <span className="bv">
+            <span className="ch-val">
               {used === undefined ? "—" : dur(used)}
               {limit !== undefined && <span className="muted"> of {dur(limit)}</span>}
               {out && <span className="chip warn s">time out</span>}
@@ -82,7 +82,7 @@ export function SectionTime({ e }: { e: Graded }) {
 
 export function ResultCharts({ e }: { e: Graded }) {
   return (
-    <div className="charts">
+    <div className="ch-grid">
       <SectionPoints e={e} />
       <SectionTime e={e} />
     </div>
@@ -124,7 +124,7 @@ export function AttemptTimeline({ e }: { e: Graded }) {
     (away.length ? `; away from the page ${away.map((a) => `${dur(a.from)} to ${dur(a.to)}`).join(" and ")}` : "; no time away from the page");
 
   return (
-    <figure className="timeline" aria-label={label}>
+    <figure className="tl" aria-label={label}>
       <div className="tl-bar">
         {segs.map((s, i) => {
           const first = i === 0 ? 4 : 0;
@@ -132,7 +132,7 @@ export function AttemptTimeline({ e }: { e: Graded }) {
           return (
             <span
               key={s.id}
-              className="seg"
+              className="tl-seg"
               style={{
                 left: `${pct(s.from, total)}%`,
                 width: `${pct(s.to - s.from, total)}%`,
@@ -147,11 +147,11 @@ export function AttemptTimeline({ e }: { e: Graded }) {
         {away.map((a, i) => (
           <span key={i}>
             <span
-              className="away"
+              className="tl-away"
               style={{ left: `${pct(a.from, total)}%`, width: `${pct(a.to - a.from, total)}%` }}
               title={`Away ${dur(a.from)}–${dur(a.to)} (${dur(a.to - a.from)})`}
             />
-            <span className="away-l" style={{ left: `${pct((a.from + a.to) / 2, total)}%` }}>away {dur(a.to - a.from)}</span>
+            <span className="tl-away-l" style={{ left: `${pct((a.from + a.to) / 2, total)}%` }}>away {dur(a.to - a.from)}</span>
           </span>
         ))}
       </div>
@@ -161,8 +161,8 @@ export function AttemptTimeline({ e }: { e: Graded }) {
         ))}
       </div>
       <figcaption className="tl-legend">
-        <span><i className="sw" />Section in progress</span>
-        <span><i className="sw away-sw" />Away from the page</span>
+        <span><i className="tl-sw" />Section in progress</span>
+        <span><i className="tl-sw tl-sw-away" />Away from the page</span>
       </figcaption>
     </figure>
   );

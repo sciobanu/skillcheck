@@ -137,7 +137,7 @@ it("points bars use section points and max", async () => {
   const fig = await screen.findByRole("figure", { name: /^Points by section/ });
   expect(within(fig).getByText("Points by section")).toBeVisible();
   const a = within(fig).getByTitle("A · Reading: 2 of 2 points");
-  expect(a.querySelector<HTMLElement>(".fill")!.style.width).toBe("100%");
+  expect(a.querySelector<HTMLElement>(".ch-fill")!.style.width).toBe("100%");
   expect(within(fig).getByTitle("B · Design: 0 of 2 points")).toBeVisible();
 });
 
@@ -156,7 +156,7 @@ it("time bars use sectionTimes against the section limit scaled by timeFactor", 
   setup(detail({ clock: { ...detail().clock, sectionTimes: { A: 112_500, B: 135_000 } } }));
   const fig = await screen.findByRole("figure", { name: /^Time used of the limit/ });
   const a = within(fig).getByTitle("A: 1:53 used of 3:45, time ran out");
-  expect(a.querySelector<HTMLElement>(".fill")!.style.width).toBe("50%");
+  expect(a.querySelector<HTMLElement>(".ch-fill")!.style.width).toBe("50%");
   expect(within(a).getByText("time out")).toBeVisible();
   const b = within(fig).getByTitle("B: 2:15 used, no time limit");
   expect(within(b).queryByText("time out")).toBeNull();
@@ -166,7 +166,7 @@ it("timeline orders sections and marks leave/return pairs", async () => {
   setup(detail());
   const fig = await screen.findByRole("figure", { name: /^Timeline of the 6:00 attempt/ });
   expect(fig).toHaveAccessibleName(/section A from 0:00 to 3:45, section B from 3:45 to 6:00; away from the page 1:00 to 1:30/);
-  const segs = [...fig.querySelectorAll<HTMLElement>(".seg")];
+  const segs = [...fig.querySelectorAll<HTMLElement>(".tl-seg")];
   expect(segs.map((s) => s.title)).toEqual(["Section A · 0:00–3:45", "Section B · 3:45–6:00"]);
   expect(segs[0]!.style.left).toBe("0%");
   const away = within(fig).getByTitle("Away 1:00–1:30 (0:30)");
@@ -188,4 +188,13 @@ it("charts are hidden while the attempt is in progress (no grade)", async () => 
   setup(detail({ grade: null, status: "in_progress" }));
   expect(await screen.findByText("This attempt is still in progress.")).toBeVisible();
   expect(screen.queryByRole("figure")).toBeNull();
+});
+
+it("the axis spans submittedAt minus startedAt when that is larger than the section sum", async () => {
+  setup(detail({ clock: { ...detail().clock, sectionTimes: { A: 120_000, B: 60_000 } } }));
+  const fig = await screen.findByRole("figure", { name: /^Timeline of the 6:00 attempt/ });
+  const segs = [...fig.querySelectorAll<HTMLElement>(".tl-seg")];
+  expect(parseFloat(segs[0]!.style.width)).toBeCloseTo(33.33, 1);
+  expect(parseFloat(segs[1]!.style.left)).toBeCloseTo(33.33, 1);
+  expect(within(fig).getByText("5:00")).toBeVisible();
 });
