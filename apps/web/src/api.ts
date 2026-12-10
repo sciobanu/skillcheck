@@ -230,7 +230,7 @@ export type TakeView = {
   workspaceName: string;
   projectName: string;
   candidateName: string;
-  state: "available" | "in_progress" | "submitted" | "expired" | "closed" | "unavailable";
+  state: "available" | "in_progress" | "submitted" | "paused" | "expired" | "closed" | "unavailable";
   welcome: string;
   privacyNotice: string;
   /** "" means the default brand. */

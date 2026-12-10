@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import type { Tx } from "../db/client.js";
@@ -144,7 +144,8 @@ export function selectInvitations(tx: Tx) {
       attemptsAllowed: invitations.attemptsAllowed,
     })
     .from(invitations)
-    .innerJoin(projects, eq(projects.id, invitations.projectId));
+    // A deleted project's invitations are hidden with it.
+    .innerJoin(projects, and(eq(projects.id, invitations.projectId), ne(projects.status, "deleted")));
 }
 
 const byProject = [asc(projects.name), asc(invitations.id)] as const;

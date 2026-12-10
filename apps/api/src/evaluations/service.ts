@@ -275,7 +275,12 @@ export async function saveReview(
 
 export async function clearReview(tx: Tx, attemptId: string): Promise<void> {
   if (!UUID.test(attemptId)) throw noResult();
-  const [row] = await tx.select({ id: attempts.id }).from(attempts).where(eq(attempts.id, attemptId));
+  const [row] = await tx
+    .select({ id: attempts.id })
+    .from(attempts)
+    .innerJoin(invitations, eq(invitations.id, attempts.invitationId))
+    .innerJoin(projects, eq(projects.id, invitations.projectId))
+    .where(and(eq(attempts.id, attemptId), ne(projects.status, "deleted")));
   if (!row) throw noResult();
   await tx.delete(reviews).where(eq(reviews.attemptId, attemptId));
 }

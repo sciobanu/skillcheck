@@ -137,7 +137,7 @@ describe("take view and begin", () => {
     expect((await take(e.token)).json()).toMatchObject({ state: "expired", intro: null });
 
     const a = await setup();
-    await t.adminDb.update(projects).set({ archived: true }).where(eq(projects.id, a.projectId));
+    await t.adminDb.update(projects).set({ status: "archived" }).where(eq(projects.id, a.projectId));
     expect((await begin(a.token)).statusCode).toBe(409);
     expect((await take(a.token)).json().state).toBe("closed");
 
@@ -155,7 +155,7 @@ describe("take view and begin", () => {
       .update(invitations)
       .set({ expiresAt: new Date(t.clock.now - 1) })
       .where(eq(invitations.id, s.invitationId));
-    await t.adminDb.update(projects).set({ archived: true }).where(eq(projects.id, s.projectId));
+    await t.adminDb.update(projects).set({ status: "archived" }).where(eq(projects.id, s.projectId));
     expect((await take(s.token)).json().state).toBe("in_progress");
   });
 

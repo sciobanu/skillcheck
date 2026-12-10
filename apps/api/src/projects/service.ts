@@ -232,11 +232,13 @@ export async function changeStatus(
   if (!me || roleOf(me) === "member") throw new HttpError(403, NOT_ADMIN);
 
   const from = current.status as ProjectStatus;
+  // Delete always stores the state before it; a deleted row without one is a bug, not something to guess around.
+  if (current.deletedAt && !current.statusBeforeDelete) throw new Error(`Deleted project ${id} has no status before delete.`);
   const status = nextStatus(
     from,
     action,
     current.deletedAt
-      ? { before: (current.statusBeforeDelete ?? "draft") as ProjectStatus, deletedAt: current.deletedAt.getTime(), now }
+      ? { before: current.statusBeforeDelete as ProjectStatus, deletedAt: current.deletedAt.getTime(), now }
       : undefined,
   );
   if (action === "resume") await onResume(tx, current, now);

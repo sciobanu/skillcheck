@@ -1,4 +1,4 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
@@ -28,12 +28,34 @@ async function requireVerifiedEmail(app: FastifyInstance, userId: string): Promi
   if (!u?.verifiedAt) throw new HttpError(403, "Confirm your email address before inviting candidates.");
 }
 
-/** Called when a suspended project is resumed, before its row changes (suspendedAt is still set). */
-export async function onResume(_tx: Tx, _project: typeof projects.$inferSelect, _now: number): Promise<void> {}
+/**
+ * Called when a suspended project is resumed, before its row changes (suspendedAt is still set): every link that was
+ * still open when the project was suspended gets back the time the suspension took. Links that had already expired
+ * stay expired.
+ */
+export async function onResume(tx: Tx, project: typeof projects.$inferSelect, now: number): Promise<void> {
+  const since = project.suspendedAt;
+  if (!since) return;
+  await tx
+    .update(invitations)
+    .set({ expiresAt: sql`${invitations.expiresAt} + make_interval(secs => ${(now - since.getTime()) / 1000})` })
+    .where(and(eq(invitations.projectId, project.id), gt(invitations.expiresAt, since)));
+}
 
-function requireOpenProject(p: { archived: boolean; assessment: unknown }): void {
-  if (p.archived) throw new HttpError(409, "This project is archived. Restore it to invite candidates.");
-  if (!p.assessment) throw new HttpError(409, "Upload the assessment first.");
+/** Only an active project takes new invitations, resends and retakes. */
+function requireActiveProject(p: { status: string }): void {
+  switch (p.status) {
+    case "active":
+      return;
+    case "suspended":
+      throw new HttpError(409, "This project is suspended. Resume it to invite candidates.");
+    case "archived":
+      throw new HttpError(409, "This project is archived. Reactivate it to invite candidates.");
+    case "deleted":
+      throw noProject();
+    default:
+      throw new HttpError(409, "Activate the project to invite candidates.");
+  }
 }
 
 /** The workspace's name and logo path, as the invitation email shows them. */
@@ -109,7 +131,7 @@ export async function invite(
     if (!UUID.test(projectId)) throw noProject();
     const [project] = await tx.select().from(projects).where(eq(projects.id, projectId));
     if (!project) throw noProject();
-    requireOpenProject(project);
+    requireActiveProject(project);
 
     const now = app.now();
     let id: string;
@@ -161,7 +183,7 @@ export async function resend(
       .innerJoin(projects, eq(projects.id, invitations.projectId))
       .where(eq(invitations.id, invitationId));
     if (!row) throw noInvitation();
-    requireOpenProject(row.project);
+    requireActiveProject(row.project);
 
     const now = app.now();
     // The new expiry counts from this email; "sent" is set again only once the mail has gone out.
@@ -188,7 +210,11 @@ export async function resend(
 export async function copyLink(app: FastifyInstance, workspaceId: string, invitationId: string): Promise<{ url: string }> {
   await withWorkspace(app.db, workspaceId, async (tx) => {
     if (!UUID.test(invitationId)) throw noInvitation();
-    const [row] = await tx.select({ id: invitations.id }).from(invitations).where(eq(invitations.id, invitationId));
+    const [row] = await tx
+      .select({ id: invitations.id })
+      .from(invitations)
+      .innerJoin(projects, eq(projects.id, invitations.projectId))
+      .where(and(eq(invitations.id, invitationId), ne(projects.status, "deleted")));
     if (!row) throw noInvitation();
   });
   return { url: linkUrl(app.config.appUrl, signLink(app.config.sessionSecret, workspaceId, invitationId)) };
@@ -197,7 +223,16 @@ export async function copyLink(app: FastifyInstance, workspaceId: string, invita
 export async function cancel(app: FastifyInstance, workspaceId: string, invitationId: string): Promise<void> {
   await withWorkspace(app.db, workspaceId, async (tx) => {
     if (!UUID.test(invitationId)) throw noInvitation();
-    const rows = await tx.delete(invitations).where(eq(invitations.id, invitationId)).returning({ id: invitations.id });
+    // An invitation of a deleted project is hidden with it; the sweep erases both.
+    const rows = await tx
+      .delete(invitations)
+      .where(
+        and(
+          eq(invitations.id, invitationId),
+          sql`EXISTS (SELECT 1 FROM ${projects} WHERE ${projects.id} = ${invitations.projectId} AND ${projects.status} <> 'deleted')`,
+        ),
+      )
+      .returning({ id: invitations.id });
     if (rows.length === 0) throw noInvitation();
   });
 }
@@ -213,6 +248,7 @@ export async function allowRetake(app: FastifyInstance, workspaceId: string, inv
       .where(eq(invitations.id, invitationId))
       .for("update", { of: invitations });
     if (!row) throw noInvitation();
+    requireActiveProject(row.project);
 
     const now = app.now();
     const all = await tx

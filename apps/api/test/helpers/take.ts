@@ -46,7 +46,7 @@ export function takeKit(getT: () => T) {
     }
     const [project] = await t.adminDb
       .insert(projects)
-      .values({ workspaceId, name: "Support", welcome: "Welcome aboard.", assessment, fileName: "q.json" })
+      .values({ workspaceId, name: "Support", welcome: "Welcome aboard.", assessment, fileName: "q.json", status: "active" })
       .returning();
     return { workspaceId, projectId: project!.id, ...(await invite(workspaceId, project!.id, extraTime)) };
   }

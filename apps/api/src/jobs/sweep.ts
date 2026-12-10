@@ -1,10 +1,11 @@
-import { and, asc, eq, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import { notifySubmission, type NotifyDeps } from "../attempts/notify.js";
 import { deleteExpiredCandidates } from "../candidates/retention.js";
 import { catchUpWorkspace } from "../candidates/service.js";
 import { withPlatform, withWorkspace } from "../db/client.js";
-import { attempts, workspaces } from "../db/schema.js";
+import { attempts, projects, workspaces } from "../db/schema.js";
 import { errorReport } from "../http/logging.js";
+import { RESTORE_DAYS } from "../projects/states.js";
 import { deleteOldInvitations } from "../workspaces/service.js";
 
 export type SweepDeps = NotifyDeps;
@@ -19,16 +20,20 @@ export type SweepReport = {
   deleted: number;
   /** Member invitations accepted, cancelled or expired more than 30 days ago, deleted. */
   memberInvitationsDeleted: number;
+  /** Projects deleted more than RESTORE_DAYS ago, erased with their invitations, attempts and reviews. */
+  projectsPurged: number;
   /** Workspaces whose sweep failed (logged); the job exits 1 when there are any. */
   failed: number;
 };
 
 /** Submissions older than this are never mailed, so the first sweep after a deploy doesn't mail old results. */
 const NOTIFY_WINDOW_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The hourly job: per workspace (blocked ones too, their candidates are unaffected), closes attempts whose time
- * ran out, deletes the candidates past the workspace's retention and old member invitations, and emails the members
+ * ran out, deletes the candidates past the workspace's retention, old member invitations and the projects deleted
+ * more than RESTORE_DAYS ago (candidates stay), and emails the members
  * about recent submissions nobody was told of yet. Each workspace runs in its own transaction; a failing one is logged and the others continue.
  */
 export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
@@ -42,15 +47,23 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     notified: 0,
     deleted: 0,
     memberInvitationsDeleted: 0,
+    projectsPurged: 0,
     failed: 0,
   };
   for (const { id: workspaceId } of list) {
     try {
       // Attempts are closed first, so one whose time ran out long ago counts as a submission, not as in progress.
-      const { submitted, deleted, invitationsDeleted, pending } = await withWorkspace(deps.db, workspaceId, async (tx) => ({
+      const { submitted, deleted, invitationsDeleted, projectsPurged, pending } = await withWorkspace(deps.db, workspaceId, async (tx) => ({
         submitted: await catchUpWorkspace(tx, now),
         deleted: await deleteExpiredCandidates(tx, workspaceId, now),
         invitationsDeleted: await deleteOldInvitations(tx, workspaceId, now),
+        // Invitations, attempts and reviews cascade with the project.
+        projectsPurged: (
+          await tx
+            .delete(projects)
+            .where(and(eq(projects.status, "deleted"), lt(projects.deletedAt, new Date(now - RESTORE_DAYS * DAY_MS))))
+            .returning({ id: projects.id })
+        ).length,
         pending: await tx
           .select({ id: attempts.id })
           .from(attempts)
@@ -65,6 +78,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
       report.submitted += submitted;
       report.deleted += deleted;
       report.memberInvitationsDeleted += invitationsDeleted;
+      report.projectsPurged += projectsPurged;
       for (const a of pending) report.notified += await notifySubmission(deps, workspaceId, a.id);
     } catch (err) {
       report.failed++;

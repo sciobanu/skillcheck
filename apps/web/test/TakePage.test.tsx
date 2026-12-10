@@ -59,6 +59,13 @@ it("says the assessment is closed", async () => {
   expect(await screen.findByText("This assessment is closed.")).toBeVisible();
 });
 
+it("TakePage shows the paused message", async () => {
+  open(json(view("paused")));
+  expect(
+    await screen.findByText("Acme has paused this assessment for now. Your link stays valid, so try again later."),
+  ).toBeVisible();
+});
+
 it("unavailable shows its message", async () => {
   open(json(view("unavailable")));
   expect(await screen.findByText("This assessment isn't available right now. The hiring team has been told.")).toBeVisible();

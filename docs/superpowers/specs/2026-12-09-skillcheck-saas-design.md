@@ -81,11 +81,20 @@ Within option 2, Java 21 + Spring Boot was considered against TypeScript through
 
 ### 5.3 Projects and question files
 These behave as in the prototype:
-- projects with name, description and welcome message, plus duplicate and archive;
+- projects with name, description and welcome message, plus duplicate;
 - JSON upload with the same file format and the same validation;
 - editing a single question;
 - downloading the JSON;
 - preview as candidate, which is never saved and never counted.
+
+Each project has a **state**: Draft, Ready, Active, Suspended, Archived or Deleted.
+- A new project is Draft; storing a valid assessment (upload, question edit, template, duplicate with a file) makes it Ready.
+- Only Owners and Admins change a state: activate (Ready → Active), suspend (Active → Suspended), resume (Suspended → Active), archive (Active or Suspended → Archived), reactivate (Archived → Active), delete (any state but Active) and restore (Deleted → the state before, for 30 days).
+- Only an Active project takes new invitations, resends and retakes.
+- Suspended: a candidate who opens the link is told the test is paused; anyone already in the test can finish. On resume, every link still open when the project was suspended gets the suspended time back.
+- Archived: links are closed, the project is read-only, its evaluations stay readable.
+- Deleted: hidden everywhere except the list of all projects; links are closed. After 30 days the hourly job erases the project with its invitations, attempts and reviews; the candidates stay.
+- A test already started is never stopped by a state change: it can be saved and submitted whatever the state.
 
 On top of that, **template question sets** (3-5 at launch, for common roles such as customer support, sales, backend developer and office administration) can be copied into a new project. They are written with the existing generator prompt and checked with its checker.
 
@@ -180,7 +189,7 @@ Because it's built part-time, the work ships in two steps.
 
 - **Workspace**: name, brand (colour, logo), privacy notice, retention months, plan ("free" for now), status, monthly cap.
 - **User** (admins): name, email, password hash, two-step secret. **Membership**: user, workspace, owner flag, role (admin or member; the owner is always Owner).
-- **Project**: workspace, name, description, welcome message, archived, current assessment (JSON) and its file name and upload time.
+- **Project**: workspace, name, description, welcome message, status (draft, ready, active, suspended, archived, deleted) with when it last changed, when it was suspended, when it was deleted and the status before the delete, current assessment (JSON) and its file name and upload time.
 - **Candidate**: workspace, name, email, extra time.
 - **Invitation**: project, candidate, link token (stored hashed), status, sent and expiry times.
 - **Attempt**: invitation, a frozen copy of the assessment as drawn and shuffled, start time, time factor, current section, section start, answers, flags, per-question timing, activity events, consent time, submitted time, auto-submitted, score summary, preview flag (previews are never stored long-term).

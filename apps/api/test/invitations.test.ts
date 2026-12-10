@@ -61,7 +61,7 @@ describe("invitations", () => {
   async function mkProject(workspaceId: string, name: string, extra: Partial<typeof projects.$inferInsert> = {}) {
     const [p] = await t.adminDb
       .insert(projects)
-      .values({ workspaceId, name, assessment: FILE, fileName: "q.json", ...extra })
+      .values({ workspaceId, name, assessment: FILE, fileName: "q.json", status: "active", ...extra })
       .returning();
     return p!.id;
   }
@@ -196,16 +196,16 @@ describe("invitations", () => {
     expect(res.json()).toEqual(BAD_LINK);
   });
 
-  it("archived projects and projects without a file take no invitations", async () => {
+  it("archived projects and draft projects take no invitations", async () => {
     const { cookie, workspaceId, candidateId } = await setup();
-    const archived = await mkProject(workspaceId, "Old", { archived: true });
+    const archived = await mkProject(workspaceId, "Old", { status: "archived" });
     const res = await invite(cookie, candidateId, archived);
     expect(res.statusCode).toBe(409);
-    expect(res.json()).toEqual({ error: "This project is archived. Restore it to invite candidates." });
-    const empty = await mkProject(workspaceId, "Empty", { assessment: null, fileName: null });
+    expect(res.json()).toEqual({ error: "This project is archived. Reactivate it to invite candidates." });
+    const empty = await mkProject(workspaceId, "Empty", { assessment: null, fileName: null, status: "draft" });
     const res2 = await invite(cookie, candidateId, empty);
     expect(res2.statusCode).toBe(409);
-    expect(res2.json()).toEqual({ error: "Upload the assessment first." });
+    expect(res2.json()).toEqual({ error: "Activate the project to invite candidates." });
     expect((await invite(cookie, candidateId, "not-a-uuid")).json()).toEqual({ error: "Project not found." });
     expect((await invite(cookie, "not-a-uuid", empty)).json()).toEqual({ error: "Candidate not found." });
   });
@@ -214,7 +214,7 @@ describe("invitations", () => {
     const { cookie, candidateId, projectId } = await setup();
     t.mailer.sent.length = 0;
     await invite(cookie, candidateId, projectId);
-    await t.adminDb.update(projects).set({ archived: true }).where(eq(projects.id, projectId));
+    await t.adminDb.update(projects).set({ status: "archived" }).where(eq(projects.id, projectId));
     expect((await take(tokenOf(t.mailer.sent[0]!.text))).json().state).toBe("closed");
   });
 

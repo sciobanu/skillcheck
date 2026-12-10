@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { withWorkspace, type Db } from "../db/client.js";
 import { attempts, candidates, invitations, memberships, projects, users, workspaces } from "../db/schema.js";
 import type { Mailer } from "../email/mailer.js";
@@ -29,7 +29,8 @@ export async function notifySubmission(deps: NotifyDeps, workspaceId: string, at
       .select({ workspace: workspaces.name, candidate: candidates.name, project: projects.name })
       .from(invitations)
       .innerJoin(candidates, eq(candidates.id, invitations.candidateId))
-      .innerJoin(projects, eq(projects.id, invitations.projectId))
+      // A submission on a project deleted meanwhile isn't announced: its results are hidden with it.
+      .innerJoin(projects, and(eq(projects.id, invitations.projectId), ne(projects.status, "deleted")))
       .innerJoin(workspaces, eq(workspaces.id, invitations.workspaceId))
       .where(eq(invitations.id, claimed.invitationId));
     const members = await tx

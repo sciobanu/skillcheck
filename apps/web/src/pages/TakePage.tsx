@@ -73,6 +73,7 @@ export function TakePage() {
   // `available` without an intro has nothing to start.
   const text = {
     available: UNAVAILABLE,
+    paused: `${workspaceName} has paused this assessment for now. Your link stays valid, so try again later.`,
     expired: `This link has expired. Ask ${workspaceName} for a new one.`,
     closed: "This assessment is closed.",
     unavailable: UNAVAILABLE,

@@ -1,9 +1,9 @@
 import { HttpError } from "../http/errors.js";
 
 export type ProjectStatus = "draft" | "ready" | "active" | "suspended" | "archived" | "deleted";
-export type ProjectAction = "activate" | "suspend" | "resume" | "archive" | "reactivate" | "delete" | "restore";
 
 export const PROJECT_ACTIONS = ["activate", "suspend", "resume", "archive", "reactivate", "delete", "restore"] as const;
+export type ProjectAction = (typeof PROJECT_ACTIONS)[number];
 
 /** A deleted project can be restored for this many days; then the sweep erases it. */
 export const RESTORE_DAYS = 30;

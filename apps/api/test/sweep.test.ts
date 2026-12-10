@@ -86,7 +86,7 @@ describe("the sweep", () => {
     expect(await sweep()).toMatchObject({ submitted: 1, notified: 1 });
     const sent = t.mailer.sent.length;
     t.clock.now += MIN;
-    expect(await sweep()).toMatchObject({ submitted: 0, notified: 0, deleted: 0 });
+    expect(await sweep()).toMatchObject({ submitted: 0, notified: 0, deleted: 0, projectsPurged: 0 });
     expect(t.mailer.sent).toHaveLength(sent);
     expect(mailsTo(s.owner)).toHaveLength(1);
     expect(errors).toEqual([]);

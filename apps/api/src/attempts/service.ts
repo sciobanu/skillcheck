@@ -33,7 +33,7 @@ export const DEFAULT_PRIVACY_NOTICE =
   "Your answers, the time you spend and whether you leave this page during the assessment are recorded. They are shared only with the hiring team for this role, used only to evaluate your application, and kept for the period the company has set, then deleted. You can ask the hiring team for a copy or for deletion at any time.";
 
 export type AttemptRow = typeof attempts.$inferSelect;
-export type TakeState = "available" | "in_progress" | "submitted" | "expired" | "closed" | "unavailable";
+export type TakeState = "available" | "in_progress" | "submitted" | "paused" | "expired" | "closed" | "unavailable";
 
 export type TakeView = {
   workspaceName: string;
@@ -58,6 +58,7 @@ type ExtraTime = 0 | 25 | 50 | 100;
 const REFUSAL: Record<Exclude<TakeState, "available">, string> = {
   in_progress: "You have already started this assessment. Open your link again to continue.",
   submitted: "You have already submitted this assessment.",
+  paused: "This assessment is paused. Try again later.",
   expired: "This link has expired. Ask the hiring team for a new one.",
   closed: "This assessment is closed.",
   unavailable: "This assessment isn't available right now. The hiring team has been told.",
@@ -139,7 +140,9 @@ async function resolve(
   let state: TakeState;
   if (caught?.status === "in_progress") state = "in_progress";
   else if ((caught ?? latest)?.status === "submitted" && all.length >= invitation.attemptsAllowed) state = "submitted";
-  else if (project.archived || !file) state = "closed";
+  // Only an active project starts attempts; one already in progress or submitted is shown whatever the state.
+  else if (project.status === "suspended") state = "paused";
+  else if (project.status !== "active" || !file) state = "closed";
   else if (invitation.expiresAt.getTime() <= now) state = "expired";
   else if ((await getUsage(tx, workspaceId, now)).reached) state = "unavailable";
   else state = "available";

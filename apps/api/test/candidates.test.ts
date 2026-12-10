@@ -195,7 +195,7 @@ describe("candidates", () => {
       const cookie = `sc_session=${res.cookies.find((x) => x.name === "sc_session")!.value}`;
       const [p] = await t.adminDb
         .insert(projects)
-        .values({ workspaceId, name: "Support", assessment: supportFile, fileName: "q.json" })
+        .values({ workspaceId, name: "Support", assessment: supportFile, fileName: "q.json", status: "active" })
         .returning();
       return { workspaceId, cookie, ...(await kit.invite(workspaceId, p!.id)) };
     }

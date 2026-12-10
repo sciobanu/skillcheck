@@ -58,6 +58,7 @@ Today a project has: name, description, welcome text, link validity in days (def
 - [ ] Candidates table on phones: too many columns at ~375 px; hide Extra time or stack rows.
 - [ ] Menus: Tab key should move focus on from the button; typeahead in long menus.
 - [ ] "Invite" opens a dialog titled "Edit candidate": give it its own title.
+- [ ] After 2026-12-17: drop projects.archived (kept for the deploy window); the same migration runs UPDATE projects SET status = 'ready' WHERE status = 'draft' AND assessment IS NOT NULL, for projects the old revision created during the deploy.
 
 ## Open questions for the lifecycle
 1. When a project is paused, can a candidate who already started finish their test?

@@ -131,6 +131,7 @@ describe("funnel", () => {
     expect((await milestones(u.workspaceId)).firstAssessment).toBe(t1 + MIN);
 
     // An invitation counts once its email has gone out.
+    expect((await call("POST", `/api/projects/${empty.id}/status`, s.cookie, { action: "activate" })).statusCode).toBe(200);
     const t2 = t1 + 2 * MIN;
     t.clock.now = t2;
     for (const name of ["Bea Lane", "Cal Moss"]) {
