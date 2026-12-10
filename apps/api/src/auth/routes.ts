@@ -5,6 +5,7 @@ import { z } from "zod";
 import { DEFAULT_PRIVACY_NOTICE } from "../attempts/service.js";
 import { withUser } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
+import { errorReport } from "../http/logging.js";
 import { clearSession, isPlatformAdmin, issueSession, requireUser } from "../http/session.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 import {
@@ -59,7 +60,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         await sendVerificationEmail(d, userId, req.body.email);
       } catch (err) {
         // The account exists and is signed in; a failed mail must not turn that into an error.
-        req.log.error({ err }, "failed to send verification email");
+        req.log.error(errorReport(err), "failed to send verification email");
       }
       return reply.code(201).send({ userId, workspaceId });
     },

@@ -15,7 +15,7 @@ Set in `infra/database.tf` on the instance `skillcheck` (PostgreSQL 16):
 
 A backup holds the whole instance: the `skillcheck` database and the roles with their passwords (`postgres`, `skillcheck_app`). The secrets in Secret Manager therefore still match after a restore, unless a password was changed after the backup.
 
-Nothing else holds company or candidate data: logs carry no emails, tokens or answers.
+Nothing else holds company or candidate data: the app's logs carry no emails, tokens or answers, and Cloud Run's own request logs of the server and of the temporary `skillcheck-restore` copy below, whose URLs carry link tokens, are not kept (the log exclusion in `infra/monitoring.tf`).
 
 ## 1. Restore into a new instance
 
@@ -121,9 +121,9 @@ Then `curl -fsS http://localhost:8080/api/health` must answer `{"ok":true}`, and
 
 ## 4. Switch over
 
-Only for a real restore; a drill goes straight to clean-up. Pick one way:
+Only for a real restore; a drill goes straight to clean-up. The app moves to the restored instance, which has been swept and checked; data is never copied back into the live instance, because that would put un-swept data in front of the running app.
 
-**Point Terraform's instance at the restored one.** Change `name` in `infra/database.tf` to `skillcheck-restore`, commit, swap the instance and its database in the Terraform state, then deploy:
+Change `name` in `infra/database.tf` to `skillcheck-restore`, commit, swap the instance and its database in the Terraform state, then deploy:
 
 ```bash
 terraform -chdir=infra init -backend-config="bucket=$SKILLCHECK_STATE_BUCKET"
@@ -133,9 +133,7 @@ terraform -chdir=infra import <the deploy's -var options> google_sql_database.sk
 scripts/deploy.sh
 ```
 
-The deploy points the server, the migration job and the sweep job at the new instance. Trade-offs: no data is copied and the switch takes minutes; but the instance name in the code changes, the old instance stays (with deletion protection) until you delete it by hand, and the switch must be done carefully in the state. Everything written to the live instance after the backup's moment is lost.
-
-**Copy the data back into the live instance.** For a daily backup, restore it onto the live instance itself (`gcloud sql backups restore <backup ID> --restore-instance skillcheck --backup-instance skillcheck --project <project>`); for a moment in time, export the checked copy (`gcloud sql export sql skillcheck-restore gs://<bucket>/restore.sql --database skillcheck --project <project>`) and import it into the live database after emptying it. Then run the sweep (`gcloud run jobs execute skillcheck-sweep --wait --region <region> --project <project>`). Trade-offs: Terraform, the connection names and the backups' history stay as they are; but the app is down or wrong while the data is copied, the copy takes longer than a switch, and an export/import needs a bucket the instance's service account can use. Everything written after the backup's moment is lost here too.
+The deploy points the server, the migration job and the sweep job at the new instance. Trade-offs: no data is copied and the switch takes minutes; but the instance name in the code changes, the old instance `skillcheck` stays (with deletion protection, and its own backups) until you delete it by hand, and the switch must be done carefully in the state. Everything written to the old instance after the backup's moment is lost. The restored instance starts its own backup history; keep the old instance until the new one has a few daily backups.
 
 ## 5. Clean up
 

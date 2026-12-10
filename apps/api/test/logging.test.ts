@@ -1,7 +1,9 @@
 import { Writable } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { redactUrl } from "../src/http/logging.js";
+import { SmtpMailer } from "../src/email/mailer.js";
+import { loggerOptions, redactUrl } from "../src/http/logging.js";
 import { testApp } from "./helpers/app.js";
+import { rejectingSmtpServer } from "./helpers/smtp.js";
 
 const TOKEN = "tok-3f9a1c7e5b2d4a6f8e0c";
 const ANSWER = "my-secret-answer-42";
@@ -29,6 +31,77 @@ describe("redactUrl", () => {
     expect(redactUrl(`/join?next=1&token=${TOKEN}&x=2`)).toBe("/join?next=1&token=:token&x=2");
     expect(redactUrl("/api/projects/abc")).toBe("/api/projects/abc");
     expect(redactUrl("/app/members")).toBe("/app/members");
+  });
+});
+
+describe("severity", () => {
+  it("pino levels map to Cloud Logging severities", () => {
+    const level = loggerOptions().formatters!.level!;
+    const mapped = Object.fromEntries(
+      (["trace", "debug", "info", "warn", "error", "fatal"] as const).map((l) => [l, level(l, 0)]),
+    );
+    expect(mapped).toEqual({
+      trace: { severity: "DEBUG" },
+      debug: { severity: "DEBUG" },
+      info: { severity: "INFO" },
+      warn: { severity: "WARNING" },
+      error: { severity: "ERROR" },
+      fatal: { severity: "CRITICAL" },
+    });
+  });
+});
+
+describe("mail errors", () => {
+  const ADDRESS = "rejected-person@example.test";
+  let smtp: Awaited<ReturnType<typeof rejectingSmtpServer>>;
+  beforeAll(async () => {
+    smtp = await rejectingSmtpServer();
+  });
+  afterAll(() => smtp.close());
+
+  it("a failed send keeps only the code and the response code", async () => {
+    const err = await new SmtpMailer(smtp.url, "Vettora <no-reply@example.test>")
+      .send({ to: ADDRESS, subject: "Hi", text: "Hi" })
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    expect(err).toBeInstanceOf(Error);
+    expect(err).toMatchObject({ code: "EENVELOPE", responseCode: 550 });
+    expect(JSON.stringify({ ...(err as object), message: (err as Error).message, stack: (err as Error).stack })).not.toContain(ADDRESS);
+  });
+
+  describe("in the app", () => {
+    let t: Awaited<ReturnType<typeof testApp>>;
+    const log = capture();
+    beforeAll(async () => {
+      t = await testApp(
+        {},
+        { logger: { destination: log.destination }, mailer: new SmtpMailer(smtp.url, "Vettora <no-reply@example.test>") },
+      );
+    });
+    afterAll(() => t.close());
+
+    it("a rejected recipient's address is not logged", async () => {
+      log.lines.length = 0;
+      // Sign-up catches the failed verification email and logs it.
+      const signUp = await t.app.inject({
+        method: "POST",
+        url: "/api/auth/signup",
+        payload: { companyName: "Acme", name: "Ana", email: ADDRESS, password: "a-long-password-1", acceptDpa: true },
+      });
+      expect(signUp.statusCode).toBe(201);
+      // The password reset doesn't catch it: the error handler logs it.
+      const reset = await t.app.inject({
+        method: "POST",
+        url: "/api/auth/password-reset/request",
+        payload: { email: ADDRESS },
+      });
+      expect(reset.statusCode).toBe(500);
+      const errors = log.entries().filter((e) => e.severity === "ERROR");
+      expect(errors.map((e) => e.message)).toEqual(["failed to send verification email", "unhandled error"]);
+      expect(log.lines.join("\n")).not.toContain(ADDRESS);
+    });
   });
 });
 

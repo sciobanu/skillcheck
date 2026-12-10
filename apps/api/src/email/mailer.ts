@@ -27,7 +27,28 @@ export class SmtpMailer implements Mailer {
   }
 
   async send(m: Mail): Promise<void> {
-    await this.transport.sendMail({ from: this.from, ...m });
+    try {
+      await this.transport.sendMail({ from: this.from, ...m });
+    } catch (err) {
+      throw new MailError(err);
+    }
+  }
+}
+
+/**
+ * A failed send without the recipient: nodemailer's errors quote addresses in their message, response and
+ * `rejected` lists, and callers log errors. Keeps only the error code and the SMTP response code.
+ */
+export class MailError extends Error {
+  readonly code: unknown;
+  readonly responseCode: unknown;
+
+  constructor(err: unknown) {
+    const { code, responseCode } = (err ?? {}) as { code?: unknown; responseCode?: unknown };
+    super(`email not sent (code ${String(code)}, response ${String(responseCode)})`);
+    this.name = "MailError";
+    this.code = code;
+    this.responseCode = responseCode;
   }
 }
 

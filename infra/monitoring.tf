@@ -1,6 +1,7 @@
 # Alerts by email through Cloud Monitoring: the app's health check failing, and
 # errors logged by the server or the sweep job. Errors are also grouped by Cloud
 # Error Reporting, which reads the server's own logs (no SDK, no secret).
+# Cloud Run's request logs, whose URLs carry link tokens, are not kept.
 
 locals {
   alert_channels = google_monitoring_notification_channel.email[*].id
@@ -82,8 +83,8 @@ resource "google_monitoring_alert_policy" "errors" {
   combiner              = "OR"
   notification_channels = local.alert_channels
 
-  # Matches the app's own error lines (Error Reporting format), the sweep's
-  # failures and Cloud Run's request logs for 5xx answers.
+  # Matches the app's own error lines (Error Reporting format, including every
+  # 500 answer), the sweep's failures and the job's failed executions.
   conditions {
     display_name = "An error in the server or the sweep job"
 
@@ -102,6 +103,21 @@ resource "google_monitoring_alert_policy" "errors" {
       period = "300s"
     }
   }
+
+  depends_on = [google_project_service.this]
+}
+
+# Cloud Run's own request log stores each full request URL, and the candidate
+# links carry their token in it (/a/<token>, /api/take/<token>/..., ?token=).
+# It is not kept for the server nor for the runbook's temporary restore copy
+# (docs/operations/restore.md); the app logs every request itself, redacted.
+resource "google_logging_project_exclusion" "request_urls" {
+  name        = "skillcheck-request-urls"
+  description = "Cloud Run request logs of the Vettora server: their URLs carry candidate link tokens."
+  filter = join(" ", [
+    "log_id(\"run.googleapis.com/requests\") AND resource.type=\"cloud_run_revision\" AND",
+    "(resource.labels.service_name=\"${google_cloud_run_v2_service.server.name}\" OR resource.labels.service_name=\"skillcheck-restore\")",
+  ])
 
   depends_on = [google_project_service.this]
 }

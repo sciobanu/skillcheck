@@ -20,16 +20,16 @@ export const testConfig: Config = {
  * Builds the app against a throwaway Postgres container. Routes can still be
  * registered on `app` before the first request. Call `close()` in `afterAll`.
  */
-export async function testApp(overrides: Partial<Config> = {}, deps: Pick<AppDeps, "logger"> = {}) {
+export async function testApp(overrides: Partial<Config> = {}, deps: Partial<Pick<AppDeps, "logger" | "mailer">> = {}) {
   const testDb = await startTestDb();
   const mailer = new MemoryMailer();
   const clock = { now: Date.now() };
   const app = buildApp({
     db: testDb.appDb,
-    mailer,
     config: { ...testConfig, ...overrides },
     now: () => clock.now,
-    ...deps,
+    logger: deps.logger,
+    mailer: deps.mailer ?? mailer,
   });
   return {
     app,

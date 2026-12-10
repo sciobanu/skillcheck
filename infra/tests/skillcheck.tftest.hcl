@@ -599,3 +599,24 @@ run "error_alert_covers_the_server_and_the_sweep_job" {
     error_message = "The error alert must notify at most once every 5 minutes."
   }
 }
+
+run "request_logs_with_link_tokens_are_not_kept" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for s in [
+        "log_id(\"run.googleapis.com/requests\")",
+        "resource.type=\"cloud_run_revision\"",
+        "resource.labels.service_name=\"skillcheck\"",
+        "resource.labels.service_name=\"skillcheck-restore\"",
+      ] : strcontains(google_logging_project_exclusion.request_urls.filter, s)
+    ])
+    error_message = "Cloud Run's request logs of the server and the restore copy must be excluded: their URLs carry link tokens."
+  }
+
+  assert {
+    condition     = !strcontains(google_logging_project_exclusion.request_urls.filter, "skillcheck-sweep")
+    error_message = "The exclusion must not hide the sweep job's logs."
+  }
+}
