@@ -1,4 +1,11 @@
-import type { AssessmentFile, AssessmentSummary, PublicIntro, PublicSection } from "@skillcheck/engine";
+import type {
+  ActivitySummary,
+  AssessmentFile,
+  AssessmentSummary,
+  GradeResult,
+  PublicIntro,
+  PublicSection,
+} from "@skillcheck/engine";
 
 export type { AssessmentSummary };
 
@@ -237,3 +244,69 @@ export const setCompanyBlocked = (workspaceId: string, blocked: boolean) =>
     "POST",
     `/api/platform/companies/${encodeURIComponent(workspaceId)}/${blocked ? "block" : "unblock"}`,
   );
+
+export type Decision = "advance" | "hold" | "reject";
+export type ReviewView = { decision: Decision; note: string; decidedBy: string; decidedAt: number };
+type Score = { total: number; max: number; result: "ok" | "warn" | "fail" | null };
+type CandidateRef = { id: string; name: string; email: string; extraTime: ExtraTime };
+export type EvaluationRow = {
+  invitationId: string;
+  candidate: CandidateRef;
+  /** The newest attempt's status. */
+  status: "not_started" | "in_progress" | "submitted";
+  attempts: number;
+  /** The latest submitted attempt; everything after it describes that attempt (null or empty without one). */
+  attemptId: string | null;
+  score: Score | null;
+  sections: { id: string; points: number; max: number }[];
+  review: ReviewView | null;
+  startedAt: number | null;
+  submittedAt: number | null;
+  timeSpentMs: number | null;
+  autoSubmitted: boolean;
+  timeFactor: number;
+  activity: ActivitySummary | null;
+  fields: { title: string; value: string }[];
+};
+export type EvaluationsView = {
+  project: { id: string; name: string; totalTimeMinutes: number | null; sectionIds: string[] };
+  rows: EvaluationRow[];
+};
+export type EvaluationDetail = {
+  attemptId: string;
+  invitationId: string;
+  project: { id: string; name: string };
+  candidate: CandidateRef;
+  status: "in_progress" | "submitted";
+  drawn: AssessmentFile;
+  answers: Record<string, string[]>;
+  flags: string[];
+  qtimes: Record<string, number>;
+  /** `s`: the index of the section the candidate was in. */
+  events: (ActivityEvent & { s: number })[];
+  fields: { title: string; value: string }[];
+  clock: {
+    startedAt: number;
+    submittedAt: number | null;
+    autoSubmitted: boolean;
+    timeFactor: number;
+    sectionTimes: Record<string, number>;
+    timedOut: string[];
+  };
+  /** Null while the attempt is in progress. */
+  grade: GradeResult | null;
+  review: ReviewView | null;
+  /** The invitation's other attempts, newest first. */
+  previous: { attemptId: string; startedAt: number; submittedAt: number | null; score: Score | null }[];
+  /** The latest attempt is submitted and no retake is waiting. */
+  canRetake: boolean;
+};
+
+export const getEvaluations = (projectId: string) =>
+  request<EvaluationsView>("GET", `/api/projects/${encodeURIComponent(projectId)}/evaluations`);
+export const getEvaluation = (attemptId: string) =>
+  request<EvaluationDetail>("GET", `/api/evaluations/${encodeURIComponent(attemptId)}`);
+export const saveReview = (attemptId: string, b: { decision: Decision; note: string }) =>
+  request<ReviewView>("PUT", `/api/evaluations/${encodeURIComponent(attemptId)}/review`, b);
+export const clearReview = (attemptId: string) =>
+  request<void>("DELETE", `/api/evaluations/${encodeURIComponent(attemptId)}/review`);

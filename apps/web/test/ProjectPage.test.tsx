@@ -12,7 +12,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 function Probe() {
-  return <span data-testid="location">{useLocation().pathname}</span>;
+  const l = useLocation();
+  return <span data-testid="location">{l.pathname + l.search}</span>;
 }
 
 const assessment = {
@@ -65,7 +66,11 @@ const detail = (over: Partial<ProjectDetail> = {}): ProjectDetail => ({
 
 type Call = { method: string; url: string; body: unknown };
 
-function setup(initial: ProjectDetail, routes: Record<string, (body: unknown) => Response> = {}) {
+function setup(
+  initial: ProjectDetail,
+  routes: Record<string, (body: unknown) => Response> = {},
+  path = `/app/projects/${initial.id}?tab=assessment`,
+) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -79,6 +84,8 @@ function setup(initial: ProjectDetail, routes: Record<string, (body: unknown) =>
         });
       if (url === "/api/projects" && method === "GET") return json([]);
       if (url === "/api/templates") return json([]);
+      if (method === "GET" && url.endsWith("/evaluations"))
+        return json({ project: { id: initial.id, name: initial.name, totalTimeMinutes: 8, sectionIds: ["A", "B"] }, rows: [] });
       if (method === "GET" && url.startsWith("/api/projects/")) return json({ ...initial, id: url.split("/").pop() });
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       calls.push({ method, url, body });
@@ -89,7 +96,7 @@ function setup(initial: ProjectDetail, routes: Record<string, (body: unknown) =>
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter
-        initialEntries={[`/app/projects/${initial.id}`]}
+        initialEntries={[path]}
         future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
       >
         <App />
@@ -126,6 +133,30 @@ it("shows the file summary", async () => {
   expect(screen.getByText("Thresholds (visible to admins only)")).toBeVisible();
   expect(screen.getByText("Minimum total: 3 of 4 points")).toBeVisible();
   expect(screen.getByText("Replace the assessment")).toBeVisible();
+});
+
+it("opens on evaluations when a file exists", async () => {
+  setup(detail(), {}, "/app/projects/p1");
+  const tab = await screen.findByRole("tab", { name: "Evaluations" });
+  expect(tab).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("tab", { name: "Assessment" })).toHaveAttribute("aria-selected", "false");
+  expect(await screen.findByText("No candidates invited yet")).toBeVisible();
+  expect(screen.queryByText("Download JSON")).toBeNull();
+
+  await userEvent.click(screen.getByRole("tab", { name: "Assessment" }));
+  expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p1?tab=assessment");
+  expect(screen.getByRole("tab", { name: "Assessment" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByRole("button", { name: "Download JSON" })).toBeVisible();
+  await userEvent.click(screen.getByRole("tab", { name: "Evaluations" }));
+  expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p1?tab=evaluations");
+});
+
+it("opens on the assessment without a file", async () => {
+  setup(detail({ assessment: null, fileName: null, uploadedAt: null }), {}, "/app/projects/p1");
+  expect(await screen.findByRole("tab", { name: "Assessment" })).toHaveAttribute("aria-selected", "true");
+  expect(screen.getByText("Upload the assessment")).toBeVisible();
+  await userEvent.click(screen.getByRole("tab", { name: "Evaluations" }));
+  expect(screen.getByText("Upload the assessment first")).toBeVisible();
 });
 
 it("shows only the upload zone when there is no file", async () => {
@@ -192,7 +223,7 @@ it("edits a question", async () => {
   await userEvent.click(within(item).getByRole("button", { name: "Edit" }));
 
   const dialog = await screen.findByRole("dialog", { name: "Edit question A1" });
-  expect(within(dialog).getByText("Section A · Reading. Candidates who already started keep the version they started with.")).toBeVisible();
+  expect(within(dialog).getByText("Section A · Reading. Changes apply to attempts that start after you save. Attempts already started or submitted keep the version they started with and are not re-scored.",)).toBeVisible();
   const options = within(dialog).getByLabelText("Options, one per line. Start the correct ones with *");
   expect(options).toHaveValue("* 1\n2");
   await userEvent.clear(options);
@@ -218,6 +249,18 @@ it("edits a question", async () => {
       },
     },
   ]);
+});
+
+it("the question dialog says edits apply to later attempts only", async () => {
+  setup(detail());
+  await userEvent.click(await screen.findByText("Questions and answers"));
+  const item = screen.getByText("Pick one").closest("li")!;
+  await userEvent.click(within(item).getByRole("button", { name: "Edit" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit question B1" });
+  expect(dialog).toHaveTextContent(
+    "Changes apply to attempts that start after you save. Attempts already started or submitted keep the version they started with and are not re-scored.",
+  );
+  expect(dialog).not.toHaveTextContent("Candidates who already started");
 });
 
 it("refuses a question without a correct option", async () => {

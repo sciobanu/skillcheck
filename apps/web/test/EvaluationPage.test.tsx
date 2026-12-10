@@ -1,0 +1,251 @@
+import { gradeAttempt, type AssessmentFile } from "@skillcheck/engine";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../src/App";
+import type { EvaluationDetail, ReviewView } from "../src/api";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+function Probe() {
+  const l = useLocation();
+  return <span data-testid="location">{l.pathname + l.search}</span>;
+}
+
+const start = Date.UTC(2026, 11, 9, 9, 0);
+
+const drawn: AssessmentFile = {
+  title: "Java basics",
+  description: "Short screening.",
+  totalTimeMinutes: 8,
+  sections: [
+    {
+      id: "A",
+      title: "Reading",
+      timeLimitMinutes: 3,
+      questions: [
+        {
+          id: "A1",
+          title: "What does this print?",
+          type: "RADIO",
+          options: ["1", "2"],
+          correctAnswers: ["1"],
+          points: 2,
+          answerExplanation: "Because x is true.",
+        },
+      ],
+    },
+    {
+      id: "B",
+      title: "Design",
+      questions: [{ id: "B1", title: "Pick one", type: "RADIO", options: ["x", "y"], correctAnswers: ["y"], points: 2 }],
+    },
+  ],
+  hrOnly: { provisionalMinimumTotal: 3, limitations: "Sample thresholds only." },
+} as AssessmentFile;
+const answers = { A1: ["1"], B1: ["x"] };
+
+const detail = (over: Partial<EvaluationDetail> = {}): EvaluationDetail => ({
+  attemptId: "att1",
+  invitationId: "inv1",
+  project: { id: "p1", name: "Backend round" },
+  candidate: { id: "c1", name: "Ana Pop", email: "ana@example.test", extraTime: 25 },
+  status: "submitted",
+  drawn,
+  answers,
+  flags: ["B1"],
+  qtimes: { A1: 75_000 },
+  events: [
+    { t: start + 60_000, k: "leave", s: 0 },
+    { t: start + 90_000, k: "return", s: 0 },
+    { t: start + 200_000, k: "paste", s: 1 },
+  ],
+  fields: [{ title: "City", value: "Cluj" }],
+  clock: {
+    startedAt: start,
+    submittedAt: start + 6 * 60_000,
+    autoSubmitted: true,
+    timeFactor: 1.25,
+    sectionTimes: { A: 225_000, B: 135_000 },
+    timedOut: ["A"],
+  },
+  grade: gradeAttempt(drawn, answers),
+  review: null,
+  previous: [],
+  canRetake: false,
+  ...over,
+});
+
+type Call = { method: string; url: string; body: unknown };
+
+function setup(d: EvaluationDetail, routes: Record<string, (body: unknown) => Response> = {}) {
+  const calls: Call[] = [];
+  let current = d;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      if (url === "/api/me")
+        return json({
+          user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+          workspaces: [{ id: "w1", name: "Acme", isOwner: true }],
+          currentWorkspaceId: "w1",
+        });
+      if (url === "/api/evaluations/att1" && method === "GET") return json(current);
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, url, body });
+      const route = routes[`${method} ${url}`];
+      if (!route) return json({ error: "unexpected " + method + " " + url }, 500);
+      const res = route(body);
+      if (url.endsWith("/retake")) current = { ...current, canRetake: false };
+      return res;
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/app/evaluations/att1"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+        <Probe />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return calls;
+}
+
+/** Text without the icon ligatures. */
+const text = (el: Element) => {
+  const c = el.cloneNode(true) as Element;
+  c.querySelectorAll(".ms").forEach((m) => m.remove());
+  return c.textContent ?? "";
+};
+const tile = (label: string) => text(screen.getByText(label, { selector: ".stat small" }).closest(".stat")!);
+
+it("shows score, time, result, sections and answers with the key", async () => {
+  setup(detail({ previous: [{ attemptId: "att0", startedAt: start - 86_400_000, submittedAt: start - 86_000_000, score: { total: 1, max: 4, result: "fail" } }] }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Ana Pop" })).toBeVisible();
+  expect(screen.getByText("Java basics")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Backend round" })).toHaveAttribute("href", "/app/projects/p1?tab=evaluations");
+  expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Allow retake" })).toBeNull();
+
+  expect(tile("Score")).toBe("Score2/ 450%");
+  expect(tile("Time spent")).toBe("Time spent6:00limit 10:00 (+25% extra time) · submitted when time ran out");
+  expect(tile("Result")).toBe("ResultBelow thresholdsProvisional. Review the answers before deciding.");
+  expect(tile("Submitted")).toMatch(/^Submitted.+started .+$/);
+
+  expect(screen.getByText("City")).toBeVisible();
+  expect(screen.getByText("Cluj")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Thresholds" })).toBeVisible();
+  expect(screen.getByText("Total 2 points, minimum 3")).toBeVisible();
+  expect(screen.getByText("Sample thresholds only.")).toBeVisible();
+
+  const sections = screen.getByRole("table");
+  const [, a, b] = within(sections).getAllByRole("row") as [HTMLElement, HTMLElement, HTMLElement];
+  expect(within(a).getAllByRole("cell").map((c) => c.textContent)).toEqual(["A · Reading", "2 / 2", "1 of 1", "3:45 time out", "3:45"]);
+  expect(within(b).getAllByRole("cell").map((c) => c.textContent)).toEqual(["B · Design", "0 / 2", "0 of 1", "2:15", "—"]);
+
+  const answersA = screen.getByText("A · Reading", { selector: "summary *" }).closest("details")!;
+  expect(within(answersA).getByText("Correct", { selector: ".vh" })).toBeInTheDocument();
+  expect(within(answersA).getByText("time on question 1:15")).toBeInTheDocument();
+  expect(answersA).toHaveTextContent("Because x is true.");
+  const answersB = screen.getByText("B · Design", { selector: "summary *" }).closest("details")!;
+  expect(within(answersB).getByText("Incorrect", { selector: ".vh" })).toBeInTheDocument();
+  expect(text(answersB)).toContain("Flagged");
+  expect(answersB).toHaveTextContent("Answer x");
+  expect(answersB).toHaveTextContent("Correct y");
+
+  expect(screen.getByRole("heading", { name: "Previous attempts" })).toBeVisible();
+  expect(screen.getByRole("link", { name: /1 \/ 4/ })).toHaveAttribute("href", "/app/evaluations/att0");
+});
+
+it("saving a decision sends it and shows who saved it", async () => {
+  const user = userEvent.setup();
+  const saved: ReviewView = { decision: "hold", note: "Ask about B", decidedBy: "Ada Owner", decidedAt: start + 3_600_000 };
+  const calls = setup(detail(), { "PUT /api/evaluations/att1/review": () => json(saved) });
+  expect(await screen.findByText("Not decided yet.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Clear decision" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Save decision" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose Advance, Hold or Reject first.");
+  expect(calls).toEqual([]);
+
+  await user.click(screen.getByRole("radio", { name: "Hold" }));
+  await user.type(screen.getByRole("textbox", { name: "Notes for the hiring team" }), "  Ask about B ");
+  await user.click(screen.getByRole("button", { name: "Save decision" }));
+  expect(calls).toEqual([{ method: "PUT", url: "/api/evaluations/att1/review", body: { decision: "hold", note: "Ask about B" } }]);
+  expect(await screen.findByText(/^Last saved .+ by Ada Owner\.$/)).toBeVisible();
+  expect(screen.getByRole("status")).toHaveTextContent("Decision saved");
+  expect(screen.getByRole("button", { name: "Clear decision" })).toBeVisible();
+});
+
+it("clear decision removes it", async () => {
+  const user = userEvent.setup();
+  const review: ReviewView = { decision: "reject", note: "Weak on B", decidedBy: "Ada Owner", decidedAt: start + 3_600_000 };
+  const calls = setup(detail({ review }), {
+    "DELETE /api/evaluations/att1/review": () => new Response(null, { status: 204 }),
+  });
+  expect(await screen.findByRole("radio", { name: "Reject" })).toBeChecked();
+  expect(screen.getByRole("textbox", { name: "Notes for the hiring team" })).toHaveValue("Weak on B");
+  await user.click(screen.getByRole("button", { name: "Clear decision" }));
+  expect(calls).toEqual([{ method: "DELETE", url: "/api/evaluations/att1/review", body: undefined }]);
+  expect(await screen.findByText("Not decided yet.")).toBeVisible();
+  expect(screen.getByRole("radio", { name: "Reject" })).not.toBeChecked();
+  expect(screen.getByRole("textbox", { name: "Notes for the hiring team" })).toHaveValue("");
+  expect(screen.queryByRole("button", { name: "Clear decision" })).toBeNull();
+  expect(screen.getByRole("status")).toHaveTextContent("Decision cleared");
+});
+
+it("allow retake asks in the app dialog", async () => {
+  const user = userEvent.setup();
+  const confirm = vi.spyOn(window, "confirm");
+  const calls = setup(detail({ canRetake: true }), { "POST /api/invitations/inv1/retake": () => json({}) });
+  await user.click(await screen.findByRole("button", { name: "Allow retake" }));
+  const dialog = screen.getByRole("dialog", { name: "Allow retake" });
+  expect(dialog).toHaveTextContent(
+    "Allow Ana Pop to take Backend round again? The earlier attempt is kept and the new one counts as a candidate this month.",
+  );
+  await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(calls).toEqual([]);
+
+  await user.click(screen.getByRole("button", { name: "Allow retake" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Allow retake" }));
+  expect(calls).toEqual([{ method: "POST", url: "/api/invitations/inv1/retake", body: undefined }]);
+  expect(await screen.findByText("Ana Pop can take Backend round again.")).toBeVisible();
+  expect(await screen.findByRole("heading", { level: 1, name: "Ana Pop" })).toBeVisible();
+  await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Allow retake" })).toBeNull());
+  expect(confirm).not.toHaveBeenCalled();
+});
+
+it("activity lists the events with their section", async () => {
+  setup(detail());
+  const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
+  expect(text(card)).toContain("The candidate left the page 1 time (0:30 away), pasted 1 time.");
+  expect([...card.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+    "1:00Left the page · section A",
+    "1:30Came back · section A",
+    "3:20Pasted text · section B",
+  ]);
+  expect(card).toHaveTextContent(
+    "Candidates are told this is recorded. Leaving can have innocent reasons, such as a notification or a dropped connection: ask before drawing conclusions.",
+  );
+});
+
+it("a candidate who stayed on the page", async () => {
+  setup(detail({ events: [] }));
+  const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
+  expect(text(card)).toContain("The candidate stayed on the page the whole time.");
+  expect(card.querySelector("ul")).toBeNull();
+});
+
+it("the decision radios and notes have labels", async () => {
+  setup(detail());
+  const group = await screen.findByRole("radiogroup", { name: "Decision" });
+  expect(within(group).getAllByRole("radio").map((r) => r.getAttribute("value"))).toEqual(["advance", "hold", "reject"]);
+  for (const name of ["Advance", "Hold", "Reject"]) expect(within(group).getByRole("radio", { name })).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "Notes for the hiring team" })).toHaveAttribute("maxlength", "2000");
+});

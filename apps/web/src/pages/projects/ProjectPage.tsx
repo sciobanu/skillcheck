@@ -1,8 +1,9 @@
 import type { Question } from "@skillcheck/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { deleteProject, duplicateProject, getProject, updateProject, type ProjectDetail } from "../../api";
+import { EvaluationsTab } from "../evaluations/EvaluationsTab";
 import { AssessmentView } from "./AssessmentView";
 import { ProjectDialog } from "./ProjectDialog";
 import { QuestionDialog } from "./QuestionDialog";
@@ -16,6 +17,7 @@ export function ProjectPage() {
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState(false);
   const [question, setQuestion] = useState<Question>();
+  const [params, setParams] = useSearchParams();
 
   const saved = (p: ProjectDetail, text: string) => {
     qc.setQueryData(["project", p.id], p);
@@ -61,6 +63,12 @@ export function ProjectPage() {
   const file = p.assessment ? { ...p, assessment: p.assessment } : undefined;
   const editQuestion = question && file && file.assessment.sections.some((s) => s.questions.some((q) => q.id === question.id)) ? question : undefined;
   const section = editQuestion && file?.assessment.sections.find((s) => s.questions.some((q) => q.id === editQuestion.id));
+  const asked = params.get("tab");
+  const tab = asked === "evaluations" || asked === "assessment" ? asked : file ? "evaluations" : "assessment";
+  const tabs = [
+    ["evaluations", "Evaluations"],
+    ["assessment", "Assessment"],
+  ] as const;
 
   return (
     <>
@@ -84,15 +92,37 @@ export function ProjectPage() {
       </div>
       <p role="status" className="notice">{message}</p>
 
-      {file && (
-        <AssessmentView project={file} onEdit={setQuestion} />
-      )}
-      <UploadZone
-        key={p.id}
-        projectId={p.id}
-        replacing={!!file}
-        onUploaded={(saved_, text) => saved(saved_, text)}
-      />
+      <div className="tabs" role="tablist">
+        {tabs.map(([k, label]) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            id={`tab-${k}`}
+            aria-selected={tab === k}
+            aria-controls="tabpanel"
+            className={`tab${tab === k ? " on" : ""}`}
+            onClick={() => setParams({ tab: k }, { replace: true })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <section role="tabpanel" id="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {tab === "evaluations" ? (
+          <EvaluationsTab projectId={p.id} hasFile={!!file} />
+        ) : (
+          <>
+            {file && <AssessmentView project={file} onEdit={setQuestion} />}
+            <UploadZone
+              key={p.id}
+              projectId={p.id}
+              replacing={!!file}
+              onUploaded={(saved_, text) => saved(saved_, text)}
+            />
+          </>
+        )}
+      </section>
 
       {editing && (
         <ProjectDialog

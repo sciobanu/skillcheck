@@ -11,6 +11,7 @@ import { TakePage } from "./pages/TakePage";
 import { Verify } from "./pages/Verify";
 import { TestPage } from "./pages/take/TestPage";
 import { CandidatesPage } from "./pages/candidates/CandidatesPage";
+import { EvaluationPage } from "./pages/evaluations/EvaluationPage";
 import { PlatformPage } from "./pages/platform/PlatformPage";
 import { ProjectPage } from "./pages/projects/ProjectPage";
 import { ProjectsPage } from "./pages/projects/ProjectsPage";
@@ -34,6 +35,7 @@ export function App() {
       <Route path="/app" element={<AppShell />}>
         <Route index element={<ProjectsPage />} />
         <Route path="projects/:projectId" element={<ProjectPage />} />
+        <Route path="evaluations/:attemptId" element={<EvaluationPage />} />
         <Route path="candidates" element={<CandidatesPage />} />
         <Route path="members" element={<Members />} />
         <Route path="platform" element={<PlatformPage />} />

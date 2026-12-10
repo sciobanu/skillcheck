@@ -78,7 +78,7 @@ export function QuestionDialog({
   return (
     <Dialog open title={`Edit question ${question.id}`} onClose={onClose}>
       <form onSubmit={submit} noValidate>
-        <p className="muted small">{sectionLabel}. Candidates who already started keep the version they started with.</p>
+        <p className="muted small">{sectionLabel}. Changes apply to attempts that start after you save. Attempts already started or submitted keep the version they started with and are not re-scored.</p>
         <label className="tf">
           <span>Question</span>
           <textarea rows={4} value={title} onChange={(e) => setTitle(e.target.value)} />
