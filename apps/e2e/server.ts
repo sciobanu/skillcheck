@@ -1,6 +1,6 @@
 /**
  * The app for the end-to-end test: a throwaway Postgres container, emails kept in memory and the built web app,
- * on http://localhost:4310. `GET /__e2e/mail?to=<email>` returns the latest email to that address; the route
+ * on http://127.0.0.1:4310. `GET /__e2e/mail?to=<email>` returns the latest email to that address; the route
  * exists only here.
  */
 import { fileURLToPath } from "node:url";
@@ -19,7 +19,7 @@ const app = buildApp({
   config: {
     ...testConfig,
     port: PORT,
-    appUrl: `http://localhost:${PORT}`,
+    appUrl: `http://127.0.0.1:${PORT}`,
     webDist: fileURLToPath(new URL("../web/dist", import.meta.url)),
   },
   // A test clock that follows the real one.
@@ -48,4 +48,4 @@ process.on("SIGTERM", () => {
     );
 });
 
-await app.listen({ port: PORT, host: "localhost" });
+await app.listen({ port: PORT, host: "127.0.0.1" });

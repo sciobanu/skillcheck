@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const BASE_URL = "http://localhost:4310";
+const BASE_URL = "http://127.0.0.1:4310";
 
 export default defineConfig({
   testDir: "tests",
