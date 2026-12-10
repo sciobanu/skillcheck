@@ -70,7 +70,7 @@ afterEach(() => {
   document.documentElement.classList.remove("lg");
 });
 
-type Call = { method: string; url: string; body: any };
+type Call = { method: string; url: string; body: any; keepalive?: boolean };
 type Handler = (c: Call) => Response | undefined;
 
 /** Opens the test page against a fake server whose attempt is `state.view`. */
@@ -79,7 +79,12 @@ function open(start: AttemptView, handler: Handler = () => undefined) {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
-      const c: Call = { method: init?.method ?? "GET", url, body: init?.body ? JSON.parse(String(init.body)) : undefined };
+      const c: Call = {
+        method: init?.method ?? "GET",
+        url,
+        body: init?.body ? JSON.parse(String(init.body)) : undefined,
+        keepalive: init?.keepalive,
+      };
       state.calls.push(c);
       const custom = handler(c);
       if (custom) return custom;
@@ -164,6 +169,16 @@ it("keys 1–9 choose an option of the focused question", async () => {
   await waitFor(() => expect(saves(s).at(-1)!.body.answers).toEqual({ q3: ["No"] }));
   await u.keyboard("9");
   expect(screen.getByRole("radio", { name: /No/ })).toBeChecked();
+});
+
+it("clicking a question card lets keys 1–9 choose", async () => {
+  const s = open(attempt());
+  const u = user();
+  await u.click(await screen.findByText("Is this the third?"));
+  expect(screen.getByRole("group", { name: /Is this the third\?/ })).toHaveFocus();
+  await u.keyboard("2");
+  expect(screen.getByRole("radio", { name: /No/ })).toBeChecked();
+  await waitFor(() => expect(saves(s).at(-1)!.body.answers).toEqual({ q3: ["No"] }));
 });
 
 it("flagging marks the navigator", async () => {
@@ -303,4 +318,17 @@ it("timers, questions and flags have accessible names", async () => {
   await u.click(size);
   expect(size).toHaveAttribute("aria-pressed", "true");
   expect(document.documentElement).toHaveClass("lg");
+});
+
+it("page hide sends events with keepalive", async () => {
+  const s = open(attempt());
+  await screen.findByText("Section 1 of 2");
+  act(() => {
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("pagehide"));
+  });
+  await waitFor(() => expect(s.calls.filter((c) => c.url.endsWith("/events"))).toHaveLength(1));
+  const sent = s.calls.find((c) => c.url.endsWith("/events"))!;
+  expect(sent.keepalive).toBe(true);
+  expect(sent.body.events.map((e: { k: string }) => e.k)).toEqual(["leave"]);
 });

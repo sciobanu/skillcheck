@@ -124,8 +124,8 @@ export function Intro({ token, take, preview }: Props) {
               </tr>
             </thead>
             <tbody>
-              {intro.sections.map((s) => (
-                <tr key={s.title}>
+              {intro.sections.map((s, i) => (
+                <tr key={i}>
                   <td>{s.title}</td>
                   <td className="n">{s.questionCount}</td>
                   <td className="n">{s.timeLimitMinutes ? minutes(s.timeLimitMinutes, timeFactor) : "—"}</td>

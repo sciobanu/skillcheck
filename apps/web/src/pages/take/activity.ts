@@ -8,11 +8,12 @@ const SEND_EVERY_MS = 3000;
 /**
  * Records leaving and returning to the page, copy and paste, the way the prototype's `logEv` does:
  * a `leave` right after a `leave` and a `return` that doesn't follow a `leave` are dropped,
- * and at most 400 events are kept per page. Events are sent in batches every few seconds and when the page is hidden.
+ * and at most 400 events are kept per page. Events are sent in batches every few seconds and when the page is hidden,
+ * then with `keepalive` so the last batch still arrives when the tab is closing.
  */
 export function useActivity(
   enabled: boolean,
-  send: (events: ActivityEvent[]) => Promise<void>,
+  send: (events: ActivityEvent[], init?: { keepalive?: boolean }) => Promise<void>,
   now: () => number,
 ) {
   const r = useRef({ buffer: [] as ActivityEvent[], last: null as ActivityEvent["k"] | null, count: 0, sending: false });
@@ -23,12 +24,12 @@ export function useActivity(
     if (!enabled) return;
     const s = r.current;
 
-    const flush = async () => {
+    const flush = async (keepalive = false) => {
       if (s.sending || !s.buffer.length) return;
       s.sending = true;
       const batch = s.buffer.splice(0, BATCH);
       try {
-        await io.current.send(batch);
+        await io.current.send(batch, keepalive ? { keepalive } : undefined);
       } catch {
         s.buffer.unshift(...batch);
       } finally {
@@ -46,13 +47,13 @@ export function useActivity(
 
     const onVisibility = () => {
       log(document.hidden ? "leave" : "return");
-      if (document.hidden) void flush();
+      if (document.hidden) void flush(true);
     };
     const onBlur = () => log("leave");
     const onFocus = () => log("return");
     const onCopy = () => log("copy");
     const onPaste = () => log("paste");
-    const onHide = () => void flush();
+    const onHide = () => void flush(true);
 
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);

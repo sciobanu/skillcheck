@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AttemptView } from "../src/api";
-import { serverDriver, useAttempt } from "../src/pages/take/useAttempt";
+import { serverDriver, useAttempt, useStoredAnswers } from "../src/pages/take/useAttempt";
 
 const NOW = Date.UTC(2026, 11, 9, 10, 0, 0);
 const MIN = 60_000;
@@ -350,4 +350,60 @@ it("sends the time spent per question since the last save", async () => {
   expect(times.q1).toBeLessThan(5000);
   expect(times.q2).toBeGreaterThanOrEqual(2000);
   expect(times.q2).toBeLessThan(3000);
+});
+
+it("a second late notice adds its questions", async () => {
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, url, body });
+      if (method === "PUT") return json({ accepted: [], rejected: Object.keys(body.answers), view: attempt() });
+      return json(attempt());
+    }),
+  );
+  const { result } = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(result.current.view).not.toBeNull());
+
+  act(() => result.current.answer("q2", ["2"]));
+  await waitFor(() => expect(result.current.late).toBe("1 answer arrived after the time limit and did not count: question 2."));
+  act(() => result.current.answer("q1", ["7"]));
+  await waitFor(() =>
+    expect(result.current.late).toBe("2 answers arrived after the time limit and did not count: questions 1, 2."),
+  );
+  act(() => result.current.answer("q1", ["4"]));
+  await waitFor(() => expect(saves(calls)).toHaveLength(3));
+  expect(result.current.late).toBe("2 answers arrived after the time limit and did not count: questions 1, 2.");
+});
+
+it("reads the device queue once", async () => {
+  const store = () =>
+    localStorage.setItem(
+      "vettora-answers:tok123",
+      JSON.stringify([{ attempt: STARTED, sectionIndex: 0, answers: { q2: ["2"] }, times: {}, numbers: { q2: 2 } }]),
+    );
+  const calls = server(() => attempt());
+  const getItem = vi.spyOn(Storage.prototype, "getItem");
+  const reads = () => getItem.mock.calls.filter(([k]) => k === "vettora-answers:tok123").length;
+
+  store();
+  const a = renderHook(() => useAttempt(serverDriver("tok123"), () => {}));
+  await waitFor(() => expect(saves(calls)).toHaveLength(1));
+  act(() => a.result.current.answer("q1", ["7"]));
+  a.rerender();
+  a.rerender();
+  await waitFor(() => expect(saves(calls)).toHaveLength(2));
+  expect(reads()).toBe(1);
+  a.unmount();
+
+  getItem.mockClear();
+  store();
+  const b = renderHook(() => useStoredAnswers(serverDriver("tok123"), STARTED));
+  b.rerender();
+  b.rerender();
+  await waitFor(() => expect(saves(calls)).toHaveLength(3));
+  b.rerender();
+  expect(reads()).toBe(1);
 });

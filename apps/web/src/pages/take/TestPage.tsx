@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { getTake, type AttemptView } from "../../api";
 import { useBrand } from "../../theme/palette";
@@ -50,7 +50,7 @@ function ServerTest() {
       />
     ) : (
       <AuthCard title="Assessment">
-        <p role="status">Loading…</p>
+        {take.isError ? <p>Your answers were submitted. You can close this page.</p> : <p role="status">Loading…</p>}
       </AuthCard>
     );
   return <Test driver={driver} done={done} logoUrl={take.data?.logoUrl ?? null} />;
@@ -171,6 +171,12 @@ function Test({
     q?.querySelector("input")?.focus({ preventScroll: true });
   };
 
+  // A click anywhere in a card that leaves the focus outside it (text, code, Safari's unfocused options) focuses
+  // the card, so keys 1–9 choose its options.
+  const onCardClick = (e: MouseEvent<HTMLFieldSetElement>) => {
+    if (!e.currentTarget.contains(document.activeElement)) e.currentTarget.focus({ preventScroll: true });
+  };
+
   const onKey = (e: KeyboardEvent<HTMLFieldSetElement>) => {
     if (!/^[1-9]$/.test(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
     const input = e.currentTarget.querySelectorAll("input")[Number(e.key) - 1];
@@ -259,7 +265,15 @@ function Test({
             const choose = (o: string, checked: boolean) =>
               a.answer(q.id, checkbox ? q.options.filter((x) => (x === o ? checked : given.includes(x))) : [o]);
             return (
-              <fieldset key={q.id} className="card q" id={`q-${i}`} onKeyDown={onKey} onFocus={() => a.focus(q.id)}>
+              <fieldset
+                key={q.id}
+                className="card q"
+                id={`q-${i}`}
+                tabIndex={-1}
+                onClick={onCardClick}
+                onKeyDown={onKey}
+                onFocus={() => a.focus(q.id)}
+              >
                 <legend>
                   <span className="qn">{i + 1}</span>
                   <span className="pre">{q.title}</span>

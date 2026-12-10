@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -19,12 +19,12 @@ function Probe() {
   return <span data-testid="location">{useLocation().pathname}</span>;
 }
 
-function open(res: Response | ((url: string, init?: RequestInit) => Response)) {
+function open(res: Response | ((url: string, init?: RequestInit) => Response | Promise<Response>), path = "/a/tok123") {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => (typeof res === "function" ? res(url, init) : res));
   vi.stubGlobal("fetch", fetchMock);
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={["/a/tok123"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+      <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <App />
         <Probe />
       </MemoryRouter>
@@ -59,9 +59,10 @@ it("says the assessment is closed", async () => {
   expect(await screen.findByText("This assessment is closed.")).toBeVisible();
 });
 
-it("says the assessment is unavailable", async () => {
+it("unavailable shows its message", async () => {
   open(json(view("unavailable")));
   expect(await screen.findByText("This assessment isn't available right now. The hiring team has been told.")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Backend round" })).toBeVisible();
 });
 
 it("shows the API's message for an unknown link", async () => {
@@ -248,4 +249,95 @@ it("an empty brand colour means the default brand", async () => {
   await screen.findByRole("heading", { name: "Backend screening" });
   expect(document.querySelector(".hero .brandmark img")).toBeNull();
   expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette(DEFAULT_BRAND).pr.join(",")})`);
+});
+
+const STARTED = 1_000_000;
+const entry = (sectionIndex: number, id: string, number: number, attempt = STARTED) => ({
+  attempt,
+  sectionIndex,
+  answers: { [id]: ["B"] },
+  times: {},
+  numbers: { [id]: number },
+});
+const submitted = (): TakeView => ({ ...view("submitted"), submittedAt: 2, autoSubmitted: true, startedAt: STARTED });
+const puts = (f: ReturnType<typeof open>) => f.mock.calls.filter(([, i]) => i?.method === "PUT");
+
+it("thank-you sends answers left on the device and names late ones", async () => {
+  localStorage.setItem("vettora-answers:tok123", JSON.stringify([entry(0, "q2", 2), entry(1, "q4", 4)]));
+  const fetchMock = open((_u, init) => {
+    if (init?.method !== "PUT") return json(submitted());
+    const ids = Object.keys(JSON.parse(init.body as string).answers as object);
+    return json({ accepted: [], rejected: ids, view: {} });
+  });
+  expect(await screen.findByRole("heading", { name: "Thank you, Ana!" })).toBeVisible();
+  expect(
+    await screen.findByText("2 answers arrived after the time limit and did not count: questions 2, 4."),
+  ).toBeVisible();
+  expect(puts(fetchMock)).toHaveLength(2);
+  expect(localStorage.getItem("vettora-answers:tok123")).toBeNull();
+});
+
+it("thank-you retries sending when back online", async () => {
+  localStorage.setItem("vettora-answers:tok123", JSON.stringify([entry(1, "q4", 4)]));
+  let down = true;
+  const fetchMock = open((_u, init) => {
+    if (init?.method !== "PUT") return json(submitted());
+    if (down) throw new TypeError("network");
+    return json({ accepted: ["q4"], rejected: [], view: {} });
+  });
+  expect(await screen.findByRole("heading", { name: "Thank you, Ana!" })).toBeVisible();
+  await waitFor(() => expect(puts(fetchMock)).toHaveLength(1));
+  expect(JSON.parse(localStorage.getItem("vettora-answers:tok123") ?? "[]")).toEqual([
+    expect.objectContaining({ attempt: STARTED, sectionIndex: 1, answers: { q4: ["B"] } }),
+  ]);
+
+  down = false;
+  act(() => window.dispatchEvent(new Event("online")));
+  await waitFor(() => expect(localStorage.getItem("vettora-answers:tok123")).toBeNull());
+  expect(puts(fetchMock)).toHaveLength(2);
+  expect(JSON.parse(puts(fetchMock)[1]![1]!.body as string)).toMatchObject({ sectionIndex: 1, offline: true });
+});
+
+it("thank-you shows a fallback when the take view fails", async () => {
+  open((url) =>
+    url === "/api/take/tok123"
+      ? json({ error: "Something went wrong." }, 500)
+      : json({
+          status: "submitted",
+          serverNow: STARTED + 1,
+          sectionIndex: 0,
+          section: null,
+          deadlines: null,
+          answers: {},
+          flags: [],
+          submittedAt: STARTED + 1,
+          autoSubmitted: false,
+          startedAt: STARTED,
+        }),
+  "/a/tok123/test",
+  );
+  expect(await screen.findByText("Your answers were submitted. You can close this page.")).toBeVisible();
+  expect(screen.queryByText("Loading…")).toBeNull();
+});
+
+it("a retake sends the earlier attempt's saved answers before the intro", async () => {
+  localStorage.setItem("vettora-answers:tok123", JSON.stringify([entry(1, "q4", 4)]));
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  const fetchMock = open(async (url, init) => {
+    if (init?.method === "PUT") {
+      await held;
+      return json({ accepted: ["q4"], rejected: [], view: {} });
+    }
+    if (url === "/api/take/tok123/attempt") return json({ status: "submitted", startedAt: STARTED });
+    return json(available());
+  });
+  await waitFor(() => expect(fetchMock.mock.calls.some(([, i]) => i?.method === "PUT")).toBe(true));
+  expect(screen.queryByRole("heading", { name: "Backend screening" })).toBeNull();
+  release();
+  expect(await screen.findByRole("heading", { name: "Backend screening" })).toBeVisible();
+  const put = fetchMock.mock.calls.find(([, i]) => i?.method === "PUT")!;
+  expect(put[0]).toBe("/api/take/tok123/answers");
+  expect(JSON.parse(put[1]!.body as string)).toMatchObject({ sectionIndex: 1, offline: true, answers: { q4: ["B"] } });
+  expect(localStorage.getItem("vettora-answers:tok123")).toBeNull();
 });

@@ -20,10 +20,12 @@ export class ApiError extends Error {
   }
 }
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+/** `keepalive` lets the request finish after the page is closed. */
+export async function request<T>(method: string, path: string, body?: unknown, init?: { keepalive?: boolean }): Promise<T> {
   let res: Response;
   try {
     res = await fetch(path, {
+      ...init,
       method,
       credentials: "same-origin",
       headers: body === undefined ? undefined : { "content-type": "application/json" },
@@ -245,8 +247,8 @@ export const saveAnswers = (
 ) => request<SaveAnswersResult>("PUT", takePath(token, "/answers"), b);
 export const setFlag = (token: string, b: { questionId: string; flagged: boolean }) =>
   request<AttemptView>("PUT", takePath(token, "/flags"), b);
-export const sendEvents = (token: string, events: ActivityEvent[]) =>
-  request<void>("POST", takePath(token, "/events"), { events });
+export const sendEvents = (token: string, events: ActivityEvent[], init?: { keepalive?: boolean }) =>
+  request<void>("POST", takePath(token, "/events"), { events }, init);
 export const nextSection = (token: string, sectionIndex: number) =>
   request<AttemptView>("POST", takePath(token, "/next"), { sectionIndex });
 export const submitAttempt = (token: string, sectionIndex: number) =>

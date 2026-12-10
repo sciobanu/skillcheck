@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
   ApiError,
   getAttempt,
@@ -24,7 +24,7 @@ export type AttemptDriver = {
   load(): Promise<AttemptView>;
   save(body: SaveBody): Promise<SaveAnswersResult>;
   flag(body: { questionId: string; flagged: boolean }): Promise<AttemptView>;
-  events(events: ActivityEvent[]): Promise<void>;
+  events(events: ActivityEvent[], init?: { keepalive?: boolean }): Promise<void>;
   next(sectionIndex: number): Promise<AttemptView>;
   submit(sectionIndex: number): Promise<AttemptView>;
   /** `localStorage` key for answers not yet saved; without one nothing is kept on the device. */
@@ -35,7 +35,7 @@ export const serverDriver = (token: string): AttemptDriver => ({
   load: () => getAttempt(token),
   save: (b) => saveAnswers(token, b),
   flag: (b) => setFlag(token, b),
-  events: (e) => sendEvents(token, e),
+  events: (e, init) => sendEvents(token, e, init),
   next: (i) => nextSection(token, i),
   submit: (i) => submitAttempt(token, i),
   queueKey: queueKeyOf(token),
@@ -118,6 +118,12 @@ function writeQueue(key: string | undefined, q: Entry[]) {
 /** Forgets whatever an earlier attempt left on the device for this link (a new attempt starts clean). */
 export const forgetStored = (token: string) => writeQueue(queueKeyOf(token), []);
 
+/** Whether this device still holds answers for the link. */
+export const hasStored = (token: string) => readQueue(queueKeyOf(token)).length > 0;
+
+/** Refused for good (e.g. the link no longer works): retrying can't help. */
+const refused = (err: unknown) => err instanceof ApiError && err.status >= 400 && err.status < 500;
+
 /**
  * Sends the answers this device still holds for a submitted attempt (the page was closed while offline), with the
  * offline grace; the server decides whether they still count. Entries of other attempts are dropped; entries that
@@ -132,10 +138,73 @@ export async function sendStored(driver: AttemptDriver, attempt: number): Promis
     try {
       await driver.save({ sectionIndex: e.sectionIndex, offline: true, answers: e.answers, times: e.times });
     } catch (err) {
-      if (!(err instanceof ApiError && err.status >= 400 && err.status < 500)) left.push(e);
+      if (!refused(err)) left.push(e);
     }
   }
   if (left.length) writeQueue(key, mergeAll(readQueue(key), left));
+}
+
+/** The question numbers of the late-answer notice shown so far with those `e` adds, each once and in order. */
+const addLate = (shown: number[], e: Entry, rejected: string[]) =>
+  [...new Set([...shown, ...rejected.map((id) => e.numbers[id] ?? 0).filter(Boolean)])].sort((a, b) => a - b);
+
+/** A ref whose initial value is built on the first render only. */
+function useLazyRef<T>(init: () => T): MutableRefObject<T> {
+  const r = useRef<T | null>(null);
+  if (r.current === null) r.current = init();
+  return r as MutableRefObject<T>;
+}
+
+/**
+ * The thank-you page's sender for answers this device still holds for the submitted `attempt` (the page was closed
+ * while offline): read from the device once, sent with the offline grace, and retried when back online and every
+ * 5 s until none are left; the server decides whether they still count. Entries of other attempts are dropped.
+ * Returns the late-answer notice for those the server refused, or null.
+ */
+export function useStoredAnswers(driver: AttemptDriver | undefined, attempt: number | undefined): string | null {
+  const [late, setLate] = useState<string | null>(null);
+  const io = useRef(driver);
+  io.current = driver;
+  const r = useLazyRef(() => ({
+    queue: driver && attempt !== undefined ? readQueue(driver.queueKey).filter((e) => e.attempt === attempt) : [],
+    late: [] as number[],
+    sending: false,
+  }));
+
+  useEffect(() => {
+    const s = r.current;
+    const d = io.current;
+    if (!d) return;
+    const send = async () => {
+      if (s.sending || !s.queue.length) return;
+      s.sending = true;
+      for (const e of [...s.queue]) {
+        try {
+          const res = await d.save({ sectionIndex: e.sectionIndex, offline: true, answers: e.answers, times: e.times });
+          if (res.rejected.length) {
+            s.late = addLate(s.late, e, res.rejected);
+            setLate(lateNotice(s.late));
+          }
+        } catch (err) {
+          if (!refused(err)) continue; // stays for the next try
+        }
+        s.queue = s.queue.filter((x) => x !== e);
+        writeQueue(d.queueKey, s.queue);
+      }
+      s.sending = false;
+    };
+    writeQueue(d.queueKey, s.queue); // drops what other attempts left behind
+    void send();
+    const onOnline = () => void send();
+    window.addEventListener("online", onOnline);
+    const retry = setInterval(onOnline, RETRY_MS);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      clearInterval(retry);
+    };
+  }, [r]);
+
+  return late;
 }
 
 export function lateNotice(numbers: number[]): string {
@@ -161,7 +230,7 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
 
   const io = useRef({ driver, notify });
   io.current = { driver, notify };
-  const r = useRef({
+  const r = useLazyRef(() => ({
     view: null as AttemptView | null,
     offset: 0,
     /** Filled from the device once the first view names the attempt (see the first load). */
@@ -180,7 +249,9 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
     serverFlags: [] as string[],
     flagWish: new Map<string, { flagged: boolean; seq: number }>(),
     flagSeq: 0,
-  });
+    /** The question numbers the late-answer notice names so far. */
+    late: [] as number[],
+  }));
 
   const serverNow = useCallback(() => Date.now() + r.current.offset, []);
 
@@ -256,15 +327,15 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
             times: e.times,
           });
         } catch (err) {
-          // Refused for good (e.g. the link no longer works): retrying can't help.
-          if (err instanceof ApiError && err.status >= 400 && err.status < 500) continue;
+          if (refused(err)) continue;
           s.queue = mergeAll(batch.slice(i), s.queue);
           markOffline(true);
           return;
         }
         s.inflight = batch.slice(i + 1);
         if (res.rejected.length) {
-          setLate(lateNotice(res.rejected.map((id) => e.numbers[id] ?? 0).filter(Boolean).sort((a, b) => a - b)));
+          s.late = addLate(s.late, e, res.rejected);
+          setLate(lateNotice(s.late));
         }
         apply(res.view, true);
       }

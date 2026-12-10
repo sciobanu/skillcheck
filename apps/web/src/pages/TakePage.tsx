@@ -1,23 +1,40 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { getTake } from "../api";
 import { useBrand } from "../theme/palette";
 import { AuthCard, FormError } from "./AuthCard";
 import { Intro } from "./take/Intro";
 import { ThankYou } from "./take/ThankYou";
-import { sendStored, serverDriver } from "./take/useAttempt";
+import { forgetStored, hasStored, sendStored, serverDriver } from "./take/useAttempt";
+
+const UNAVAILABLE = "This assessment isn't available right now. The hiring team has been told.";
 
 export function TakePage() {
   const { token = "" } = useParams();
+  const driver = useMemo(() => serverDriver(token), [token]);
   const take = useQuery({ queryKey: ["take", token], queryFn: () => getTake(token), retry: false });
-  const submittedStart = take.data?.state === "submitted" ? take.data.startedAt : null;
   useBrand(take.data?.brandColor);
 
-  // Closed while offline and reopened after the time ran out: what the device still holds goes out now.
+  // A retake allowed within the grace minute: the earlier attempt's answers still on this device go out before the
+  // new intro, then the device forgets them.
+  const [earlier, setEarlier] = useState(() => hasStored(token));
+  const available = take.data?.state === "available";
   useEffect(() => {
-    if (submittedStart !== null) void sendStored(serverDriver(token), submittedStart);
-  }, [token, submittedStart]);
+    if (!available || !earlier) return;
+    let live = true;
+    driver
+      .load()
+      .then((v) => sendStored(driver, v.startedAt))
+      .catch(() => {})
+      .finally(() => {
+        forgetStored(token);
+        if (live) setEarlier(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [available, earlier, driver, token]);
 
   if (take.isError) {
     return (
@@ -26,7 +43,7 @@ export function TakePage() {
       </AuthCard>
     );
   }
-  if (!take.data) {
+  if (!take.data || (available && earlier)) {
     return (
       <AuthCard title="Assessment">
         <p role="status">Loading…</p>
@@ -43,15 +60,20 @@ export function TakePage() {
         logoUrl={view.logoUrl}
         candidateName={view.candidateName}
         autoSubmitted={view.autoSubmitted}
+        // Closed while offline and reopened after the time ran out: what the device still holds goes out now.
+        stored={view.startedAt === null ? undefined : { driver, attempt: view.startedAt }}
       />
     );
   }
   if (state === "available" && view.intro) return <Intro token={token} take={{ ...view, intro: view.intro }} />;
 
+  // `available` without an intro has nothing to start.
   const text = {
+    available: UNAVAILABLE,
     expired: `This link has expired. Ask ${workspaceName} for a new one.`,
     closed: "This assessment is closed.",
-  }[state as "expired" | "closed"] ?? "This assessment isn't available right now. The hiring team has been told.";
+    unavailable: UNAVAILABLE,
+  }[state];
   return (
     <AuthCard title={projectName} intro={workspaceName}>
       <p>{text}</p>
