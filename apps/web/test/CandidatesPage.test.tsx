@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { CandidateView, InvitationView, ProjectSummary, Usage } from "../src/api";
 
@@ -19,6 +19,7 @@ const invitation = (over: Partial<InvitationView> & { id: string; projectId: str
   retakesLeft: 1,
   score: null,
   submittedAt: null,
+  decision: null,
   ...over,
 });
 const candidate = (over: Partial<CandidateView> & { id: string; name: string; email: string }): CandidateView => ({
@@ -99,10 +100,6 @@ const ana = candidate({
 });
 const bob = candidate({ id: "c2", name: "Bob Ionescu", email: "bob@example.test" });
 
-beforeEach(() => {
-  vi.stubGlobal("confirm", vi.fn(() => true));
-});
-
 it("lists candidates with their invitations and the usage line", async () => {
   setup({ candidates: [ana, bob] });
 
@@ -171,7 +168,7 @@ it("new candidate creates and invites the ticked projects", async () => {
   expect(within(dialog).getByText("An accommodation, for example for dyslexia.")).toBeVisible();
   await userEvent.type(within(dialog).getByLabelText("Full name"), "  Cora Dima ");
   await userEvent.type(within(dialog).getByLabelText("Email"), "cora@example.test");
-  await userEvent.selectOptions(within(dialog).getByLabelText("Extra time"), "+50 %");
+  await userEvent.selectOptions(within(dialog).getByLabelText("Extra time"), "+50%");
   await userEvent.click(within(dialog).getByRole("checkbox", { name: "Sales round" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
 
@@ -247,7 +244,9 @@ it("resends an email and cancels an invitation after confirming", async () => {
 
   await userEvent.click(screen.getByRole("button", { name: "Backend round" }));
   await userEvent.click(screen.getByRole("menuitem", { name: "Cancel invitation" }));
-  expect(confirm).toHaveBeenCalledWith("Cancel Backend round for Ana Popescu? The link stops working.");
+  const ask = await screen.findByRole("dialog", { name: "Cancel invitation" });
+  expect(within(ask).getByText("Cancel Backend round for Ana Popescu? The link stops working.")).toBeVisible();
+  await userEvent.click(within(ask).getByRole("button", { name: "Cancel invitation" }));
   await vi.waitFor(() => expect(calls.at(-1)).toEqual({ method: "DELETE", url: "/api/invitations/i1" }));
   expect(calls[0]).toMatchObject({ method: "POST", url: "/api/invitations/i2/resend" });
 });
@@ -255,7 +254,9 @@ it("resends an email and cancels an invitation after confirming", async () => {
 it("deletes a candidate after confirming", async () => {
   const calls = setup({ candidates: [bob], respond: () => new Response(null, { status: 204 }) });
   await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
-  expect(confirm).toHaveBeenCalledWith("Delete Bob Ionescu? Their invitations and results are deleted, and their links stop working.");
+  const ask = await screen.findByRole("dialog", { name: "Delete candidate" });
+  expect(within(ask).getByText("Delete Bob Ionescu? Their invitations and results are deleted, and their links stop working.")).toBeVisible();
+  await userEvent.click(within(ask).getByRole("button", { name: "Delete" }));
   await vi.waitFor(() => expect(calls).toEqual([{ method: "DELETE", url: "/api/candidates/c2" }]));
 });
 
@@ -347,7 +348,8 @@ it("shows in progress and submitted with the score", async () => {
   expect(screen.getByRole("button", { name: "Old round · last score 9/20" })).toBeVisible();
 });
 
-it("allow retake asks, calls the API and shows the status", async () => {
+it("allow retake asks in the app dialog, calls the API and shows the status", async () => {
+  vi.stubGlobal("confirm", vi.fn(() => true));
   const done = invitation({
     id: "i1",
     projectId: "p1",
@@ -365,9 +367,14 @@ it("allow retake asks, calls the API and shows the status", async () => {
   await userEvent.click(await screen.findByRole("button", { name: /Backend round/ }));
   await userEvent.click(screen.getByRole("menuitem", { name: "Allow retake" }));
 
-  expect(confirm).toHaveBeenCalledWith(
-    "Allow Ana Popescu to take Backend round again? The earlier attempt is kept and the new one counts as a candidate this month.",
-  );
+  const ask = await screen.findByRole("dialog", { name: "Allow retake" });
+  expect(
+    within(ask).getByText(
+      "Allow Ana Popescu to take Backend round again? The earlier attempt is kept and the new one counts as a candidate this month.",
+    ),
+  ).toBeVisible();
+  expect(window.confirm).not.toHaveBeenCalled();
+  await userEvent.click(within(ask).getByRole("button", { name: "Allow retake" }));
   expect(await screen.findByText("Ana Popescu can take Backend round again.")).toBeVisible();
   expect(calls).toEqual([{ method: "POST", url: "/api/invitations/i1/retake", body: undefined }]);
 });
@@ -390,4 +397,53 @@ it("offers no retake while one is waiting or the attempt is not finished", async
   expect(screen.queryByRole("menuitem", { name: "Allow retake" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: /Sales round/ }));
   expect(screen.queryByRole("menuitem", { name: "Allow retake" })).toBeNull();
+});
+
+it("shows the status with the score for to review", async () => {
+  const eve = candidate({
+    id: "c5",
+    name: "Eve Marin",
+    email: "eve@example.test",
+    invitations: [
+      invitation({ id: "i1", projectId: "p1", projectName: "Backend round", state: "submitted", attempts: 1, retakesLeft: 0, score: { total: 7, max: 10, result: "ok" } }),
+    ],
+  });
+  setup({ candidates: [eve] });
+  const row = (await screen.findByText("Eve Marin")).closest("tr")!;
+  expect(within(row).getByText("To review · 7/10")).toHaveAttribute("title", "Backend round: To review · 7/10");
+});
+
+it("the status filter narrows the table", async () => {
+  const eve = candidate({
+    id: "c5",
+    name: "Eve Marin",
+    email: "eve@example.test",
+    invitations: [invitation({ id: "i1", projectId: "p1", projectName: "Backend round", state: "submitted", attempts: 1, retakesLeft: 0, decision: "advance" })],
+  });
+  setup({ candidates: [ana, bob, eve] });
+  await screen.findByText("Ana Popescu");
+  const filter = screen.getByRole("combobox", { name: "Filter by status" });
+  expect(within(filter).getAllByRole("option").map((o) => o.textContent)).toEqual([
+    "Any status", "In progress", "To review", "Expired", "Invited", "Advanced", "On hold", "Rejected", "Not invited",
+  ]);
+
+  await userEvent.selectOptions(filter, "Not invited");
+  expect(screen.getByText("Bob Ionescu")).toBeVisible();
+  expect(screen.queryByText("Ana Popescu")).toBeNull();
+
+  await userEvent.selectOptions(filter, "Advanced");
+  expect(screen.getByText("Eve Marin")).toBeVisible();
+  expect(screen.queryByText("Bob Ionescu")).toBeNull();
+
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search candidates" }), "ana");
+  expect(screen.queryByText("Eve Marin")).toBeNull();
+  await userEvent.selectOptions(filter, "Any status");
+  expect(screen.getByText("Ana Popescu")).toBeVisible();
+});
+
+it("extra time is written without a space", async () => {
+  setup({ candidates: [] });
+  await userEvent.click(await screen.findByRole("button", { name: "New candidate" }));
+  const dialog = await screen.findByRole("dialog", { name: "New candidate" });
+  expect(within(dialog).getByRole("option", { name: "+25%" })).toBeVisible();
 });

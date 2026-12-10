@@ -2,8 +2,9 @@ import { asc, desc, eq, inArray } from "drizzle-orm";
 import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import type { Tx } from "../db/client.js";
-import { attempts, candidates, invitations, projects } from "../db/schema.js";
+import { attempts, candidates, invitations, projects, reviews } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
+import type { Decision } from "../evaluations/service.js";
 
 export type ExtraTime = 0 | 25 | 50 | 100;
 
@@ -19,6 +20,8 @@ export type InvitationView = {
   /** The latest submitted attempt. */
   score: { total: number; max: number; result: "ok" | "warn" | "fail" | null } | null;
   submittedAt: number | null;
+  /** The review of the latest submitted attempt. */
+  decision: Decision | null;
 };
 
 export type CandidateView = {
@@ -40,7 +43,7 @@ type InvitationRow = {
   attemptsAllowed: number;
 };
 /** The few attempt columns an invitation's view needs (never the drawn questions or answers). */
-type AttemptSummary = Pick<typeof attempts.$inferSelect, "invitationId" | "status" | "score" | "clock" | "createdAt">;
+type AttemptSummary = Pick<typeof attempts.$inferSelect, "id" | "invitationId" | "status" | "score" | "clock" | "createdAt">;
 
 export const MAX_NAME = 80;
 export const MAX_EMAIL = 254;
@@ -50,7 +53,12 @@ const notFound = () => new HttpError(404, "Candidate not found.");
 const emailTaken = () => new HttpError(409, "A candidate with this email already exists.");
 
 /** `mine` are the invitation's attempts, newest first. */
-export function toInvitationView(row: InvitationRow, mine: AttemptSummary[], now: number): InvitationView {
+export function toInvitationView(
+  row: InvitationRow,
+  mine: AttemptSummary[],
+  now: number,
+  decisions: Map<string, Decision> = new Map(),
+): InvitationView {
   const expiresAt = row.expiresAt.getTime();
   const lastSubmitted = mine.find((a) => a.status === "submitted");
   let state: InvitationView["state"];
@@ -68,6 +76,7 @@ export function toInvitationView(row: InvitationRow, mine: AttemptSummary[], now
     retakesLeft: Math.max(0, row.attemptsAllowed - mine.length),
     score: lastSubmitted?.score ?? null,
     submittedAt: lastSubmitted?.clock.submittedAt ?? null,
+    decision: (lastSubmitted && decisions.get(lastSubmitted.id)) || null,
   };
 }
 
@@ -76,6 +85,7 @@ export async function invitationViews(tx: Tx, rows: InvitationRow[], now: number
   if (rows.length === 0) return [];
   const all: AttemptSummary[] = await tx
     .select({
+      id: attempts.id,
       invitationId: attempts.invitationId,
       status: attempts.status,
       score: attempts.score,
@@ -90,11 +100,22 @@ export async function invitationViews(tx: Tx, rows: InvitationRow[], now: number
       ),
     )
     .orderBy(desc(attempts.createdAt));
+  // Only the latest submitted attempt of each invitation is reviewed in the view.
+  const latest = rows.flatMap((r) => {
+    const a = all.find((x) => x.invitationId === r.id && x.status === "submitted");
+    return a ? [a.id] : [];
+  });
+  const decided =
+    latest.length === 0
+      ? []
+      : await tx.select({ attemptId: reviews.attemptId, decision: reviews.decision }).from(reviews).where(inArray(reviews.attemptId, latest));
+  const decisions = new Map<string, Decision>(decided.map((d) => [d.attemptId, d.decision]));
   return rows.map((r) =>
     toInvitationView(
       r,
       all.filter((a) => a.invitationId === r.id),
       now,
+      decisions,
     ),
   );
 }

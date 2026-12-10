@@ -14,9 +14,9 @@ import { FormError } from "../AuthCard";
 
 const EXTRA_TIME: { value: ExtraTime; label: string }[] = [
   { value: 0, label: "None" },
-  { value: 25, label: "+25 %" },
-  { value: 50, label: "+50 %" },
-  { value: 100, label: "+100 %" },
+  { value: 25, label: "+25%" },
+  { value: 50, label: "+50%" },
+  { value: 100, label: "+100%" },
 ];
 
 /** Creates a candidate, or edits `candidate` when given, then syncs the ticked projects. Mounted only while open. */

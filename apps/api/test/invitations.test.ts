@@ -85,6 +85,7 @@ describe("invitations", () => {
       retakesLeft: 1,
       score: null,
       submittedAt: null,
+      decision: null,
     });
     expect(t.mailer.sent).toHaveLength(1);
     const mail = t.mailer.sent[0]!;

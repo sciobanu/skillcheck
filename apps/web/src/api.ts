@@ -144,6 +144,7 @@ export type InvitationView = {
   retakesLeft: number;
   score: { total: number; max: number; result: "ok" | "warn" | "fail" | null } | null;
   submittedAt: number | null;
+  decision: Decision | null;
 };
 export type CandidateView = {
   id: string;

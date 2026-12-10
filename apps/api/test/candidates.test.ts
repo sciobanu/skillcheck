@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { gradeAttempt } from "@skillcheck/engine";
-import { attempts, candidates, invitations, projects } from "../src/db/schema.js";
+import { attempts, candidates, invitations, projects, reviews, users } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 import { PASSWORD as TAKE_PASSWORD, supportFile, takeKit } from "./helpers/take.js";
 
@@ -9,7 +9,7 @@ type T = Awaited<ReturnType<typeof testApp>>;
 
 const PASSWORD = "correct horse battery";
 const NOT_FOUND = { error: "Candidate not found." };
-const NO_ATTEMPTS = { attempts: 0, retakesLeft: 1, score: null, submittedAt: null };
+const NO_ATTEMPTS = { attempts: 0, retakesLeft: 1, score: null, submittedAt: null, decision: null };
 const TAKEN = { error: "A candidate with this email already exists." };
 
 describe("candidates", () => {
@@ -225,6 +225,30 @@ describe("candidates", () => {
         retakesLeft: 1,
         score: { total: 3, max: 4, result: "ok" },
       });
+    });
+
+    it("an invitation shows the decision of its latest submitted attempt", async () => {
+      const s = await admin();
+      const submit = async (id: string, total: number) => {
+        const [row] = await t.adminDb.select().from(attempts).where(eq(attempts.id, id));
+        await t.adminDb
+          .update(attempts)
+          .set({ status: "submitted", clock: { ...row!.clock, status: "submitted", submittedAt: t.clock.now }, score: { total, max: 4, result: "ok" } })
+          .where(eq(attempts.id, id));
+      };
+      const id = (await kit.begin(s.token)).json().attemptId as string;
+      await submit(id, 3);
+      const [user] = await t.adminDb.select().from(users).where(eq(users.email, `prog${n}@example.com`));
+      await t.adminDb
+        .insert(reviews)
+        .values({ attemptId: id, workspaceId: s.workspaceId, decision: "advance", decidedBy: user!.id, decidedAt: new Date(t.clock.now) });
+      expect(await invitationOf(s.cookie)).toMatchObject({ state: "submitted", decision: "advance" });
+
+      // A retake submitted without a decision is the latest submitted attempt now.
+      t.clock.now += 1000;
+      await t.adminDb.update(invitations).set({ attemptsAllowed: 2 }).where(eq(invitations.id, s.invitationId));
+      await submit((await kit.begin(s.token)).json().attemptId as string, 1);
+      expect(await invitationOf(s.cookie)).toMatchObject({ state: "submitted", decision: null });
     });
 
     it("the list submits attempts whose time ran out", async () => {

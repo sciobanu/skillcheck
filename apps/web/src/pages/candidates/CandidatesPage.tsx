@@ -17,6 +17,19 @@ import { useMe } from "../../shell/useMe";
 import { CandidateDialog } from "./CandidateDialog";
 import { ImportDialog } from "./ImportDialog";
 import { InvitationChip } from "./InvitationChip";
+import { candidateStatus, STATUS_LABEL, STATUS_ORDER, type CandidateStatus } from "./status";
+import { ConfirmDialog } from "../../ui/ConfirmDialog";
+
+const TONE: Record<CandidateStatus, string> = {
+  in_progress: "pri",
+  to_review: "warn",
+  expired: "fail",
+  invited: "",
+  advance: "ok",
+  hold: "ter",
+  reject: "fail",
+  not_invited: "",
+};
 
 const monthName = (year: number, monthIndex: number) =>
   new Date(Date.UTC(year, monthIndex, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" });
@@ -40,6 +53,8 @@ export function CandidatesPage() {
   const qc = useQueryClient();
   const workspaceId = useMe().data?.currentWorkspaceId;
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<CandidateStatus | "">("");
+  const [asking, setAsking] = useState<{ title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null>(null);
   const [dialog, setDialog] = useState<{ candidate?: CandidateView } | null>(null);
   const [importing, setImporting] = useState(false);
   const [message, setMessage] = useState("");
@@ -101,7 +116,11 @@ export function CandidatesPage() {
 
   const needle = search.trim().toLowerCase();
   const all = candidates.data ?? [];
-  const shown = all.filter((c) => !needle || c.name.toLowerCase().includes(needle) || c.email.toLowerCase().includes(needle));
+  const shown = all.filter(
+    (c) =>
+      (!needle || c.name.toLowerCase().includes(needle) || c.email.toLowerCase().includes(needle)) &&
+      (!statusFilter || candidateStatus(c).status === statusFilter),
+  );
   const invitable = (projects.data ?? []).filter((p) => !p.archived && p.assessment);
 
   return (
@@ -133,30 +152,44 @@ export function CandidatesPage() {
         )
       ) : (
         <>
-          <label className="tf">
-            <input
-              type="search"
-              aria-label="Search candidates"
-              placeholder="Search by name or email"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-          </label>
+          <div className="row">
+            <label className="tf">
+              <input
+                type="search"
+                aria-label="Search candidates"
+                placeholder="Search by name or email"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+            <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as CandidateStatus | "")}>
+              <option value="">Any status</option>
+              {STATUS_ORDER.map((s) => (
+                <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+              ))}
+            </select>
+          </div>
           <table>
             <thead>
               <tr>
                 <th>Name</th>
                 <th>Email</th>
+                <th>Status</th>
                 <th>Extra time</th>
                 <th>Invitations</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {shown.map((c) => (
+              {shown.map((c) => {
+                const st = candidateStatus(c);
+                return (
                 <tr key={c.id}>
                   <td>{c.name}</td>
                   <td>{c.email}</td>
+                  <td>
+                    <span className={`chip ${TONE[st.status]}`.trim()} title={st.title}>{st.label}</span>
+                  </td>
                   <td>{c.extraTime ? `+${c.extraTime}%` : "—"}</td>
                   <td>
                     <span className="chips">
@@ -168,12 +201,21 @@ export function CandidatesPage() {
                           onCopy={() => copy.mutate(i)}
                           onResend={() => resend.mutate({ invitation: i, candidate: c })}
                           onRetake={() =>
-                            window.confirm(
-                              `Allow ${c.name} to take ${i.projectName} again? The earlier attempt is kept and the new one counts as a candidate this month.`,
-                            ) && retake.mutate({ invitation: i, candidate: c })
+                            setAsking({
+                              title: "Allow retake",
+                              text: `Allow ${c.name} to take ${i.projectName} again? The earlier attempt is kept and the new one counts as a candidate this month.`,
+                              confirmLabel: "Allow retake",
+                              onConfirm: () => retake.mutate({ invitation: i, candidate: c }),
+                            })
                           }
                           onCancel={() =>
-                            window.confirm(`Cancel ${i.projectName} for ${c.name}? The link stops working.`) && cancel.mutate(i)
+                            setAsking({
+                              title: "Cancel invitation",
+                              text: `Cancel ${i.projectName} for ${c.name}? The link stops working.`,
+                              confirmLabel: "Cancel invitation",
+                              danger: true,
+                              onConfirm: () => cancel.mutate(i),
+                            })
                           }
                         />
                       ))}
@@ -186,19 +228,26 @@ export function CandidatesPage() {
                       type="button"
                       disabled={busy}
                       onClick={() =>
-                        window.confirm(`Delete ${c.name}? Their invitations and results are deleted, and their links stop working.`) &&
-                        remove.mutate(c)
+                        setAsking({
+                          title: "Delete candidate",
+                          text: `Delete ${c.name}? Their invitations and results are deleted, and their links stop working.`,
+                          confirmLabel: "Delete",
+                          danger: true,
+                          onConfirm: () => remove.mutate(c),
+                        })
                       }
                     >
                       Delete
                     </button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </>
       )}
+      {asking && <ConfirmDialog {...asking} onClose={() => setAsking(null)} />}
       {importing && (
         <ImportDialog
           onClose={() => setImporting(false)}
