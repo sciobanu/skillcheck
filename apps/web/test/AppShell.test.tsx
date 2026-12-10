@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { Me } from "../src/api";
+import { palette } from "../src/theme/palette";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -52,7 +53,14 @@ function setup(
   return fetchMock;
 }
 
-const ws = (id: string, name: string, isOwner: boolean) => ({ id, name, isOwner, privacyNotice: "" });
+const ws = (id: string, name: string, isOwner: boolean) => ({
+  id,
+  name,
+  isOwner,
+  privacyNotice: "",
+  brandColor: "#0b57d0",
+  logoUrl: null as string | null,
+});
 
 it("owner sees members with owner actions, the invite form and the unverified banner", async () => {
   setup("/app/members", () => ({
@@ -184,4 +192,18 @@ it("a user with no organization left, e.g. a blocked one, is told to contact Vet
     ),
   ).toBeVisible();
   expect(onSwitch).not.toHaveBeenCalled();
+});
+
+it("applies the workspace brand colour and logo", async () => {
+  setup("/app", () => ({
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+    workspaces: [{ ...ws("w1", "Acme", true), brandColor: "#d81b60", logoUrl: "/api/logos/w1/0123456789abcdef" }],
+    currentWorkspaceId: "w1",
+    platformAdmin: false,
+  }));
+
+  const logo = await screen.findByRole("img", { name: "Acme" });
+  expect(logo).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
+  expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette("#d81b60").pr.join(",")})`);
+  expect(screen.getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/app/settings");
 });

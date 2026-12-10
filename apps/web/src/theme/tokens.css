@@ -125,6 +125,8 @@ fieldset.tf{border:0;padding:0;min-width:0}fieldset.tf legend{padding:0;margin-b
 .hero{position:relative;overflow:hidden;background:linear-gradient(120deg,var(--hero1),var(--hero2));color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) clamp(36px,6vw,72px)}
 .hero-in{position:relative;z-index:1;max-width:760px;margin:0 auto}.hero h1{font-size:clamp(28px,5vw,44px);line-height:1.1;margin:0 0 8px;color:#fff}.hero p{font-size:17px;opacity:.92;margin:0;max-width:60ch}
 .hero .facts{color:#fff;opacity:.95;margin-top:16px}.hero .brandmark{color:#fff;margin-bottom:18px}.hero .brandmark span{color:#fff}
+.hero .brandmark img{background:#fff;border-radius:10px;padding:6px 10px;height:48px;box-sizing:content-box;max-width:180px}
+.hero.mini{border-radius:16px;padding:24px}.hero.mini .hero-t{font:500 24px/1.1 Roboto,sans-serif;margin:0 0 8px;color:#fff}.hero.mini .b1{width:200px;height:200px;right:-60px;top:-90px}
 .blob{position:absolute;border-radius:50%;background:rgb(255 255 255/.12);pointer-events:none}.b1{width:340px;height:340px;right:-90px;top:-150px}.b2{width:180px;height:180px;right:16%;bottom:-110px;background:rgb(255 255 255/.08)}.b3{width:90px;height:90px;left:62%;top:22%;background:rgb(255 255 255/.1)}
 .overlap{margin-top:-40px;position:relative;z-index:2}
 .facts{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;color:var(--ink2)}.facts span{display:inline-flex;align-items:center;gap:6px}.facts .ms{font-size:18px}
@@ -141,7 +143,7 @@ fieldset.tf{border:0;padding:0;min-width:0}fieldset.tf legend{padding:0;margin-b
 .quiz{min-height:100vh}
 .qbar{position:sticky;top:0;z-index:6;background:var(--bg);border-bottom:1px solid var(--olv);box-shadow:0 2px 8px rgb(0 0 0/.05)}
 .qbar-in{max-width:760px;margin:0 auto;padding:10px max(3vw,16px) 6px;display:flex;align-items:center;gap:10px}
-.qlogo .ms{color:var(--pr);font-size:28px}
+.qlogo img{height:28px;max-width:80px;object-fit:contain;display:block}.qlogo .ms{color:var(--pr);font-size:28px}
 .qt{flex:1;display:grid;line-height:1.25}.qt small{color:var(--ink2)}.qt b{font:500 17px Roboto,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .timers{display:flex;gap:8px}.tm{background:var(--sc);border-radius:12px;padding:6px 14px;text-align:right;display:grid;line-height:1.1;transition:background .3s,color .3s}
 .tm small{font-size:12px;font-weight:500;opacity:.8}.tm b{font:500 26px/1.15 Roboto,sans-serif;font-variant-numeric:tabular-nums}
@@ -185,3 +187,7 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--sc)}
 .qh .ms{font-size:20px}.qa .ok .qh>.ms{color:var(--ok)}.qa .bad .qh>.ms{color:var(--err)}.pts{margin-left:auto;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
 .ws-choice{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:12px}.ws-choice .btn{height:auto;min-height:56px;padding:10px 20px;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}.ws-choice small{font-size:12px;font-weight:400}
 .tpl h3{margin:0 0 8px;font-size:14px;font-weight:500}.tpl-list{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:8px}.tpl-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--olv);border-radius:12px}.tpl-t{display:grid;gap:2px;flex:1;min-width:0}.tpl-d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.tpl-or{border-top:1px solid var(--olv);padding-top:16px}
+/* settings */
+.swatches{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.swatch{width:40px;height:40px;border-radius:50%;border:3px solid var(--sf);box-shadow:0 0 0 1px var(--olv);cursor:pointer}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.swatch:disabled,.swatches input:disabled{cursor:default}.swatches input[type=color]{width:56px;height:40px;border:1px solid var(--olv);border-radius:8px;background:none;padding:2px;cursor:pointer}
+.logobox{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.logoprev{min-width:160px;height:72px;border:1px dashed var(--olv);border-radius:12px;display:grid;place-items:center;padding:8px;background:var(--sc)}.logoprev img{max-height:56px;max-width:220px}

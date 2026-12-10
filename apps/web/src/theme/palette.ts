@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 // Brand colour: one seed -> tonal palette (OKLCH). Ported from the prototype (index.html).
 export type PaletteKey =
   | "pr" | "onpr" | "prc" | "onprc" | "sec" | "onsec" | "ter" | "terc" | "onterc"
@@ -72,6 +74,13 @@ export function palette(hex: string): Record<PaletteKey, Pair> {
 
 export const DEFAULT_BRAND = "#0b57d0";
 
+/** The palette as CSS custom properties, e.g. `--pr: light-dark(…)`; "" means the default brand. */
+export function brandVars(hex: string): Record<`--${PaletteKey}`, string> {
+  return Object.fromEntries(
+    Object.entries(palette(hex || DEFAULT_BRAND)).map(([k, [a, b]]) => [`--${k}`, `light-dark(${a},${b})`]),
+  ) as Record<`--${PaletteKey}`, string>;
+}
+
 export function applyBrand(hex: string): void {
   let st = document.getElementById("brandcss");
   if (!st) {
@@ -82,11 +91,14 @@ export function applyBrand(hex: string): void {
   try {
     st.textContent =
       ":root{" +
-      Object.entries(palette(hex || DEFAULT_BRAND))
-        .map(([k, [a, b]]) => `--${k}:light-dark(${a},${b})`)
+      Object.entries(brandVars(hex))
+        .map(([k, v]) => `${k}:${v}`)
         .join(";") +
       "}";
   } catch {
     st.textContent = "";
   }
 }
+
+/** Applies the brand colour ("" or none: the default) while the calling page shows. */
+export const useBrand = (hex: string | undefined) => useEffect(() => applyBrand(hex || DEFAULT_BRAND), [hex]);

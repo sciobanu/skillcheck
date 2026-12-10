@@ -23,7 +23,7 @@ const Icon = ({ name }: { name: string }) => (
 type Props = { token: string; take: TakeView & { intro: NonNullable<TakeView["intro"]> }; preview?: (fields: string[]) => void };
 
 export function Intro({ token, take, preview }: Props) {
-  const { intro, workspaceName, candidateName, welcome, privacyNotice, timeFactor } = take;
+  const { intro, workspaceName, candidateName, welcome, privacyNotice, timeFactor, logoUrl } = take;
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [values, setValues] = useState(() =>
@@ -63,7 +63,7 @@ export function Intro({ token, take, preview }: Props) {
 
   return (
     <>
-      <Hero company={workspaceName}>
+      <Hero company={workspaceName} logoUrl={logoUrl}>
         <h1>{intro.title}</h1>
         {intro.description && <p className="pre">{intro.description}</p>}
         <div className="facts">

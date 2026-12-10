@@ -52,7 +52,14 @@ export async function request<T>(method: string, path: string, body?: unknown): 
 }
 
 /** `privacyNotice`: what the workspace's candidates are shown (the default text when the workspace has none). */
-export type Workspace = { id: string; name: string; isOwner: boolean; privacyNotice: string };
+export type Workspace = {
+  id: string;
+  name: string;
+  isOwner: boolean;
+  privacyNotice: string;
+  brandColor: string;
+  logoUrl: string | null;
+};
 export type Me = {
   user: { id: string; name: string; email: string; emailVerified: boolean };
   workspaces: Workspace[];
@@ -81,6 +88,24 @@ export const removeMember = (userId: string) => request<void>("DELETE", `/api/me
 export const switchWorkspace = (workspaceId: string) =>
   request<{ ok: true }>("POST", "/api/workspaces/current", { workspaceId });
 export const transferOwnership = (userId: string) => request<{ ok: true }>("POST", "/api/workspaces/owner", { userId });
+
+export type WorkspaceSettings = {
+  name: string;
+  brandColor: string;
+  logoUrl: string | null;
+  /** "" means the default notice. */
+  privacyNotice: string;
+  defaultPrivacyNotice: string;
+  retentionMonths: number;
+  isOwner: boolean;
+};
+export type SettingsPatch = Partial<Pick<WorkspaceSettings, "name" | "brandColor" | "privacyNotice" | "retentionMonths">>;
+
+export const getSettings = () => request<WorkspaceSettings>("GET", "/api/settings");
+export const updateSettings = (patch: SettingsPatch) => request<WorkspaceSettings>("PATCH", "/api/settings", patch);
+export const uploadLogo = (b: { dataUrl: string; width: number; height: number }) =>
+  request<WorkspaceSettings>("PUT", "/api/settings/logo", b);
+export const removeLogo = () => request<WorkspaceSettings>("DELETE", "/api/settings/logo");
 
 export type ProjectSummary = {
   id: string;
@@ -165,6 +190,9 @@ export type TakeView = {
   state: "available" | "in_progress" | "submitted" | "expired" | "closed" | "unavailable";
   welcome: string;
   privacyNotice: string;
+  /** "" means the default brand. */
+  brandColor: string;
+  logoUrl: string | null;
   timeFactor: 1 | 1.25 | 1.5 | 2;
   intro: PublicIntro | null;
   submittedAt: number | null;

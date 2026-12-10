@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { ApiError, resendVerification, signOut, switchWorkspace } from "../api";
-import { applyBrand, DEFAULT_BRAND } from "../theme/palette";
+import { useBrand } from "../theme/palette";
 import { useMe } from "./useMe";
 
 const initials = (name: string) =>
@@ -32,8 +32,7 @@ export function AppShell() {
   const current = data?.workspaces.find((w) => w.id === data.currentWorkspaceId);
   const first = data?.workspaces[0];
 
-  // /api/me does not expose a workspace brand colour yet, so every workspace gets the default.
-  useEffect(() => applyBrand(DEFAULT_BRAND), []);
+  useBrand(current?.brandColor);
 
   const switcher = useMutation({
     mutationFn: switchWorkspace,
@@ -72,7 +71,13 @@ export function AppShell() {
   return (
     <div className="shell">
       <nav className="rail" aria-label="Main">
-        <div className="rail-logo"><span className="ms" aria-hidden="true">fact_check</span></div>
+        <div className="rail-logo">
+          {current?.logoUrl ? (
+            <img src={current.logoUrl} alt={current.name} />
+          ) : (
+            <span className="ms" aria-hidden="true">fact_check</span>
+          )}
+        </div>
         <NavLink to="/app" end className="rail-i">
           <span className="ind"><span className="ms" aria-hidden="true">folder_open</span></span>
           <span>Projects</span>
@@ -84,6 +89,10 @@ export function AppShell() {
         <NavLink to="/app/members" className="rail-i">
           <span className="ind"><span className="ms" aria-hidden="true">group</span></span>
           <span>Members</span>
+        </NavLink>
+        <NavLink to="/app/settings" className="rail-i">
+          <span className="ind"><span className="ms" aria-hidden="true">settings</span></span>
+          <span>Settings</span>
         </NavLink>
         {data.platformAdmin && (
           <NavLink to="/app/platform" className="rail-i">

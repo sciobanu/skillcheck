@@ -15,6 +15,7 @@ import { EvaluationPage } from "./pages/evaluations/EvaluationPage";
 import { PlatformPage } from "./pages/platform/PlatformPage";
 import { ProjectPage } from "./pages/projects/ProjectPage";
 import { ProjectsPage } from "./pages/projects/ProjectsPage";
+import { SettingsPage } from "./pages/settings/SettingsPage";
 import { AppShell } from "./shell/AppShell";
 
 export function App() {
@@ -38,6 +39,7 @@ export function App() {
         <Route path="evaluations/:attemptId" element={<EvaluationPage />} />
         <Route path="candidates" element={<CandidatesPage />} />
         <Route path="members" element={<Members />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="platform" element={<PlatformPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/app" replace />} />

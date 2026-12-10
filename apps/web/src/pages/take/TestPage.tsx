@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { getTake, type AttemptView } from "../../api";
+import { useBrand } from "../../theme/palette";
 import { Dialog } from "../../ui/Dialog";
 import { AuthCard, FormError } from "../AuthCard";
 import { useActivity } from "./activity";
@@ -19,10 +20,18 @@ const Icon = ({ name }: { name: string }) => (
 
 /**
  * The candidate's test. Without props it runs the attempt of the link in the URL against the server;
- * the admin preview passes its own driver and end screen.
+ * the admin preview passes its own driver, end screen and the workspace's logo.
  */
-export function TestPage({ driver, done }: { driver?: AttemptDriver; done?: (view: AttemptView) => ReactNode }) {
-  if (driver && done) return <Test driver={driver} done={done} />;
+export function TestPage({
+  driver,
+  done,
+  logoUrl = null,
+}: {
+  driver?: AttemptDriver;
+  done?: (view: AttemptView) => ReactNode;
+  logoUrl?: string | null;
+}) {
+  if (driver && done) return <Test driver={driver} done={done} logoUrl={logoUrl} />;
   return <ServerTest />;
 }
 
@@ -30,15 +39,21 @@ function ServerTest() {
   const { token = "" } = useParams();
   const driver = useMemo(() => serverDriver(token), [token]);
   const take = useQuery({ queryKey: ["take", token], queryFn: () => getTake(token), retry: false });
+  useBrand(take.data?.brandColor);
   const done = (v: AttemptView) =>
     take.data ? (
-      <ThankYou company={take.data.workspaceName} candidateName={take.data.candidateName} autoSubmitted={v.autoSubmitted} />
+      <ThankYou
+        company={take.data.workspaceName}
+        logoUrl={take.data.logoUrl}
+        candidateName={take.data.candidateName}
+        autoSubmitted={v.autoSubmitted}
+      />
     ) : (
       <AuthCard title="Assessment">
         <p role="status">Loading…</p>
       </AuthCard>
     );
-  return <Test driver={driver} done={done} />;
+  return <Test driver={driver} done={done} logoUrl={take.data?.logoUrl ?? null} />;
 }
 
 function Toast({ message }: { message: { text: string; at: number } | null }) {
@@ -76,7 +91,15 @@ function useLargeText() {
   return [large, setLarge] as const;
 }
 
-function Test({ driver, done }: { driver: AttemptDriver; done: (view: AttemptView) => ReactNode }) {
+function Test({
+  driver,
+  done,
+  logoUrl,
+}: {
+  driver: AttemptDriver;
+  done: (view: AttemptView) => ReactNode;
+  logoUrl: string | null;
+}) {
   const [toast, setToast] = useState<{ text: string; at: number } | null>(null);
   const notify = useCallback((text: string) => setToast({ text, at: Date.now() }), []);
   const a = useAttempt(driver, notify);
@@ -161,9 +184,7 @@ function Test({ driver, done }: { driver: AttemptDriver; done: (view: AttemptVie
     <div className="quiz">
       <header className="qbar">
         <div className="qbar-in">
-          <span className="qlogo">
-            <Icon name="fact_check" />
-          </span>
+          <span className="qlogo">{logoUrl ? <img src={logoUrl} alt="" /> : <Icon name="fact_check" />}</span>
           <div className="qt">
             <small>{`Section ${s.index + 1} of ${s.count}`}</small>
             <b>{s.title}</b>

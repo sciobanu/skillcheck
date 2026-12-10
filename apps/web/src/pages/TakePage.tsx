@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { getTake } from "../api";
+import { useBrand } from "../theme/palette";
 import { AuthCard, FormError } from "./AuthCard";
 import { Intro } from "./take/Intro";
 import { ThankYou } from "./take/ThankYou";
@@ -11,6 +12,7 @@ export function TakePage() {
   const { token = "" } = useParams();
   const take = useQuery({ queryKey: ["take", token], queryFn: () => getTake(token), retry: false });
   const submittedStart = take.data?.state === "submitted" ? take.data.startedAt : null;
+  useBrand(take.data?.brandColor);
 
   // Closed while offline and reopened after the time ran out: what the device still holds goes out now.
   useEffect(() => {
@@ -35,7 +37,14 @@ export function TakePage() {
   const { projectName, workspaceName, state } = view;
   if (state === "in_progress") return <Navigate to={`/a/${encodeURIComponent(token)}/test`} replace />;
   if (state === "submitted") {
-    return <ThankYou company={workspaceName} candidateName={view.candidateName} autoSubmitted={view.autoSubmitted} />;
+    return (
+      <ThankYou
+        company={workspaceName}
+        logoUrl={view.logoUrl}
+        candidateName={view.candidateName}
+        autoSubmitted={view.autoSubmitted}
+      />
+    );
   }
   if (state === "available" && view.intro) return <Intro token={token} take={{ ...view, intro: view.intro }} />;
 

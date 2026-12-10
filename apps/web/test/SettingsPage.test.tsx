@@ -1,0 +1,185 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { afterEach, expect, it, vi } from "vitest";
+import { App } from "../src/App";
+import type { Me, WorkspaceSettings } from "../src/api";
+import { palette } from "../src/theme/palette";
+
+afterEach(() => vi.unstubAllGlobals());
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+const LOGO = "/api/logos/w1/0123456789abcdef";
+
+const settings = (over: Partial<WorkspaceSettings> = {}): WorkspaceSettings => ({
+  name: "Acme",
+  brandColor: "#0b57d0",
+  logoUrl: null,
+  privacyNotice: "",
+  defaultPrivacyNotice: "Your answers are shared only with the hiring team.",
+  retentionMonths: 6,
+  isOwner: true,
+  ...over,
+});
+
+const me = (isOwner: boolean): Me => ({
+  user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+  workspaces: [{ id: "w1", name: "Acme", isOwner, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null }],
+  currentWorkspaceId: "w1",
+  platformAdmin: false,
+});
+
+function setup(initial: WorkspaceSettings) {
+  let current = initial;
+  const calls: { method: string; url: string; body: unknown }[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? "GET";
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      calls.push({ method, url, body });
+      if (url === "/api/me") return json(me(current.isOwner));
+      if (url === "/api/settings" && method === "GET") return json(current);
+      if (url === "/api/settings" && method === "PATCH") return json((current = { ...current, ...body }));
+      if (url === "/api/settings/logo" && method === "PUT") return json((current = { ...current, logoUrl: LOGO }));
+      if (url === "/api/settings/logo" && method === "DELETE") return json((current = { ...current, logoUrl: null }));
+      return json({ error: "unexpected " + url }, 500);
+    }),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter initialEntries={["/app/settings"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <App />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return calls;
+}
+
+const writes = (calls: { method: string }[]) => calls.filter((c) => c.method !== "GET");
+
+it("the owner saves name, colour, notice and retention", async () => {
+  const calls = setup(settings());
+  const name = await screen.findByLabelText("Organisation name");
+  expect(name).toHaveValue("Acme");
+  expect(screen.getByText("Your brand on the candidate pages, the invitation emails and the PDF reports.")).toBeVisible();
+  expect(screen.getByLabelText("Notice text")).toHaveAttribute(
+    "placeholder",
+    "Your answers are shared only with the hiring team.",
+  );
+
+  await userEvent.clear(name);
+  await userEvent.type(name, "Acme Hiring");
+  await userEvent.click(screen.getByRole("button", { name: "Colour #00897b" }));
+  await userEvent.type(screen.getByLabelText("Notice text"), "We keep your answers for a year.");
+  await userEvent.selectOptions(screen.getByLabelText("Keep candidate data for"), "12 months after their last activity");
+  expect(screen.getByRole("option", { name: "1 month after their last activity" })).toBeInTheDocument();
+  expect(screen.getAllByRole("option")).toHaveLength(24);
+  await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+
+  expect(await screen.findByText("Settings saved.")).toBeVisible();
+  expect(writes(calls)).toEqual([
+    {
+      method: "PATCH",
+      url: "/api/settings",
+      body: {
+        name: "Acme Hiring",
+        brandColor: "#00897b",
+        privacyNotice: "We keep your answers for a year.",
+        retentionMonths: 12,
+      },
+    },
+  ]);
+  expect(screen.getByLabelText("Organisation name")).toHaveValue("Acme Hiring");
+});
+
+it("discard puts the saved values back", async () => {
+  const calls = setup(settings());
+  const name = await screen.findByLabelText("Organisation name");
+  await userEvent.type(name, " Ltd");
+  await userEvent.click(screen.getByRole("button", { name: "Discard changes" }));
+  expect(name).toHaveValue("Acme");
+  expect(writes(calls)).toEqual([]);
+});
+
+it("picking a swatch updates the preview", async () => {
+  setup(settings());
+  const preview = await screen.findByRole("group", { name: "Preview" });
+  expect(preview.style.getPropertyValue("--hero1")).toBe(`light-dark(${palette("#0b57d0").hero1.join(",")})`);
+  expect(screen.getByRole("button", { name: "Colour #0b57d0" })).toHaveAttribute("aria-pressed", "true");
+
+  await userEvent.click(screen.getByRole("button", { name: "Colour #d81b60" }));
+
+  expect(preview.style.getPropertyValue("--hero1")).toBe(`light-dark(${palette("#d81b60").hero1.join(",")})`);
+  expect(screen.getByRole("button", { name: "Colour #d81b60" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByRole("button", { name: "Colour #0b57d0" })).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByLabelText("Custom colour")).toHaveValue("#d81b60");
+});
+
+const PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3];
+
+it("uploading a logo sends it and shows it", async () => {
+  vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 400, height: 100, close: () => {} })));
+  const calls = setup(settings());
+  await screen.findByLabelText("Organisation name");
+  expect(screen.getByText("No logo")).toBeVisible();
+
+  await userEvent.upload(screen.getByLabelText("Logo file"), new File([new Uint8Array(PNG)], "logo.png", { type: "image/png" }));
+
+  expect(await screen.findByRole("img", { name: "Logo preview" })).toHaveAttribute("src", LOGO);
+  expect(writes(calls)).toEqual([
+    {
+      method: "PUT",
+      url: "/api/settings/logo",
+      body: { dataUrl: `data:image/png;base64,${btoa(String.fromCharCode(...PNG))}`, width: 400, height: 100 },
+    },
+  ]);
+  expect(screen.getByRole("button", { name: "Replace logo" })).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Remove" }));
+  expect(await screen.findByText("No logo")).toBeVisible();
+  expect(writes(calls).at(-1)).toMatchObject({ method: "DELETE", url: "/api/settings/logo" });
+});
+
+it("a non-image or too large logo is refused before upload", async () => {
+  vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 400, height: 100, close: () => {} })));
+  const user = userEvent.setup({ applyAccept: false });
+  const calls = setup(settings());
+  await screen.findByLabelText("Organisation name");
+
+  await user.upload(screen.getByLabelText("Logo file"), new File(["hello"], "notes.txt", { type: "text/plain" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Choose a PNG, JPEG or WebP image.");
+
+  const big = new File([new Uint8Array(200 * 1024 + 1)], "big.png", { type: "image/png" });
+  await user.upload(screen.getByLabelText("Logo file"), big);
+  await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("The logo can be at most 200 KB."));
+  expect(writes(calls)).toEqual([]);
+});
+
+it("a member who isn't the owner sees read-only settings", async () => {
+  setup(settings({ isOwner: false, logoUrl: LOGO, privacyNotice: "Our own notice." }));
+  expect(await screen.findByText("Only the workspace owner can change these settings.")).toBeVisible();
+  expect(screen.getByLabelText("Organisation name")).toHaveValue("Acme");
+  expect(screen.getByLabelText("Organisation name")).toBeDisabled();
+  expect(screen.getByLabelText("Notice text")).toHaveValue("Our own notice.");
+  expect(screen.getByLabelText("Notice text")).toBeDisabled();
+  expect(screen.getByLabelText("Keep candidate data for")).toBeDisabled();
+  expect(screen.getByLabelText("Custom colour")).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Colour #0b57d0" })).toBeDisabled();
+  expect(screen.getByRole("img", { name: "Logo preview" })).toHaveAttribute("src", LOGO);
+  expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Discard changes" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /logo/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
+});
+
+it("every input has a label", async () => {
+  setup(settings());
+  const form = (await screen.findByLabelText("Organisation name")).closest("form")!;
+  const controls = form.querySelectorAll(":is(input, select, textarea, button):not([hidden])");
+  expect(controls.length).toBeGreaterThan(10);
+  for (const c of controls) expect(c).toHaveAccessibleName();
+});

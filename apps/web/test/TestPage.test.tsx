@@ -46,6 +46,8 @@ const take: TakeView = {
   state: "in_progress",
   welcome: "",
   privacyNotice: "",
+  brandColor: "",
+  logoUrl: null,
   timeFactor: 1,
   intro: null,
   submittedAt: null,

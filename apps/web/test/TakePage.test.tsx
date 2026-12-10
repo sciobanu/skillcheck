@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { TakeView } from "../src/api";
+import { DEFAULT_BRAND, palette } from "../src/theme/palette";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -39,6 +40,8 @@ const view = (state: TakeView["state"]): TakeView => ({
   state,
   welcome: "",
   privacyNotice: "",
+  brandColor: "",
+  logoUrl: null,
   timeFactor: 1,
   intro: null,
   submittedAt: null,
@@ -231,4 +234,18 @@ it("the thank-you screen says when the time ran out", async () => {
   expect(
     await screen.findByText("Your answers were submitted when the time ran out. The hiring team will review them and contact you."),
   ).toBeVisible();
+});
+
+it("the intro shows the workspace logo and colour", async () => {
+  open(json(available({ brandColor: "#2e7d32", logoUrl: "/api/logos/w1/0123456789abcdef" })));
+  await screen.findByRole("heading", { name: "Backend screening" });
+  expect(document.querySelector(".hero .brandmark img")).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
+  expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette("#2e7d32").pr.join(",")})`);
+});
+
+it("an empty brand colour means the default brand", async () => {
+  open(json(available({ brandColor: "" })));
+  await screen.findByRole("heading", { name: "Backend screening" });
+  expect(document.querySelector(".hero .brandmark img")).toBeNull();
+  expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette(DEFAULT_BRAND).pr.join(",")})`);
 });

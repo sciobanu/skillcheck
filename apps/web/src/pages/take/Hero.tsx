@@ -1,12 +1,25 @@
 import type { ReactNode } from "react";
 
-/** The gradient header of the candidate pages, headed by the company's name. */
-export function Hero({ company, children }: { company: string; children: ReactNode }) {
+/**
+ * The gradient header of the candidate pages, headed by the company's logo (when it has one) and name.
+ * `mini` is the small version the settings preview shows.
+ */
+export function Hero({
+  company,
+  logoUrl,
+  mini,
+  children,
+}: {
+  company: string;
+  logoUrl?: string | null | undefined;
+  mini?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <section className="hero">
+    <section className={mini ? "hero mini" : "hero"}>
       <div className="hero-in">
         <div className="brandmark">
-          <span className="ms" aria-hidden="true">fact_check</span>
+          {logoUrl ? <img src={logoUrl} alt="" /> : <span className="ms" aria-hidden="true">fact_check</span>}
           <span>{company}</span>
         </div>
         {children}
