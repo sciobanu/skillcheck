@@ -28,6 +28,9 @@ async function requireVerifiedEmail(app: FastifyInstance, userId: string): Promi
   if (!u?.verifiedAt) throw new HttpError(403, "Confirm your email address before inviting candidates.");
 }
 
+/** Called when a suspended project is resumed, before its row changes (suspendedAt is still set). */
+export async function onResume(_tx: Tx, _project: typeof projects.$inferSelect, _now: number): Promise<void> {}
+
 function requireOpenProject(p: { archived: boolean; assessment: unknown }): void {
   if (p.archived) throw new HttpError(409, "This project is archived. Restore it to invite candidates.");
   if (!p.assessment) throw new HttpError(409, "Upload the assessment first.");

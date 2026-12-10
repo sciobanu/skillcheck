@@ -11,10 +11,10 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 function ProjectCard({ project, onOpen }: { project: ProjectSummary; onOpen: () => void }) {
   const a = project.assessment;
   return (
-    <button type="button" className={`card pcard${project.archived ? " arch" : ""}`} onClick={onOpen}>
+    <button type="button" className={`card pcard${project.status === "archived" ? " arch" : ""}`} onClick={onOpen}>
       <span className="row pc-top">
-        <span className="pc-ic"><Icon name={project.archived ? "inventory_2" : "assignment"} /></span>
-        {project.archived && <span className="chip">Archived</span>}
+        <span className="pc-ic"><Icon name={project.status === "archived" ? "inventory_2" : "assignment"} /></span>
+        {project.status === "archived" && <span className="chip">Archived</span>}
       </span>
       <span className="pc-t">{project.name}</span>
       {project.description && <span className="muted pc-d">{project.description}</span>}
@@ -46,9 +46,10 @@ export function ProjectsPage() {
 
   const projects = useQuery({ queryKey: ["projects", workspaceId], queryFn: getProjects });
 
-  const all = projects.data ?? [];
-  const archivedCount = all.filter((p) => p.archived).length;
-  const shown = all.filter((p) => showArchived || !p.archived);
+  // Deleted projects are left out until the page offers their restore.
+  const all = (projects.data ?? []).filter((p) => p.status !== "deleted");
+  const archivedCount = all.filter((p) => p.status === "archived").length;
+  const shown = all.filter((p) => showArchived || p.status !== "archived");
   const open = (id: string) => navigate(`/app/projects/${id}`);
 
   return (

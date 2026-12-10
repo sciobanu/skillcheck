@@ -2,7 +2,7 @@ import type { Question } from "@skillcheck/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { deleteProject, duplicateProject, getProject, updateProject, type ProjectDetail } from "../../api";
+import { changeProjectStatus, deleteProject, duplicateProject, getProject, type ProjectDetail } from "../../api";
 import { EvaluationsTab } from "../evaluations/EvaluationsTab";
 import { AssessmentGuide } from "./AssessmentGuide";
 import { AssessmentView } from "./AssessmentView";
@@ -28,10 +28,10 @@ export function ProjectPage() {
   };
 
   const archive = useMutation({
-    mutationFn: (p: ProjectDetail) => updateProject(p.id, { archived: !p.archived }),
+    mutationFn: (p: ProjectDetail) => changeProjectStatus(p.id, p.status === "archived" ? "reactivate" : "archive"),
     onSuccess: (p) => {
       setEditing(false);
-      saved(p, p.archived ? "Project archived" : "Project restored");
+      saved(p, p.status === "archived" ? "Project archived" : "Project reactivated");
     },
   });
   const duplicate = useMutation({
@@ -78,7 +78,7 @@ export function ProjectPage() {
       <div className="ph">
         <div>
           <h1>{p.name}</h1>
-          {p.archived && <span className="chip">Archived</span>}
+          {p.status === "archived" && <span className="chip">Archived</span>}
           {p.description && <p className="muted pre">{p.description}</p>}
         </div>
         <div className="row">
@@ -142,7 +142,7 @@ export function ProjectPage() {
                 Delete
               </button>
               <button className="btn text" type="button" disabled={busy} onClick={() => archive.mutate(p)}>
-                {p.archived ? "Restore" : "Archive"}
+                {p.status === "archived" ? "Reactivate" : "Archive"}
               </button>
               <button className="btn text left" type="button" disabled={busy} onClick={() => duplicate.mutate(p)}>
                 Duplicate

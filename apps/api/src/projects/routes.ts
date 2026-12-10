@@ -2,11 +2,11 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { withWorkspace, type Tx } from "../db/client.js";
-import { requireMember } from "../http/session.js";
+import { requireAdmin, requireMember } from "../http/session.js";
 import {
+  changeStatus,
   createFromTemplate,
   createProject,
-  deleteProject,
   duplicateProject,
   editQuestion,
   getProject,
@@ -15,6 +15,7 @@ import {
   updateProject,
   uploadAssessment,
 } from "./service.js";
+import { PROJECT_ACTIONS } from "./states.js";
 import { templateSummaries } from "./templates.js";
 
 const nameField = z.string().trim().min(1).max(MAX_NAME);
@@ -38,6 +39,7 @@ const UPLOAD_LIMIT = 1_048_576;
 export function registerProjectRoutes(app: FastifyInstance): void {
   const r = app.withTypeProvider<ZodTypeProvider>();
   const member = { preHandler: requireMember };
+  const admin = { preHandler: requireAdmin };
   const inWorkspace = <T>(workspaceId: string | null | undefined, fn: (tx: Tx) => Promise<T>) =>
     withWorkspace(app.db, workspaceId!, fn);
 
@@ -81,7 +83,6 @@ export function registerProjectRoutes(app: FastifyInstance): void {
           name: nameField.optional(),
           description: description.optional(),
           welcome: welcome.optional(),
-          archived: z.boolean().optional(),
           linkDays: z.number().int().min(1).max(90).optional(),
         }),
       },
@@ -94,8 +95,18 @@ export function registerProjectRoutes(app: FastifyInstance): void {
     return reply.code(201).send(project);
   });
 
-  r.delete("/api/projects/:projectId", { ...member, schema: { params } }, async (req, reply) => {
-    await inWorkspace(req.workspaceId, (tx) => deleteProject(tx, req.params.projectId));
+  r.post(
+    "/api/projects/:projectId/status",
+    { ...admin, schema: { params, body: z.object({ action: z.enum(PROJECT_ACTIONS) }) } },
+    async (req) =>
+      inWorkspace(req.workspaceId, (tx) =>
+        changeStatus(tx, req.user!.id, req.params.projectId, req.body.action, app.now()),
+      ),
+  );
+
+  // The older delete route: the same soft delete as the "delete" action.
+  r.delete("/api/projects/:projectId", { ...admin, schema: { params } }, async (req, reply) => {
+    await inWorkspace(req.workspaceId, (tx) => changeStatus(tx, req.user!.id, req.params.projectId, "delete", app.now()));
     return reply.code(204).send();
   });
 

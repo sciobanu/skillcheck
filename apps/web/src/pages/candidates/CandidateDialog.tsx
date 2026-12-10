@@ -27,7 +27,7 @@ export function CandidateDialog({
   onSaved,
 }: {
   candidate?: CandidateView | undefined;
-  /** Non-archived projects that have a file. */
+  /** Ready and active projects, the ones that can take invitations. */
   projects: ProjectSummary[];
   onClose: () => void;
   /** `notice` is set when the candidate was saved but an invitation step then failed. */

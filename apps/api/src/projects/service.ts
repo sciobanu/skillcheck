@@ -6,18 +6,27 @@ import {
   type AssessmentSummary,
   type Question,
 } from "@skillcheck/engine";
-import { desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
+import { onResume } from "../candidates/invitations.js";
 import type { Tx } from "../db/client.js";
-import { projects } from "../db/schema.js";
+import { invitations, memberships, projects } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
+import { NOT_ADMIN, roleOf } from "../http/session.js";
 import { markMilestone } from "../usage/milestones.js";
+import { nextStatus, type ProjectAction, type ProjectStatus } from "./states.js";
 import { TEMPLATES } from "./templates.js";
 
 export type ProjectSummary = {
   id: string;
   name: string;
   description: string;
-  archived: boolean;
+  status: ProjectStatus;
+  statusChangedAt: number;
+  deletedAt: number | null;
+  /** Invitations sent from the project. */
+  candidateCount: number;
+  /** The latest of created, file uploaded or edited, and state changed. */
+  lastChangeAt: number;
   createdAt: number;
   assessment: AssessmentSummary | null;
 };
@@ -27,7 +36,10 @@ export type ProjectDetail = {
   name: string;
   description: string;
   welcome: string;
-  archived: boolean;
+  status: ProjectStatus;
+  statusChangedAt: number;
+  suspendedAt: number | null;
+  deletedAt: number | null;
   createdAt: number;
   fileName: string | null;
   uploadedAt: number | null;
@@ -42,6 +54,15 @@ const COPY_SUFFIX = " (copy)";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const notFound = () => new HttpError(404, "Project not found.");
+const ARCHIVED = "This project is archived. Reactivate it to make changes.";
+const ms = (d: Date | null) => (d ? d.getTime() : null);
+
+/** The old `archived` column, kept in step for the revision that serves during the deploy; never read. */
+const archivedFor = (status: ProjectStatus) => status === "suspended" || status === "archived" || status === "deleted";
+
+/** A stored assessment makes a draft ready; any other state stays. */
+const withFile = (row: Row, now: number) =>
+  row.status === "draft" ? { status: "ready", statusChangedAt: new Date(now) } : {};
 
 export function toDetail(row: Row): ProjectDetail {
   return {
@@ -49,34 +70,51 @@ export function toDetail(row: Row): ProjectDetail {
     name: row.name,
     description: row.description,
     welcome: row.welcome,
-    archived: row.archived,
+    status: row.status as ProjectStatus,
+    statusChangedAt: row.statusChangedAt.getTime(),
+    suspendedAt: ms(row.suspendedAt),
+    deletedAt: ms(row.deletedAt),
     createdAt: row.createdAt.getTime(),
     fileName: row.fileName,
-    uploadedAt: row.uploadedAt ? row.uploadedAt.getTime() : null,
+    uploadedAt: ms(row.uploadedAt),
     assessment: (row.assessment as AssessmentFile | null) ?? null,
     linkDays: row.linkDays,
   };
 }
 
-function toSummary(row: Row): ProjectSummary {
+function toSummary(row: Row, candidateCount: number): ProjectSummary {
   const assessment = row.assessment as AssessmentFile | null;
+  const createdAt = row.createdAt.getTime();
+  const statusChangedAt = row.statusChangedAt.getTime();
   return {
     id: row.id,
     name: row.name,
     description: row.description,
-    archived: row.archived,
-    createdAt: row.createdAt.getTime(),
+    status: row.status as ProjectStatus,
+    statusChangedAt,
+    deletedAt: ms(row.deletedAt),
+    candidateCount,
+    lastChangeAt: Math.max(createdAt, ms(row.uploadedAt) ?? 0, statusChangedAt),
+    createdAt,
     assessment: assessment ? assessmentSummary(assessment) : null,
   };
 }
 
-async function findRow(tx: Tx, id: string, lock = false): Promise<Row> {
+/** The project's row. A deleted project is "not found", except to changeStatus, which restores it. */
+async function findRow(tx: Tx, id: string, lock = false, includeDeleted = false): Promise<Row> {
   // A malformed id is simply "not found"; keep it away from Postgres' uuid parser.
   if (!UUID.test(id)) throw notFound();
   const query = tx.select().from(projects).where(eq(projects.id, id));
   // Writers that rewrite the whole assessment take the row lock so concurrent edits serialize.
   const [row] = await (lock ? query.for("update") : query);
-  if (!row) throw notFound();
+  if (!row || (row.status === "deleted" && !includeDeleted)) throw notFound();
+  return row;
+}
+
+/** An archived project is read-only. */
+async function findEditable(tx: Tx, id: string, lock = false): Promise<Row> {
+  const row = await findRow(tx, id, lock);
+  if (row.status === "archived") throw new HttpError(409, ARCHIVED);
   return row;
 }
 
@@ -84,9 +122,15 @@ export async function getProject(tx: Tx, id: string): Promise<ProjectDetail> {
   return toDetail(await findRow(tx, id));
 }
 
+/** Every project of the workspace, deleted ones included (the list offers their restore). */
 export async function listProjects(tx: Tx): Promise<ProjectSummary[]> {
   const rows = await tx.select().from(projects).orderBy(desc(projects.createdAt), desc(projects.id));
-  return rows.map(toSummary);
+  const counts = await tx
+    .select({ projectId: invitations.projectId, n: count() })
+    .from(invitations)
+    .groupBy(invitations.projectId);
+  const byProject = new Map(counts.map((c) => [c.projectId, c.n]));
+  return rows.map((row) => toSummary(row, byProject.get(row.id) ?? 0));
 }
 
 export async function createProject(
@@ -103,6 +147,8 @@ export async function createProject(
       description: input.description ?? "",
       welcome: input.welcome ?? "",
       createdAt: new Date(now),
+      status: input.file ? "ready" : "draft",
+      statusChangedAt: new Date(now),
       ...(input.file && { assessment: input.file.assessment, fileName: input.file.fileName, uploadedAt: new Date(now) }),
     })
     .returning();
@@ -128,9 +174,10 @@ export async function createFromTemplate(
 export async function updateProject(
   tx: Tx,
   id: string,
-  patch: { name?: string; description?: string; welcome?: string; archived?: boolean; linkDays?: number },
+  patch: { name?: string; description?: string; welcome?: string; linkDays?: number },
 ): Promise<ProjectDetail> {
-  const current = await findRow(tx, id);
+  // Locked, so an edit can't land after a concurrent archive.
+  const current = await findEditable(tx, id, true);
   const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
   if (Object.keys(set).length === 0) return toDetail(current);
   const [row] = await tx.update(projects).set(set).where(eq(projects.id, id)).returning();
@@ -154,7 +201,8 @@ export async function duplicateProject(tx: Tx, id: string, now: number): Promise
       name: name + COPY_SUFFIX,
       description: src.description,
       welcome: src.welcome,
-      archived: false,
+      status: src.assessment ? "ready" : "draft",
+      statusChangedAt: new Date(now),
       linkDays: src.linkDays,
       assessment: src.assessment,
       fileName: src.fileName,
@@ -165,9 +213,50 @@ export async function duplicateProject(tx: Tx, id: string, now: number): Promise
   return toDetail(row!);
 }
 
-export async function deleteProject(tx: Tx, id: string): Promise<void> {
-  await findRow(tx, id);
-  await tx.delete(projects).where(eq(projects.id, id));
+/**
+ * Moves a project to the state the action leads to. Only the owner and the admins may: the role is read again here,
+ * inside the transaction. Delete is soft; restore brings back the state before it.
+ */
+export async function changeStatus(
+  tx: Tx,
+  userId: string,
+  id: string,
+  action: ProjectAction,
+  now: number,
+): Promise<ProjectDetail> {
+  const current = await findRow(tx, id, true, true);
+  const [me] = await tx
+    .select({ isOwner: memberships.isOwner, role: memberships.role })
+    .from(memberships)
+    .where(and(eq(memberships.workspaceId, current.workspaceId), eq(memberships.userId, userId)));
+  if (!me || roleOf(me) === "member") throw new HttpError(403, NOT_ADMIN);
+
+  const from = current.status as ProjectStatus;
+  const status = nextStatus(
+    from,
+    action,
+    current.deletedAt
+      ? { before: (current.statusBeforeDelete ?? "draft") as ProjectStatus, deletedAt: current.deletedAt.getTime(), now }
+      : undefined,
+  );
+  if (action === "resume") await onResume(tx, current, now);
+  const at = new Date(now);
+  // suspendedAt is set on suspend and cleared by every move out of suspended; delete and restore keep it, so a
+  // suspended project that is deleted and restored can still be resumed with its links extended.
+  const suspendedAt = action === "suspend" ? at : action === "delete" || action === "restore" ? current.suspendedAt : null;
+  const [row] = await tx
+    .update(projects)
+    .set({
+      status,
+      statusChangedAt: at,
+      suspendedAt,
+      archived: archivedFor(status),
+      deletedAt: action === "delete" ? at : null,
+      statusBeforeDelete: action === "delete" ? from : null,
+    })
+    .where(eq(projects.id, id))
+    .returning();
+  return toDetail(row!);
 }
 
 export type QuestionEdit = {
@@ -189,12 +278,12 @@ export async function uploadAssessment(
   fileName: string,
   assessment: unknown,
 ): Promise<ProjectDetail> {
-  const current = await findRow(tx, id, true);
+  const current = await findEditable(tx, id, true);
   const result = validateAssessment(assessment);
   if (!result.ok) throw unusable(result.errors);
   const [row] = await tx
     .update(projects)
-    .set({ assessment: result.file, fileName, uploadedAt: new Date(now) })
+    .set({ assessment: result.file, fileName, uploadedAt: new Date(now), ...withFile(current, now) })
     .where(eq(projects.id, id))
     .returning();
   await markMilestone(tx, current.workspaceId, "first_assessment", now);
@@ -208,7 +297,7 @@ export async function editQuestion(
   now: number,
   edit: QuestionEdit,
 ): Promise<ProjectDetail> {
-  const current = await findRow(tx, id, true);
+  const current = await findEditable(tx, id, true);
   if (!current.assessment) throw new HttpError(409, "Upload the assessment first.");
   const file = structuredClone(current.assessment as AssessmentFile);
   let question: Question | undefined;
@@ -233,7 +322,7 @@ export async function editQuestion(
   if (!result.ok) throw unusable(result.errors);
   const [row] = await tx
     .update(projects)
-    .set({ assessment: result.file, uploadedAt: new Date(now) })
+    .set({ assessment: result.file, uploadedAt: new Date(now), ...withFile(current, now) })
     .where(eq(projects.id, id))
     .returning();
   return toDetail(row!);

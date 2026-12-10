@@ -142,13 +142,27 @@ export const projects = pgTable(
     description: text("description").notNull().default(""),
     welcome: text("welcome").notNull().default(""),
     linkDays: integer("link_days").notNull().default(14),
+    /** Kept for the old revision during the deploy; written as status in (suspended, archived, deleted), never read. */
     archived: boolean("archived").notNull().default(false),
     assessment: jsonb("assessment"),
     fileName: text("file_name"),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }),
     createdAt: createdAt(),
+    /** draft, ready, active, suspended, archived or deleted; see projects/states.ts. */
+    status: text("status").notNull().default("draft"),
+    statusChangedAt: timestamp("status_changed_at", { withTimezone: true }).notNull().defaultNow(),
+    suspendedAt: timestamp("suspended_at", { withTimezone: true }),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    /** The state a deleted project returns to on restore. */
+    statusBeforeDelete: text("status_before_delete"),
   },
-  (t) => [index("projects_workspace_id_idx").on(t.workspaceId)],
+  (t) => [
+    index("projects_workspace_id_idx").on(t.workspaceId),
+    check(
+      "projects_status_check",
+      sql`${t.status} IN ('draft', 'ready', 'active', 'suspended', 'archived', 'deleted')`,
+    ),
+  ],
 );
 
 export const candidates = pgTable(

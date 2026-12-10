@@ -81,7 +81,7 @@ describe("templates", () => {
       name: "Customer Support Associate – Screening",
       description: "",
       welcome: "",
-      archived: false,
+      status: "ready",
       fileName: "customer-support.json",
       uploadedAt: t.clock.now,
       assessment: original,

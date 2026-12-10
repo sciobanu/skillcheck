@@ -144,7 +144,8 @@ export function CandidatesPage() {
       (!needle || c.name.toLowerCase().includes(needle) || c.email.toLowerCase().includes(needle)) &&
       (!statusFilter || statusOf.get(c.id) === statusFilter),
   );
-  const invitable = (projects.data ?? []).filter((p) => !p.archived && p.assessment);
+  // Ready counts until the project page can activate; the API decides what takes invitations.
+  const invitable = (projects.data ?? []).filter((p) => p.status === "ready" || p.status === "active");
 
   const filterItems: MenuItem[] = [
     { label: "All", checked: !statusFilter, count: all.length, onSelect: () => setStatusFilter("") },

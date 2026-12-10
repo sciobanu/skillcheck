@@ -23,7 +23,11 @@ function Probe() {
 
 const summary = (over: Partial<ProjectSummary> & { id: string; name: string }): ProjectSummary => ({
   description: "",
-  archived: false,
+  status: "draft",
+  statusChangedAt: 1,
+  deletedAt: null,
+  candidateCount: 0,
+  lastChangeAt: 1,
   createdAt: 1,
   assessment: null,
   ...over,
@@ -47,7 +51,10 @@ const detail = (id: string, name: string): ProjectDetail => ({
   name,
   description: "",
   welcome: "",
-  archived: false,
+  status: "draft",
+  statusChangedAt: 1,
+  suspendedAt: null,
+  deletedAt: null,
   linkDays: 14,
   createdAt: 1,
   fileName: null,
@@ -100,7 +107,8 @@ it("lists projects and hides archived ones until switched on", async () => {
       assessment: { title: "Java basics", sectionCount: 1, questionCount: 1, fileQuestionCount: 5, points: 3, totalTimeMinutes: 30, pooled: true },
     }),
     summary({ id: "p2", name: "Empty one" }),
-    summary({ id: "p3", name: "Old round", archived: true }),
+    summary({ id: "p3", name: "Old round", status: "archived" }),
+    summary({ id: "p4", name: "Gone round", status: "deleted", deletedAt: 2 }),
   ]);
 
   expect(await screen.findByText("Backend round")).toBeVisible();
@@ -114,6 +122,7 @@ it("lists projects and hides archived ones until switched on", async () => {
   await userEvent.click(screen.getByRole("checkbox", { name: "Show archived (1)" }));
   expect(screen.getByText("Old round")).toBeVisible();
   expect(screen.getByText("Archived")).toBeVisible();
+  expect(screen.queryByText("Gone round")).toBeNull();
 });
 
 it("shows the empty state, without the templates on the page", async () => {

@@ -1,5 +1,5 @@
 import { activitySummary, gradeAttempt, type AssessmentFile, type GradeResult } from "@skillcheck/engine";
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
 import { catchUp, type AttemptRow } from "../attempts/service.js";
 import { catchUpWorkspace, type ExtraTime } from "../candidates/service.js";
 import type { Tx } from "../db/client.js";
@@ -144,7 +144,10 @@ function toRow(
 export async function listEvaluations(tx: Tx, projectId: string, now: number): Promise<EvaluationsView> {
   await catchUpWorkspace(tx, now);
   if (!UUID.test(projectId)) throw noProject();
-  const [project] = await tx.select().from(projects).where(eq(projects.id, projectId));
+  const [project] = await tx
+    .select()
+    .from(projects)
+    .where(and(eq(projects.id, projectId), ne(projects.status, "deleted")));
   if (!project) throw noProject();
   const file = project.assessment as AssessmentFile | null;
 
@@ -197,7 +200,8 @@ async function loadAttempt(tx: Tx, attemptId: string, now: number) {
     .innerJoin(invitations, eq(invitations.id, attempts.invitationId))
     .innerJoin(candidates, eq(candidates.id, invitations.candidateId))
     .innerJoin(projects, eq(projects.id, invitations.projectId))
-    .where(eq(attempts.id, attemptId));
+    // A deleted project's results are hidden with it.
+    .where(and(eq(attempts.id, attemptId), ne(projects.status, "deleted")));
   if (!head) throw noResult();
   const locked = await tx
     .select()

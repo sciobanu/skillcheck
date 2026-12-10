@@ -36,7 +36,11 @@ const candidate = (over: Partial<CandidateView> & { id: string; name: string; em
 });
 const project = (over: Partial<ProjectSummary> & { id: string; name: string }): ProjectSummary => ({
   description: "",
-  archived: false,
+  status: "active",
+  statusChangedAt: 1,
+  deletedAt: null,
+  candidateCount: 0,
+  lastChangeAt: 1,
   createdAt: 1,
   assessment: { title: "T", sectionCount: 1, questionCount: 1, fileQuestionCount: 1, points: 1, totalTimeMinutes: 10, pooled: false },
   ...over,
@@ -429,8 +433,8 @@ it("new candidate creates and invites the ticked projects", async () => {
     projects: [
       project({ id: "p1", name: "Backend round" }),
       project({ id: "p2", name: "Sales round" }),
-      project({ id: "p3", name: "Old round", archived: true }),
-      project({ id: "p4", name: "No file yet", assessment: null }),
+      project({ id: "p3", name: "Old round", status: "archived" }),
+      project({ id: "p4", name: "No file yet", status: "draft", assessment: null }),
     ],
     respond: (c) =>
       c.url === "/api/candidates"

@@ -55,7 +55,10 @@ const detail = (over: Partial<ProjectDetail> = {}): ProjectDetail => ({
   name: "Backend round",
   description: "Spring round",
   welcome: "",
-  archived: false,
+  status: "active",
+  statusChangedAt: 1,
+  suspendedAt: null,
+  deletedAt: null,
   linkDays: 14,
   createdAt: 1,
   fileName: "java.json",
@@ -299,9 +302,10 @@ it("shows engine messages for an invalid edit and the server's messages", async 
   expect(await within(dialog).findByText("From the server.")).toBeVisible();
 });
 
-it("saves the project, archives and restores", async () => {
+it("saves the project and archives it", async () => {
   const calls = setup(detail(), {
     "PATCH /api/projects/p1": (b) => json(detail({ ...(b as object) })),
+    "POST /api/projects/p1/status": () => json(detail({ status: "archived" })),
   });
   await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
   let dialog = await screen.findByRole("dialog", { name: "Edit project" });
@@ -315,7 +319,7 @@ it("saves the project, archives and restores", async () => {
   dialog = await screen.findByRole("dialog", { name: "Edit project" });
   await userEvent.click(within(dialog).getByRole("button", { name: "Archive" }));
   expect(await screen.findByText("Project archived")).toBeVisible();
-  expect(calls[1]).toMatchObject({ method: "PATCH", url: "/api/projects/p1", body: { archived: true } });
+  expect(calls[1]).toMatchObject({ method: "POST", url: "/api/projects/p1/status", body: { action: "archive" } });
 });
 
 it("sends the link expiry days", async () => {
@@ -333,15 +337,15 @@ it("sends the link expiry days", async () => {
   expect(calls[0]).toMatchObject({ method: "PATCH", body: { linkDays: 30 } });
 });
 
-it("restores an archived project", async () => {
-  const calls = setup(detail({ archived: true }), {
-    "PATCH /api/projects/p1": () => json(detail()),
+it("reactivates an archived project", async () => {
+  const calls = setup(detail({ status: "archived" }), {
+    "POST /api/projects/p1/status": () => json(detail()),
   });
   expect(await screen.findByText("Archived")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Edit project" }));
-  await userEvent.click(within(await screen.findByRole("dialog", { name: "Edit project" })).getByRole("button", { name: "Restore" }));
-  expect(await screen.findByText("Project restored")).toBeVisible();
-  expect(calls[0]).toMatchObject({ body: { archived: false } });
+  await userEvent.click(within(await screen.findByRole("dialog", { name: "Edit project" })).getByRole("button", { name: "Reactivate" }));
+  expect(await screen.findByText("Project reactivated")).toBeVisible();
+  expect(calls[0]).toMatchObject({ method: "POST", url: "/api/projects/p1/status", body: { action: "reactivate" } });
 });
 
 it("duplicates and opens the copy", async () => {

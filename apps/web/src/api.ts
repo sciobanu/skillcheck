@@ -143,11 +143,17 @@ export const removeLogo = () => request<WorkspaceSettings>("DELETE", "/api/setti
 export const setNotifications = (submissions: boolean) =>
   request<{ submissions: boolean }>("PUT", "/api/settings/notifications", { submissions });
 
+export type ProjectStatus = "draft" | "ready" | "active" | "suspended" | "archived" | "deleted";
+export type ProjectAction = "activate" | "suspend" | "resume" | "archive" | "reactivate" | "delete" | "restore";
 export type ProjectSummary = {
   id: string;
   name: string;
   description: string;
-  archived: boolean;
+  status: ProjectStatus;
+  statusChangedAt: number;
+  deletedAt: number | null;
+  candidateCount: number;
+  lastChangeAt: number;
   createdAt: number;
   assessment: AssessmentSummary | null;
 };
@@ -156,7 +162,10 @@ export type ProjectDetail = {
   name: string;
   description: string;
   welcome: string;
-  archived: boolean;
+  status: ProjectStatus;
+  statusChangedAt: number;
+  suspendedAt: number | null;
+  deletedAt: number | null;
   linkDays: number;
   createdAt: number;
   fileName: string | null;
@@ -180,8 +189,10 @@ export const createProject = (b: { name: string; description?: string; welcome?:
 export const getProject = (id: string) => request<ProjectDetail>("GET", `/api/projects/${encodeURIComponent(id)}`);
 export const updateProject = (
   id: string,
-  b: { name?: string; description?: string; welcome?: string; archived?: boolean; linkDays?: number },
+  b: { name?: string; description?: string; welcome?: string; linkDays?: number },
 ) => request<ProjectDetail>("PATCH", `/api/projects/${encodeURIComponent(id)}`, b);
+export const changeProjectStatus = (id: string, action: ProjectAction) =>
+  request<ProjectDetail>("POST", `/api/projects/${encodeURIComponent(id)}/status`, { action });
 export const duplicateProject = (id: string) => request<ProjectDetail>("POST", `/api/projects/${encodeURIComponent(id)}/duplicate`);
 export const deleteProject = (id: string) => request<void>("DELETE", `/api/projects/${encodeURIComponent(id)}`);
 export const uploadAssessment = (id: string, b: { fileName: string; assessment: unknown }) =>

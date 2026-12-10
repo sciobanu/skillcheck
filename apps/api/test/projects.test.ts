@@ -39,11 +39,22 @@ describe("projects", () => {
     const res = await create(cookie, { name: "  Support agent  ", description: " Tier 1 ", welcome: " Hello " });
     expect(res.statusCode).toBe(201);
     const p = res.json();
-    expect(p).toMatchObject({ name: "Support agent", description: "Tier 1", welcome: "Hello", archived: false });
+    expect(p).toMatchObject({ name: "Support agent", description: "Tier 1", welcome: "Hello", status: "draft" });
 
     const list = (await call("GET", "/api/projects", cookie)).json();
     expect(list).toEqual([
-      { id: p.id, name: "Support agent", description: "Tier 1", archived: false, createdAt: t.clock.now, assessment: null },
+      {
+        id: p.id,
+        name: "Support agent",
+        description: "Tier 1",
+        status: "draft",
+        statusChangedAt: t.clock.now,
+        deletedAt: null,
+        candidateCount: 0,
+        lastChangeAt: t.clock.now,
+        createdAt: t.clock.now,
+        assessment: null,
+      },
     ]);
 
     const got = (await call("GET", `/api/projects/${p.id}`, cookie)).json();
@@ -52,7 +63,10 @@ describe("projects", () => {
       name: "Support agent",
       description: "Tier 1",
       welcome: "Hello",
-      archived: false,
+      status: "draft",
+      statusChangedAt: t.clock.now,
+      suspendedAt: null,
+      deletedAt: null,
       createdAt: t.clock.now,
       fileName: null,
       uploadedAt: null,
@@ -85,26 +99,26 @@ describe("projects", () => {
     expect((await create(cookie, { name: "x".repeat(80), description: "x".repeat(300), welcome: "x".repeat(600) })).statusCode).toBe(201);
   });
 
-  it("edits and archives", async () => {
+  it("edits", async () => {
     const { cookie } = await signup("p3@example.com");
     const p = (await create(cookie, { name: "Old" })).json();
-    const res = await call("PATCH", `/api/projects/${p.id}`, cookie, { name: "New", archived: true });
+    const res = await call("PATCH", `/api/projects/${p.id}`, cookie, { name: "New" });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ id: p.id, name: "New", archived: true });
+    expect(res.json()).toMatchObject({ id: p.id, name: "New" });
     const list = (await call("GET", "/api/projects", cookie)).json();
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ name: "New", archived: true });
+    expect(list[0]).toMatchObject({ name: "New" });
     expect((await call("PATCH", `/api/projects/${p.id}`, cookie, { name: "" })).statusCode).toBe(400);
     expect((await call("PATCH", `/api/projects/${p.id}`, cookie, {})).json()).toMatchObject({ name: "New" });
   });
 
-  it("duplicate copies the details and the file but not the archive flag", async () => {
+  it("duplicate copies the details and the file but not the state", async () => {
     const { cookie } = await signup("p4@example.com");
     const p = (await create(cookie, { name: "Original", description: "D", welcome: "W" })).json();
     const uploadedAt = new Date(t.clock.now - 5000);
     await t.adminDb
       .update(projects)
-      .set({ assessment: example, fileName: "example.json", uploadedAt, archived: true })
+      .set({ assessment: example, fileName: "example.json", uploadedAt, status: "archived", archived: true })
       .where(eq(projects.id, p.id));
     t.clock.now += 1000;
 
@@ -116,7 +130,7 @@ describe("projects", () => {
       name: "Original (copy)",
       description: "D",
       welcome: "W",
-      archived: false,
+      status: "ready",
       fileName: "example.json",
       uploadedAt: uploadedAt.getTime(),
       createdAt: t.clock.now,
@@ -124,7 +138,7 @@ describe("projects", () => {
     expect(copy.assessment).toEqual(example);
 
     const orig = (await call("GET", `/api/projects/${p.id}`, cookie)).json();
-    expect(orig.archived).toBe(true);
+    expect(orig.status).toBe("archived");
     expect(orig.createdAt).not.toBe(copy.createdAt);
     const [row] = await t.adminDb.select().from(projects).where(eq(projects.id, copy.id));
     expect(row!.assessment).toEqual(example);
@@ -193,7 +207,8 @@ describe("projects", () => {
     const url = `/api/projects/${p.id}`;
     for (const res of [
       await call("GET", url, b.cookie),
-      await call("PATCH", url, b.cookie, { name: "Hacked", archived: true }),
+      await call("PATCH", url, b.cookie, { name: "Hacked" }),
+      await call("POST", `${url}/status`, b.cookie, { action: "delete" }),
       await call("POST", `${url}/duplicate`, b.cookie),
       await call("DELETE", url, b.cookie),
     ]) {
@@ -202,7 +217,7 @@ describe("projects", () => {
     }
     expect((await call("GET", "/api/projects", b.cookie)).json()).toEqual([]);
     const after = (await call("GET", url, a.cookie)).json();
-    expect(after).toMatchObject({ name: "Secret", archived: false });
+    expect(after).toMatchObject({ name: "Secret", status: "draft" });
     expect((await call("GET", "/api/projects", a.cookie)).json()).toHaveLength(1);
   });
 
