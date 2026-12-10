@@ -341,3 +341,49 @@ it("a retake sends the earlier attempt's saved answers before the intro", async 
   expect(JSON.parse(put[1]!.body as string)).toMatchObject({ sectionIndex: 1, offline: true, answers: { q4: ["B"] } });
   expect(localStorage.getItem("vettora-answers:tok123")).toBeNull();
 });
+
+it("late answers with the same number in different sections are counted apart", async () => {
+  localStorage.setItem("vettora-answers:tok123", JSON.stringify([entry(0, "q2", 2), entry(1, "q7", 2)]));
+  open((_u, init) => {
+    if (init?.method !== "PUT") return json(submitted());
+    const ids = Object.keys(JSON.parse(init.body as string).answers as object);
+    return json({ accepted: [], rejected: ids, view: {} });
+  });
+  expect(
+    await screen.findByText("2 answers arrived after the time limit and did not count: questions 2, 2."),
+  ).toBeVisible();
+});
+
+it("a retake keeps the earlier attempt's answers when they could not be sent", async () => {
+  localStorage.setItem("vettora-answers:tok123", JSON.stringify([entry(1, "q4", 4)]));
+  const fetchMock = open(async (url, init) => {
+    if (init?.method === "PUT") throw new TypeError("network");
+    if (url === "/api/take/tok123/attempt") return json({ status: "submitted", startedAt: STARTED });
+    return json(available());
+  });
+  expect(await screen.findByRole("heading", { name: "Backend screening" })).toBeVisible();
+  expect(puts(fetchMock)).toHaveLength(1);
+  expect(JSON.parse(localStorage.getItem("vettora-answers:tok123") ?? "[]")).toEqual([
+    expect.objectContaining({ attempt: STARTED, sectionIndex: 1, answers: { q4: ["B"] } }),
+  ]);
+});
+
+it("a retake keeps the earlier attempt's answers when the attempt could not be loaded", async () => {
+  localStorage.setItem("vettora-answers:tok123", JSON.stringify([entry(1, "q4", 4)]));
+  open(async (url) => {
+    if (url === "/api/take/tok123/attempt") throw new TypeError("network");
+    return json(available());
+  });
+  expect(await screen.findByRole("heading", { name: "Backend screening" })).toBeVisible();
+  expect(localStorage.getItem("vettora-answers:tok123")).not.toBeNull();
+});
+
+it("a retake forgets the earlier attempt's answers when the server refuses the attempt", async () => {
+  localStorage.setItem("vettora-answers:tok123", JSON.stringify([entry(1, "q4", 4)]));
+  open(async (url) => {
+    if (url === "/api/take/tok123/attempt") return json({ error: "Not found." }, 404);
+    return json(available());
+  });
+  expect(await screen.findByRole("heading", { name: "Backend screening" })).toBeVisible();
+  expect(localStorage.getItem("vettora-answers:tok123")).toBeNull();
+});

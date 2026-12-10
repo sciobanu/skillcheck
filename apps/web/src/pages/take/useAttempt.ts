@@ -122,7 +122,7 @@ export const forgetStored = (token: string) => writeQueue(queueKeyOf(token), [])
 export const hasStored = (token: string) => readQueue(queueKeyOf(token)).length > 0;
 
 /** Refused for good (e.g. the link no longer works): retrying can't help. */
-const refused = (err: unknown) => err instanceof ApiError && err.status >= 400 && err.status < 500;
+export const refused = (err: unknown) => err instanceof ApiError && err.status >= 400 && err.status < 500;
 
 /**
  * Sends the answers this device still holds for a submitted attempt (the page was closed while offline), with the
@@ -144,9 +144,17 @@ export async function sendStored(driver: AttemptDriver, attempt: number): Promis
   if (left.length) writeQueue(key, mergeAll(readQueue(key), left));
 }
 
-/** The question numbers of the late-answer notice shown so far with those `e` adds, each once and in order. */
-const addLate = (shown: number[], e: Entry, rejected: string[]) =>
-  [...new Set([...shown, ...rejected.map((id) => e.numbers[id] ?? 0).filter(Boolean)])].sort((a, b) => a - b);
+/** A late answer: numbers restart in every section, so the section and question id tell answers apart. */
+type Late = { sectionIndex: number; id: string; number: number };
+
+/** The late answers of the notice shown so far with those `e` adds, each once, in section and question order. */
+function addLate(shown: Late[], e: Entry, rejected: string[]): Late[] {
+  const added = rejected
+    .map((id) => ({ sectionIndex: e.sectionIndex, id, number: e.numbers[id] ?? 0 }))
+    .filter((l) => l.number && !shown.some((x) => x.sectionIndex === l.sectionIndex && x.id === l.id));
+  return [...shown, ...added].sort((a, b) => a.sectionIndex - b.sectionIndex || a.number - b.number);
+}
+const lateNoticeOf = (late: Late[]) => lateNotice(late.map((l) => l.number));
 
 /** A ref whose initial value is built on the first render only. */
 function useLazyRef<T>(init: () => T): MutableRefObject<T> {
@@ -167,7 +175,7 @@ export function useStoredAnswers(driver: AttemptDriver | undefined, attempt: num
   io.current = driver;
   const r = useLazyRef(() => ({
     queue: driver && attempt !== undefined ? readQueue(driver.queueKey).filter((e) => e.attempt === attempt) : [],
-    late: [] as number[],
+    late: [] as Late[],
     sending: false,
   }));
 
@@ -178,26 +186,32 @@ export function useStoredAnswers(driver: AttemptDriver | undefined, attempt: num
     const send = async () => {
       if (s.sending || !s.queue.length) return;
       s.sending = true;
-      for (const e of [...s.queue]) {
-        try {
-          const res = await d.save({ sectionIndex: e.sectionIndex, offline: true, answers: e.answers, times: e.times });
-          if (res.rejected.length) {
-            s.late = addLate(s.late, e, res.rejected);
-            setLate(lateNotice(s.late));
+      try {
+        for (const e of [...s.queue]) {
+          try {
+            const res = await d.save({ sectionIndex: e.sectionIndex, offline: true, answers: e.answers, times: e.times });
+            if (res.rejected.length) {
+              s.late = addLate(s.late, e, res.rejected);
+              setLate(lateNoticeOf(s.late));
+            }
+          } catch (err) {
+            if (!refused(err)) continue; // stays for the next try
           }
-        } catch (err) {
-          if (!refused(err)) continue; // stays for the next try
+          s.queue = s.queue.filter((x) => x !== e);
+          writeQueue(d.queueKey, s.queue);
         }
-        s.queue = s.queue.filter((x) => x !== e);
-        writeQueue(d.queueKey, s.queue);
+      } catch {
+        // Something unexpected: what is left is tried again later.
+      } finally {
+        s.sending = false;
+        if (!s.queue.length) clearInterval(retry);
       }
-      s.sending = false;
     };
+    const onOnline = () => void send();
+    const retry = setInterval(onOnline, RETRY_MS);
+    window.addEventListener("online", onOnline);
     writeQueue(d.queueKey, s.queue); // drops what other attempts left behind
     void send();
-    const onOnline = () => void send();
-    window.addEventListener("online", onOnline);
-    const retry = setInterval(onOnline, RETRY_MS);
     return () => {
       window.removeEventListener("online", onOnline);
       clearInterval(retry);
@@ -249,8 +263,8 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
     serverFlags: [] as string[],
     flagWish: new Map<string, { flagged: boolean; seq: number }>(),
     flagSeq: 0,
-    /** The question numbers the late-answer notice names so far. */
-    late: [] as number[],
+    /** The answers the late-answer notice names so far. */
+    late: [] as Late[],
   }));
 
   const serverNow = useCallback(() => Date.now() + r.current.offset, []);
@@ -335,7 +349,7 @@ export function useAttempt(driver: AttemptDriver, notify: (message: string) => v
         s.inflight = batch.slice(i + 1);
         if (res.rejected.length) {
           s.late = addLate(s.late, e, res.rejected);
-          setLate(lateNotice(s.late));
+          setLate(lateNoticeOf(s.late));
         }
         apply(res.view, true);
       }

@@ -9,14 +9,15 @@ const SEND_EVERY_MS = 3000;
  * Records leaving and returning to the page, copy and paste, the way the prototype's `logEv` does:
  * a `leave` right after a `leave` and a `return` that doesn't follow a `leave` are dropped,
  * and at most 400 events are kept per page. Events are sent in batches every few seconds and when the page is hidden,
- * then with `keepalive` so the last batch still arrives when the tab is closing.
+ * always with `keepalive` (batches are small) so a batch still arrives when the tab closes while it is on its way.
+ * Hiding the page sends at once, even while a timed send is still on its way.
  */
 export function useActivity(
   enabled: boolean,
   send: (events: ActivityEvent[], init?: { keepalive?: boolean }) => Promise<void>,
   now: () => number,
 ) {
-  const r = useRef({ buffer: [] as ActivityEvent[], last: null as ActivityEvent["k"] | null, count: 0, sending: false });
+  const r = useRef({ buffer: [] as ActivityEvent[], last: null as ActivityEvent["k"] | null, count: 0, sending: 0 });
   const io = useRef({ send, now });
   io.current = { send, now };
 
@@ -24,16 +25,16 @@ export function useActivity(
     if (!enabled) return;
     const s = r.current;
 
-    const flush = async (keepalive = false) => {
-      if (s.sending || !s.buffer.length) return;
-      s.sending = true;
+    const flush = async (hiding = false) => {
+      if ((s.sending && !hiding) || !s.buffer.length) return;
+      s.sending++;
       const batch = s.buffer.splice(0, BATCH);
       try {
-        await io.current.send(batch, keepalive ? { keepalive } : undefined);
+        await io.current.send(batch, { keepalive: true });
       } catch {
         s.buffer.unshift(...batch);
       } finally {
-        s.sending = false;
+        s.sending--;
       }
     };
     const log = (k: ActivityEvent["k"]) => {

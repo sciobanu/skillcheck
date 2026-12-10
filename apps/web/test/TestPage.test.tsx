@@ -301,7 +301,9 @@ it("records leaving, returning, copy and paste", async () => {
     fireEvent.paste(document);
   });
   await act(() => vi.advanceTimersByTimeAsync(5000));
-  const sent = s.calls.filter((c) => c.url.endsWith("/events")).flatMap((c) => c.body.events);
+  const batches = s.calls.filter((c) => c.url.endsWith("/events"));
+  expect(batches.every((c) => c.keepalive)).toBe(true);
+  const sent = batches.flatMap((c) => c.body.events);
   expect(sent.map((e: { k: string }) => e.k)).toEqual(["leave", "return", "copy", "paste"]);
 });
 
@@ -331,4 +333,28 @@ it("page hide sends events with keepalive", async () => {
   const sent = s.calls.find((c) => c.url.endsWith("/events"))!;
   expect(sent.keepalive).toBe(true);
   expect(sent.body.events.map((e: { k: string }) => e.k)).toEqual(["leave"]);
+});
+
+it("page hide sends events while a timed send is still on its way", async () => {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  let first = true;
+  const s = open(attempt(), (c) => {
+    if (!c.url.endsWith("/events") || !first) return undefined;
+    first = false;
+    return held.then(() => new Response(null, { status: 204 })) as unknown as Response;
+  });
+  const events = () => s.calls.filter((c) => c.url.endsWith("/events"));
+  await screen.findByText("Section 1 of 2");
+  act(() => window.dispatchEvent(new Event("blur")));
+  await act(() => vi.advanceTimersByTimeAsync(3500));
+  expect(events()).toHaveLength(1);
+  act(() => {
+    window.dispatchEvent(new Event("focus"));
+    window.dispatchEvent(new Event("pagehide"));
+  });
+  await waitFor(() => expect(events()).toHaveLength(2));
+  expect(events().map((c) => c.keepalive)).toEqual([true, true]);
+  expect(events()[1]!.body.events.map((e: { k: string }) => e.k)).toEqual(["return"]);
+  release();
 });

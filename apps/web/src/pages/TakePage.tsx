@@ -6,7 +6,7 @@ import { useBrand } from "../theme/palette";
 import { AuthCard, FormError } from "./AuthCard";
 import { Intro } from "./take/Intro";
 import { ThankYou } from "./take/ThankYou";
-import { forgetStored, hasStored, sendStored, serverDriver } from "./take/useAttempt";
+import { forgetStored, hasStored, refused, sendStored, serverDriver } from "./take/useAttempt";
 
 const UNAVAILABLE = "This assessment isn't available right now. The hiring team has been told.";
 
@@ -17,7 +17,7 @@ export function TakePage() {
   useBrand(take.data?.brandColor);
 
   // A retake allowed within the grace minute: the earlier attempt's answers still on this device go out before the
-  // new intro, then the device forgets them.
+  // new intro. Those the server answered leave the device; those that could not reach it stay for the next visit.
   const [earlier, setEarlier] = useState(() => hasStored(token));
   const available = take.data?.state === "available";
   useEffect(() => {
@@ -25,10 +25,13 @@ export function TakePage() {
     let live = true;
     driver
       .load()
-      .then((v) => sendStored(driver, v.startedAt))
-      .catch(() => {})
+      .then(
+        (v) => sendStored(driver, v.startedAt),
+        (err: unknown) => {
+          if (refused(err)) forgetStored(token);
+        },
+      )
       .finally(() => {
-        forgetStored(token);
         if (live) setEarlier(false);
       });
     return () => {

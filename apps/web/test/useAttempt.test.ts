@@ -407,3 +407,47 @@ it("reads the device queue once", async () => {
   b.rerender();
   expect(reads()).toBe(1);
 });
+
+const storeOne = () =>
+  localStorage.setItem(
+    "vettora-answers:tok123",
+    JSON.stringify([{ attempt: STARTED, sectionIndex: 0, answers: { q2: ["2"] }, times: {}, numbers: { q2: 2 } }]),
+  );
+
+it("the thank-you sender stops retrying once nothing is left", async () => {
+  storeOne();
+  const calls = server(() => attempt());
+  const setI = vi.spyOn(globalThis, "setInterval");
+  const clearI = vi.spyOn(globalThis, "clearInterval");
+  renderHook(() => useStoredAnswers(serverDriver("tok123"), STARTED));
+  await waitFor(() => expect(localStorage.getItem("vettora-answers:tok123")).toBeNull());
+  expect(saves(calls)).toHaveLength(1);
+  const retry = setI.mock.results[0]?.value;
+  expect(retry).toBeDefined();
+  await waitFor(() => expect(clearI).toHaveBeenCalledWith(retry));
+});
+
+it("the thank-you sender keeps working after an unexpected error", async () => {
+  localStorage.setItem(
+    "vettora-answers:tok123",
+    JSON.stringify([
+      { attempt: STARTED, sectionIndex: 0, answers: { q2: ["2"] }, times: {}, numbers: { q2: 2 } },
+      { attempt: STARTED, sectionIndex: 1, answers: { q4: ["B"] }, times: {}, numbers: { q4: 1 } },
+    ]),
+  );
+  const calls = server(() => attempt());
+  const driver = serverDriver("tok123");
+  let reads = 0;
+  const odd = {
+    ...driver,
+    get queueKey() {
+      // The third read is the one after the first save: it fails once.
+      if (++reads === 3) throw new Error("odd");
+      return driver.queueKey;
+    },
+  };
+  renderHook(() => useStoredAnswers(odd, STARTED));
+  await waitFor(() => expect(saves(calls)).toHaveLength(1));
+  act(() => window.dispatchEvent(new Event("online")));
+  await waitFor(() => expect(saves(calls)).toHaveLength(2));
+});
