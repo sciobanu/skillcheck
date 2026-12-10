@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, ilike, like, lt, or, sql, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, ilike, isNull, like, lt, or, sql, type SQL } from "drizzle-orm";
 import type { FastifyBaseLogger } from "fastify";
 import { withWorkspace, type Db, type Tx } from "../db/client.js";
 import { attempts, invitations, platformEvents, projects, users, workspaces } from "../db/schema.js";
@@ -23,6 +23,10 @@ export const EVENT_KINDS = [
   "platform.blocked",
   "platform.unblocked",
   "platform.usage_reset",
+  /** The person acted on is not stored (personal data); the log says "a user". */
+  "platform.user_blocked",
+  "platform.user_unblocked",
+  "platform.user_deleted",
   /** detail = the invited company's name (never the contact's address). */
   "platform.company_invited",
 ] as const;
@@ -116,7 +120,8 @@ export async function listActivity(
   const q = opts.q?.trim();
   if (q) {
     const pattern = `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-    filters.push(or(ilike(users.email, pattern), ilike(users.name, pattern), ilike(workspaces.name, pattern))!);
+    const person = and(isNull(users.deletedAt), or(ilike(users.email, pattern), ilike(users.name, pattern)));
+    filters.push(or(person, ilike(workspaces.name, pattern))!);
   }
   const where = filters.length ? and(...filters) : undefined;
   const base = () =>
@@ -125,8 +130,9 @@ export async function listActivity(
         id: platformEvents.id,
         at: platformEvents.at,
         kind: platformEvents.kind,
-        userName: users.name,
-        userEmail: users.email,
+        // A deleted person's row keeps a placeholder name and address; the log shows them as unknown.
+        userName: sql<string | null>`case when ${users.deletedAt} is null then ${users.name} end`,
+        userEmail: sql<string | null>`case when ${users.deletedAt} is null then ${users.email} end`,
         companyName: workspaces.name,
         projectName: platformEvents.projectName,
         detail: platformEvents.detail,

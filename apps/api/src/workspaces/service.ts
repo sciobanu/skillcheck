@@ -518,18 +518,26 @@ export async function deleteWorkspace(
     if (!row) throw new HttpError(403, "Not a member of this organization");
     if (!row.isOwner) throw new HttpError(403, NOT_OWNER);
     if (confirmName.trim() !== row.name) throw new HttpError(400, "Type the organization name to confirm.");
-    await tx.delete(candidates).where(eq(candidates.workspaceId, workspaceId));
-    await tx.delete(projects).where(eq(projects.workspaceId, workspaceId));
-    await tx.delete(usage).where(eq(usage.workspaceId, workspaceId));
-    await tx.delete(memberships).where(eq(memberships.workspaceId, workspaceId));
-    // Member invitations (used or not) hold the invitees' email addresses; email_tokens holds the legacy ones.
-    await tx.delete(memberInvitations).where(eq(memberInvitations.workspaceId, workspaceId));
-    await tx.delete(emailTokens).where(eq(emailTokens.workspaceId, workspaceId));
-    await tx
-      .update(workspaces)
-      .set({ status: "deleted", deletedAt: new Date(now), logo: null, privacyNotice: "" })
-      .where(eq(workspaces.id, workspaceId));
+    await wipeWorkspace(tx, workspaceId, now);
   });
+}
+
+/**
+ * Deletes everything the workspace holds and marks it `deleted`. Runs in a transaction whose app.workspace_id is this
+ * workspace (the owner's deletion, or the platform admin deleting a company's only member).
+ */
+export async function wipeWorkspace(tx: Tx, workspaceId: string, now: number): Promise<void> {
+  await tx.delete(candidates).where(eq(candidates.workspaceId, workspaceId));
+  await tx.delete(projects).where(eq(projects.workspaceId, workspaceId));
+  await tx.delete(usage).where(eq(usage.workspaceId, workspaceId));
+  await tx.delete(memberships).where(eq(memberships.workspaceId, workspaceId));
+  // Member invitations (used or not) hold the invitees' email addresses; email_tokens holds the legacy ones.
+  await tx.delete(memberInvitations).where(eq(memberInvitations.workspaceId, workspaceId));
+  await tx.delete(emailTokens).where(eq(emailTokens.workspaceId, workspaceId));
+  await tx
+    .update(workspaces)
+    .set({ status: "deleted", deletedAt: new Date(now), logo: null, privacyNotice: "" })
+    .where(eq(workspaces.id, workspaceId));
 }
 
 /**

@@ -354,6 +354,36 @@ export const setCompanyBlocked = (workspaceId: string, blocked: boolean) =>
     `/api/platform/companies/${encodeURIComponent(workspaceId)}/${blocked ? "block" : "unblock"}`,
   );
 
+export type PlatformUserStatus = "active" | "unverified" | "blocked";
+export type PlatformUser = {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: number;
+  lastSeenAt: number | null;
+  status: PlatformUserStatus;
+  platformAdmin: boolean;
+  /** `members` counts everyone in the company, this person included. */
+  companies: Array<{ id: string; name: string; role: "owner" | "admin" | "member"; members: number }>;
+};
+export type PlatformUserPage = {
+  rows: PlatformUser[];
+  total: number;
+  page: number;
+  pageSize: number;
+  counts: { all: number; active: number; unverified: number; blocked: number };
+};
+export const getPlatformUsers = (page: number, status: PlatformUserStatus | null, q: string) => {
+  const params = new URLSearchParams({ page: String(page) });
+  if (status) params.set("status", status);
+  if (q.trim()) params.set("q", q.trim());
+  return request<PlatformUserPage>("GET", `/api/platform/users?${params}`);
+};
+export const setUserBlocked = (userId: string, blocked: boolean) =>
+  request<PlatformUser>("POST", `/api/platform/users/${encodeURIComponent(userId)}/${blocked ? "block" : "unblock"}`);
+export const deleteUser = (userId: string, confirmEmail: string) =>
+  request<{ companiesDeleted: string[] }>("DELETE", `/api/platform/users/${encodeURIComponent(userId)}`, { confirmEmail });
+
 export type CompanyInvitation = {
   id: string;
   email: string;

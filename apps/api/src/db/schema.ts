@@ -51,6 +51,15 @@ export const users = pgTable("users", {
   email: citext("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
   emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+  /** Set by the platform admin: the person can't sign in and has no session. */
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  /**
+   * Set when the platform admin deleted the account: the row stays (as "Deleted user", with a placeholder address and
+   * no password) so the decisions and invitations it made still point at it.
+   */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+  /** When the person last used the app, to the quarter hour. */
+  lastSeenAt: timestamp("last_seen_at", { withTimezone: true }),
   createdAt: createdAt(),
 });
 

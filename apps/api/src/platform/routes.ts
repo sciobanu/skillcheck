@@ -6,6 +6,7 @@ import { requirePlatformAdmin } from "../http/session.js";
 import { funnel } from "./funnel.js";
 import { EVENT_TYPES, lastWeek, listActivity, recordEvent } from "./events.js";
 import { getCompany, listCompanies, resetUsage, setBlocked } from "./service.js";
+import { USER_STATUSES, deleteUser, listUsers, setUserBlocked } from "./users.js";
 import { email, name, token } from "../auth/routes.js";
 import {
   cancelCompanyInvitation,
@@ -24,6 +25,13 @@ const companyInviteBody = z.object({
   // First name only, for the greeting; may be left empty.
   contactName: z.union([name.pipe(z.string().max(60)), z.literal("")]).default(""),
   companyName: name,
+});
+
+const userParams = z.object({ userId: z.string() });
+const usersQuery = z.object({
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+  status: z.enum(USER_STATUSES).optional(),
+  q: z.string().max(200).optional(),
 });
 
 const activityQuery = z.object({
@@ -123,4 +131,43 @@ export function registerPlatformRoutes(app: FastifyInstance): void {
       return company;
     });
   }
+
+  const adminEmails = () => app.config.platformAdminEmails;
+
+  r.get("/api/platform/users", { ...platform, schema: { querystring: usersQuery } }, async (req) =>
+    withPlatform(app.db, (tx) => listUsers(tx, req.query, adminEmails())),
+  );
+
+  for (const [action, blocked] of [["block", true], ["unblock", false]] as const) {
+    r.post(`/api/platform/users/:userId/${action}`, { ...platform, schema: { params: userParams } }, async (req) => {
+      const now = app.now();
+      const user = await withPlatform(app.db, (tx) =>
+        setUserBlocked(tx, req.params.userId, blocked, req.user!.id, adminEmails(), now),
+      );
+      req.log.info({ platformAdminId: req.user!.id, userId: user.id }, `platform admin ${action}ed a user`);
+      await recordEvent(app.db, req.log, {
+        kind: blocked ? "platform.user_blocked" : "platform.user_unblocked",
+        at: now,
+        userId: req.user!.id,
+      });
+      return user;
+    });
+  }
+
+  r.delete(
+    "/api/platform/users/:userId",
+    { ...platform, schema: { params: userParams, body: z.object({ confirmEmail: z.string().max(254) }) } },
+    async (req) => {
+      const now = app.now();
+      const result = await withPlatform(app.db, (tx) =>
+        deleteUser(tx, req.params.userId, req.body.confirmEmail, req.user!.id, adminEmails(), now),
+      );
+      req.log.info(
+        { platformAdminId: req.user!.id, userId: req.params.userId, companiesDeleted: result.companiesDeleted.length },
+        "platform admin deleted a user",
+      );
+      await recordEvent(app.db, req.log, { kind: "platform.user_deleted", at: now, userId: req.user!.id });
+      return result;
+    },
+  );
 }

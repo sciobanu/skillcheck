@@ -4,6 +4,7 @@ import { getPlatformActivity, PLATFORM_EVENT_TYPES, type Decision, type Platform
 import { Icon } from "../../ui/Icon";
 import { DECISION_LABEL } from "../evaluations/labels";
 import { pageWindow } from "../projects/AllProjects";
+import { Section } from "./Section";
 
 const TYPE_LABEL: Record<PlatformEventType, string> = {
   account: "Account",
@@ -71,6 +72,12 @@ export function describe(e: PlatformEvent): React.ReactNode {
       return "Unblocked the company";
     case "platform.usage_reset":
       return "Reset the company's usage";
+    case "platform.user_blocked":
+      return "Blocked a user";
+    case "platform.user_unblocked":
+      return "Unblocked a user";
+    case "platform.user_deleted":
+      return "Deleted a user";
     case "platform.company_invited":
       return <>Invited <b>{e.detail ?? "a company"}</b> to create an organization</>;
     default:
@@ -78,9 +85,9 @@ export function describe(e: PlatformEvent): React.ReactNode {
   }
 }
 
-const when = (t: number) =>
+export const when = (t: number) =>
   new Date(t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-const initials = (name: string) =>
+export const initials = (name: string) =>
   name
     .split(/\s+/)
     .filter(Boolean)
@@ -109,6 +116,15 @@ export function Activity() {
     placeholderData: keepPreviousData,
   });
   const data = activity.data;
+  // The header's summary: the whole log, whatever the filter (the same request as the unfiltered first page).
+  const overview = useQuery({ queryKey: ["platform-activity", 1, null, ""], queryFn: () => getPlatformActivity(1, null, "") });
+  const latest = overview.data?.rows[0];
+  const summary = overview.data && (
+    <>
+      {overview.data.total} {overview.data.total === 1 ? "event" : "events"}
+      {latest && <> · latest {when(latest.at)}</>}
+    </>
+  );
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
   const from = data ? (data.page - 1) * data.pageSize : 0;
 
@@ -128,8 +144,7 @@ export function Activity() {
   );
 
   return (
-    <section aria-labelledby="act-h">
-      <h2 id="act-h">Activity</h2>
+    <Section title="Activity" summary={summary}>
       <div className="act-bar">
         <label className="tf act-search">
           <input
@@ -225,6 +240,6 @@ export function Activity() {
           </>
         )
       )}
-    </section>
+    </Section>
   );
 }

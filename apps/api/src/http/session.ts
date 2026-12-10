@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Config } from "../config.js";
 import { withContext, withWorkspace, type Db } from "../db/client.js";
@@ -50,6 +50,18 @@ declare module "fastify" {
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
+const SEEN_EVERY_MS = 15 * 60 * 1000;
+// When this process last wrote each user's last_seen_at, so a busy user costs one update per quarter hour.
+const seen = new Map<string, number>();
+
+/** Records when a signed-in user last used the app (for the platform's All users), at most once per quarter hour. */
+async function recordSeen(db: Db, userId: string, now: number): Promise<void> {
+  const last = seen.get(userId);
+  if (last !== undefined && now - last < SEEN_EVERY_MS && now >= last) return;
+  await db.update(users).set({ lastSeenAt: new Date(now) }).where(eq(users.id, userId));
+  seen.set(userId, now);
+}
+
 /** Decorates the app and adds the preHandler that loads the session from the cookie. */
 export function registerSession(app: FastifyInstance): void {
   app.decorateRequest("user", null);
@@ -70,9 +82,22 @@ export function registerSession(app: FastifyInstance): void {
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
-      .where(and(eq(sessions.id, hashToken(unsigned.value)), gt(sessions.expiresAt, new Date(app.now()))));
+      .where(
+        and(
+          eq(sessions.id, hashToken(unsigned.value)),
+          gt(sessions.expiresAt, new Date(app.now())),
+          // Blocking and deleting end the sessions too; this also covers one created in between.
+          isNull(users.blockedAt),
+          isNull(users.deletedAt),
+        ),
+      );
     if (!row) return;
     req.user = { id: row.id, name: row.name, email: row.email };
+    try {
+      await recordSeen(app.db, row.id, app.now());
+    } catch (err) {
+      req.log.error({ code: (err as { code?: unknown }).code }, "last seen not recorded");
+    }
     // A blocked company counts as no current workspace, like one the user was removed from.
     req.workspaceId = row.workspaceId && (await isWorkspaceActive(app.db, row.workspaceId)) ? row.workspaceId : null;
   });

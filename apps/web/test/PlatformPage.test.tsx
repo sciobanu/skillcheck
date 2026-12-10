@@ -1,14 +1,17 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import type { CompanyInvitation, PlatformActivity, PlatformCompany, PlatformEvent, PlatformLastWeek } from "../src/api";
+import type { CompanyInvitation, PlatformActivity, PlatformCompany, PlatformEvent, PlatformLastWeek, PlatformUser, PlatformUserPage } from "../src/api";
 
 afterEach(() => {
   vi.unstubAllGlobals();
   invitations = [];
+  people = [];
+  userCalls = [];
+  autoOpen = true;
 });
 beforeEach(() => {
   vi.stubGlobal("confirm", vi.fn(() => true));
@@ -49,6 +52,32 @@ const invitation = (over: Partial<CompanyInvitation> & { id: string }): CompanyI
 let activityCalls: URL[] = [];
 /** The company invitations the stub serves, changed by the invite, resend and cancel calls. */
 let invitations: CompanyInvitation[] = [];
+/** The users the stub serves, changed by its block, unblock and delete calls; and the list requests made. */
+let people: PlatformUser[] = [];
+let userCalls: URL[] = [];
+/** False to keep the sections as the page opens them (closed). */
+let autoOpen = true;
+const person = (over: Partial<PlatformUser> & { id: string; name: string; email: string }): PlatformUser => ({
+  createdAt: Date.UTC(2026, 11, 2, 9),
+  lastSeenAt: Date.UTC(2026, 11, 10, 17, 3),
+  status: "active",
+  platformAdmin: false,
+  companies: [],
+  ...over,
+});
+function usersPage(u: URL): PlatformUserPage {
+  const status = u.searchParams.get("status");
+  const q = (u.searchParams.get("q") ?? "").toLowerCase();
+  const matching = people.filter((p) => !q || p.name.toLowerCase().includes(q) || p.email.includes(q) || p.companies.some((c) => c.name.toLowerCase().includes(q)));
+  const counts = {
+    all: matching.length,
+    active: matching.filter((p) => p.status === "active").length,
+    unverified: matching.filter((p) => p.status === "unverified").length,
+    blocked: matching.filter((p) => p.status === "blocked").length,
+  };
+  const rows = matching.filter((p) => !status || p.status === status);
+  return { rows, total: rows.length, page: 1, pageSize: 20, counts };
+}
 
 /** Days as the page shows them: the browser's locale, in UTC (weeks and activity days are UTC dates). */
 const utcDay = (t: number) =>
@@ -73,7 +102,7 @@ const event = (over: Partial<PlatformEvent> & { id: string; kind: string }): Pla
 });
 const noActivity = (): PlatformActivity => ({ rows: [], total: 0, page: 1, pageSize: 20 });
 
-function setup(
+async function setup(
   companies: PlatformCompany[],
   platformAdmin = true,
   lastWeek: PlatformLastWeek = quietWeek,
@@ -105,6 +134,11 @@ function setup(
         return json(activity(u));
       }
       if (method === "GET" && url === "/api/platform/company-invitations") return json(invitations);
+      if (method === "GET" && url.startsWith("/api/platform/users?")) {
+        const u = new URL(url, "http://x");
+        userCalls.push(u);
+        return json(usersPage(u));
+      }
       calls.push({ method, url, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
       if (method === "POST" && url === "/api/platform/company-invitations") {
         const b = JSON.parse(String(init!.body)) as { email: string; contactName: string; companyName: string };
@@ -114,6 +148,17 @@ function setup(
       }
       if (method === "POST" && url === "/api/platform/company-invitations/ci1/resend")
         return json({ invitation: invitations.find((i) => i.id === "ci1"), emailSent: true });
+      const userAction = /^\/api\/platform\/users\/(\w+)\/(block|unblock)$/.exec(url);
+      if (method === "POST" && userAction) {
+        people = people.map((p) => (p.id === userAction[1] ? { ...p, status: userAction[2] === "block" ? ("blocked" as const) : ("active" as const) } : p));
+        return json(people.find((p) => p.id === userAction[1]));
+      }
+      const userDelete = /^\/api\/platform\/users\/(\w+)$/.exec(url);
+      if (method === "DELETE" && userDelete) {
+        const gone = people.find((p) => p.id === userDelete[1])!;
+        people = people.filter((p) => p !== gone);
+        return json({ companiesDeleted: gone.companies.filter((c) => c.members === 1).map((c) => c.name) });
+      }
       if (method === "DELETE" && url === "/api/platform/company-invitations/ci1") {
         invitations = invitations.map((i) => (i.id === "ci1" ? { ...i, status: "cancelled" as const } : i));
         return new Response(null, { status: 204 });
@@ -139,11 +184,17 @@ function setup(
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  if (platformAdmin && autoOpen) {
+    // The sections below the charts start closed; open them all so each test sees its content.
+    for (const name of ["Activity", "Company invitations", "Companies", "All users"]) {
+      fireEvent.click(await screen.findByRole("button", { name }));
+    }
+  }
   return calls;
 }
 
 it("lists companies", async () => {
-  setup([acme, globex]);
+  await setup([acme, globex]);
 
   expect(await screen.findByRole("heading", { name: "Platform" })).toBeVisible();
   expect(screen.getByText("What happened on Vettora lately, and every company with its usage this month.")).toBeVisible();
@@ -160,7 +211,7 @@ it("lists companies", async () => {
 });
 
 it("platform companies table shows a Status column", async () => {
-  setup([acme, { ...globex, blocked: true }, company({ id: "w3", name: "Initech", deleted: true })]);
+  await setup([acme, { ...globex, blocked: true }, company({ id: "w3", name: "Initech", deleted: true })]);
   const table = (await screen.findByText("Acme")).closest("table")!;
   expect(within(table).getByRole("columnheader", { name: "Status" })).toBeVisible();
   expect(within(screen.getByText("Acme").closest("tr")!).getByText("Active")).toBeVisible();
@@ -169,7 +220,7 @@ it("platform companies table shows a Status column", async () => {
 });
 
 it("shows last week's new organizations, projects and candidates, and no funnel", async () => {
-  setup([{ ...acme, lastActiveAt: Date.UTC(2026, 11, 8) }, globex], true, {
+  await setup([{ ...acme, lastActiveAt: Date.UTC(2026, 11, 8) }, globex], true, {
     days: DAYS,
     organizations: [0, 1, 0, 0, 2, 0, 1],
     projects: [3, 0, 0, 0, 0, 0, 0],
@@ -194,7 +245,7 @@ it("shows last week's new organizations, projects and candidates, and no funnel"
 });
 
 it("shows the activity log as sentences, naming projects and never candidates", async () => {
-  setup([acme], true, quietWeek, () => ({
+  await setup([acme], true, quietWeek, () => ({
     rows: [
       event({ id: "e1", kind: "evaluation.decided", projectName: "Night Nurse", detail: "advance" }),
       event({ id: "e2", kind: "project.status", projectName: "Night Nurse", detail: "suspend" }),
@@ -234,7 +285,7 @@ it("shows the activity log as sentences, naming projects and never candidates", 
 
 it("activity filters by type and search, and pages", async () => {
   const user = userEvent.setup();
-  setup([acme], true, quietWeek, (u) => ({
+  await setup([acme], true, quietWeek, (u) => ({
     rows: [event({ id: `p${u.searchParams.get("page")}`, kind: "account.signed_in" })],
     total: 30,
     page: Number(u.searchParams.get("page")),
@@ -257,7 +308,7 @@ it("activity filters by type and search, and pages", async () => {
 });
 
 it("search filters", async () => {
-  setup([acme, globex]);
+  await setup([acme, globex]);
   await screen.findByText("Acme");
   const search = screen.getByRole("searchbox", { name: "Search companies" });
 
@@ -272,7 +323,7 @@ it("search filters", async () => {
 });
 
 it("reset asks, calls the API and shows the status", async () => {
-  const calls = setup([acme, globex]);
+  const calls = await setup([acme, globex]);
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
   await userEvent.click(within(row).getByRole("button", { name: "Reset usage" }));
@@ -287,7 +338,7 @@ it("reset asks, calls the API and shows the status", async () => {
 
 it("reset does nothing when not confirmed", async () => {
   vi.stubGlobal("confirm", vi.fn(() => false));
-  const calls = setup([acme, globex]);
+  const calls = await setup([acme, globex]);
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
   await userEvent.click(within(row).getByRole("button", { name: "Reset usage" }));
@@ -296,7 +347,7 @@ it("reset does nothing when not confirmed", async () => {
 });
 
 it("a company admin who opens the page by URL is sent to the app", async () => {
-  setup([acme], false);
+  await setup([acme], false);
 
   expect(await screen.findByRole("heading", { name: "Projects" })).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Platform" })).toBeNull();
@@ -304,7 +355,7 @@ it("a company admin who opens the page by URL is sent to the app", async () => {
 });
 
 it("a blocked company shows a Blocked chip and an Unblock button", async () => {
-  setup([acme, { ...globex, blocked: true }]);
+  await setup([acme, { ...globex, blocked: true }]);
   const blocked = (await screen.findByText("Globex")).closest("tr")!;
   expect(within(blocked).getByText("Blocked")).toBeVisible();
   expect(within(blocked).getByRole("button", { name: "Unblock company" })).toBeEnabled();
@@ -315,7 +366,7 @@ it("a blocked company shows a Blocked chip and an Unblock button", async () => {
 });
 
 it("a deleted company shows a Deleted chip and can't be blocked", async () => {
-  setup([acme, { ...globex, ownerEmail: null, deleted: true }]);
+  await setup([acme, { ...globex, ownerEmail: null, deleted: true }]);
   const deleted = (await screen.findByText("Globex")).closest("tr")!;
   expect(within(deleted).getByText("Deleted")).toBeVisible();
   expect(within(deleted).queryByRole("button", { name: "Reset usage" })).toBeNull();
@@ -325,7 +376,7 @@ it("a deleted company shows a Deleted chip and can't be blocked", async () => {
 });
 
 it("block asks for confirmation in a dialog, then blocks", async () => {
-  const calls = setup([acme, globex]);
+  const calls = await setup([acme, globex]);
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
   await userEvent.click(within(row).getByRole("button", { name: "Block company" }));
@@ -348,7 +399,7 @@ it("block asks for confirmation in a dialog, then blocks", async () => {
 });
 
 it("unblock calls the API right away", async () => {
-  const calls = setup([acme, { ...globex, blocked: true }]);
+  const calls = await setup([acme, { ...globex, blocked: true }]);
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
   await userEvent.click(within(row).getByRole("button", { name: "Unblock company" }));
@@ -360,7 +411,7 @@ it("unblock calls the API right away", async () => {
 
 it("invites a company from the dialog and lists it", async () => {
   const user = userEvent.setup();
-  const calls = setup([acme]);
+  const calls = await setup([acme]);
   expect(await screen.findByText("No company invited yet.")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Invite a company" }));
   const dialog = screen.getByRole("dialog", { name: "Invite a company" });
@@ -388,7 +439,7 @@ it("lists invitations with their status; open ones can be resent or cancelled", 
     invitation({ id: "ci1" }),
     invitation({ id: "ci2", email: "lea@leaco.example", contactName: "", companyName: "Lea Co", status: "joined", acceptedAt: Date.UTC(2026, 11, 11, 9) }),
   ];
-  const calls = setup([acme]);
+  const calls = await setup([acme]);
   const table = await screen.findByRole("table", { name: "Company invitations" });
   const lea = within(table).getByText("Lea Co").closest("tr")!;
   expect(lea).toHaveTextContent("Joined");
@@ -409,7 +460,7 @@ it("lists invitations with their status; open ones can be resent or cancelled", 
 });
 
 it("the activity log names an invited company and a sign-up through an invitation", async () => {
-  setup([acme], true, quietWeek, () => ({
+  await setup([acme], true, quietWeek, () => ({
     rows: [
       event({ id: "e1", kind: "platform.company_invited", detail: "Brightwave Retail", userName: "Ops", companyName: null }),
       event({ id: "e2", kind: "account.signed_up", detail: "invited" }),
@@ -420,4 +471,146 @@ it("the activity log names an invited company and a sign-up through an invitatio
   }));
   expect(await screen.findByText((_, el) => el?.textContent === "Invited Brightwave Retail to create an organization")).toBeVisible();
   expect(screen.getByText("Signed up through an invitation and created the company")).toBeVisible();
+});
+
+const maya = person({
+  id: "u2",
+  name: "Maya Lind",
+  email: "maya@northwind.example",
+  companies: [
+    { id: "w5", name: "Harbor & Pine", role: "member", members: 2 },
+    { id: "w6", name: "Northwind Hiring", role: "owner", members: 1 },
+  ],
+});
+const claire = person({
+  id: "u3",
+  name: "Claire Dubois",
+  email: "claire@foxglove.example",
+  status: "blocked",
+  companies: [{ id: "w7", name: "Foxglove Staffing", role: "owner", members: 3 }],
+});
+const jordan = person({ id: "u4", name: "Jordan Reyes", email: "jordan@brightwave.example", status: "unverified", lastSeenAt: null });
+const opsUser = person({ id: "u1", name: "Ops", email: "ops@example.test", platformAdmin: true });
+
+it("the sections below the charts start closed, each with a summary, and open on click", async () => {
+  autoOpen = false;
+  people = [opsUser, maya, claire, jordan];
+  invitations = [invitation({ id: "ci1" }), invitation({ id: "ci2", companyName: "Lea Co", status: "joined", acceptedAt: Date.UTC(2026, 11, 11) })];
+  await setup([acme, { ...globex, blocked: true }], true, quietWeek, () => ({ rows: [event({ id: "e1", kind: "account.signed_in" })], total: 214, page: 1, pageSize: 20 }));
+
+  const users = await screen.findByRole("button", { name: "All users" });
+  expect(users).toHaveAttribute("aria-expanded", "false");
+  await vi.waitFor(() => expect(users).toHaveAccessibleDescription("4 users · 1 email not verified · 1 blocked"));
+  expect(screen.getByRole("button", { name: "Companies" })).toHaveAccessibleDescription("2 companies · 1 blocked");
+  expect(screen.getByRole("button", { name: "Company invitations" })).toHaveAccessibleDescription("1 open · 1 joined");
+  expect(screen.getByRole("button", { name: "Activity" })).toHaveAccessibleDescription(/^214 events · latest /);
+  // The charts stay open; the tables are hidden.
+  expect(screen.getByRole("heading", { name: "Last week" })).toBeVisible();
+  expect(screen.queryByRole("table", { name: "All users" })).toBeNull();
+
+  await userEvent.setup().click(users);
+  expect(users).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("table", { name: "All users" })).toBeVisible();
+});
+
+it("all users: lists people with their companies and status, filters and searches", async () => {
+  people = [opsUser, maya, claire, jordan];
+  const user = userEvent.setup();
+  await setup([acme]);
+  const table = await screen.findByRole("table", { name: "All users" });
+  const row = within(table).getByText("Maya Lind").closest("tr")!;
+  expect(row).toHaveTextContent("maya@northwind.example");
+  expect(row).toHaveTextContent("Harbor & Pine · Member");
+  expect(row).toHaveTextContent("Northwind Hiring · Owner");
+  expect(row).toHaveTextContent("Active");
+  expect(within(table).getByText("Jordan Reyes").closest("tr")).toHaveTextContent("Email not verified");
+  // The platform admin's own row has no actions.
+  const mine = within(table).getByText("Ops").closest("tr")!;
+  expect(mine).toHaveTextContent("Platform admin");
+  expect(within(mine).queryByRole("button")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "Blocked 1" }));
+  await vi.waitFor(() => expect(userCalls.at(-1)!.searchParams.get("status")).toBe("blocked"));
+  expect(await within(table).findByText("Claire Dubois")).toBeVisible();
+  expect(within(table).queryByText("Maya Lind")).toBeNull();
+
+  await user.click(screen.getByRole("button", { name: "All 4" }));
+  await user.type(screen.getByRole("searchbox", { name: "Search users" }), "harbor");
+  await vi.waitFor(() => expect(userCalls.at(-1)!.searchParams.get("q")).toBe("harbor"), { timeout: 2000 });
+});
+
+it("all users: block asks first and uses the lock; unblock is immediate", async () => {
+  people = [opsUser, maya, claire];
+  const user = userEvent.setup();
+  const calls = await setup([acme]);
+  const table = await screen.findByRole("table", { name: "All users" });
+
+  await user.click(within(within(table).getByText("Maya Lind").closest("tr")!).getByRole("button", { name: "Block user" }));
+  const dialog = screen.getByRole("dialog", { name: "Block Maya Lind?" });
+  expect(dialog).toHaveTextContent("signed out everywhere");
+  await user.click(within(dialog).getByRole("button", { name: "Block" }));
+  expect(await screen.findByText("Maya Lind is blocked.")).toBeVisible();
+  expect(await within(within(table).getByText("Maya Lind").closest("tr")!).findByRole("button", { name: "Unblock user" })).toBeVisible();
+
+  await user.click(within(within(table).getByText("Claire Dubois").closest("tr")!).getByRole("button", { name: "Unblock user" }));
+  expect(await screen.findByText("Claire Dubois is unblocked.")).toBeVisible();
+  expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(["POST /api/platform/users/u2/block", "POST /api/platform/users/u3/unblock"]);
+});
+
+it("all users: delete lists the companies, needs the typed email, and says which company went with them", async () => {
+  people = [opsUser, maya];
+  const user = userEvent.setup();
+  const calls = await setup([acme]);
+  const table = await screen.findByRole("table", { name: "All users" });
+  await user.click(within(within(table).getByText("Maya Lind").closest("tr")!).getByRole("button", { name: "Delete user" }));
+
+  const dialog = screen.getByRole("dialog", { name: "Delete Maya Lind?" });
+  expect(dialog).toHaveTextContent("Harbor & Pine (Member)");
+  expect(dialog).toHaveTextContent("Northwind Hiring (Owner) — deleted with them, as its only member");
+  expect(dialog).toHaveTextContent(
+    'Northwind Hiring is deleted with all its candidates and results. In the other companies, candidates, results and decisions stay; decisions they made show "Deleted user". This can\'t be undone.',
+  );
+  const del = within(dialog).getByRole("button", { name: "Delete user" });
+  expect(del).toBeDisabled();
+  await user.type(within(dialog).getByLabelText("Type the email to confirm"), "Maya@Northwind.example");
+  await user.click(del);
+
+  expect(await screen.findByText("Maya Lind's account is deleted, with Northwind Hiring.")).toBeVisible();
+  expect(calls).toContainEqual({ method: "DELETE", url: "/api/platform/users/u2", body: { confirmEmail: "Maya@Northwind.example" } });
+  await vi.waitFor(() => expect(within(table).queryByText("Maya Lind")).toBeNull());
+});
+
+it("all users: the only owner of a company with other members must hand it over first", async () => {
+  people = [opsUser, claire];
+  const user = userEvent.setup();
+  await setup([acme]);
+  const table = await screen.findByRole("table", { name: "All users" });
+  await user.click(within(table).getByRole("button", { name: "Delete user" }));
+  const dialog = screen.getByRole("dialog", { name: "Delete Claire Dubois?" });
+  expect(dialog).toHaveTextContent("Claire Dubois is the owner of Foxglove Staffing, which has other members. Make another member the owner first.");
+  expect(within(dialog).queryByRole("button", { name: "Delete user" })).toBeNull();
+});
+
+it("the activity log says what the platform admin did to a user, naming no one", async () => {
+  await setup([acme], true, quietWeek, () => ({
+    rows: [
+      event({ id: "e1", kind: "platform.user_blocked", userName: "Ops", companyName: null }),
+      event({ id: "e2", kind: "platform.user_unblocked", userName: "Ops", companyName: null }),
+      event({ id: "e3", kind: "platform.user_deleted", userName: "Ops", companyName: null }),
+    ],
+    total: 3,
+    page: 1,
+    pageSize: 20,
+  }));
+  expect(await screen.findByText("Blocked a user")).toBeVisible();
+  expect(screen.getByText("Unblocked a user")).toBeVisible();
+  expect(screen.getByText("Deleted a user")).toBeVisible();
+});
+
+it("companies use the lock to block and the open lock to unblock", async () => {
+  await setup([acme, { ...globex, blocked: true }]);
+  const rowOf = (name: string) => screen.getAllByText(name).map((el) => el.closest("tr")!).find((tr) => tr?.closest("table")?.className === "pc-table")!;
+  await screen.findByRole("button", { name: "Block company" });
+  expect(rowOf("Acme").querySelector("svg.lucide-lock")).not.toBeNull();
+  expect(rowOf("Globex").querySelector("svg.lucide-lock-keyhole-open")).not.toBeNull();
 });

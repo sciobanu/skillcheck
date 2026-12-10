@@ -316,5 +316,17 @@ td.act,th.act{text-align:right;white-space:nowrap}
 /* Candidate link state pages: Vettora only in the footer under the card */
 .login{grid-template-rows:1fr auto}.login .powered{padding:16px 0 0;position:relative;color:rgba(255,255,255,.85)}.login .powered a{color:#fff}
 /* Platform: company invitations; sign-up from an invitation */
-.ci-h{margin-top:24px}.ci-h h2{margin:0}
 .invite-note{margin:0 0 16px;padding:12px 14px;border-radius:12px;background:color-mix(in srgb,var(--pr) 10%,var(--sf));font-size:14px}
+/* Platform: the sections below the charts open and close (closed at first) */
+.cs{background:var(--sf);border:1px solid var(--olv);border-radius:16px;margin:0 0 12px}
+.cs-hd{margin:0;font:inherit}
+.cs-hd>button{width:100%;display:flex;align-items:center;gap:16px;padding:16px 20px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;border-radius:16px}
+.cs-hd>button:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.cs-t{font:400 22px/1.3 Roboto,sans-serif}.cs-s{flex:1;color:var(--ink2);font-size:14px}
+.cs-hd svg{flex:none;transition:transform .15s}.cs.open .cs-hd svg{transform:rotate(180deg)}
+.cs-b{padding:0 20px 20px}.cs-b>.ctable,.cs-b table.ctable{margin-bottom:0}
+.cs-intro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.cs-intro p{margin:0}
+/* Companies and All users fit without sideways scrolling: dates and counts stay on one line, emails wrap */
+.pc-table td,.pu-table td{white-space:nowrap}
+.pc-table td:nth-child(3),.pu-table td:first-child,.pu-table td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+.pu-cos{display:flex;flex-wrap:wrap;gap:6px}

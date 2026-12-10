@@ -8,6 +8,8 @@ import { Icon } from "../../ui/Icon";
 import { Activity } from "./Activity";
 import { CompanyInvites } from "./CompanyInvites";
 import { LastWeek } from "./LastWeek";
+import { AllUsers } from "./AllUsers";
+import { Section } from "./Section";
 
 /** `2026-12` → `December 2026`. */
 const monthLabel = (month: string) => {
@@ -64,6 +66,23 @@ export function PlatformPage() {
 
   if (me.data && !me.data.platformAdmin) return <Navigate to="/app" replace />;
 
+  const say = (text: string) => {
+    setActionError(undefined);
+    setMessage(text);
+  };
+  const fail = (text: string) => {
+    setMessage("");
+    setActionError(text);
+  };
+  const all = companies.data ?? [];
+  const blockedCount = all.filter((c) => c.blocked && !c.deleted).length;
+  const deletedCount = all.filter((c) => c.deleted).length;
+  const companySummary =
+    companies.data &&
+    [`${all.length} ${all.length === 1 ? "company" : "companies"}`, blockedCount && `${blockedCount} blocked`, deletedCount && `${deletedCount} deleted`]
+      .filter(Boolean)
+      .join(" · ");
+
   const needle = search.trim().toLowerCase();
   const shown = (companies.data ?? []).filter(
     (c) => !needle || c.name.toLowerCase().includes(needle) || (c.ownerEmail ?? "").toLowerCase().includes(needle),
@@ -82,17 +101,8 @@ export function PlatformPage() {
       {lastWeek.isError && <p className="alert" role="alert">{lastWeek.error.message}</p>}
       {lastWeek.data && <LastWeek data={lastWeek.data} />}
       <Activity />
-      <CompanyInvites
-        onMessage={(text) => {
-          setActionError(undefined);
-          setMessage(text);
-        }}
-        onError={(text) => {
-          setMessage("");
-          setActionError(text);
-        }}
-      />
-      <h2>Companies</h2>
+      <CompanyInvites onMessage={say} onError={fail} />
+      <Section title="Companies" summary={companySummary}>
       {companies.isError && <p className="alert" role="alert">{companies.error.message}</p>}
       {companies.isPending ? (
         <p role="status">Loading…</p>
@@ -108,7 +118,7 @@ export function PlatformPage() {
                 onChange={(e) => setSearch(e.target.value)}
               />
             </label>
-            <table>
+            <table className="pc-table">
               <thead>
                 <tr>
                   <th>Company</th>
@@ -168,11 +178,11 @@ export function PlatformPage() {
                             disabled={blocking.isPending}
                             onClick={() => blocking.mutate({ c, blocked: false })}
                           >
-                            <Icon name="lock_open" />
+                            <Icon name="unlock" />
                           </button>
                         ) : (
                           <button className="tb dz" type="button" aria-label="Block company" disabled={blocking.isPending} onClick={() => setToBlock(c)}>
-                            <Icon name="block" />
+                            <Icon name="lock" />
                           </button>
                         )}
                       </span>
@@ -184,6 +194,8 @@ export function PlatformPage() {
           </>
         )
       )}
+      </Section>
+      <AllUsers onMessage={say} onError={fail} />
       <Dialog open={toBlock !== null} title={`Block ${toBlock?.name ?? ""}?`} onClose={() => setToBlock(null)}>
         <p>
           No member of {toBlock?.name} can use it while it is blocked. Candidates can still take their

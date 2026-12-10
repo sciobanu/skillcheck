@@ -23,6 +23,7 @@ export interface AuthDeps {
 }
 
 const WRONG_CREDENTIALS = "Wrong email or password.";
+export const ACCOUNT_BLOCKED = "This account is blocked.";
 const EMAIL_TAKEN = "An account with this email already exists. Sign in instead.";
 
 // Verified against when the email is unknown, so both failures cost one argon2 run.
@@ -116,6 +117,7 @@ export async function checkCredentials(
   const user = await findUserByEmail(deps.db, email);
   const ok = await verify(user ? user.passwordHash : await getDummyHash(), password).catch(() => false);
   if (!user || !ok) throw new HttpError(401, WRONG_CREDENTIALS);
+  if (user.blockedAt) throw new HttpError(403, ACCOUNT_BLOCKED);
   return { userId: user.id, workspaceId: await oldestWorkspaceId(deps.db, user.id) };
 }
 
@@ -137,6 +139,7 @@ export async function confirmPasswordReset(
     const row = await consumeEmailToken(tx, "reset", token, deps.now());
     if (!row.userId) throw new HttpError(400, "This link has expired or was already used.");
     const [user] = await tx.select().from(users).where(eq(users.id, row.userId));
+    if (user?.blockedAt) throw new HttpError(403, ACCOUNT_BLOCKED);
     // Following the emailed reset link proves the owner reads this mailbox.
     await tx
       .update(users)

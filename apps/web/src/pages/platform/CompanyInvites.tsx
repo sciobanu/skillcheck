@@ -11,6 +11,7 @@ import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { FormError } from "../AuthCard";
+import { Section } from "./Section";
 
 const STATUS: Record<CompanyInvitation["status"], [label: string, pill: string]> = {
   pending: ["Invited", "s-inv"],
@@ -57,14 +58,14 @@ export function CompanyInvites({ onMessage, onError }: { onMessage: (text: strin
   });
   const busy = resend.isPending || cancel.isPending;
   const rows = list.data ?? [];
+  const openCount = rows.filter(open).length;
+  const joined = rows.filter((i) => i.status === "joined").length;
+  const summary = list.data && (rows.length === 0 ? "None yet" : `${openCount} open · ${joined} joined`);
 
   return (
-    <section aria-labelledby="ci-h">
-      <div className="ph ci-h">
-        <div>
-          <h2 id="ci-h">Company invitations</h2>
-          <p className="muted">Invite a company to create its own organization. The link fills in their email and company name.</p>
-        </div>
+    <Section title="Company invitations" summary={summary}>
+      <div className="cs-intro">
+        <p className="muted">Invite a company to create its own organization. The link fills in their email and company name.</p>
         <button className="btn filled" type="button" onClick={() => setInviting(true)}>
           <Icon name="send" />Invite a company
         </button>
@@ -135,7 +136,7 @@ export function CompanyInvites({ onMessage, onError }: { onMessage: (text: strin
           onClose={() => setCancelling(null)}
         />
       )}
-    </section>
+    </Section>
   );
 }
 
