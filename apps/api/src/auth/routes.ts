@@ -7,6 +7,7 @@ import { withUser } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
 import { errorReport } from "../http/logging.js";
 import { clearSession, isPlatformAdmin, issueSession, requireUser, roleOf } from "../http/session.js";
+import { recordEvent } from "../platform/events.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 import {
   checkCredentials,
@@ -56,6 +57,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       const d = deps();
       const { userId, workspaceId } = await signUp(d, req.body);
       await issueSession(reply, userId, workspaceId);
+      await recordEvent(app.db, req.log, { kind: "account.signed_up", at: app.now(), userId, workspaceId });
       try {
         await sendVerificationEmail(d, userId, req.body.email);
       } catch (err) {
@@ -67,7 +69,8 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   );
 
   r.post("/api/auth/verify", { schema: { body: z.object({ token }) } }, async (req, reply) => {
-    await verifyEmailToken(deps(), req.body.token);
+    const userId = await verifyEmailToken(deps(), req.body.token);
+    if (userId) await recordEvent(app.db, req.log, { kind: "account.verified", at: app.now(), userId });
     return reply.code(200).send({ ok: true });
   });
 
@@ -82,6 +85,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     async (req, reply) => {
       const { userId, workspaceId } = await checkCredentials(deps(), req.body.email, req.body.password);
       await issueSession(reply, userId, workspaceId);
+      await recordEvent(app.db, req.log, { kind: "account.signed_in", at: app.now(), userId, workspaceId });
       return reply.code(200).send({ ok: true });
     },
   );
@@ -101,6 +105,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     { schema: { body: z.object({ token, password }) } },
     async (req, reply) => {
       const { userId, workspaceId } = await confirmPasswordReset(deps(), req.body.token, req.body.password);
+      await recordEvent(app.db, req.log, { kind: "account.password_reset", at: app.now(), userId, workspaceId });
       // Every session of this user is gone; the new cookie replaces any existing one.
       await issueSession(reply, userId, workspaceId);
       return reply.code(200).send({ ok: true });

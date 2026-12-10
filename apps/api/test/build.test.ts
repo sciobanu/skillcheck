@@ -105,6 +105,7 @@ describe("production build", () => {
       deleted: 0,
       memberInvitationsDeleted: 0,
       projectsPurged: 0,
+      eventsPurged: 0,
       failed: 0,
     });
   });

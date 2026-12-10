@@ -31,6 +31,7 @@ import {
   transferOwnership,
   type InviteDeps,
 } from "./service.js";
+import { recordEvent } from "../platform/events.js";
 import { acceptDpa } from "./dpa.js";
 import { findLogo, getSettings, removeLogo, setLogo, setNotifications, updateSettings } from "./settings.js";
 
@@ -75,6 +76,14 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     },
     async (req, reply) => {
       const { created, ...out } = await inviteMember(inviteDeps(req), req.user!, req.workspaceId!, req.body.email, req.body.role);
+      // The role only: the invited address stays out of the platform log.
+      await recordEvent(app.db, req.log, {
+        kind: "member.invited",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+        detail: req.body.role,
+      });
       return reply.code(created ? 201 : 200).send(out);
     },
   );
@@ -107,6 +116,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     async (req, reply) => {
       const d = inviteDeps(req);
       const { userId, workspaceId, created, email } = await acceptInvite(d, req.user?.id ?? null, req.body);
+      await recordEvent(app.db, req.log, { kind: "member.joined", at: app.now(), userId, workspaceId });
       if (created) {
         await issueSession(reply, userId, workspaceId);
         // The account starts unverified and gets the sign-up verification email; a failed mail must not fail the join.
@@ -125,6 +135,12 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     { ...member, schema: { params: z.object({ userId: z.uuid() }) } },
     async (req, reply) => {
       await removeMember(deps(), req.user!, req.workspaceId!, req.params.userId);
+      await recordEvent(app.db, req.log, {
+        kind: "member.removed",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+      });
       return reply.code(204).send();
     },
   );

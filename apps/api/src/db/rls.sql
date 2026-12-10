@@ -38,6 +38,8 @@ ALTER TABLE workspace_activity ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspace_activity FORCE ROW LEVEL SECURITY;
 ALTER TABLE member_invitations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE member_invitations FORCE ROW LEVEL SECURITY;
+ALTER TABLE platform_events ENABLE ROW LEVEL SECURITY;
+ALTER TABLE platform_events FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS ws_select ON workspaces;
 DROP POLICY IF EXISTS ws_write ON workspaces;
@@ -55,6 +57,8 @@ DROP POLICY IF EXISTS pa_ws_read ON workspaces;
 DROP POLICY IF EXISTS pa_ms_read ON memberships;
 DROP POLICY IF EXISTS pa_us_all ON usage;
 DROP POLICY IF EXISTS pa_wa_read ON workspace_activity;
+DROP POLICY IF EXISTS pe_insert ON platform_events;
+DROP POLICY IF EXISTS pa_pe_all ON platform_events;
 
 -- app.workspace_id / app.user_id are transaction-local settings; NULLIF turns the
 -- empty string left by an unset setting into NULL, which matches no row.
@@ -128,3 +132,10 @@ CREATE POLICY pa_us_all ON usage FOR ALL
   WITH CHECK (current_setting('app.platform_admin', true) = 'on');
 CREATE POLICY pa_wa_read ON workspace_activity FOR SELECT
   USING (current_setting('app.platform_admin', true) = 'on');
+
+-- platform_events: any request may record what its user did; only the platform admin reads it (and the sweep
+-- deletes rows older than 12 months).
+CREATE POLICY pe_insert ON platform_events FOR INSERT WITH CHECK (true);
+CREATE POLICY pa_pe_all ON platform_events FOR ALL
+  USING (current_setting('app.platform_admin', true) = 'on')
+  WITH CHECK (current_setting('app.platform_admin', true) = 'on');

@@ -282,6 +282,23 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .pbanner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;margin:0 0 16px;font-size:14px}.pbanner .ic{flex:none}
 
 .ch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;margin-top:12px}
+/* Platform: last week's charts and the activity log */
+.lw-card{background:var(--sf);border:1px solid var(--olv);border-radius:16px;padding:20px 24px 24px;margin:0 0 32px}
+.lw-card h2{margin:0 0 2px}.lw-card>p{margin:0 0 18px;font-size:14px}
+.lw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.lw{margin:0;padding:16px;border:1px solid var(--olv);border-radius:12px;display:flex;flex-direction:column;gap:14px}
+.lw figcaption{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.lw-num{display:flex;align-items:baseline;gap:8px}.lw-num b{font:400 32px/1.1 Roboto,sans-serif;color:var(--ink)}.lw-num .muted{font-size:13px}
+.lw-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0;padding:0;list-style:none;height:120px}
+.lw-cols li{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:6px}.lw-cols li:hover{background:var(--sc)}
+.lw-bw{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--ol)}
+.lw-bar{display:block;width:60%;min-height:2px;background:var(--pr);border-radius:4px 4px 0 0}
+.lw-dl{font-size:12px;color:var(--ink2)}
+.act-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0 0 16px}
+.act-search{flex:1 1 320px;max-width:480px;margin:0}
+.fcs{display:inline-flex;flex-wrap:wrap;gap:8px}
+.act-table .av.act-av{width:32px;height:32px;font-size:12px}
+.act-when{white-space:nowrap}
 .ch-fig{margin:0;display:grid;gap:12px;background:var(--sf);border:1px solid var(--olv);border-radius:16px;padding:20px 24px;align-content:start}.ch-fig figcaption{display:grid;gap:2px}.ch-fig figcaption b{font:400 18px/1.3 Roboto,sans-serif}
 .ch-row{display:grid;grid-template-columns:minmax(80px,176px) 1fr minmax(96px,auto);align-items:center;gap:12px;font-size:14px}
 .ch-track{position:relative;height:12px;border-radius:0 4px 4px 0;background:var(--prc)}.ch-fill{position:absolute;left:0;top:0;bottom:0;border-radius:0 4px 4px 0;background:var(--pr)}

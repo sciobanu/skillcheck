@@ -3,6 +3,7 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
+import { recordEvent } from "../platform/events.js";
 import { clearReview, getEvaluation, listEvaluations, saveReview } from "./service.js";
 
 const MAX_NOTE = 2000;
@@ -32,10 +33,20 @@ export function registerEvaluationRoutes(app: FastifyInstance): void {
   r.put(
     "/api/evaluations/:attemptId/review",
     { ...member, schema: { params: attemptParams, body: reviewBody } },
-    async (req) =>
-      inWorkspace(req.workspaceId, (tx) =>
+    async (req) => {
+      const review = await inWorkspace(req.workspaceId, (tx) =>
         saveReview(tx, req.workspaceId!, req.user!.id, req.params.attemptId, app.now(), req.body),
-      ),
+      );
+      await recordEvent(app.db, req.log, {
+        kind: "evaluation.decided",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+        attemptId: req.params.attemptId,
+        detail: req.body.decision,
+      });
+      return review;
+    },
   );
 
   r.delete("/api/evaluations/:attemptId/review", { ...member, schema: { params: attemptParams } }, async (req, reply) => {

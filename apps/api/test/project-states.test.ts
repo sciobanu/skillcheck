@@ -403,7 +403,8 @@ describe("migration 0011_project_status", () => {
       journal.entries = journal.entries.filter((e) => e.tag < "0011");
       writeFileSync(journalPath, JSON.stringify(journal));
       await migrate(ownerDb, { migrationsFolder: before });
-      await ownerDb.execute(sql.raw(rlsSql));
+      // platform_events comes later (0013): leave its statements out.
+      await ownerDb.execute(sql.raw(rlsSql.split(";\n").filter((stmt) => !stmt.includes("platform_events")).join(";\n")));
       await ownerDb.execute(sql.raw(`
         SET app.workspace_id = '00000000-0000-4000-8000-0000000000aa';
         INSERT INTO workspaces (id, name) VALUES ('00000000-0000-4000-8000-0000000000aa', 'Northwind');

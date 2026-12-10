@@ -244,7 +244,7 @@ describe("migration 0009_member_roles", () => {
           ('00000000-0000-4000-8000-0000000000aa', '00000000-0000-4000-8000-000000000002', false);
       `));
       await ownerDb.execute(
-        sql.raw(rlsSql.split(";\n").filter((stmt) => !stmt.includes("member_invitations")).join(";\n")),
+        sql.raw(rlsSql.split(";\n").filter((stmt) => !stmt.includes("member_invitations") && !stmt.includes("platform_events")).join(";\n")),
       );
 
       await migrate(ownerDb, { migrationsFolder });

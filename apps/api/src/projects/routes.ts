@@ -15,6 +15,7 @@ import {
   updateProject,
   uploadAssessment,
 } from "./service.js";
+import { recordEvent } from "../platform/events.js";
 import { PROJECT_ACTIONS } from "./states.js";
 import { templateSummaries } from "./templates.js";
 
@@ -52,6 +53,13 @@ export function registerProjectRoutes(app: FastifyInstance): void {
       const project = await inWorkspace(req.workspaceId, (tx) =>
         createProject(tx, req.workspaceId!, app.now(), req.body),
       );
+      await recordEvent(app.db, req.log, {
+        kind: "project.created",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+        projectId: project.id,
+      });
       return reply.code(201).send(project);
     },
   );
@@ -65,6 +73,13 @@ export function registerProjectRoutes(app: FastifyInstance): void {
       const project = await inWorkspace(req.workspaceId, (tx) =>
         createFromTemplate(tx, req.workspaceId!, app.now(), req.body.templateId),
       );
+      await recordEvent(app.db, req.log, {
+        kind: "project.created",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+        projectId: project.id,
+      });
       return reply.code(201).send(project);
     },
   );
@@ -92,21 +107,46 @@ export function registerProjectRoutes(app: FastifyInstance): void {
 
   r.post("/api/projects/:projectId/duplicate", { ...member, schema: { params } }, async (req, reply) => {
     const project = await inWorkspace(req.workspaceId, (tx) => duplicateProject(tx, req.params.projectId, app.now()));
+    await recordEvent(app.db, req.log, {
+      kind: "project.created",
+      at: app.now(),
+      userId: req.user!.id,
+      workspaceId: req.workspaceId!,
+      projectId: project.id,
+    });
     return reply.code(201).send(project);
   });
 
   r.post(
     "/api/projects/:projectId/status",
     { ...admin, schema: { params, body: z.object({ action: z.enum(PROJECT_ACTIONS) }) } },
-    async (req) =>
-      inWorkspace(req.workspaceId, (tx) =>
+    async (req) => {
+      const project = await inWorkspace(req.workspaceId, (tx) =>
         changeStatus(tx, req.user!.id, req.params.projectId, req.body.action, app.now()),
-      ),
+      );
+      await recordEvent(app.db, req.log, {
+        kind: "project.status",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+        projectId: req.params.projectId,
+        detail: req.body.action,
+      });
+      return project;
+    },
   );
 
   // The older delete route: the same soft delete as the "delete" action.
   r.delete("/api/projects/:projectId", { ...admin, schema: { params } }, async (req, reply) => {
     await inWorkspace(req.workspaceId, (tx) => changeStatus(tx, req.user!.id, req.params.projectId, "delete", app.now()));
+    await recordEvent(app.db, req.log, {
+      kind: "project.status",
+      at: app.now(),
+      userId: req.user!.id,
+      workspaceId: req.workspaceId!,
+      projectId: req.params.projectId,
+      detail: "delete",
+    });
     return reply.code(204).send();
   });
 
@@ -117,10 +157,19 @@ export function registerProjectRoutes(app: FastifyInstance): void {
       bodyLimit: UPLOAD_LIMIT,
       schema: { params, body: z.object({ fileName: z.string().min(1).max(200), assessment: z.unknown() }) },
     },
-    async (req) =>
-      inWorkspace(req.workspaceId, (tx) =>
+    async (req) => {
+      const out = await inWorkspace(req.workspaceId, (tx) =>
         uploadAssessment(tx, req.params.projectId, app.now(), req.body.fileName, req.body.assessment),
-      ),
+      );
+      await recordEvent(app.db, req.log, {
+        kind: "project.assessment_uploaded",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+        projectId: req.params.projectId,
+      });
+      return out;
+    },
   );
 
   r.put(

@@ -291,3 +291,26 @@ export const workspaceActivity = pgTable(
   },
   (t) => [primaryKey({ columns: [t.workspaceId, t.day] })],
 );
+
+/**
+ * What people did, for the platform admin's activity log and "last week" charts. Only the platform admin reads it;
+ * any request may add a row. It never holds a candidate's name or email: candidates appear only as a count of one.
+ * Kept 12 months (the sweep deletes older rows). No foreign keys, so a row outlives a deleted user or company.
+ */
+export const platformEvents = pgTable(
+  "platform_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    kind: text("kind").notNull(),
+    /** Who did it; null when unknown (backfilled rows). */
+    userId: uuid("user_id"),
+    /** The company it happened in; for a platform action, the company acted on. */
+    workspaceId: uuid("workspace_id"),
+    /** The project's name at the time, when the event concerns a project. */
+    projectName: text("project_name"),
+    /** A short value that completes the sentence (a decision, a role, a project action); never personal data. */
+    detail: text("detail"),
+  },
+  (t) => [index("platform_events_at_idx").on(t.at)],
+);

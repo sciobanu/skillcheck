@@ -92,6 +92,13 @@
       "when": 1796913565218,
       "tag": "0012_status_before_delete_check",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796926015055,
+      "tag": "0013_platform_events",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import type { FunnelCohort, PlatformCompany } from "../src/api";
+import type { PlatformActivity, PlatformCompany, PlatformEvent, PlatformLastWeek } from "../src/api";
 
 afterEach(() => vi.unstubAllGlobals());
 beforeEach(() => {
@@ -31,25 +31,40 @@ const acme = company({ id: "w1", name: "Acme", ownerEmail: "ada@example.test", s
 const globex = company({ id: "w2", name: "Globex", ownerEmail: "gina@example.test", started: 25, invitesSent: 250 });
 
 type Call = { method: string; url: string };
+/** The activity-log requests of the current test, in order. */
+let activityCalls: URL[] = [];
 
 /** Days as the page shows them: the browser's locale, in UTC (weeks and activity days are UTC dates). */
 const utcDay = (t: number) =>
   new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
-const cohort = (over: Partial<FunnelCohort> & { week: string }): FunnelCohort => ({
-  signups: 0,
-  verified: 0,
-  firstAssessment: 0,
-  firstInvite: 0,
-  firstAssessed: 0,
-  activeWeek4: null,
-  activeWeek8: null,
-  deleted: 0,
+const DAYS = ["2026-12-04", "2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"];
+const quietWeek: PlatformLastWeek = {
+  days: DAYS,
+  organizations: [0, 0, 0, 0, 0, 0, 0],
+  projects: [0, 0, 0, 0, 0, 0, 0],
+  candidates: [0, 0, 0, 0, 0, 0, 0],
+  previous: { organizations: 0, projects: 0, candidates: 0 },
+};
+const event = (over: Partial<PlatformEvent> & { id: string; kind: string }): PlatformEvent => ({
+  at: Date.UTC(2026, 11, 10, 9),
+  userName: "Rita Moss",
+  userEmail: "rita@example.test",
+  companyName: "Riverside Clinic",
+  projectName: null,
+  detail: null,
   ...over,
 });
+const noActivity = (): PlatformActivity => ({ rows: [], total: 0, page: 1, pageSize: 20 });
 
-function setup(companies: PlatformCompany[], platformAdmin = true, funnel: FunnelCohort[] = []) {
+function setup(
+  companies: PlatformCompany[],
+  platformAdmin = true,
+  lastWeek: PlatformLastWeek = quietWeek,
+  activity: (url: URL) => PlatformActivity = noActivity,
+) {
   const calls: Call[] = [];
+  activityCalls = [];
   let list = companies;
   vi.stubGlobal(
     "fetch",
@@ -67,7 +82,12 @@ function setup(companies: PlatformCompany[], platformAdmin = true, funnel: Funne
       if (url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 25, reached: false, invitesSent: 0, inviteLimit: 250 });
       if (method === "GET" && url === "/api/platform/companies")
         return platformAdmin ? json(list) : json({ error: "Not allowed." }, 403);
-      if (method === "GET" && url === "/api/platform/funnel") return json(funnel);
+      if (method === "GET" && url === "/api/platform/last-week") return json(lastWeek);
+      if (method === "GET" && url.startsWith("/api/platform/activity?")) {
+        const u = new URL(url, "http://x");
+        activityCalls.push(u);
+        return json(activity(u));
+      }
       calls.push({ method, url });
       if (method === "POST" && url === "/api/platform/companies/w2/reset") {
         const reset = { ...globex, started: 0, invitesSent: 0 };
@@ -97,15 +117,16 @@ it("lists companies", async () => {
   setup([acme, globex]);
 
   expect(await screen.findByRole("heading", { name: "Platform" })).toBeVisible();
-  expect(screen.getByText("Every company on Vettora and its usage this month.")).toBeVisible();
+  expect(screen.getByText("What happened on Vettora lately, and every company with its usage this month.")).toBeVisible();
   const row = (await screen.findByText("Globex")).closest("tr")!;
   expect(within(row).getByText("gina@example.test")).toBeVisible();
   expect(within(row).getByText("25 / 25")).toBeVisible();
   expect(within(row).getByText("250 / 250")).toBeVisible();
   expect(within(row).getByRole("button", { name: "Reset usage" })).toBeEnabled();
   expect(within(screen.getByText("Acme").closest("tr")!).getByText("12 / 25")).toBeVisible();
+  const companies = row.closest("table")!;
   for (const h of ["Company", "Owner", "Created", "Candidates", "Emails"]) {
-    expect(screen.getByRole("columnheader", { name: h })).toBeVisible();
+    expect(within(companies).getByRole("columnheader", { name: h })).toBeVisible();
   }
 });
 
@@ -118,54 +139,90 @@ it("platform companies table shows a Status column", async () => {
   expect(within(screen.getByText("Initech").closest("tr")!).getByText("Deleted")).toBeVisible();
 });
 
-it("shows the funnel with percentages and dashes", async () => {
-  setup([{ ...acme, lastActiveAt: Date.UTC(2026, 11, 8) }, globex], true, [
-    cohort({ week: "2026-12-07", signups: 2, verified: 1 }),
-    cohort({
-      week: "2026-11-30",
-      signups: 0,
-    }),
-    cohort({
-      week: "2026-10-05",
-      signups: 3,
-      verified: 3,
-      firstAssessment: 2,
-      firstInvite: 1,
-      firstAssessed: 1,
-      activeWeek4: 1,
-      activeWeek8: null,
-      deleted: 1,
-    }),
-  ]);
+it("shows last week's new organizations, projects and candidates, and no funnel", async () => {
+  setup([{ ...acme, lastActiveAt: Date.UTC(2026, 11, 8) }, globex], true, {
+    days: DAYS,
+    organizations: [0, 1, 0, 0, 2, 0, 1],
+    projects: [3, 0, 0, 0, 0, 0, 0],
+    candidates: [0, 0, 0, 0, 0, 0, 0],
+    previous: { organizations: 1, projects: 5, candidates: 0 },
+  });
 
-  const table = (await screen.findByRole("heading", { name: "Funnel by sign-up week" })).nextElementSibling as HTMLElement;
-  const headers = within(table).getAllByRole("columnheader").map((h) => h.textContent);
-  expect(headers).toEqual([
-    "Week of",
-    "Sign-ups",
-    "Verified",
-    "First assessment",
-    "First invitation",
-    "First candidate assessed",
-    "Active in week 4",
-    "Active in week 8",
-    "Deleted",
-  ]);
-  const rows = within(table).getAllByRole("row").slice(1);
-  expect(rows).toHaveLength(3);
-  const cells = (row: HTMLElement) => within(row).getAllByRole("cell").map((c) => c.textContent);
-  expect(cells(rows[0]!)).toEqual([utcDay(Date.UTC(2026, 11, 7)), "2", "1 (50%)", "0 (0%)", "0 (0%)", "0 (0%)", "—", "—", "0 (0%)"]);
-  // No sign-ups: nothing to divide by.
-  expect(cells(rows[1]!)).toEqual([utcDay(Date.UTC(2026, 10, 30)), "0", "0", "0", "0", "0", "—", "—", "0"]);
-  expect(cells(rows[2]!)).toEqual([utcDay(Date.UTC(2026, 9, 5)), "3", "3 (100%)", "2 (67%)", "1 (33%)", "1 (33%)", "1 (33%)", "—", "1 (33%)"]);
-  expect(within(rows[2]!).getByText("—")).toHaveAttribute("title", "Not reached yet");
+  const card = (await screen.findByRole("heading", { name: "Last week" })).closest("section")!;
+  expect(within(card).getByText("Dec 4 – Dec 10, across all companies. Hover a bar for that day.")).toBeVisible();
+  const orgs = within(card).getByRole("figure", { name: /^New organizations: 4 in the last 7 days, \+3 vs the 7 days before/ });
+  expect(orgs).toHaveAccessibleName(expect.stringContaining("Sat, Dec 5 1"));
+  expect(within(orgs).getByTitle("Tue, Dec 8: 2 organizations signed up")).toBeInTheDocument();
+  expect(within(card).getByRole("figure", { name: /^New projects: 3 in the last 7 days, −2 vs the 7 days before/ })).toBeVisible();
+  expect(within(card).getByRole("figure", { name: /^New candidates: 0 in the last 7 days, \+0/ })).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Funnel by sign-up week" })).toBeNull();
 
-  // The funnel comes before the companies, which show the last active day.
+  // The companies come last and show the last active day.
   const companies = screen.getByText("Acme").closest("table")!;
-  expect(table.compareDocumentPosition(companies) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(card.compareDocumentPosition(companies) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(within(companies).getByRole("columnheader", { name: "Last active" })).toBeVisible();
   expect(within(screen.getByText("Acme").closest("tr")!).getByText(utcDay(Date.UTC(2026, 11, 8)))).toBeVisible();
-  expect(within(screen.getByText("Globex").closest("tr")!).getAllByText("—").length).toBeGreaterThan(0);
+});
+
+it("shows the activity log as sentences, naming projects and never candidates", async () => {
+  setup([acme], true, quietWeek, () => ({
+    rows: [
+      event({ id: "e1", kind: "evaluation.decided", projectName: "Night Nurse", detail: "advance" }),
+      event({ id: "e2", kind: "project.status", projectName: "Night Nurse", detail: "suspend" }),
+      event({ id: "e3", kind: "member.invited", detail: "admin" }),
+      event({ id: "e4", kind: "candidate.invited", projectName: null }),
+      event({ id: "e5", kind: "account.signed_up", userName: null, userEmail: null }),
+      event({ id: "e6", kind: "platform.blocked", userName: "Ops", userEmail: "ops@example.test", companyName: "Globex" }),
+      event({ id: "e7", kind: "project.created", projectName: null }),
+    ],
+    total: 46,
+    page: 1,
+    pageSize: 20,
+  }));
+
+  const table = (await screen.findByText("Marked a candidate in", { exact: false })).closest("table")!;
+  expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["When", "Person", "Company", "Type", "Activity"]);
+  const rows = within(table).getAllByRole("row").slice(1);
+  expect(rows[0]).toHaveTextContent("Marked a candidate in Night Nurse as Advance");
+  expect(rows[0]).toHaveTextContent("Rita Moss");
+  expect(rows[0]).toHaveTextContent("rita@example.test");
+  expect(rows[0]).toHaveTextContent("Riverside Clinic");
+  expect(within(rows[0]!).getByText("Evaluation")).toBeVisible();
+  expect(rows[1]).toHaveTextContent("Suspended project Night Nurse");
+  expect(rows[2]).toHaveTextContent("Invited a new Admin");
+  expect(rows[3]).toHaveTextContent("Invited a candidate to a project");
+  // A row with no known person shows a dash.
+  expect(within(rows[4]!).getAllByRole("cell")[1]).toHaveTextContent("—");
+  expect(rows[5]).toHaveTextContent("Blocked the company");
+  expect(within(rows[5]!).getByText("Globex")).toBeVisible();
+  // A project whose name is unknown (rows backfilled from before the log).
+  expect(rows[6]).toHaveTextContent(/^.*Created a project$/);
+  expect(screen.getByRole("navigation", { name: "Pages of activity" })).toHaveTextContent("1–7 of 46");
+  expect(screen.getByRole("button", { name: "Page 3" })).toBeVisible();
+});
+
+it("activity filters by type and search, and pages", async () => {
+  const user = userEvent.setup();
+  setup([acme], true, quietWeek, (u) => ({
+    rows: [event({ id: `p${u.searchParams.get("page")}`, kind: "account.signed_in" })],
+    total: 30,
+    page: Number(u.searchParams.get("page")),
+    pageSize: 20,
+  }));
+  await screen.findByRole("navigation", { name: "Pages of activity" });
+  expect(activityCalls.at(-1)!.search).toBe("?page=1");
+
+  await user.click(screen.getByRole("button", { name: "Page 2" }));
+  await vi.waitFor(() => expect(activityCalls.at(-1)!.searchParams.get("page")).toBe("2"));
+
+  // A type goes back to page 1.
+  const types = screen.getByRole("group", { name: "Activity type" });
+  await user.click(within(types).getByRole("button", { name: "Project" }));
+  expect(within(types).getByRole("button", { name: "Project" })).toHaveAttribute("aria-pressed", "true");
+  await vi.waitFor(() => expect(activityCalls.at(-1)!.search).toBe("?page=1&type=project"));
+
+  await user.type(screen.getByRole("searchbox", { name: "Search activity" }), "rita");
+  await vi.waitFor(() => expect(activityCalls.at(-1)!.search).toBe("?page=1&type=project&q=rita"));
 });
 
 it("search filters", async () => {

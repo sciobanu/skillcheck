@@ -315,22 +315,36 @@ export type PlatformCompany = {
   /** Midnight UTC of the last day a member used the app; null before any. */
   lastActiveAt: number | null;
 };
-/** One sign-up week of the funnel; the counts are of that week's sign-ups. */
-export type FunnelCohort = {
-  /** Monday of the sign-up week, `YYYY-MM-DD`, UTC. */
-  week: string;
-  signups: number;
-  verified: number;
-  firstAssessment: number;
-  firstInvite: number;
-  firstAssessed: number;
-  /** null until the cohort's youngest workspace reached day 28. */
-  activeWeek4: number | null;
-  /** null until the cohort's youngest workspace reached day 56. */
-  activeWeek8: number | null;
-  deleted: number;
+/** New organizations, projects and candidates per day over the last 7 UTC days (today last), and the 7 before. */
+export type PlatformLastWeek = {
+  /** `YYYY-MM-DD`, oldest first. */
+  days: string[];
+  organizations: number[];
+  projects: number[];
+  candidates: number[];
+  previous: { organizations: number; projects: number; candidates: number };
 };
-export const getPlatformFunnel = () => request<FunnelCohort[]>("GET", "/api/platform/funnel");
+export const PLATFORM_EVENT_TYPES = ["account", "member", "project", "candidate", "evaluation", "platform"] as const;
+export type PlatformEventType = (typeof PLATFORM_EVENT_TYPES)[number];
+/** One row of the platform activity log. `kind` is `<type>.<what>`, e.g. `project.created`. */
+export type PlatformEvent = {
+  id: string;
+  at: number;
+  kind: string;
+  userName: string | null;
+  userEmail: string | null;
+  companyName: string | null;
+  projectName: string | null;
+  detail: string | null;
+};
+export type PlatformActivity = { rows: PlatformEvent[]; total: number; page: number; pageSize: number };
+export const getPlatformLastWeek = () => request<PlatformLastWeek>("GET", "/api/platform/last-week");
+export const getPlatformActivity = (page: number, type: PlatformEventType | null, q: string) => {
+  const params = new URLSearchParams({ page: String(page) });
+  if (type) params.set("type", type);
+  if (q.trim()) params.set("q", q.trim());
+  return request<PlatformActivity>("GET", `/api/platform/activity?${params}`);
+};
 export const getPlatformCompanies = () => request<PlatformCompany[]>("GET", "/api/platform/companies");
 export const resetCompanyUsage = (workspaceId: string) =>
   request<PlatformCompany>("POST", `/api/platform/companies/${encodeURIComponent(workspaceId)}/reset`);

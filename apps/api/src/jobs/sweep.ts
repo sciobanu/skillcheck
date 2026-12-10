@@ -5,6 +5,7 @@ import { catchUpWorkspace } from "../candidates/service.js";
 import { withPlatform, withWorkspace } from "../db/client.js";
 import { attempts, projects, workspaces } from "../db/schema.js";
 import { errorReport } from "../http/logging.js";
+import { purgeOldEvents } from "../platform/events.js";
 import { RESTORE_DAYS } from "../projects/states.js";
 import { deleteOldInvitations } from "../workspaces/service.js";
 
@@ -22,6 +23,8 @@ export type SweepReport = {
   memberInvitationsDeleted: number;
   /** Projects deleted more than RESTORE_DAYS ago, erased with their invitations, attempts and reviews. */
   projectsPurged: number;
+  /** Platform log events older than 12 months, deleted. */
+  eventsPurged: number;
   /** Workspaces whose sweep failed (logged); the job exits 1 when there are any. */
   failed: number;
 };
@@ -48,8 +51,15 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     deleted: 0,
     memberInvitationsDeleted: 0,
     projectsPurged: 0,
+    eventsPurged: 0,
     failed: 0,
   };
+  try {
+    report.eventsPurged = await withPlatform(deps.db, (tx) => purgeOldEvents(tx, now));
+  } catch (err) {
+    report.failed++;
+    deps.log.error(errorReport(err), "sweep failed to purge old platform events");
+  }
   for (const { id: workspaceId } of list) {
     try {
       // Attempts are closed first, so one whose time ran out long ago counts as a submission, not as in progress.

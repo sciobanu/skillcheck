@@ -95,13 +95,16 @@ export async function resendVerification(deps: AuthDeps, userId: string): Promis
   return true;
 }
 
-export async function verifyEmailToken(deps: AuthDeps, token: string): Promise<void> {
+/** Verifies the token's address. Returns the user's id when this call verified it, null when it already was. */
+export async function verifyEmailToken(deps: AuthDeps, token: string): Promise<string | null> {
   const row = await consumeEmailToken(deps.db, "verify", token, deps.now());
   if (!row.userId) throw new HttpError(400, "This link has expired or was already used.");
   const user = await deps.db.select().from(users).where(eq(users.id, row.userId));
   if (user[0] && !user[0].emailVerifiedAt) {
     await deps.db.update(users).set({ emailVerifiedAt: new Date(deps.now()) }).where(eq(users.id, row.userId));
+    return row.userId;
   }
+  return null;
 }
 
 /** Returns the user id and current workspace to sign in with, or throws the generic 401. */

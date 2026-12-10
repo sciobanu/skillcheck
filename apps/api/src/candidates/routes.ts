@@ -4,6 +4,7 @@ import { z } from "zod";
 import { email } from "../auth/routes.js";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
+import { recordEvent } from "../platform/events.js";
 import { allowRetake, cancel, copyLink, invite, resend } from "./invitations.js";
 import {
   createCandidate,
@@ -42,6 +43,13 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
       const candidate = await inWorkspace(req.workspaceId, (tx) =>
         createCandidate(tx, req.workspaceId!, app.now(), req.body),
       );
+      // No name or email: the platform log counts candidates, it doesn't name them.
+      await recordEvent(app.db, req.log, {
+        kind: "candidate.added",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+      });
       return reply.code(201).send(candidate);
     },
   );
@@ -75,6 +83,13 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
     { ...member, schema: { params, body: z.object({ projectId: z.string() }) } },
     async (req, reply) => {
       const view = await invite(app, req.user!.id, req.workspaceId!, req.params.candidateId, req.body.projectId);
+      await recordEvent(app.db, req.log, {
+        kind: "candidate.invited",
+        at: app.now(),
+        userId: req.user!.id,
+        workspaceId: req.workspaceId!,
+        projectId: req.body.projectId,
+      });
       return reply.code(201).send(view);
     },
   );

@@ -12,7 +12,7 @@ import { ACTIONS, MENU_ACTIONS, STATES, STATE_CHIP, STATE_LABEL, erasedAt, mainA
 const PAGE_SIZES = [10, 25, 50];
 
 /** The page numbers the pager shows: all up to 7 pages, else the first, the last and the current ±1, gaps as null. */
-function pageWindow(pages: number, current: number): Array<number | null> {
+export function pageWindow(pages: number, current: number): Array<number | null> {
   if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
   const keep = [...new Set([1, current - 1, current, current + 1, pages])].filter((n) => n >= 1 && n <= pages);
   return keep.flatMap((n, i) => (i > 0 && n - keep[i - 1]! > 1 ? [null, n] : [n]));
