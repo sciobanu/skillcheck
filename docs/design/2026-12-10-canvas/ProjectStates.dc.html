@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vettora – Project states</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafd;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+.mu{color:#444746}
+.card{background:#fff;border:1px solid #c4c7c5;border-radius:16px}
+.pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;white-space:nowrap}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}
+.t th{font:500 12px Roboto,sans-serif;color:#444746;padding:12px 16px;text-align:left;letter-spacing:.02em;border-bottom:1px solid #c4c7c5;white-space:nowrap}
+.t td{padding:11px 16px;font-size:14px;border-bottom:1px solid #e9eef6;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1080px; box-sizing: border-box; padding: 44px 64px; display: flex; flex-direction: column; gap: 20px">
+  <div>
+    <h1 style="margin: 0 0 4px; font: 400 32px/1.2 Roboto, sans-serif">Project states</h1>
+    <p class="mu" style="margin: 0; font-size: 15px">How a project moves from set-up to finished, and what each state allows.</p>
+  </div>
+
+  <div class="card" style="padding: 16px 24px 8px">
+    <svg viewBox="0 0 1264 330" style="width: 100%; height: 330px; display: block" role="img" aria-label="Diagram: Draft becomes Ready when an assessment is uploaded; Ready is activated to Active; Active can be suspended and resumed; Active or Suspended can be archived; Archived can be reactivated; Archived, Draft, Ready and Suspended can be deleted.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#444746"/></marker>
+      </defs>
+      <g font-family="Roboto, sans-serif" font-size="13" fill="#444746">
+        <path d="M172 108H304" stroke="#444746" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <text x="238" y="96" text-anchor="middle">Assessment uploaded</text>
+        <text x="238" y="128" text-anchor="middle" font-size="12" font-style="italic">automatic</text>
+        <path d="M478 108H610" stroke="#444746" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <text x="544" y="96" text-anchor="middle">Activate</text>
+        <path d="M784 108H916" stroke="#444746" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <text x="850" y="96" text-anchor="middle">Archive</text>
+        <path d="M1005 78C1005 22 699 22 699 74" stroke="#444746" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <text x="852" y="22" text-anchor="middle">Reactivate</text>
+        <path d="M675 138V246" stroke="#444746" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <text x="665" y="196" text-anchor="end">Suspend</text>
+        <path d="M723 248V140" stroke="#444746" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <text x="733" y="196">Resume</text>
+        <path d="M786 272L962 142" stroke="#444746" stroke-width="1.5" fill="none" marker-end="url(#ah)"/>
+        <text x="886" y="228">Archive</text>
+        <path d="M1050 138L1128 248" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#ah)"/>
+        <text x="1100" y="186">Delete</text>
+      </g>
+      <g font-family="Roboto, sans-serif" font-size="15" font-weight="500" text-anchor="middle">
+        <rect x="0" y="80" width="170" height="56" rx="28" fill="#e3e3e3"/>
+        <text x="85" y="113" fill="#1f1f1f">Draft</text>
+        <rect x="306" y="80" width="170" height="56" rx="28" fill="#d3e3fd"/>
+        <text x="391" y="113" fill="#041e49">Ready</text>
+        <rect x="612" y="80" width="170" height="56" rx="28" fill="#c4eed0" stroke="#0d3818" stroke-width="1.5"/>
+        <text x="697" y="113" fill="#0d3818">Active</text>
+        <rect x="918" y="80" width="170" height="56" rx="28" fill="#e9eef6"/>
+        <text x="1003" y="113" fill="#444746">Archived</text>
+        <rect x="612" y="250" width="170" height="56" rx="28" fill="#ffdfa8"/>
+        <text x="697" y="283" fill="#4a2800">Suspended</text>
+        <rect x="1084" y="250" width="170" height="56" rx="28" fill="#ffdad6"/>
+        <text x="1169" y="283" fill="#8c1d18">Deleted</text>
+      </g>
+    </svg>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px">
+    <p style="margin: 0; font-size: 14px; line-height: 1.45"><b>Delete</b> works from Draft, Ready, Suspended and Archived. An Active project is suspended or archived first.</p>
+    <p style="margin: 0; font-size: 14px; line-height: 1.45"><b>Deleted</b> projects can be restored for 30 days, back to the state they had. Then the project and its candidates' answers are erased.</p>
+    <p style="margin: 0; font-size: 14px; line-height: 1.45"><b>Who:</b> Owner and Admins change a project's state. Members see the state and work inside Active projects.</p>
+  </div>
+
+  <div class="card" style="padding: 4px 8px">
+    <table class="t">
+      <thead>
+        <tr>
+          <th scope="col" style="width: 13%">State</th>
+          <th scope="col" style="width: 33%">What it means</th>
+          <th scope="col" style="width: 12%">Shown as card</th>
+          <th scope="col" style="width: 12%">New invitations</th>
+          <th scope="col" style="width: 16%">Candidate links</th>
+          <th scope="col" style="width: 14%">Next</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row" style="text-align: left; font-weight: 400"><span class="pill" style="background: #e3e3e3; color: #1f1f1f">Draft</span></th>
+          <td>Being set up; no valid assessment yet.</td>
+          <td class="mu">No</td>
+          <td class="mu">No</td>
+          <td class="mu">None sent yet</td>
+          <td class="mu">Upload · Delete</td>
+        </tr>
+        <tr>
+          <th scope="row" style="text-align: left; font-weight: 400"><span class="pill" style="background: #d3e3fd; color: #041e49">Ready</span></th>
+          <td>Assessment checked; preview it before opening.</td>
+          <td class="mu">No</td>
+          <td class="mu">No</td>
+          <td class="mu">None sent yet</td>
+          <td class="mu">Activate · Delete</td>
+        </tr>
+        <tr>
+          <th scope="row" style="text-align: left; font-weight: 400"><span class="pill" style="background: #c4eed0; color: #0d3818">Active</span></th>
+          <td>Open: invite candidates, they take the test.</td>
+          <td><b>Yes</b></td>
+          <td><b>Yes</b></td>
+          <td>Open the test</td>
+          <td class="mu">Suspend · Archive</td>
+        </tr>
+        <tr>
+          <th scope="row" style="text-align: left; font-weight: 400"><span class="pill" style="background: #ffdfa8; color: #4a2800">Suspended</span></th>
+          <td>Paused; link expiry pauses too. Anyone mid-test can finish.</td>
+          <td class="mu">No</td>
+          <td class="mu">No</td>
+          <td class="mu">“Paused” page</td>
+          <td class="mu">Resume · Archive · Delete</td>
+        </tr>
+        <tr>
+          <th scope="row" style="text-align: left; font-weight: 400"><span class="pill" style="background: #e9eef6; color: #444746">Archived</span></th>
+          <td>Hiring round done; read-only, results kept.</td>
+          <td class="mu">No</td>
+          <td class="mu">No</td>
+          <td class="mu">“Closed” page</td>
+          <td class="mu">Reactivate · Delete</td>
+        </tr>
+        <tr>
+          <th scope="row" style="text-align: left; font-weight: 400"><span class="pill" style="background: #ffdad6; color: #8c1d18">Deleted</span></th>
+          <td>Removed; restorable for 30 days, then erased.</td>
+          <td class="mu">No</td>
+          <td class="mu">No</td>
+          <td class="mu">“Closed” page</td>
+          <td class="mu">Restore</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
