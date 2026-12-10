@@ -9,7 +9,10 @@ export type ToastMessage = { text: string; at: number };
 export function Toast({ message }: { message: ToastMessage | null }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    if (!message) return;
+    if (!message) {
+      setOn(false);
+      return;
+    }
     setOn(true);
     const t = setTimeout(() => setOn(false), 3600);
     return () => clearTimeout(t);

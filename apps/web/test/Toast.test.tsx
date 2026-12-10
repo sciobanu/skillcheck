@@ -14,6 +14,13 @@ it("the same text again is announced again", () => {
   expect(screen.getByText("Invitation link copied")).not.toBe(first);
 });
 
+it("clearing the message hides the toast", () => {
+  const { rerender } = render(<Toast message={{ text: "Email sent.", at: 1 }} />);
+  expect(screen.getByRole("status")).toHaveClass("toast", "on");
+  rerender(<Toast message={null} />);
+  expect(screen.getByRole("status")).not.toHaveClass("on");
+});
+
 it("no message shows nothing", () => {
   render(<Toast message={null} />);
   expect(screen.getByRole("status")).toBeEmptyDOMElement();

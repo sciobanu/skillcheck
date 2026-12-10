@@ -244,8 +244,12 @@ it("the status filter shows an Invited choice", async () => {
   expect(screen.queryByText("Bob Ionescu")).toBeNull();
 });
 
-/** A browser with ClipboardItem (Safari, Chrome): the link goes in as a promised item, written within the click. */
-function stubClipboardItem() {
+const SAFARI =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15";
+const CHROME = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+
+/** A browser with ClipboardItem and the given user agent. Safari needs the promised item, written within the click. */
+function stubClipboardItem(userAgent = SAFARI) {
   const items: Record<string, Promise<Blob>>[] = [];
   class FakeClipboardItem {
     constructor(readonly data: Record<string, Promise<Blob>>) {
@@ -257,7 +261,7 @@ function stubClipboardItem() {
     await list[0]!.data["text/plain"];
   });
   const writeText = vi.fn(async () => {});
-  vi.stubGlobal("navigator", { ...navigator, clipboard: { write, writeText } });
+  vi.stubGlobal("navigator", { ...navigator, userAgent, clipboard: { write, writeText } });
   const copied = async () => {
     const blob = await items.at(-1)!["text/plain"]!;
     return new Promise<string>((resolve) => {
@@ -286,10 +290,8 @@ it("copy invitation link copies the link and says so", async () => {
   expect(writeText).not.toHaveBeenCalled();
 });
 
-it("without ClipboardItem the link is copied as text", async () => {
-  vi.stubGlobal("ClipboardItem", undefined);
-  const writeText = vi.fn(async () => {});
-  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+it("outside WebKit the link is copied as text", async () => {
+  const { write, writeText } = stubClipboardItem(CHROME);
   setup({
     candidates: [cara],
     respond: (c) => (c.url === "/api/invitations/i7/link" ? json({ url: "https://app.example.test/take/abc" }) : undefined),
@@ -299,6 +301,20 @@ it("without ClipboardItem the link is copied as text", async () => {
 
   expect(await screen.findByText("Invitation link copied")).toBeVisible();
   expect(writeText).toHaveBeenCalledWith("https://app.example.test/take/abc");
+  expect(write).not.toHaveBeenCalled();
+});
+
+it("without a clipboard the copy reports an error", async () => {
+  vi.stubGlobal("navigator", { ...navigator, userAgent: CHROME, clipboard: undefined });
+  setup({
+    candidates: [cara],
+    respond: (c) => (c.url === "/api/invitations/i7/link" ? json({ url: "https://app.example.test/take/abc" }) : undefined),
+  });
+
+  await userEvent.click(await screen.findByRole("button", { name: "Copy invitation link" }));
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("This browser doesn't allow copying here.");
+  expect(screen.queryByText("Invitation link copied")).toBeNull();
 });
 
 it("with two live invitations the copy button asks which project", async () => {

@@ -41,15 +41,22 @@ const FILTER_ORDER: CandidateStatus[] = ["not_invited", "invited", "in_progress"
 /** An invitation whose link works: not expired and not submitted. */
 const live = (i: InvitationView) => i.state === "invited" || i.state === "not_sent" || i.state === "in_progress";
 
+/** Desktop Safari and every iOS browser (iOS Chrome says "CriOS/", so it counts too). */
+const webkitOnly = () =>
+  /AppleWebKit/.test(navigator.userAgent) && !/(Chrome|Chromium|Edg|OPR|Android)\//.test(navigator.userAgent);
+
 /**
- * Copies a URL that is still being fetched. Call it synchronously from the click: with `ClipboardItem` the write starts
- * now and takes the URL when it arrives (Safari rejects a write after an await); without it, writes the text later.
+ * Copies a URL that still has to be fetched. Call it synchronously from the click. WebKit allows a clipboard write only
+ * inside the user's gesture, so there the write starts now with a promised `ClipboardItem`. Other browsers allow
+ * `writeText` after the fetch, and Chromium drops a promised item's text, so they write the text when it arrives.
  */
-function writeLink(url: Promise<string>): Promise<void> {
-  if (typeof ClipboardItem !== "undefined" && navigator.clipboard.write) {
-    return navigator.clipboard.write([new ClipboardItem({ "text/plain": url.then((u) => new Blob([u], { type: "text/plain" })) })]);
+function writeLink(fetchUrl: () => Promise<string>): Promise<void> {
+  const clipboard = navigator.clipboard as Clipboard | undefined;
+  if (!clipboard) return Promise.reject(new Error("This browser doesn't allow copying here."));
+  if (webkitOnly() && typeof ClipboardItem !== "undefined") {
+    return clipboard.write([new ClipboardItem({ "text/plain": fetchUrl().then((u) => new Blob([u], { type: "text/plain" })) })]);
   }
-  return url.then((u) => navigator.clipboard.writeText(u));
+  return fetchUrl().then((u) => clipboard.writeText(u));
 }
 
 const monthName = (year: number, monthIndex: number) =>
@@ -118,7 +125,7 @@ export function CandidatesPage() {
     onSuccess: () => done("Invitation link copied"),
     onError: failed,
   });
-  const copyLink = (i: InvitationView) => copy.mutate(writeLink(getInvitationLink(i.id).then((l) => l.url)));
+  const copyLink = (i: InvitationView) => copy.mutate(writeLink(() => getInvitationLink(i.id).then((l) => l.url)));
   const resend = useMutation({
     mutationFn: ({ invitation }: { invitation: InvitationView; candidate: CandidateView }) => resendInvitation(invitation.id),
     onSuccess: (_, { candidate }) => {
