@@ -67,35 +67,4 @@ test("the Assessment tab guides the owner to an AI-made file: view, copy and dow
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("vettora-assessment-prompt.md");
-
-  // Run opens the chosen AI chat in a new tab; the chat sites are stubbed, so nothing leaves the test.
-  await context.route(/^https:\/\/(chatgpt\.com|claude\.ai|gemini\.google\.com)\//, (r) => r.fulfill({ body: "<title>chat</title>" }));
-  const runIn = async (name: string) => {
-    await page.getByRole("radio", { name }).check();
-    const tab = context.waitForEvent("page");
-    await page.getByRole("button", { name: `Run in ${name}` }).click();
-    const opened = await tab;
-    const url = new URL(opened.url());
-    await opened.close();
-    return url;
-  };
-  const claude = await runIn("Claude");
-  expect(claude.origin + claude.pathname).toBe("https://claude.ai/new");
-  expect(claude.searchParams.get("q")?.startsWith("# Role")).toBe(true);
-  await expect(page.getByText("Claude opened in a new tab with the prompt filled in. Press send to start.")).toBeVisible();
-  const chatgpt = await runIn("ChatGPT");
-  expect(chatgpt.searchParams.get("q")).toBe(claude.searchParams.get("q"));
-  expect((await page.evaluate(() => navigator.clipboard.readText())).startsWith("# Role")).toBe(true);
-
-  // Gemini can't take the prompt in a link: Run explains how to upload it as a file instead.
-  await page.getByRole("radio", { name: "Gemini" }).check();
-  await page.getByRole("button", { name: "Run in Gemini" }).click();
-  const dialog = page.getByRole("dialog", { name: "Use the prompt in Gemini" });
-  await expect(dialog).toContainText("Gemini doesn't accept a prompt this long in a link.");
-  await expect(dialog.getByRole("link", { name: "Open Gemini" })).toHaveAttribute("href", "https://gemini.google.com/app");
-  const file = page.waitForEvent("download");
-  await dialog.getByRole("button", { name: "Download prompt" }).click();
-  expect((await file).suggestedFilename()).toBe("vettora-assessment-prompt.md");
-  await dialog.getByRole("button", { name: "Close" }).click();
-  await expect(dialog).toHaveCount(0);
 });

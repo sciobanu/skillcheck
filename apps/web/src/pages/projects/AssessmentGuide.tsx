@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { writeClipboardText } from "../../ui/clipboard";
 
@@ -26,20 +25,6 @@ const loadPrompt = (): Promise<string> => {
   return prompt;
 };
 
-/**
- * AI chats the prompt can run in. Tested 2026-12-10: ChatGPT's `?q=` carries the whole prompt (about 57 KB as a URL) and
- * sends it; Claude's `?q=` carries it and only fills the message box; Gemini has no such parameter and refuses a URL that
- * long, so for Gemini Run explains how to upload the prompt as a file instead.
- */
-const CHATS = [
-  { id: "chatgpt", name: "ChatGPT", dot: "#10a37f", url: (t: string) => `https://chatgpt.com/?q=${encodeURIComponent(t)}`, done: "ChatGPT opened in a new tab with the prompt." },
-  { id: "claude", name: "Claude", dot: "#d97757", url: (t: string) => `https://claude.ai/new?q=${encodeURIComponent(t)}`, done: "Claude opened in a new tab with the prompt filled in. Press send to start." },
-  { id: "gemini", name: "Gemini", dot: "#4f7df3", url: null, done: "" },
-] as const;
-type Chat = (typeof CHATS)[number];
-
-const GEMINI_URL = "https://gemini.google.com/app";
-
 const sizeLabel = (text: string) => `${text.split("\n").length} lines · ${(new Blob([text]).size / 1024).toFixed(0)} KB`;
 
 /** How to make an assessment file with an AI chat assistant: the steps and the prompt to view, copy or download. */
@@ -47,10 +32,8 @@ export function AssessmentGuide() {
   const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [text, setText] = useState<string>();
-  const [notice, setNotice] = useState<string>();
-  const [chat, setChat] = useState<Chat>(CHATS[0]);
+  const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string>();
-  const [gemini, setGemini] = useState(false);
 
   const toggle = () => {
     setOpen(!open);
@@ -60,24 +43,11 @@ export function AssessmentGuide() {
     setError(undefined);
     // Started inside the click: Safari allows the clipboard write only in the user's gesture.
     writeClipboardText(loadPrompt).then(
-      () => setNotice("Prompt copied. Paste it as the first message in your AI chat."),
+      () => setCopied(true),
       (e: Error) => {
-        setNotice(undefined);
+        setCopied(false);
         setError(e.message);
       },
-    );
-  };
-  // The tab opens inside the click, so pop-up blockers allow it. The prompt is copied too, in case the chat drops it.
-  const run = () => {
-    if (text === undefined) return;
-    setError(undefined);
-    setNotice(undefined);
-    if (chat.url === null) return setGemini(true);
-    window.open(chat.url(text), "_blank", "noopener");
-    const done = chat.done;
-    writeClipboardText(() => Promise.resolve(text)).then(
-      () => setNotice(done),
-      () => setNotice(done),
     );
   };
   const download = async () => {
@@ -130,25 +100,6 @@ export function AssessmentGuide() {
             ))}
           </ol>
 
-          <div className="aic">
-            <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: "1 1 220px" }}>
-              <b style={{ fontWeight: 500, fontSize: 15 }}>Run it in your AI chat</b>
-              <span className="muted small">Opens a new chat in a new tab, with your own account there. The prompt is also copied to the clipboard.</span>
-            </span>
-            <div role="radiogroup" aria-label="AI chat" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {CHATS.map((c) => (
-                <label key={c.id} className="aic-chip">
-                  <input type="radio" name="aichat" checked={chat.id === c.id} onChange={() => setChat(c)} />
-                  <span className="aic-dot" style={{ background: c.dot }} aria-hidden="true" />
-                  {c.name}
-                </label>
-              ))}
-            </div>
-            <button type="button" className="btn filled" disabled={text === undefined} onClick={run}>
-              <Icon name="play_arrow" />Run in {chat.name}
-            </button>
-          </div>
-
           <div style={{ border: "1px solid var(--olv)", borderRadius: 12, overflow: "hidden" }}>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, padding: "12px 14px", background: "var(--sf)" }}>
               <span style={{ width: 36, height: 36, borderRadius: 8, background: "var(--prc)", color: "var(--onprc)", display: "grid", placeItems: "center", flex: "none" }}>
@@ -175,9 +126,9 @@ export function AssessmentGuide() {
             )}
           </div>
 
-          {notice && (
+          {copied && (
             <p role="status" style={{ display: "inline-flex", alignItems: "center", gap: 8, margin: "12px 0 0", padding: "8px 12px", borderRadius: 10, background: "var(--inv)", color: "var(--oninv)", fontSize: 13 }}>
-              <Icon name="check" size={16} />{notice}
+              <Icon name="check" size={16} />Prompt copied. Paste it as the first message in your AI chat.
             </p>
           )}
           {error && <p className="ferr" role="alert" style={{ marginTop: 12 }}>{error}</p>}
@@ -185,25 +136,6 @@ export function AssessmentGuide() {
             If the assistant can run code, it checks the file with the checker included in the prompt. Vettora checks it again when you upload it. Review the questions before you use them for hiring.
           </p>
         </div>
-      )}
-      {gemini && (
-        <Dialog open title="Use the prompt in Gemini" onClose={() => setGemini(false)}>
-          <p className="muted">Gemini doesn't accept a prompt this long in a link. Download the prompt as a file, then upload it in Gemini:</p>
-          <ol className="muted" style={{ margin: "0 0 8px", paddingLeft: 20, lineHeight: 1.7 }}>
-            <li>Download the prompt.</li>
-            <li>Open Gemini and attach the file with the + button.</li>
-            <li>Send it, and answer Gemini's questions.</li>
-          </ol>
-          <div className="dlg-act">
-            <button type="button" className="btn text" onClick={() => setGemini(false)}>Close</button>
-            <a className="btn outlined" href={GEMINI_URL} target="_blank" rel="noopener noreferrer">
-              <Icon name="external" />Open Gemini
-            </a>
-            <button type="button" className="btn filled" onClick={() => void download()}>
-              <Icon name="download" />Download prompt
-            </button>
-          </div>
-        </Dialog>
       )}
     </section>
   );
