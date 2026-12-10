@@ -314,3 +314,32 @@ export const platformEvents = pgTable(
   },
   (t) => [index("platform_events_at_idx").on(t.at)],
 );
+
+/**
+ * An invitation from the Vettora operator to a company to create its own organization. The emailed link carries a MAC
+ * over the row id (company-invites.ts). No foreign keys: rows outlive the operator's user or a deleted workspace
+ * until the sweep deletes them, 3 months after they were accepted, cancelled or expired.
+ */
+export const companyInvitations = pgTable(
+  "company_invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    email: citext("email").notNull(),
+    /** First name for the greeting; "" means "Hi there,". */
+    contactName: text("contact_name").notNull().default(""),
+    companyName: text("company_name").notNull(),
+    invitedBy: uuid("invited_by"),
+    createdAt: createdAt(),
+    /** When the last email went out; null after a failed send. */
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    /** The organization created through the link. */
+    workspaceId: uuid("workspace_id"),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (t) => [
+    // One open invitation per address; inviting again updates it.
+    uniqueIndex("company_invitations_open_email").on(t.email).where(sql`${t.acceptedAt} IS NULL AND ${t.revokedAt} IS NULL`),
+  ],
+);

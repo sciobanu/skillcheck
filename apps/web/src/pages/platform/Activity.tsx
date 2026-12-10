@@ -38,7 +38,7 @@ export function describe(e: PlatformEvent): React.ReactNode {
   const named = e.projectName ? <>project <b>{e.projectName}</b></> : "a project";
   switch (e.kind) {
     case "account.signed_up":
-      return "Signed up and created the company";
+      return e.detail === "invited" ? "Signed up through an invitation and created the company" : "Signed up and created the company";
     case "account.verified":
       return "Verified their email";
     case "account.signed_in":
@@ -71,6 +71,8 @@ export function describe(e: PlatformEvent): React.ReactNode {
       return "Unblocked the company";
     case "platform.usage_reset":
       return "Reset the company's usage";
+    case "platform.company_invited":
+      return <>Invited <b>{e.detail ?? "a company"}</b> to create an organization</>;
     default:
       return e.kind;
   }

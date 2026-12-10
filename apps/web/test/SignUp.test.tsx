@@ -52,3 +52,53 @@ it("sign-up needs the agreement box", async () => {
     acceptDpa: true,
   });
 });
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+function openInvite(preview: Response) {
+  const fetchMock = vi.fn(async (url: string) =>
+    url.startsWith("/api/company-invite/preview") ? preview.clone() : json({ userId: "u1", workspaceId: "w1" }, 201),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MemoryRouter initialEntries={["/signup?invite=tok_123"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <SignUp />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return fetchMock;
+}
+
+it("an invitation link fills in the company and email and is sent with the sign-up", async () => {
+  const fetchMock = openInvite(json({ email: "jordan@brightwave.example", contactName: "Jordan", companyName: "Brightwave Retail" }));
+  expect(await screen.findByRole("heading", { name: "Set up Brightwave Retail" })).toBeVisible();
+  expect(screen.getByText((_, el) => el?.className === "invite-note" && el.textContent === "Sign up with jordan@brightwave.example and your email is confirmed right away.")).toBeVisible();
+  expect(screen.getByLabelText("Company name")).toHaveValue("Brightwave Retail");
+  expect(screen.getByLabelText("Email")).toHaveValue("jordan@brightwave.example");
+  expect(fetchMock.mock.calls[0]![0]).toBe("/api/company-invite/preview?token=tok_123");
+
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText("Your name"), "Jordan Reyes");
+  await user.type(screen.getByLabelText("Password"), "correct horse battery");
+  await user.click(screen.getByRole("checkbox"));
+  await user.click(screen.getByRole("button", { name: "Create account" }));
+  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  const [, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+  expect(JSON.parse(String(init.body))).toEqual({
+    companyName: "Brightwave Retail",
+    name: "Jordan Reyes",
+    email: "jordan@brightwave.example",
+    password: "correct horse battery",
+    acceptDpa: true,
+    invite: "tok_123",
+  });
+});
+
+it("a stale invitation link says so and still allows a plain sign-up", async () => {
+  openInvite(json({ error: "This invitation has expired or was already used." }, 400));
+  expect(await screen.findByText("This invitation has expired or was already used. You can still create an account.")).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Create your account" })).toBeVisible();
+  expect(screen.getByLabelText("Email")).toHaveValue("");
+});

@@ -40,6 +40,8 @@ ALTER TABLE member_invitations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE member_invitations FORCE ROW LEVEL SECURITY;
 ALTER TABLE platform_events ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_events FORCE ROW LEVEL SECURITY;
+ALTER TABLE company_invitations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE company_invitations FORCE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS ws_select ON workspaces;
 DROP POLICY IF EXISTS ws_write ON workspaces;
@@ -59,6 +61,8 @@ DROP POLICY IF EXISTS pa_us_all ON usage;
 DROP POLICY IF EXISTS pa_wa_read ON workspace_activity;
 DROP POLICY IF EXISTS pe_insert ON platform_events;
 DROP POLICY IF EXISTS pa_pe_all ON platform_events;
+DROP POLICY IF EXISTS pa_ci_all ON company_invitations;
+DROP POLICY IF EXISTS ci_link ON company_invitations;
 
 -- app.workspace_id / app.user_id are transaction-local settings; NULLIF turns the
 -- empty string left by an unset setting into NULL, which matches no row.
@@ -139,3 +143,12 @@ CREATE POLICY pe_insert ON platform_events FOR INSERT WITH CHECK (true);
 CREATE POLICY pa_pe_all ON platform_events FOR ALL
   USING (current_setting('app.platform_admin', true) = 'on')
   WITH CHECK (current_setting('app.platform_admin', true) = 'on');
+
+-- company_invitations: the platform admin sends and lists them; an invitation link (its MAC checked first, as for a
+-- member invitation) opens only its own row, through app.company_invitation_id, to show and accept it at sign-up.
+CREATE POLICY pa_ci_all ON company_invitations FOR ALL
+  USING (current_setting('app.platform_admin', true) = 'on')
+  WITH CHECK (current_setting('app.platform_admin', true) = 'on');
+CREATE POLICY ci_link ON company_invitations FOR ALL
+  USING (id = NULLIF(current_setting('app.company_invitation_id', true), '')::uuid)
+  WITH CHECK (id = NULLIF(current_setting('app.company_invitation_id', true), '')::uuid);

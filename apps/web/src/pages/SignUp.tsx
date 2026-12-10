@@ -1,16 +1,31 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { signUp } from "../api";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { getCompanyInvitePreview, signUp } from "../api";
 import { AuthCard, Field, FormError } from "./AuthCard";
 
 export function SignUp() {
   const navigate = useNavigate();
   const qc = useQueryClient();
+  // A company invitation link (/signup?invite=…) fills in the invited address and company.
+  const invite = useSearchParams()[0].get("invite") ?? undefined;
+  const preview = useQuery({
+    queryKey: ["company-invite", invite],
+    queryFn: () => getCompanyInvitePreview(invite!),
+    enabled: invite !== undefined,
+    retry: false,
+  });
   const [companyName, setCompanyName] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const invited = preview.data;
+  useEffect(() => {
+    if (!invited) return;
+    setCompanyName((v) => v || invited.companyName);
+    setEmail((v) => v || invited.email);
+  }, [invited]);
+
   const m = useMutation({
     mutationFn: signUp,
     onSuccess: async () => {
@@ -22,11 +37,22 @@ export function SignUp() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     // The required box below blocks the submit until it is ticked.
-    m.mutate({ companyName, name, email, password, acceptDpa: true });
+    m.mutate({ companyName, name, email, password, acceptDpa: true, ...(invited ? { invite } : {}) });
   };
 
   return (
-    <AuthCard title="Create your account" intro="Set up an organization for your hiring team.">
+    <AuthCard
+      title={invited ? `Set up ${invited.companyName}` : "Create your account"}
+      intro={invited ? "You're invited to create your company's organization on Vettora." : "Set up an organization for your hiring team."}
+    >
+      {invited && (
+        <p className="invite-note">
+          Sign up with <b>{invited.email}</b> and your email is confirmed right away.
+        </p>
+      )}
+      {preview.isError && (
+        <p className="alert" role="alert">This invitation has expired or was already used. You can still create an account.</p>
+      )}
       <form onSubmit={submit}>
         <FormError message={m.error?.message} />
         <Field label="Company name" autoComplete="organization" required maxLength={100} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />

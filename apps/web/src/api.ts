@@ -75,7 +75,7 @@ export type Me = {
 };
 export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string };
 
-export const signUp = (b: { companyName: string; name: string; email: string; password: string; acceptDpa: true }) =>
+export const signUp = (b: { companyName: string; name: string; email: string; password: string; acceptDpa: true; invite?: string }) =>
   request<{ userId: string; workspaceId: string }>("POST", "/api/auth/signup", b);
 export const signIn = (b: { email: string; password: string }) => request<{ ok: true }>("POST", "/api/auth/signin", b);
 export const signOut = () => request<void>("POST", "/api/auth/signout");
@@ -352,6 +352,32 @@ export const setCompanyBlocked = (workspaceId: string, blocked: boolean) =>
   request<PlatformCompany>(
     "POST",
     `/api/platform/companies/${encodeURIComponent(workspaceId)}/${blocked ? "block" : "unblock"}`,
+  );
+
+export type CompanyInvitation = {
+  id: string;
+  email: string;
+  contactName: string;
+  companyName: string;
+  status: "pending" | "not_sent" | "expired" | "joined" | "cancelled";
+  createdAt: number;
+  sentAt: number | null;
+  expiresAt: number;
+  acceptedAt: number | null;
+};
+type CompanyInviteResult = { invitation: CompanyInvitation; emailSent: boolean };
+export const getCompanyInvitations = () => request<CompanyInvitation[]>("GET", "/api/platform/company-invitations");
+export const inviteCompany = (b: { email: string; contactName: string; companyName: string }) =>
+  request<CompanyInviteResult & { created: boolean }>("POST", "/api/platform/company-invitations", b);
+export const resendCompanyInvitation = (id: string) =>
+  request<CompanyInviteResult>("POST", `/api/platform/company-invitations/${encodeURIComponent(id)}/resend`);
+export const cancelCompanyInvitation = (id: string) =>
+  request<void>("DELETE", `/api/platform/company-invitations/${encodeURIComponent(id)}`);
+/** What the sign-up form fills in from a company invitation link. */
+export const getCompanyInvitePreview = (token: string) =>
+  request<{ email: string; contactName: string; companyName: string }>(
+    "GET",
+    `/api/company-invite/preview?token=${encodeURIComponent(token)}`,
   );
 
 export type Decision = "advance" | "hold" | "reject";

@@ -23,6 +23,8 @@ export const EVENT_KINDS = [
   "platform.blocked",
   "platform.unblocked",
   "platform.usage_reset",
+  /** detail = the invited company's name (never the contact's address). */
+  "platform.company_invited",
 ] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
 

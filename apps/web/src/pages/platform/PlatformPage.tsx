@@ -6,6 +6,7 @@ import { getPlatformCompanies, getPlatformLastWeek, resetCompanyUsage, setCompan
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
 import { Activity } from "./Activity";
+import { CompanyInvites } from "./CompanyInvites";
 import { LastWeek } from "./LastWeek";
 
 /** `2026-12` → `December 2026`. */
@@ -81,6 +82,16 @@ export function PlatformPage() {
       {lastWeek.isError && <p className="alert" role="alert">{lastWeek.error.message}</p>}
       {lastWeek.data && <LastWeek data={lastWeek.data} />}
       <Activity />
+      <CompanyInvites
+        onMessage={(text) => {
+          setActionError(undefined);
+          setMessage(text);
+        }}
+        onError={(text) => {
+          setMessage("");
+          setActionError(text);
+        }}
+      />
       <h2>Companies</h2>
       {companies.isError && <p className="alert" role="alert">{companies.error.message}</p>}
       {companies.isPending ? (

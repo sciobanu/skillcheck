@@ -7,6 +7,7 @@ import { withUser } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
 import { errorReport } from "../http/logging.js";
 import { clearSession, isPlatformAdmin, issueSession, requireUser, roleOf } from "../http/session.js";
+import { acceptCompanyInvite } from "../platform/company-invites.js";
 import { recordEvent } from "../platform/events.js";
 import { logoUrl, type StoredLogo } from "../workspaces/logo.js";
 import {
@@ -50,19 +51,39 @@ export function registerAuthRoutes(app: FastifyInstance): void {
           email,
           password,
           acceptDpa: z.literal(true, "Accept the data-processing agreement to sign up."),
+          /** A company invitation link's token (/signup?invite=…). */
+          invite: token.optional(),
         }),
       },
     },
     async (req, reply) => {
       const d = deps();
       const { userId, workspaceId } = await signUp(d, req.body);
+      // Signing up with the invited address proves it: the link reached that inbox, so no verification email.
+      const invited =
+        req.body.invite !== undefined &&
+        (await acceptCompanyInvite(
+          { db: app.db, sessionSecret: app.config.sessionSecret, now: app.now },
+          req.body.invite,
+          req.body.email,
+          workspaceId,
+        ));
+      if (invited) await app.db.update(users).set({ emailVerifiedAt: new Date(app.now()) }).where(eq(users.id, userId));
       await issueSession(reply, userId, workspaceId);
-      await recordEvent(app.db, req.log, { kind: "account.signed_up", at: app.now(), userId, workspaceId });
-      try {
-        await sendVerificationEmail(d, userId, req.body.email);
-      } catch (err) {
-        // The account exists and is signed in; a failed mail must not turn that into an error.
-        req.log.error(errorReport(err), "failed to send verification email");
+      await recordEvent(app.db, req.log, {
+        kind: "account.signed_up",
+        at: app.now(),
+        userId,
+        workspaceId,
+        detail: invited ? "invited" : null,
+      });
+      if (!invited) {
+        try {
+          await sendVerificationEmail(d, userId, req.body.email);
+        } catch (err) {
+          // The account exists and is signed in; a failed mail must not turn that into an error.
+          req.log.error(errorReport(err), "failed to send verification email");
+        }
       }
       return reply.code(201).send({ userId, workspaceId });
     },

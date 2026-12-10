@@ -5,6 +5,7 @@ import { catchUpWorkspace } from "../candidates/service.js";
 import { withPlatform, withWorkspace } from "../db/client.js";
 import { attempts, projects, workspaces } from "../db/schema.js";
 import { errorReport } from "../http/logging.js";
+import { purgeOldCompanyInvitations } from "../platform/company-invites.js";
 import { purgeOldEvents } from "../platform/events.js";
 import { RESTORE_DAYS } from "../projects/states.js";
 import { deleteOldInvitations } from "../workspaces/service.js";
@@ -25,6 +26,8 @@ export type SweepReport = {
   projectsPurged: number;
   /** Platform log events older than 3 months, deleted. */
   eventsPurged: number;
+  /** Company invitations accepted, cancelled or expired more than 3 months ago, deleted. */
+  companyInvitationsPurged: number;
   /** Workspaces whose sweep failed (logged); the job exits 1 when there are any. */
   failed: number;
 };
@@ -52,6 +55,7 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     memberInvitationsDeleted: 0,
     projectsPurged: 0,
     eventsPurged: 0,
+    companyInvitationsPurged: 0,
     failed: 0,
   };
   try {
@@ -59,6 +63,12 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
   } catch (err) {
     report.failed++;
     deps.log.error(errorReport(err), "sweep failed to purge old platform events");
+  }
+  try {
+    report.companyInvitationsPurged = await withPlatform(deps.db, (tx) => purgeOldCompanyInvitations(tx, now));
+  } catch (err) {
+    report.failed++;
+    deps.log.error(errorReport(err), "sweep failed to purge old company invitations");
   }
   for (const { id: workspaceId } of list) {
     try {

@@ -4,9 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
-import type { PlatformActivity, PlatformCompany, PlatformEvent, PlatformLastWeek } from "../src/api";
+import type { CompanyInvitation, PlatformActivity, PlatformCompany, PlatformEvent, PlatformLastWeek } from "../src/api";
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  invitations = [];
+});
 beforeEach(() => {
   vi.stubGlobal("confirm", vi.fn(() => true));
 });
@@ -30,9 +33,22 @@ const company = (over: Partial<PlatformCompany> & { id: string; name: string }):
 const acme = company({ id: "w1", name: "Acme", ownerEmail: "ada@example.test", started: 12, invitesSent: 40 });
 const globex = company({ id: "w2", name: "Globex", ownerEmail: "gina@example.test", started: 25, invitesSent: 250 });
 
-type Call = { method: string; url: string };
+type Call = { method: string; url: string; body?: unknown };
+const invitation = (over: Partial<CompanyInvitation> & { id: string }): CompanyInvitation => ({
+  email: "jordan@brightwave.example",
+  contactName: "Jordan",
+  companyName: "Brightwave Retail",
+  status: "pending",
+  createdAt: Date.UTC(2026, 11, 10, 9),
+  sentAt: Date.UTC(2026, 11, 10, 9),
+  expiresAt: Date.UTC(2026, 11, 17, 9),
+  acceptedAt: null,
+  ...over,
+});
 /** The activity-log requests of the current test, in order. */
 let activityCalls: URL[] = [];
+/** The company invitations the stub serves, changed by the invite, resend and cancel calls. */
+let invitations: CompanyInvitation[] = [];
 
 /** Days as the page shows them: the browser's locale, in UTC (weeks and activity days are UTC dates). */
 const utcDay = (t: number) =>
@@ -88,7 +104,20 @@ function setup(
         activityCalls.push(u);
         return json(activity(u));
       }
-      calls.push({ method, url });
+      if (method === "GET" && url === "/api/platform/company-invitations") return json(invitations);
+      calls.push({ method, url, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) });
+      if (method === "POST" && url === "/api/platform/company-invitations") {
+        const b = JSON.parse(String(init!.body)) as { email: string; contactName: string; companyName: string };
+        const row = invitation({ id: "ci9", ...b });
+        invitations = [row, ...invitations];
+        return json({ invitation: row, emailSent: true, created: true }, 201);
+      }
+      if (method === "POST" && url === "/api/platform/company-invitations/ci1/resend")
+        return json({ invitation: invitations.find((i) => i.id === "ci1"), emailSent: true });
+      if (method === "DELETE" && url === "/api/platform/company-invitations/ci1") {
+        invitations = invitations.map((i) => (i.id === "ci1" ? { ...i, status: "cancelled" as const } : i));
+        return new Response(null, { status: 204 });
+      }
       if (method === "POST" && url === "/api/platform/companies/w2/reset") {
         const reset = { ...globex, started: 0, invitesSent: 0 };
         list = list.map((c) => (c.id === "w2" ? reset : c));
@@ -327,4 +356,68 @@ it("unblock calls the API right away", async () => {
   expect(await screen.findByText("Globex is unblocked.")).toBeVisible();
   expect(calls).toEqual([{ method: "POST", url: "/api/platform/companies/w2/unblock" }]);
   expect(await within(screen.getByText("Globex").closest("tr")!).findByRole("button", { name: "Block company" })).toBeVisible();
+});
+
+it("invites a company from the dialog and lists it", async () => {
+  const user = userEvent.setup();
+  const calls = setup([acme]);
+  expect(await screen.findByText("No company invited yet.")).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Invite a company" }));
+  const dialog = screen.getByRole("dialog", { name: "Invite a company" });
+  await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+  expect(within(dialog).getByText("Enter the company's name.")).toBeVisible();
+  await user.type(within(dialog).getByLabelText("Company name"), "Brightwave Retail");
+  await user.type(within(dialog).getByLabelText("Contact's first name (optional)"), "Jordan");
+  await user.type(within(dialog).getByLabelText("Contact's email"), "jordan@brightwave.example");
+  await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+
+  expect(await screen.findByText("Invitation sent to jordan@brightwave.example.")).toBeVisible();
+  expect(calls).toContainEqual({
+    method: "POST",
+    url: "/api/platform/company-invitations",
+    body: { companyName: "Brightwave Retail", contactName: "Jordan", email: "jordan@brightwave.example" },
+  });
+  const table = await screen.findByRole("table", { name: "Company invitations" });
+  expect(within(table).getByText("Brightwave Retail")).toBeVisible();
+  expect(within(table).getByText("Invited")).toBeVisible();
+});
+
+it("lists invitations with their status; open ones can be resent or cancelled", async () => {
+  const user = userEvent.setup();
+  invitations = [
+    invitation({ id: "ci1" }),
+    invitation({ id: "ci2", email: "lea@leaco.example", contactName: "", companyName: "Lea Co", status: "joined", acceptedAt: Date.UTC(2026, 11, 11, 9) }),
+  ];
+  const calls = setup([acme]);
+  const table = await screen.findByRole("table", { name: "Company invitations" });
+  const lea = within(table).getByText("Lea Co").closest("tr")!;
+  expect(lea).toHaveTextContent("Joined");
+  expect(within(lea).queryByRole("button")).toBeNull();
+
+  await user.click(within(table).getByRole("button", { name: "Resend the invitation to Brightwave Retail" }));
+  expect(await screen.findByText("Invitation sent to jordan@brightwave.example.")).toBeVisible();
+  await user.click(within(table).getByRole("button", { name: "Cancel the invitation to Brightwave Retail" }));
+  const confirm = screen.getByRole("dialog");
+  expect(confirm).toHaveTextContent("Cancel the invitation to Brightwave Retail? The link stops working.");
+  await user.click(within(confirm).getByRole("button", { name: "Cancel invitation" }));
+  expect(await screen.findByText("The invitation to Brightwave Retail is cancelled.")).toBeVisible();
+  expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+    "POST /api/platform/company-invitations/ci1/resend",
+    "DELETE /api/platform/company-invitations/ci1",
+  ]);
+  expect(await within(table).findByText("Cancelled")).toBeVisible();
+});
+
+it("the activity log names an invited company and a sign-up through an invitation", async () => {
+  setup([acme], true, quietWeek, () => ({
+    rows: [
+      event({ id: "e1", kind: "platform.company_invited", detail: "Brightwave Retail", userName: "Ops", companyName: null }),
+      event({ id: "e2", kind: "account.signed_up", detail: "invited" }),
+    ],
+    total: 2,
+    page: 1,
+    pageSize: 20,
+  }));
+  expect(await screen.findByText((_, el) => el?.textContent === "Invited Brightwave Retail to create an organization")).toBeVisible();
+  expect(screen.getByText("Signed up through an invitation and created the company")).toBeVisible();
 });
