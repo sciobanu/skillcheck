@@ -37,7 +37,7 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
     await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   });
 
   await test.step("open the verification link", async () => {
@@ -45,14 +45,14 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.goto(linkIn(mail.text));
     await expect(page.getByText("Your email is verified.")).toBeVisible();
     await page.getByRole("link", { name: "Continue" }).click();
-    await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
     await expect(page.getByText("Verify your email.")).toHaveCount(0);
   });
 
   await test.step("copy the Customer support template", async () => {
     await page.getByRole("button", { name: "New project" }).click();
     await page.getByRole("button", { name: `Use template ${TEMPLATE}` }).click();
-    await expect(page.getByRole("heading", { name: TEMPLATE })).toBeVisible();
+    await expect(page.getByRole("heading", { name: TEMPLATE, exact: true })).toBeVisible();
     projectUrl = page.url();
   });
 
@@ -101,7 +101,7 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.goto(projectUrl);
     await page.getByRole("tab", { name: "Evaluations" }).click();
     await page.getByRole("row").filter({ hasText: "Bea Lane" }).click();
-    await expect(page.getByRole("heading", { name: "Bea Lane" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bea Lane", exact: true })).toBeVisible();
     // The radio itself is hidden under its segment; a person clicks the label.
     await page.getByRole("radiogroup", { name: "Decision" }).locator("label", { hasText: "Advance" }).click();
     await expect(page.getByRole("radio", { name: "Advance" })).toBeChecked();
