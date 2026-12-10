@@ -143,7 +143,7 @@ async function findRow(tx: Tx, id: string): Promise<Row> {
 }
 
 /** Closes every in-progress attempt whose time ran out, so no list shows one as running. Locks the rows first (see catchUp). */
-async function catchUpWorkspace(tx: Tx, now: number): Promise<void> {
+export async function catchUpWorkspace(tx: Tx, now: number): Promise<void> {
   const running = await tx
     .select()
     .from(attempts)

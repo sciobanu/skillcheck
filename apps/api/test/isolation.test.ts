@@ -1,7 +1,17 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import { attempts, candidates, invitations, memberships, projects, usage, users, workspaces } from "../src/db/schema.js";
+import {
+  attempts,
+  candidates,
+  invitations,
+  memberships,
+  projects,
+  reviews,
+  usage,
+  users,
+  workspaces,
+} from "../src/db/schema.js";
 import { withContext, withPlatform, withUser, withWorkspace } from "../src/db/client.js";
 import { rejectionText, startTestDb } from "./helpers/db.js";
 
@@ -403,6 +413,82 @@ describe("workspace isolation (RLS)", () => {
       await t.adminDb.insert(attempts).values({ id: att, ...row(wsA, inv) });
       await withWorkspace(t.appDb, wsA, (tx) => tx.delete(invitations).where(eq(invitations.id, inv)));
       expect(await t.adminDb.select().from(attempts).where(eq(attempts.id, att))).toHaveLength(0);
+    });
+  });
+
+  describe("reviews", () => {
+    const projRA = randomUUID();
+    const projRB = randomUUID();
+    const candRA = randomUUID();
+    const candRB = randomUUID();
+    const invRA = randomUUID();
+    const invRB = randomUUID();
+    const attRA = randomUUID();
+    const attRB = randomUUID();
+    const expiresAt = new Date("2030-01-01T00:00:00Z");
+    const decidedAt = new Date("2030-01-02T00:00:00Z");
+    const attempt = (id: string, workspaceId: string, invitationId: string) => ({
+      id,
+      workspaceId,
+      invitationId,
+      seed: "s",
+      drawn: { title: "T" } as never,
+      clock: { status: "submitted" } as never,
+      consentAt: expiresAt,
+      status: "submitted" as const,
+    });
+
+    beforeAll(async () => {
+      await t.adminDb.insert(projects).values([
+        { id: projRA, workspaceId: wsA, name: "RPA" },
+        { id: projRB, workspaceId: wsB, name: "RPB" },
+      ]);
+      await t.adminDb.insert(candidates).values([
+        { id: candRA, workspaceId: wsA, name: "RA", email: "ra@example.test" },
+        { id: candRB, workspaceId: wsB, name: "RB", email: "rb@example.test" },
+      ]);
+      await t.adminDb.insert(invitations).values([
+        { id: invRA, workspaceId: wsA, projectId: projRA, candidateId: candRA, expiresAt },
+        { id: invRB, workspaceId: wsB, projectId: projRB, candidateId: candRB, expiresAt },
+      ]);
+      await t.adminDb.insert(attempts).values([attempt(attRA, wsA, invRA), attempt(attRB, wsB, invRB)]);
+      await t.adminDb.insert(reviews).values([
+        { attemptId: attRA, workspaceId: wsA, decision: "advance", decidedBy: userA, decidedAt },
+        { attemptId: attRB, workspaceId: wsB, decision: "hold", note: "B", decidedBy: userB, decidedAt },
+      ]);
+    });
+
+    it("reviews: a workspace context sees and writes only its own rows", async () => {
+      await withWorkspace(t.appDb, wsA, async (tx) => {
+        const rows = await tx.select().from(reviews);
+        expect(rows.map((r) => r.attemptId)).toEqual([attRA]);
+        const upd = await tx.update(reviews).set({ decision: "reject" }).where(eq(reviews.attemptId, attRB)).returning();
+        expect(upd).toHaveLength(0);
+        const del = await tx.delete(reviews).where(eq(reviews.attemptId, attRB)).returning();
+        expect(del).toHaveLength(0);
+      });
+      await withUser(t.appDb, userA, async (tx) => {
+        expect(await tx.select().from(reviews)).toHaveLength(0);
+      });
+      const b = await t.adminDb.select().from(reviews).where(eq(reviews.attemptId, attRB));
+      expect(b).toEqual([expect.objectContaining({ workspaceId: wsB, decision: "hold", note: "B" })]);
+    });
+
+    it("reviews: inserting a row for another workspace is refused", async () => {
+      const att = randomUUID();
+      await t.adminDb.insert(attempts).values(attempt(att, wsB, invRB));
+      expect(
+        await rejectionText(
+          withWorkspace(t.appDb, wsA, (tx) =>
+            tx.insert(reviews).values({ attemptId: att, workspaceId: wsB, decision: "advance", decidedBy: userA, decidedAt }),
+          ),
+        ),
+      ).toMatch(RLS);
+    });
+
+    it("reviews: deleting an attempt deletes its review", async () => {
+      await withWorkspace(t.appDb, wsA, (tx) => tx.delete(attempts).where(eq(attempts.id, attRA)));
+      expect(await t.adminDb.select().from(reviews).where(eq(reviews.attemptId, attRA))).toHaveLength(0);
     });
   });
 

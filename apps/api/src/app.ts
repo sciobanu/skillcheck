@@ -11,6 +11,7 @@ import { registerAuthRoutes } from "./auth/routes.js";
 import { registerWeb } from "./http/web.js";
 import { registerSession } from "./http/session.js";
 import { registerCandidateRoutes } from "./candidates/routes.js";
+import { registerEvaluationRoutes } from "./evaluations/routes.js";
 import { registerPlatformRoutes } from "./platform/routes.js";
 import { registerProjectRoutes } from "./projects/routes.js";
 import { registerUsageRoutes } from "./usage/routes.js";
@@ -76,6 +77,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerProjectRoutes(app);
   registerCandidateRoutes(app);
   registerAttemptRoutes(app);
+  registerEvaluationRoutes(app);
   registerUsageRoutes(app);
   registerPlatformRoutes(app);
   app.get("/api/health", async () => ({ ok: true }));

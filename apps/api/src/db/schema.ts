@@ -193,3 +193,23 @@ export const attempts = pgTable(
     uniqueIndex("attempts_one_active").on(t.invitationId).where(sql`${t.status} = 'in_progress'`),
   ],
 );
+
+/** One decision per attempt: saving again overwrites it, clearing deletes the row. */
+export const reviews = pgTable(
+  "reviews",
+  {
+    attemptId: uuid("attempt_id")
+      .primaryKey()
+      .references(() => attempts.id, { onDelete: "cascade" }),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id),
+    decision: text("decision", { enum: ["advance", "hold", "reject"] }).notNull(),
+    note: text("note").notNull().default(""),
+    decidedBy: uuid("decided_by")
+      .notNull()
+      .references(() => users.id),
+    decidedAt: timestamp("decided_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("reviews_workspace_id_idx").on(t.workspaceId)],
+);
