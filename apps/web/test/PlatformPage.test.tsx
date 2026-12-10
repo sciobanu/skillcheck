@@ -174,6 +174,7 @@ it("shows the activity log as sentences, naming projects and never candidates", 
       event({ id: "e5", kind: "account.signed_up", userName: null, userEmail: null }),
       event({ id: "e6", kind: "platform.blocked", userName: "Ops", userEmail: "ops@example.test", companyName: "Globex" }),
       event({ id: "e7", kind: "project.created", projectName: null }),
+      event({ id: "e8", kind: "member.left" }),
     ],
     total: 46,
     page: 1,
@@ -197,7 +198,8 @@ it("shows the activity log as sentences, naming projects and never candidates", 
   expect(within(rows[5]!).getByText("Globex")).toBeVisible();
   // A project whose name is unknown (rows backfilled from before the log).
   expect(rows[6]).toHaveTextContent(/^.*Created a project$/);
-  expect(screen.getByRole("navigation", { name: "Pages of activity" })).toHaveTextContent("1–7 of 46");
+  expect(rows[7]).toHaveTextContent("Left the company");
+  expect(screen.getByRole("navigation", { name: "Pages of activity" })).toHaveTextContent("1–8 of 46");
   expect(screen.getByRole("button", { name: "Page 3" })).toBeVisible();
 });
 

@@ -51,6 +51,8 @@ export function describe(e: PlatformEvent): React.ReactNode {
       return "Joined the company";
     case "member.removed":
       return "Removed a member";
+    case "member.left":
+      return "Left the company";
     case "project.created":
       return <>Created {named}</>;
     case "project.assessment_uploaded":

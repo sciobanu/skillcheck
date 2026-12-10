@@ -13,6 +13,7 @@ export const EVENT_KINDS = [
   "member.invited",
   "member.joined",
   "member.removed",
+  "member.left",
   "project.created",
   "project.assessment_uploaded",
   "project.status",

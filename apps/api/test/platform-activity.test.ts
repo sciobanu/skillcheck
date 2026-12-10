@@ -1,7 +1,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { withPlatform, withWorkspace } from "../src/db/client.js";
-import { platformEvents, users } from "../src/db/schema.js";
+import { memberships, platformEvents, users } from "../src/db/schema.js";
 import { runSweep } from "../src/jobs/sweep.js";
 import { purgeOldEvents, recordEvent, type ActivityPage, type LastWeek } from "../src/platform/events.js";
 import { testApp } from "./helpers/app.js";
@@ -28,7 +28,7 @@ describe("platform activity log", () => {
   afterAll(() => t.close());
 
   const kit = takeKit(() => t);
-  const call = (method: "GET" | "POST" | "PUT" | "PATCH", url: string, cookie?: string, payload?: object) =>
+  const call = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, cookie?: string, payload?: object) =>
     t.app.inject({ method, url, headers: cookie ? { cookie } : {}, payload });
 
   async function signup(email = `act${++n}@example.test`, companyName = `Activity Co ${++n}`) {
@@ -83,6 +83,22 @@ describe("platform activity log", () => {
     const rows = await eventsOf(b.workspaceId);
     expect(rows.find((r) => r.kind === "account.signed_in")!.userId).toBe(b.userId);
     expect(rows.find((r) => r.kind === "platform.blocked")!.userId).toBe(ops.userId);
+  });
+
+  it("tells a member leaving apart from being removed", async () => {
+    const owner = await signup("leave-owner@example.test", "Leavers Inc");
+    const stays = await signup();
+    const goes = await signup();
+    for (const m of [stays, goes]) {
+      await t.adminDb.insert(memberships).values({ workspaceId: owner.workspaceId, userId: m.userId, role: "member" });
+    }
+    expect((await call("POST", "/api/workspaces/current", goes.cookie, { workspaceId: owner.workspaceId })).statusCode).toBe(200);
+    expect((await call("DELETE", `/api/members/${goes.userId}`, goes.cookie)).statusCode).toBe(204);
+    expect((await call("DELETE", `/api/members/${stays.userId}`, owner.cookie)).statusCode).toBe(204);
+    const rows = (await eventsOf(owner.workspaceId)).filter((r) => r.kind.startsWith("member."));
+    expect(rows.map((r) => [r.kind, r.userId]).sort()).toEqual(
+      [["member.left", goes.userId], ["member.removed", owner.userId]].sort(),
+    );
   });
 
   it("a failure to record never fails the request", async () => {

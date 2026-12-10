@@ -136,7 +136,8 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     async (req, reply) => {
       await removeMember(deps(), req.user!, req.workspaceId!, req.params.userId);
       await recordEvent(app.db, req.log, {
-        kind: "member.removed",
+        // The same route serves leaving: then the caller is the one who went.
+        kind: req.params.userId === req.user!.id ? "member.left" : "member.removed",
         at: app.now(),
         userId: req.user!.id,
         workspaceId: req.workspaceId!,
