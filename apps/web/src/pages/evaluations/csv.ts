@@ -3,12 +3,25 @@ import { dur } from "../take/format";
 import { slug } from "../projects/download";
 import { DECISION_LABEL, RESULT_LABEL, extraTime, percent } from "./labels";
 
-/** Quotes a cell holding `"`, `,`, `;` or a new line; a leading `=`, `+`, `-`, `@`, tab or CR gets a `'` so spreadsheets don't run it. */
-export function csvCell(v: string | number | null | undefined): string {
-  let s = String(v ?? "");
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+type Value = string | number | null | undefined;
+
+/** Quotes a cell holding `"`, `,`, `;` or a new line. */
+function csvValue(v: Value): string {
+  const s = String(v ?? "");
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
+
+/**
+ * Text people typed (names, emails, notes): a leading `=`, `+`, `-`, `@`, tab or CR gets a `'` so spreadsheets
+ * don't run it. The app's own values (scores, times, dates, labels) are written as they are.
+ */
+const typed = (v: Value) => {
+  const s = String(v ?? "");
+  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+};
+
+/** A cell of text people typed, guarded and quoted. */
+export const csvCell = (v: Value): string => csvValue(typed(v));
 
 const iso = (t: number | null) => (t === null ? "" : new Date(t).toISOString());
 
@@ -37,15 +50,15 @@ export function evaluationsCsv(project: EvaluationsView["project"], rows: Evalua
     const g = r.score;
     const act = r.activity;
     return [
-      r.candidate.name,
-      r.candidate.email,
+      typed(r.candidate.name),
+      typed(r.candidate.email),
       r.status.replace("_", " "),
       g?.total ?? "",
       g?.max ?? "",
       g ? percent(g.total, g.max) : "",
       g?.result ? RESULT_LABEL[g.result] : "",
       g && r.review ? DECISION_LABEL[r.review.decision] : "",
-      g && r.review ? r.review.note : "",
+      g && r.review ? typed(r.review.note) : "",
       r.timeSpentMs === null ? "" : dur(r.timeSpentMs),
       r.timeFactor > 1 ? extraTime(r.timeFactor) : "",
       g ? (r.autoSubmitted ? "yes" : "no") : "",
@@ -56,7 +69,7 @@ export function evaluationsCsv(project: EvaluationsView["project"], rows: Evalua
       ...project.sectionIds.map((id) => r.sections.find((s) => s.id === id)?.points ?? ""),
     ];
   });
-  return [head, ...lines].map((cells) => cells.map(csvCell).join(",")).join("\n");
+  return [head, ...lines].map((cells) => cells.map(csvValue).join(",")).join("\n");
 }
 
 const today = () => {

@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { csvCell, evaluationsCsv } from "../src/pages/evaluations/csv";
-import { view } from "./evaluationsFixtures";
+import { submitted, view } from "./evaluationsFixtures";
 
 it("writes the prototype's columns and one section column per section", () => {
   const v = view();
@@ -12,11 +12,28 @@ it("writes the prototype's columns and one section column per section", () => {
     "Ana Pop,ana@example.test,submitted,8,10,80,Meets thresholds,Advance,Strong,6:00,,no,2,0:45,2026-12-09T09:00:00.000Z,2026-12-09T09:06:00.000Z,4,4",
   );
   expect(lines[2]).toBe(
-    "Bogdan Ionescu,bogdan@example.test,submitted,4,10,40,Below thresholds,,,10:00,'+25%,yes,0,0:00,2026-12-09T10:00:00.000Z,2026-12-09T10:06:00.000Z,4,0",
+    "Bogdan Ionescu,bogdan@example.test,submitted,4,10,40,Below thresholds,,,10:00,+25%,yes,0,0:00,2026-12-09T10:00:00.000Z,2026-12-09T10:06:00.000Z,4,0",
   );
   expect(lines[3]).toBe("Carla Dinu,carla@example.test,in progress,,,,,,,,,,,,,,,");
   expect(lines[4]).toBe("Dan Radu,dan@example.test,not started,,,,,,,,,,,,,,,");
   expect(lines).toHaveLength(5);
+});
+
+it("text people typed is guarded against formulas, the app's own values are not", () => {
+  const v = view();
+  const r = submitted({
+    invitationId: "i9",
+    name: '=HYPERLINK("https://example.test","x")',
+    email: "@evil@example.test",
+    total: 4,
+    startH: 10,
+    timeFactor: 1.25,
+    review: { decision: "reject", note: "-1 for style", decidedBy: "Ada Owner", decidedAt: 0 },
+  });
+  const line = evaluationsCsv(v.project, [r]).split("\n")[1]!;
+  expect(line).toBe(
+    `"'=HYPERLINK(""https://example.test"",""x"")",'@evil@example.test,submitted,4,10,40,Below thresholds,Reject,'-1 for style,6:00,+25%,no,0,0:00,2026-12-09T10:00:00.000Z,2026-12-09T10:06:00.000Z,4,0`,
+  );
 });
 
 it("csv cells that start like a formula are neutralized", () => {
