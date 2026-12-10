@@ -155,7 +155,7 @@ export const companyInvite = (
   const font = "font-family:Roboto,Helvetica,Arial,sans-serif;";
   const benefits = BENEFITS.map(
     ([title, body], i) =>
-      `<tr><td valign="top" style="padding:${i ? 12 : 0}px 12px 0 0;width:28px"><div style="width:28px;height:28px;line-height:28px;border-radius:14px;background:#ffffff;color:#7a35f0;text-align:center;font-weight:700">${i === 0 ? "&#10022;" : "&#10003;"}</div></td>` +
+      `<tr><td valign="top" style="padding:${i ? 12 : 0}px 12px 0 0;width:28px"><div style="width:28px;height:28px;line-height:28px;border-radius:14px;background:#ffffff;color:#7a35f0;text-align:center;font-weight:700">&#10003;</div></td>` +
       `<td style="padding-top:${i ? 12 : 0}px;${font}font-size:15px;line-height:1.55;color:#121a33"><b>${e(title)}</b> <span style="color:#444b60">${e(body)}</span></td></tr>`,
   ).join("");
   const steps = STEPS.map(
