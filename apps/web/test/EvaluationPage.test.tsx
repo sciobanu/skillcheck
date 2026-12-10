@@ -1,6 +1,6 @@
 import { gradeAttempt, type AssessmentFile } from "@skillcheck/engine";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -60,7 +60,7 @@ const answers = { A1: ["1"], B1: ["x"] };
 const detail = (over: Partial<EvaluationDetail> = {}): EvaluationDetail => ({
   attemptId: "att1",
   invitationId: "inv1",
-  project: { id: "p1", name: "Backend round" },
+  project: { id: "p1", name: "Backend round", status: "active" },
   candidate: { id: "c1", name: "Ana Pop", email: "ana@example.test", extraTime: 25 },
   status: "submitted",
   drawn,
@@ -227,6 +227,15 @@ it("allow retake asks in the app dialog", async () => {
   expect(await screen.findByRole("heading", { level: 1, name: "Ana Pop" })).toBeVisible();
   await vi.waitFor(() => expect(screen.queryByRole("button", { name: "Allow retake" })).toBeNull());
   expect(confirm).not.toHaveBeenCalled();
+});
+
+it("allow retake shows only while the project is active", async () => {
+  for (const status of ["suspended", "archived"] as const) {
+    setup(detail({ canRetake: true, project: { id: "p1", name: "Backend round", status } }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Ana Pop" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Allow retake" }), status).toBeNull();
+    cleanup();
+  }
 });
 
 it("activity lists the events with their section", async () => {

@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { deleteProject, duplicateProject, editQuestion, getProject, updateProject, uploadAssessment } from "../src/api";
+import { duplicateProject, editQuestion, getProject, updateProject, uploadAssessment } from "../src/api";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -10,7 +10,6 @@ it("URL-encodes project and question ids in every path", async () => {
   await getProject("a b/c");
   await updateProject("a b/c", { name: "n" });
   await duplicateProject("a b/c");
-  await deleteProject("a b/c");
   await uploadAssessment("a b/c", { fileName: "f.json", assessment: {} });
   await editQuestion("a b/c", "Q 1/2", edit);
   const urls = fetchMock.mock.calls.map((c) => (c as unknown as [string])[0]);
@@ -18,7 +17,6 @@ it("URL-encodes project and question ids in every path", async () => {
     "/api/projects/a%20b%2Fc",
     "/api/projects/a%20b%2Fc",
     "/api/projects/a%20b%2Fc/duplicate",
-    "/api/projects/a%20b%2Fc",
     "/api/projects/a%20b%2Fc/assessment",
     "/api/projects/a%20b%2Fc/questions/Q%201%2F2",
   ]);

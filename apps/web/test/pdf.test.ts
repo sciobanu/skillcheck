@@ -44,7 +44,7 @@ const detail = (over: Partial<EvaluationDetail> = {}, questions = 1): Evaluation
   return {
     attemptId: "att1",
     invitationId: "inv1",
-    project: { id: "p1", name: "Backend round" },
+    project: { id: "p1", name: "Backend round", status: "active" },
     candidate: { id: "c1", name: "Ana Pop", email: "ana@example.test", extraTime: 25 },
     status: "submitted",
     drawn: file,

@@ -75,9 +75,17 @@ export const ACTIONS: Record<ProjectAction, ActionSpec> = {
   restore: { label: "Restore", icon: "rotate_ccw", toast: "Project restored" },
 };
 
-/** The one action a state puts forward (an icon button); restore only while the project can still come back. */
-export function mainAction(p: { status: ProjectStatus; deletedAt: number | null }, now = Date.now()): ProjectAction | null {
+/**
+ * The one action a state puts forward (an icon button); restore only while the project can still come back. A draft
+ * that has an assessment counts as ready, as the API treats it.
+ */
+export function mainAction(
+  p: { status: ProjectStatus; deletedAt: number | null; assessment: unknown },
+  now = Date.now(),
+): ProjectAction | null {
   switch (p.status) {
+    case "draft":
+      return p.assessment ? "activate" : null;
     case "ready":
       return "activate";
     case "suspended":

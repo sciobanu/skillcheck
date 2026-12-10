@@ -236,6 +236,8 @@ export function EvaluationPage() {
     setMessage(text);
   };
   const g = e.grade;
+  // Only an active project takes retakes; the API refuses the others.
+  const canRetake = e.canRetake && e.project.status === "active";
   const c = e.clock;
   const factor = c.timeFactor || 1;
   const pct = g ? percent(g.total, g.max) : 0;
@@ -268,14 +270,14 @@ export function EvaluationPage() {
             <p className="muted">{e.drawn.title}</p>
           </div>
         </div>
-        {(g || e.canRetake) && (
+        {(g || canRetake) && (
           <div className="row">
             {g && (
               <button type="button" className="btn filled" disabled={preparing} onClick={() => void downloadPdf()}>
                 <Icon name={preparing ? "hourglass_top" : "picture_as_pdf"} />{preparing ? "Preparing…" : "Download PDF"}
               </button>
             )}
-            {e.canRetake && (
+            {canRetake && (
               <button type="button" className="btn outlined danger" disabled={retake.isPending} onClick={() => setAsking(true)}>
                 <Icon name="restart_alt" />Allow retake
               </button>

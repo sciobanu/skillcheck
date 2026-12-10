@@ -411,6 +411,18 @@ it("draft shows the upload banner", async () => {
   expect(screen.queryByRole("button", { name: "Activate" })).toBeNull();
 });
 
+it("a draft that already has an assessment shows Activate", async () => {
+  setup(detail({ status: "draft" }));
+  expect(await screen.findByRole("button", { name: "Activate" })).toBeVisible();
+});
+
+it("the state banner is not a live region; the notice is", async () => {
+  setup(detail({ status: "ready" }));
+  const banner = await screen.findByText(/The assessment is uploaded and checked/);
+  expect(banner.closest("p")).not.toHaveAttribute("role");
+  expect(document.querySelector("p.notice")).toHaveAttribute("role", "status");
+});
+
 it("ready shows Activate and the ready banner", async () => {
   const calls = setup(detail({ status: "ready" }), {
     "POST /api/projects/p1/status": () => json(detail({ status: "active" })),
@@ -445,6 +457,7 @@ it("archived is read-only and shows Reactivate", async () => {
   expect(screen.queryByRole("button", { name: "Edit project" })).toBeNull();
   expect(screen.queryByText("Replace the assessment")).toBeNull();
   expect(fileInput()).toBeNull();
+  expect(screen.queryByRole("button", { name: /How to create an assessment/ })).toBeNull();
   await userEvent.click(screen.getByText("Questions and answers"));
   expect(screen.getByText("What does this print?")).toBeVisible();
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();

@@ -60,7 +60,7 @@ const answers = { A1: ["1"], B1: ["x"] };
 const detail = (over: Partial<EvaluationDetail> = {}): EvaluationDetail => ({
   attemptId: "att1",
   invitationId: "inv1",
-  project: { id: "p1", name: "Backend round" },
+  project: { id: "p1", name: "Backend round", status: "active" },
   candidate: { id: "c1", name: "Ana Pop", email: "ana@example.test", extraTime: 25 },
   status: "submitted",
   drawn,

@@ -277,6 +277,7 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .pager label{display:inline-flex;align-items:center;gap:8px}.pager select{height:32px;padding:0 8px;border:1px solid var(--ol);border-radius:8px;background:var(--sf);color:var(--ink);font:14px Roboto,sans-serif}
 .pager-b{display:inline-flex;align-items:center;gap:4px}.pager .icon-btn:disabled{opacity:.38;cursor:default}
 .pg{width:36px;height:36px;border:0;border-radius:18px;background:none;color:var(--ink);font:14px Roboto,sans-serif;cursor:pointer}.pg:hover{background:var(--sc)}.pg[aria-current=page]{background:var(--sec);color:var(--onsec);font-weight:500}
+.pg-gap{display:inline-grid;place-items:center;cursor:default}.pg-gap:hover{background:none}
 
 .ph-t{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.ph-t h1{margin:0}
 .pbanner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;margin:0 0 16px;font-size:14px}.pbanner .ic{flex:none}

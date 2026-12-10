@@ -131,7 +131,7 @@ export function ProjectPage() {
         </div>
       </div>
       {banner && (
-        <p role="status" className={`pbanner ps-${p.status}`}>
+        <p className={`pbanner ps-${p.status}`}>
           <Icon name={p.status === "suspended" ? "pause_circle" : p.status === "archived" ? "inventory_2" : "info"} />
           <span>{banner}</span>
         </p>
@@ -159,7 +159,7 @@ export function ProjectPage() {
           <EvaluationsTab projectId={p.id} hasFile={!!file} />
         ) : (
           <>
-            <AssessmentGuide />
+            {!archived && <AssessmentGuide />}
             {file && <AssessmentView project={file} onEdit={archived ? undefined : setQuestion} />}
             {!archived && (
               <UploadZone

@@ -157,6 +157,30 @@ it("paginates 10 per page and changes page size", async () => {
   expect(bodyRows(table)).toHaveLength(23);
 });
 
+it("more than 7 pages show first, last and the current page with its neighbours", async () => {
+  setup(many(95));
+  await openList();
+  const pages = screen.getByRole("navigation", { name: "Pages of projects" });
+  /** The page buttons and gaps between Previous and Next, as their text. */
+  const shownPages = () => [...pages.querySelectorAll(".pager-b > .pg")].map((el) => el.textContent);
+
+  expect(shownPages()).toEqual(["1", "2", "…", "10"]);
+  await userEvent.click(within(pages).getByRole("button", { name: "Page 2" }));
+  expect(shownPages()).toEqual(["1", "2", "3", "…", "10"]);
+  await userEvent.click(within(pages).getByRole("button", { name: "Page 3" }));
+  await userEvent.click(within(pages).getByRole("button", { name: "Page 4" }));
+  await userEvent.click(within(pages).getByRole("button", { name: "Page 5" }));
+  expect(shownPages()).toEqual(["1", "…", "4", "5", "6", "…", "10"]);
+  expect(within(pages).getByRole("button", { name: "Page 5" })).toHaveAttribute("aria-current", "page");
+  await userEvent.click(within(pages).getByRole("button", { name: "Page 10" }));
+  expect(shownPages()).toEqual(["1", "…", "9", "10"]);
+  expect(within(pages).getByText("91–95 of 95")).toBeVisible();
+
+  // Seven pages or fewer are all shown.
+  await userEvent.selectOptions(within(pages).getByRole("combobox", { name: "Rows per page" }), "25");
+  expect(shownPages()).toEqual(["1", "2", "3", "4"]);
+});
+
 it("changing filter or search returns to page 1", async () => {
   setup(many(23));
   await openList();

@@ -10,6 +10,13 @@ import { dmy } from "../members/dates";
 import { ACTIONS, MENU_ACTIONS, STATES, STATE_CHIP, STATE_LABEL, erasedAt, mainAction } from "./states";
 
 const PAGE_SIZES = [10, 25, 50];
+
+/** The page numbers the pager shows: all up to 7 pages, else the first, the last and the current ±1, gaps as null. */
+function pageWindow(pages: number, current: number): Array<number | null> {
+  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
+  const keep = [...new Set([1, current - 1, current, current + 1, pages])].filter((n) => n >= 1 && n <= pages);
+  return keep.flatMap((n, i) => (i > 0 && n - keep[i - 1]! > 1 ? [null, n] : [n]));
+}
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const day = (t: number) => dmy(new Date(t));
 
@@ -137,18 +144,22 @@ export function AllProjects({ projects, canAct }: { projects: ProjectSummary[]; 
               <button type="button" className="icon-btn" aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)}>
                 <Icon name="arrow_back" />
               </button>
-              {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className="pg"
-                  aria-label={`Page ${n}`}
-                  aria-current={n === current ? "page" : undefined}
-                  onClick={() => setPage(n)}
-                >
-                  {n}
-                </button>
-              ))}
+              {pageWindow(pages, current).map((n, i) =>
+                n === null ? (
+                  <span key={`gap${i}`} className="pg pg-gap" aria-hidden="true">…</span>
+                ) : (
+                  <button
+                    key={n}
+                    type="button"
+                    className="pg"
+                    aria-label={`Page ${n}`}
+                    aria-current={n === current ? "page" : undefined}
+                    onClick={() => setPage(n)}
+                  >
+                    {n}
+                  </button>
+                ),
+              )}
               <button type="button" className="icon-btn" aria-label="Next page" disabled={current === pages} onClick={() => setPage(current + 1)}>
                 <Icon name="arrow_forward" />
               </button>

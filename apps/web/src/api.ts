@@ -194,7 +194,6 @@ export const updateProject = (
 export const changeProjectStatus = (id: string, action: ProjectAction) =>
   request<ProjectDetail>("POST", `/api/projects/${encodeURIComponent(id)}/status`, { action });
 export const duplicateProject = (id: string) => request<ProjectDetail>("POST", `/api/projects/${encodeURIComponent(id)}/duplicate`);
-export const deleteProject = (id: string) => request<void>("DELETE", `/api/projects/${encodeURIComponent(id)}`);
 export const uploadAssessment = (id: string, b: { fileName: string; assessment: unknown }) =>
   request<ProjectDetail>("PUT", `/api/projects/${encodeURIComponent(id)}/assessment`, b);
 export const editQuestion = (id: string, questionId: string, b: QuestionEdit) =>
@@ -371,7 +370,7 @@ export type EvaluationsView = {
 export type EvaluationDetail = {
   attemptId: string;
   invitationId: string;
-  project: { id: string; name: string };
+  project: { id: string; name: string; status: ProjectStatus };
   candidate: CandidateRef;
   status: "in_progress" | "submitted";
   drawn: AssessmentFile;
