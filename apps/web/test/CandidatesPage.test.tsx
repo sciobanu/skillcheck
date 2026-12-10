@@ -100,25 +100,64 @@ const ana = candidate({
   ],
 });
 const bob = candidate({ id: "c2", name: "Bob Ionescu", email: "bob@example.test" });
+const cara = candidate({
+  id: "c4",
+  name: "Cara Dinu",
+  email: "cara@example.test",
+  invitations: [
+    invitation({ id: "i7", projectId: "p1", projectName: "Backend round" }),
+    invitation({ id: "i8", projectId: "p3", projectName: "Old round", state: "expired" }),
+  ],
+});
+const eve = candidate({
+  id: "c5",
+  name: "Eve Marin",
+  email: "eve@example.test",
+  invitations: [
+    invitation({ id: "i9", projectId: "p1", projectName: "Backend round", state: "submitted", attempts: 1, retakesLeft: 0, decision: "advance" }),
+  ],
+});
+
+const rowOf = (name: string) => screen.getByText(name).closest("tr")!;
+const openRowMenu = async (name: string) => userEvent.click(await screen.findByRole("button", { name: `Actions for ${name}` }));
+const menuItems = () => [...screen.getByRole("menu").querySelectorAll("[role^=menuitem]")].map((i) => i.textContent);
 
 it("lists candidates with their invitations and the usage line", async () => {
   setup({ candidates: [ana, bob] });
 
   expect(await screen.findByText("3 of 25 candidates started in December")).toBeVisible();
-  const row = screen.getByText("Ana Popescu").closest("tr")!;
+  const row = rowOf("Ana Popescu");
+  expect(within(row).getByText("AP")).toBeVisible();
   expect(within(row).getByText("ana@example.test")).toBeVisible();
   expect(within(row).getByText("+25%")).toBeVisible();
-  expect(within(row).getByRole("button", { name: "Backend round" })).toBeVisible();
-  expect(within(row).getByRole("button", { name: "Sales round · Not sent" })).toBeVisible();
-  expect(within(row).getByRole("button", { name: "Old round · Expired" })).toBeVisible();
-  expect(within(screen.getByText("Bob Ionescu").closest("tr")!).getByText("—")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Import CSV" })).toBeEnabled();
+  expect(within(row).getByText("Expired")).toHaveClass("st", "s-exp");
+  expect(within(row).getByText("Backend round")).toBeVisible();
+  expect(within(row).getByText("Sales round · Not sent")).toBeVisible();
+  expect(within(row).getByText("Old round · Expired")).toBeVisible();
+  expect(within(rowOf("Bob Ionescu")).getByText("Not invited")).toHaveClass("st", "s-not");
+  expect(within(rowOf("Bob Ionescu")).getByText("—")).toBeVisible();
   expect(screen.queryByText(/free limit/)).toBeNull();
+});
+
+it("the header has Download CSV, New candidate and a More menu with Delete by email…", async () => {
+  setup({ candidates: [ana] });
+  await screen.findByText("Ana Popescu");
+  expect(screen.getByRole("button", { name: "Download CSV" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "New candidate" })).toBeEnabled();
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  expect(menuItems()).toEqual(["Delete by email…"]);
+});
+
+it("there is no Import CSV", async () => {
+  setup({ candidates: [ana] });
+  await screen.findByText("Ana Popescu");
+  expect(screen.queryByRole("button", { name: /import/i })).toBeNull();
+  expect(screen.queryByText(/import/i)).toBeNull();
 });
 
 it("shows the empty state", async () => {
   setup({ candidates: [] });
-  expect(await screen.findByText("No candidates yet. Add one, or import a CSV file.")).toBeVisible();
+  expect(await screen.findByText("No candidates yet. Add one, then invite them to a project.")).toBeVisible();
 });
 
 it("shows the limit notice when the cap is reached", async () => {
@@ -143,6 +182,167 @@ it("search filters by name and email", async () => {
   await userEvent.type(search, "ANA@example");
   expect(screen.getByText("Ana Popescu")).toBeVisible();
   expect(screen.queryByText("Bob Ionescu")).toBeNull();
+});
+
+it("the status filter is a menu button and filters rows", async () => {
+  setup({ candidates: [ana, bob, cara, eve] });
+  await screen.findByText("Ana Popescu");
+
+  await userEvent.click(screen.getByRole("button", { name: "Status: All" }));
+  expect(menuItems()).toEqual([
+    "All4",
+    "Not invited1",
+    "Invited0",
+    "In progress0",
+    "Expired2",
+    "To review0",
+    "Advanced1",
+    "On hold0",
+    "Rejected0",
+  ]);
+  expect(screen.getAllByRole("menuitemradio")[0]).toHaveAttribute("aria-checked", "true");
+
+  await userEvent.click(screen.getByRole("menuitemradio", { name: /^Not invited/ }));
+  expect(screen.getByRole("button", { name: "Status: Not invited" })).toBeVisible();
+  expect(screen.getByText("Bob Ionescu")).toBeVisible();
+  expect(screen.queryByText("Ana Popescu")).toBeNull();
+
+  await userEvent.click(screen.getByRole("button", { name: "Status: Not invited" }));
+  await userEvent.click(screen.getByRole("menuitemradio", { name: /^Expired/ }));
+  expect(screen.getByText("Ana Popescu")).toBeVisible();
+  expect(screen.getByText("Cara Dinu")).toBeVisible();
+  expect(screen.queryByText("Bob Ionescu")).toBeNull();
+
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search candidates" }), "cara");
+  expect(screen.queryByText("Ana Popescu")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Status: Expired" }));
+  await userEvent.click(screen.getByRole("menuitemradio", { name: /^All/ }));
+  expect(screen.getByRole("button", { name: "Status: All" })).toBeVisible();
+  expect(screen.getByText("Cara Dinu")).toBeVisible();
+});
+
+it("the status filter shows an Invited choice", async () => {
+  const dan = candidate({
+    id: "c6",
+    name: "Dan Radu",
+    email: "dan@example.test",
+    invitations: [invitation({ id: "i10", projectId: "p1", projectName: "Backend round" })],
+  });
+  setup({ candidates: [ana, bob, dan] });
+  await screen.findByText("Dan Radu");
+  await userEvent.click(screen.getByRole("button", { name: "Status: All" }));
+  await userEvent.click(screen.getByRole("menuitemradio", { name: /^Invited/ }));
+  expect(screen.getByRole("button", { name: "Status: Invited" })).toBeVisible();
+  expect(screen.getByText("Dan Radu")).toBeVisible();
+  expect(screen.queryByText("Ana Popescu")).toBeNull();
+  expect(screen.queryByText("Bob Ionescu")).toBeNull();
+});
+
+it("copy invitation link copies the link and says so", async () => {
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  setup({
+    candidates: [cara],
+    respond: (c) => (c.url === "/api/invitations/i7/link" ? json({ url: "https://app.example.test/take/abc" }) : undefined),
+  });
+
+  await userEvent.click(await screen.findByRole("button", { name: "Copy invitation link" }));
+
+  expect(await screen.findByText("Invitation link copied")).toBeVisible();
+  expect(writeText).toHaveBeenCalledWith("https://app.example.test/take/abc");
+});
+
+it("with two live invitations the copy button asks which project", async () => {
+  const writeText = vi.fn(async () => {});
+  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+  setup({
+    candidates: [ana],
+    respond: (c) => (c.url === "/api/invitations/i2/link" ? json({ url: "https://app.example.test/take/sales" }) : undefined),
+  });
+
+  await userEvent.click(await screen.findByRole("button", { name: "Copy invitation link" }));
+  expect(menuItems()).toEqual(["Backend round", "Sales round"]);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Sales round" }));
+
+  expect(await screen.findByText("Invitation link copied")).toBeVisible();
+  expect(writeText).toHaveBeenCalledWith("https://app.example.test/take/sales");
+});
+
+it("no copy button for not invited, expired or submitted-only candidates", async () => {
+  const gus = candidate({
+    id: "c7",
+    name: "Gus Pavel",
+    email: "gus@example.test",
+    invitations: [invitation({ id: "i11", projectId: "p3", projectName: "Old round", state: "expired" })],
+  });
+  setup({ candidates: [bob, gus, eve, cara] });
+  await screen.findByText("Bob Ionescu");
+  for (const name of ["Bob Ionescu", "Gus Pavel", "Eve Marin"]) {
+    expect(within(rowOf(name)).queryByRole("button", { name: "Copy invitation link" })).toBeNull();
+  }
+  expect(within(rowOf("Cara Dinu")).getByRole("button", { name: "Copy invitation link" })).toBeVisible();
+});
+
+it("the row menu has Invite to another project, Resend invitation, Edit and Delete", async () => {
+  setup({ candidates: [candidate({ ...cara, invitations: [cara.invitations[0]!] })] });
+  await openRowMenu("Cara Dinu");
+  expect(menuItems()).toEqual(["Invite to another project", "Resend invitation", "Edit", "Cancel Backend round", "Delete"]);
+});
+
+it("with several invitations the row menu names the project", async () => {
+  setup({ candidates: [ana] });
+  await openRowMenu("Ana Popescu");
+  expect(menuItems()).toEqual([
+    "Invite to another project",
+    "Resend invitation for Backend round",
+    "Resend invitation for Sales round",
+    "Resend invitation for Old round",
+    "Edit",
+    "Cancel Backend round",
+    "Cancel Sales round",
+    "Cancel Old round",
+    "Delete",
+  ]);
+});
+
+it("not invited candidates show an Invite button", async () => {
+  setup({ candidates: [ana, bob], projects: [project({ id: "p1", name: "Backend round" })] });
+  await screen.findByText("Bob Ionescu");
+  expect(within(rowOf("Ana Popescu")).queryByRole("button", { name: "Invite" })).toBeNull();
+  await openRowMenu("Bob Ionescu");
+  expect(menuItems()).toEqual(["Edit", "Delete"]);
+  await userEvent.keyboard("{Escape}");
+
+  await userEvent.click(within(rowOf("Bob Ionescu")).getByRole("button", { name: "Invite" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit candidate" });
+  expect(within(dialog).getByLabelText("Full name")).toHaveValue("Bob Ionescu");
+  expect(within(dialog).getByRole("checkbox", { name: "Backend round" })).not.toBeChecked();
+});
+
+it("Download CSV exports the visible rows", async () => {
+  const created: Blob[] = [];
+  URL.createObjectURL = (b: Blob) => (created.push(b), "blob:x");
+  URL.revokeObjectURL = () => {};
+  const names: string[] = [];
+  const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    names.push(this.download);
+  });
+  setup({ candidates: [ana, bob, cara, eve] });
+  await screen.findByText("Ana Popescu");
+  await userEvent.click(screen.getByRole("button", { name: "Status: All" }));
+  await userEvent.click(screen.getByRole("menuitemradio", { name: /^Expired/ }));
+  await userEvent.type(screen.getByRole("searchbox", { name: "Search candidates" }), "cara");
+  await userEvent.click(screen.getByRole("button", { name: "Download CSV" }));
+
+  expect(names).toHaveLength(1);
+  expect(names[0]).toMatch(/^candidates-\d{4}-\d{2}-\d{2}\.csv$/);
+  const text = await new Promise<string>((resolve) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.readAsText(created[0]!);
+  });
+  expect(text.replace(/^﻿/, "")).toBe("Name,Email,Status,Projects,Extra time\nCara Dinu,cara@example.test,Expired,\"Backend round; Old round\",");
+  click.mockRestore();
 });
 
 it("new candidate creates and invites the ticked projects", async () => {
@@ -193,7 +393,8 @@ it("editing unticks a project and cancels that invitation", async () => {
             ? json(invitation({ id: "i5", projectId: "p5", projectName: "Support" }), 201)
             : undefined,
   });
-  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await openRowMenu("Ana Popescu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
   const dialog = await screen.findByRole("dialog", { name: "Edit candidate" });
   expect(within(dialog).getByLabelText("Full name")).toHaveValue("Ana Popescu");
   expect(within(dialog).getByRole("checkbox", { name: "Backend round" })).toBeChecked();
@@ -210,28 +411,13 @@ it("editing unticks a project and cancels that invitation", async () => {
   ]);
 });
 
-it("copy link puts the link on the clipboard", async () => {
-  const writeText = vi.fn(async () => {});
-  vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-  setup({
-    candidates: [ana],
-    respond: (c) => (c.url === "/api/invitations/i1/link" ? json({ url: "https://app.example.test/take/abc" }) : undefined),
-  });
-
-  await userEvent.click(await screen.findByRole("button", { name: "Backend round" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Copy link" }));
-
-  expect(await screen.findByText("Link copied.")).toBeVisible();
-  expect(writeText).toHaveBeenCalledWith("https://app.example.test/take/abc");
-});
-
-it("an expired invitation offers no link to copy", async () => {
-  setup({ candidates: [ana] });
-
-  await userEvent.click(await screen.findByRole("button", { name: /Old round/ }));
-
-  expect(screen.queryByRole("menuitem", { name: "Copy link" })).toBeNull();
-  expect(screen.getByRole("menuitem", { name: "Resend email" })).toBeVisible();
+it("invite to another project opens the candidate's projects", async () => {
+  setup({ candidates: [cara], projects: [project({ id: "p1", name: "Backend round" }), project({ id: "p5", name: "Support" })] });
+  await openRowMenu("Cara Dinu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Invite to another project" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit candidate" });
+  expect(within(dialog).getByRole("checkbox", { name: "Backend round" })).toBeChecked();
+  expect(within(dialog).getByRole("checkbox", { name: "Support" })).not.toBeChecked();
 });
 
 it("resends an email and cancels an invitation after confirming", async () => {
@@ -239,12 +425,12 @@ it("resends an email and cancels an invitation after confirming", async () => {
     candidates: [ana],
     respond: (c) => (c.method === "DELETE" ? new Response(null, { status: 204 }) : json(ana.invitations[1])),
   });
-  await userEvent.click(await screen.findByRole("button", { name: "Sales round · Not sent" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Resend email" }));
+  await openRowMenu("Ana Popescu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Resend invitation for Sales round" }));
   expect(await screen.findByText("Email sent to ana@example.test.")).toBeVisible();
 
-  await userEvent.click(screen.getByRole("button", { name: "Backend round" }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Cancel invitation" }));
+  await openRowMenu("Ana Popescu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Cancel Backend round" }));
   const ask = await screen.findByRole("dialog", { name: "Cancel invitation" });
   expect(within(ask).getByText("Cancel Backend round for Ana Popescu? The link stops working.")).toBeVisible();
   await userEvent.click(within(ask).getByRole("button", { name: "Cancel invitation" }));
@@ -254,7 +440,8 @@ it("resends an email and cancels an invitation after confirming", async () => {
 
 it("deletes a candidate after confirming", async () => {
   const calls = setup({ candidates: [bob], respond: () => new Response(null, { status: 204 }) });
-  await userEvent.click(await screen.findByRole("button", { name: "Delete" }));
+  await openRowMenu("Bob Ionescu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
   const ask = await screen.findByRole("dialog", { name: "Delete candidate" });
   expect(within(ask).getByText("Delete Bob Ionescu? Their invitations and results are deleted, and their links stop working.")).toBeVisible();
   await userEvent.click(within(ask).getByRole("button", { name: "Delete" }));
@@ -304,7 +491,8 @@ it("a failed cancel after editing closes the dialog and reports it", async () =>
     projects: [project({ id: "p1", name: "Backend round" })],
     respond: (c) => (c.method === "PATCH" ? json(ana) : json({ error: "Invitation not found." }, 404)),
   });
-  await userEvent.click(await screen.findByRole("button", { name: "Edit" }));
+  await openRowMenu("Ana Popescu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Edit" }));
   const dialog = await screen.findByRole("dialog", { name: "Edit candidate" });
   await userEvent.click(within(dialog).getByRole("checkbox", { name: "Backend round" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
@@ -344,9 +532,10 @@ it("shows in progress and submitted with the score", async () => {
   });
   setup({ candidates: [dan] });
 
-  expect(await screen.findByRole("button", { name: "Backend round · In progress" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Sales round · Submitted · 14/20 · 2 attempts" })).toBeVisible();
-  expect(screen.getByRole("button", { name: "Old round · last score 9/20" })).toBeVisible();
+  expect(await screen.findByText("Backend round · In progress")).toBeVisible();
+  expect(screen.getByText("Sales round · Submitted · 14/20 · 2 attempts")).toBeVisible();
+  expect(screen.getByText("Old round · last score 9/20")).toBeVisible();
+  expect(screen.getByText("In progress")).toHaveClass("st", "s-prog");
 });
 
 it("allow retake asks in the app dialog, calls the API and shows the status", async () => {
@@ -365,8 +554,8 @@ it("allow retake asks in the app dialog, calls the API and shows the status", as
     candidates: [candidate({ id: "c1", name: "Ana Popescu", email: "ana@example.test", invitations: [done] })],
     respond: (c) => (c.url === "/api/invitations/i1/retake" ? json({ ...done, state: "invited", retakesLeft: 1 }) : undefined),
   });
-  await userEvent.click(await screen.findByRole("button", { name: /Backend round/ }));
-  await userEvent.click(screen.getByRole("menuitem", { name: "Allow retake" }));
+  await openRowMenu("Ana Popescu");
+  await userEvent.click(screen.getByRole("menuitem", { name: "Allow retake for Backend round" }));
 
   const ask = await screen.findByRole("dialog", { name: "Allow retake" });
   expect(
@@ -394,52 +583,23 @@ it("offers no retake while one is waiting or the attempt is not finished", async
       }),
     ],
   });
-  await userEvent.click(await screen.findByRole("button", { name: /Backend round/ }));
-  expect(screen.queryByRole("menuitem", { name: "Allow retake" })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: /Sales round/ }));
-  expect(screen.queryByRole("menuitem", { name: "Allow retake" })).toBeNull();
+  await openRowMenu("Ana Popescu");
+  expect(screen.queryByRole("menuitem", { name: /Allow retake/ })).toBeNull();
 });
 
 it("shows the status with the score for to review", async () => {
-  const eve = candidate({
-    id: "c5",
-    name: "Eve Marin",
-    email: "eve@example.test",
+  const fay = candidate({
+    id: "c8",
+    name: "Fay Marin",
+    email: "fay@example.test",
     invitations: [
       invitation({ id: "i1", projectId: "p1", projectName: "Backend round", state: "submitted", attempts: 1, retakesLeft: 0, score: { total: 7, max: 10, result: "ok" } }),
     ],
   });
-  setup({ candidates: [eve] });
-  const row = (await screen.findByText("Eve Marin")).closest("tr")!;
+  setup({ candidates: [fay] });
+  const row = (await screen.findByText("Fay Marin")).closest("tr")!;
   expect(within(row).getByText("To review · 7/10")).toHaveAttribute("title", "Backend round: To review · 7/10");
-});
-
-it("the status filter narrows the table", async () => {
-  const eve = candidate({
-    id: "c5",
-    name: "Eve Marin",
-    email: "eve@example.test",
-    invitations: [invitation({ id: "i1", projectId: "p1", projectName: "Backend round", state: "submitted", attempts: 1, retakesLeft: 0, decision: "advance" })],
-  });
-  setup({ candidates: [ana, bob, eve] });
-  await screen.findByText("Ana Popescu");
-  const filter = screen.getByRole("combobox", { name: "Filter by status" });
-  expect(within(filter).getAllByRole("option").map((o) => o.textContent)).toEqual([
-    "Any status", "In progress", "To review", "Expired", "Invited", "Advanced", "On hold", "Rejected", "Not invited",
-  ]);
-
-  await userEvent.selectOptions(filter, "Not invited");
-  expect(screen.getByText("Bob Ionescu")).toBeVisible();
-  expect(screen.queryByText("Ana Popescu")).toBeNull();
-
-  await userEvent.selectOptions(filter, "Advanced");
-  expect(screen.getByText("Eve Marin")).toBeVisible();
-  expect(screen.queryByText("Bob Ionescu")).toBeNull();
-
-  await userEvent.type(screen.getByRole("searchbox", { name: "Search candidates" }), "ana");
-  expect(screen.queryByText("Eve Marin")).toBeNull();
-  await userEvent.selectOptions(filter, "Any status");
-  expect(screen.getByText("Ana Popescu")).toBeVisible();
+  expect(within(row).getByText("To review · 7/10")).toHaveClass("st", "s-rev");
 });
 
 it("delete by email asks and confirms", async () => {
@@ -448,7 +608,8 @@ it("delete by email asks and confirms", async () => {
     respond: (c) => (c.method === "POST" && c.url === "/api/candidates/erase" ? json({ ok: true }) : undefined),
   });
   await screen.findByText("Ana Popescu");
-  await userEvent.click(screen.getByRole("button", { name: "Delete by email" }));
+  await userEvent.click(screen.getByRole("button", { name: "More" }));
+  await userEvent.click(screen.getByRole("menuitem", { name: "Delete by email…" }));
   const dialog = await screen.findByRole("dialog", { name: "Delete everything about an email address" });
   expect(
     within(dialog).getByText(

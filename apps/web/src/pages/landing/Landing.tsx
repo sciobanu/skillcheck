@@ -7,7 +7,7 @@ type Point = { icon: IconName; title: string; text: string };
 const STEPS: Point[] = [
   { icon: "folder", title: "Create a project", text: "One project per role or hiring round, with a welcome message for candidates." },
   { icon: "file", title: "Add the questions", text: "Upload a question file, or start from a ready-made template." },
-  { icon: "send", title: "Invite candidates", text: "Add them one by one or import a CSV. Each gets a personal link by email." },
+  { icon: "send", title: "Invite candidates", text: "Add them one by one. Each gets a personal link by email." },
   { icon: "stopwatch", title: "They take a timed test", text: "Rules, a practice question, the privacy notice, then the clock starts." },
   { icon: "score", title: "See the scores", text: "Each submitted test is scored and the score shows next to the candidate." },
 ];
@@ -239,7 +239,7 @@ export function Landing({ appUrl }: { appUrl: string }) {
                 </p>
                 <Checks
                   items={[
-                    "Add candidates one by one, or import a CSV file of up to 500 rows.",
+                    "Add candidates one by one, and download the list as a CSV file.",
                     "Give extra time: +25 %, +50 % or +100 %.",
                     "Resend the email, copy the link to send it another way, or cancel the invitation.",
                     "See who is invited, in progress or submitted, with the score.",

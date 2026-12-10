@@ -192,10 +192,6 @@ export type CandidateView = {
   createdAt: number;
   invitations: InvitationView[];
 };
-export type ImportRow = { line: number; name: string; email: string; projects: string[]; extraTime: string };
-export type ImportResult = {
-  rows: { line: number; status: "created" | "existing" | "error"; errors: string[]; warnings: string[]; invited: number }[];
-};
 export type TakeView = {
   workspaceName: string;
   projectName: string;
@@ -235,7 +231,6 @@ export const getInvitationLink = (id: string) =>
 export const allowRetake = (id: string) =>
   request<InvitationView>("POST", `/api/invitations/${encodeURIComponent(id)}/retake`);
 export const cancelInvitation = (id: string) => request<void>("DELETE", `/api/invitations/${encodeURIComponent(id)}`);
-export const importCandidates = (rows: ImportRow[]) => request<ImportResult>("POST", "/api/candidates/import", { rows });
 export type AttemptView = {
   status: "in_progress" | "submitted";
   serverNow: number;

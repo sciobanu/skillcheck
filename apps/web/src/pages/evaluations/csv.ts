@@ -6,7 +6,7 @@ import { DECISION_LABEL, RESULT_LABEL, extraTime, percent } from "./labels";
 type Value = string | number | null | undefined;
 
 /** Quotes a cell holding `"`, `,`, `;` or a new line. */
-function csvValue(v: Value): string {
+export function csvValue(v: Value): string {
   const s = String(v ?? "");
   return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
@@ -72,20 +72,25 @@ export function evaluationsCsv(project: EvaluationsView["project"], rows: Evalua
   return [head, ...lines].map((cells) => cells.map(csvValue).join(",")).join("\n");
 }
 
-const today = () => {
+/** Today's local date as YYYY-MM-DD, for file names. */
+export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-/** Saves the export as `{project}-evaluations-{YYYY-MM-DD}.csv`, with a BOM so spreadsheets read it as UTF-8. */
-export function downloadEvaluationsCsv(view: EvaluationsView): void {
-  const csv = "﻿" + evaluationsCsv(view.project, view.rows);
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+/** Saves `csv` as `filename`, with a BOM so spreadsheets read it as UTF-8. */
+export function downloadCsv(csv: string, filename: string): void {
+  const url = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
   const a = document.createElement("a");
   a.href = url;
-  a.download = `${slug(view.project.name) || "project"}-evaluations-${today()}.csv`;
+  a.download = filename;
   document.body.append(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+}
+
+/** Saves the export as `{project}-evaluations-{YYYY-MM-DD}.csv`. */
+export function downloadEvaluationsCsv(view: EvaluationsView): void {
+  downloadCsv(evaluationsCsv(view.project, view.rows), `${slug(view.project.name) || "project"}-evaluations-${today()}.csv`);
 }

@@ -174,6 +174,12 @@ describe("candidates", () => {
     }
   });
 
+  it("there is no CSV import", async () => {
+    const { cookie } = await signup("c-noimport@example.com");
+    const rows = [{ line: 2, name: "Gil", email: "gil@example.test", projects: [], extraTime: "" }];
+    expect((await call("POST", "/api/candidates/import", cookie, { rows })).statusCode).toBe(404);
+  });
+
   describe("progress and scores", () => {
     const kit = takeKit(() => t);
     let n = 0;

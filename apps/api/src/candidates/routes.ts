@@ -4,7 +4,6 @@ import { z } from "zod";
 import { email } from "../auth/routes.js";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
-import { importBody, importCandidates } from "./import.js";
 import { allowRetake, cancel, copyLink, invite, resend } from "./invitations.js";
 import {
   createCandidate,
@@ -45,10 +44,6 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
       );
       return reply.code(201).send(candidate);
     },
-  );
-
-  r.post("/api/candidates/import", { ...member, schema: { body: importBody } }, async (req) =>
-    importCandidates(app, req.user!.id, req.workspaceId!, req.body.rows),
   );
 
   r.patch(

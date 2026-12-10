@@ -252,7 +252,7 @@ export function CandidatesShot() {
   return (
     <Shot
       className="lp-stack"
-      label="The Candidates page with Add candidate and Import CSV buttons. Four candidates with their extra time and invitation state: submitted with a score of 29 out of 36, in progress, invited, and not sent. An open invitation menu offers Copy link, Resend email and Cancel invitation."
+      label="The Candidates page with Download CSV and Add candidate buttons. Four candidates with their extra time and invitation state: submitted with a score of 29 out of 36, in progress, invited, and not sent. An open invitation menu offers Copy link, Resend email and Cancel invitation."
     >
       <Window title="Candidates">
         <AdminTabs on="Candidates" />
@@ -263,7 +263,7 @@ export function CandidatesShot() {
               <small>Each invitation emails a personal link.</small>
             </div>
             <span className="lp-row">
-              <span className="lp-fake-btn lp-fake-ghost">Import CSV</span>
+              <span className="lp-fake-btn lp-fake-ghost">Download CSV</span>
               <span className="lp-fake-btn">Add candidate</span>
             </span>
           </div>
