@@ -79,7 +79,7 @@ export function TakePage() {
     unavailable: UNAVAILABLE,
   }[state];
   return (
-    <AuthCard brand={false} title={projectName} intro={workspaceName}>
+    <AuthCard brand={false} title={projectName} company={workspaceName} logoUrl={view.logoUrl}>
       <p>{text}</p>
     </AuthCard>
   );

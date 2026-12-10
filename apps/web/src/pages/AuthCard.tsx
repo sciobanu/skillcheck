@@ -1,29 +1,36 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
+import { PoweredBy } from "../ui/PoweredBy";
 import { CONSENT_TITLE, HERO_FINE, HERO_HEADLINE, HERO_HEADLINE_GRADIENT, HERO_LEAD, HERO_PILL, KEEPS_TIME_TITLE, SAVED_TITLE } from "../brand/copy";
 
 const CHECKS = [KEEPS_TIME_TITLE, SAVED_TITLE, CONSENT_TITLE];
 
 /**
  * Two-panel auth layout: the brand panel on the left, the form card on the right. Below 900 px the panel shrinks
- * to a slim header with the mark. `brand={false}` keeps the plain centred card (candidate-facing pages).
+ * to a slim header with the mark. `brand={false}` keeps the plain centred card (candidate-facing pages): its header
+ * is the company's logo and name (nothing until the company is known), and Vettora shows only in the footer.
  */
 export function AuthCard({
   title,
   intro,
   brand = true,
+  company,
+  logoUrl,
   children,
 }: {
   title: string;
   intro?: string;
   brand?: boolean;
+  /** The company a candidate page belongs to (with `brand={false}` only). */
+  company?: string;
+  logoUrl?: string | null;
   children: ReactNode;
 }) {
   const card = (
     <div className="lcard">
-      {!brand && (
+      {!brand && company && (
         <div className="brandmark">
-          <img src="/brand/vettora-icon.svg" alt="Vettora" />
-          <span>Vettora</span>
+          {logoUrl && <img src={logoUrl} alt="" />}
+          <span>{company}</span>
         </div>
       )}
       <h1>{title}</h1>
@@ -31,7 +38,13 @@ export function AuthCard({
       {children}
     </div>
   );
-  if (!brand) return <main className="login">{card}</main>;
+  if (!brand)
+    return (
+      <main className="login">
+        {card}
+        <PoweredBy />
+      </main>
+    );
   return (
     <div className="auth2">
       <aside className="auth2-brand">

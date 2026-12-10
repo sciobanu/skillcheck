@@ -313,3 +313,5 @@ td.act,th.act{text-align:right;white-space:nowrap}
 /* Project page, Candidates tab */
 .pc-h{margin-top:8px}.pc-h h2{margin:0}
 .pick{max-height:240px;overflow:auto;display:grid;gap:6px;margin-top:8px}
+/* Candidate link state pages: Vettora only in the footer under the card */
+.login{grid-template-rows:1fr auto}.login .powered{padding:16px 0 0;position:relative;color:rgba(255,255,255,.85)}.login .powered a{color:#fff}

@@ -258,6 +258,33 @@ it("an empty brand colour means the default brand", async () => {
   expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette(DEFAULT_BRAND).pr.join(",")})`);
 });
 
+it("the link state pages show the company's logo and name, and Vettora only in the footer", async () => {
+  open(json({ ...view("paused"), logoUrl: "/api/logos/w1/0123456789abcdef" }));
+  await screen.findByText("Acme has paused this assessment for now. Your link stays valid, so try again later.");
+  const mark = document.querySelector(".lcard .brandmark")!;
+  expect(mark.querySelector("img")).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
+  expect(mark).toHaveTextContent("Acme");
+  expect(document.querySelector(".lcard img[src='/brand/vettora-icon.svg']")).toBeNull();
+  expect(document.querySelector("footer.powered")).toHaveTextContent(/Powered by\s*Vettora/);
+});
+
+it("without a company logo the slot keeps only the company name", async () => {
+  open(json(view("expired")));
+  await screen.findByText("This link has expired. Ask Acme for a new one.");
+  const mark = document.querySelector(".lcard .brandmark")!;
+  expect(mark.querySelector("img")).toBeNull();
+  expect(mark).toHaveTextContent("Acme");
+  expect(document.querySelector("footer.powered")).toBeVisible();
+});
+
+it("before the company is known the card has no logo at all", async () => {
+  open(json({ error: "This link isn't valid." }, 404));
+  await screen.findByText("This link isn't valid.");
+  expect(document.querySelector(".lcard .brandmark")).toBeNull();
+  expect(document.querySelector(".lcard img")).toBeNull();
+  expect(document.querySelector("footer.powered")).toBeVisible();
+});
+
 const STARTED = 1_000_000;
 const entry = (sectionIndex: number, id: string, number: number, attempt = STARTED) => ({
   attempt,
