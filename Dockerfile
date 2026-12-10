@@ -1,7 +1,7 @@
 # Production image for Cloud Run (linux/amd64).
 # Service: node dist/server.js (default). Migration job: node dist/migrate.js. Sweep job: node dist/sweep.js.
 
-FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 AS build
+FROM node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370 AS build
 WORKDIR /src
 RUN corepack enable
 COPY . .
@@ -11,7 +11,7 @@ RUN pnpm build
 # Production dependencies of the API only; the engine is bundled into dist.
 RUN pnpm --filter @skillcheck/api deploy --prod /out
 
-FROM node:22-bookworm-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+FROM node:25-bookworm-slim@sha256:81db02c4b671288a03915da9534dbd54f96d0e7c24d80ccc54f5b36b2e684370
 ENV NODE_ENV=production WEB_DIST=/app/web PORT=8080
 WORKDIR /app
 COPY --from=build /out/node_modules ./node_modules
