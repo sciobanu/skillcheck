@@ -28,15 +28,17 @@ gcloud sql instances clone skillcheck skillcheck-restore \
   --point-in-time '2026-01-31T08:00:00Z' --project <project>
 ```
 
-**From a daily backup** (the moment is older than the point-in-time window, or the live instance is damaged). List the backups, create an empty instance with the live one's settings, then restore the chosen backup into it:
+**From a daily backup** (the moment is older than the point-in-time window, or the live instance is damaged). List the backups, create an empty instance with the live one's settings, then restore the chosen backup into it. The new instance's disk must be at least as large as the live one's, or the restore is refused; the live disk grows on its own, so read its current size (in GB) first and use it for `--storage-size`:
 
 ```bash
 gcloud sql backups list --instance skillcheck --project <project>
 
+gcloud sql instances describe skillcheck --project <project> --format 'value(settings.dataDiskSizeGb)'
+
 gcloud sql instances create skillcheck-restore \
   --database-version POSTGRES_16 --edition enterprise --tier db-f1-micro \
-  --region <region> --storage-type SSD --storage-size 10 --ssl-mode ENCRYPTED_ONLY \
-  --project <project>
+  --region <region> --storage-type SSD --storage-size <live disk size in GB> --storage-auto-increase \
+  --ssl-mode ENCRYPTED_ONLY --project <project>
 
 gcloud sql backups restore <backup ID> --restore-instance skillcheck-restore \
   --backup-instance skillcheck --project <project>
