@@ -266,7 +266,7 @@ it("an owner of a blocked company who also belongs to an active one sees the era
   );
 });
 
-it("applies the workspace brand colour and logo", async () => {
+it("applies the workspace brand colour; the rail always shows the Vettora mark", async () => {
   setup("/app", () => ({
     user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
     workspaces: [{ ...ws("w1", "Acme", true), brandColor: "#d81b60", logoUrl: "/api/logos/w1/0123456789abcdef" }],
@@ -275,8 +275,8 @@ it("applies the workspace brand colour and logo", async () => {
     blockedOwned: [],
   }));
 
-  const logo = await screen.findByRole("img", { name: "Acme" });
-  expect(logo).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
+  const logo = await screen.findByRole("img", { name: "Vettora" });
+  expect(logo).toHaveAttribute("src", "/brand/vettora-icon.svg");
   expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette("#d81b60").pr.join(",")})`);
   expect(screen.getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/app/settings");
 });

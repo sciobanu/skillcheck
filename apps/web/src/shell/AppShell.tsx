@@ -148,11 +148,7 @@ export function AppShell() {
     <div className="shell">
       <nav className="rail" aria-label="Main">
         <div className="rail-logo">
-          {current?.logoUrl ? (
-            <img src={current.logoUrl} alt={current.name} />
-          ) : (
-            <Icon name="fact_check" />
-          )}
+          <img src="/brand/vettora-icon.svg" alt="Vettora" />
         </div>
         <NavLink to="/app" end className="rail-i">
           <span className="ind"><Icon name="folder_kanban" /></span>

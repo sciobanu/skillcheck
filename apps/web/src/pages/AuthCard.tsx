@@ -1,12 +1,11 @@
 import type { InputHTMLAttributes, ReactNode } from "react";
-import { Icon } from "../ui/Icon";
 
 export function AuthCard({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   return (
     <main className="login">
       <div className="lcard">
         <div className="brandmark">
-          <Icon name="fact_check" />
+          <img src="/brand/vettora-icon.svg" alt="Vettora" />
           <span>Vettora</span>
         </div>
         <h1>{title}</h1>

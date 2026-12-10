@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Icon } from "../../ui/Icon";
 
 /**
  * The gradient header of the candidate pages, headed by the company's logo (when it has one) and name.
@@ -20,7 +19,7 @@ export function Hero({
     <section className={mini ? "hero mini" : "hero"}>
       <div className="hero-in">
         <div className="brandmark">
-          {logoUrl ? <img src={logoUrl} alt="" /> : <Icon name="fact_check" />}
+          {logoUrl && <img src={logoUrl} alt="" />}
           <span>{company}</span>
         </div>
         {children}

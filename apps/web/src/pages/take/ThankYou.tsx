@@ -1,3 +1,4 @@
+import { PoweredBy } from "../../ui/PoweredBy";
 import { Hero } from "./Hero";
 import { useStoredAnswers, type AttemptDriver } from "./useAttempt";
 
@@ -35,6 +36,7 @@ export function ThankYou({
           </p>
         </main>
       )}
+      <PoweredBy />
     </>
   );
 }

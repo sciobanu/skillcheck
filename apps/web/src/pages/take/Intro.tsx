@@ -7,6 +7,7 @@ import { Hero } from "./Hero";
 import { minutes, plural } from "./format";
 import { forgetStored } from "./useAttempt";
 import { Icon } from "../../ui/Icon";
+import { PoweredBy } from "../../ui/PoweredBy";
 
 const PRACTICE = {
   title: "Practice: which of these is a day of the week?",
@@ -183,6 +184,7 @@ export function Intro({ token, take, preview }: Props) {
           </div>
         </form>
       </main>
+      <PoweredBy />
     </>
   );
 }

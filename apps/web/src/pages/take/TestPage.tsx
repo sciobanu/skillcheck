@@ -10,6 +10,7 @@ import { clock, plural } from "./format";
 import { ThankYou } from "./ThankYou";
 import { serverDriver, useAttempt, type AttemptDriver } from "./useAttempt";
 import { Icon } from "../../ui/Icon";
+import { PoweredBy } from "../../ui/PoweredBy";
 import { Toast } from "../../ui/Toast";
 
 const LARGE_KEY = "vettora-large-text";
@@ -171,7 +172,11 @@ function Test({
     <div className="quiz">
       <header className="qbar">
         <div className="qbar-in">
-          <span className="qlogo">{logoUrl ? <img src={logoUrl} alt="" /> : <Icon name="fact_check" />}</span>
+          {logoUrl && (
+            <span className="qlogo">
+              <img src={logoUrl} alt="" />
+            </span>
+          )}
           <div className="qt">
             <small>{`Section ${s.index + 1} of ${s.count}`}</small>
             <b>{s.title}</b>
@@ -301,6 +306,7 @@ function Test({
           </button>
         </div>
       </main>
+      <PoweredBy />
       <Dialog
         open={confirm !== null}
         title={confirm?.last ? "Submit your answers?" : "Go to the next section?"}
