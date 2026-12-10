@@ -116,7 +116,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   );
 
   r.post("/api/auth/verify", { schema: { body: z.object({ token }) } }, async (req, reply) => {
-    const userId = await verifyEmailToken(deps(), req.body.token);
+    const userId = await verifyEmailToken(deps(), req.body.token, req.user?.id ?? null);
     if (userId) await recordEvent(app.db, req.log, { kind: "account.verified", at: app.now(), userId });
     return reply.code(200).send({ ok: true });
   });
@@ -143,7 +143,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   });
 
   r.post("/api/auth/password-reset/request", { schema: { body: z.object({ email }) } }, async (req, reply) => {
-    await requestPasswordReset(deps(), req.body.email);
+    await requestPasswordReset(deps(), req.body.email, (err) => req.log.error(errorReport(err), "failed to send reset email"));
     return reply.code(202).send({ ok: true });
   });
 

@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, lt, ne, sql } from "drizzle-orm";
 import { notifySubmission, type NotifyDeps } from "../attempts/notify.js";
+import { purgeAuthLeftovers } from "../auth/tokens.js";
 import { deleteExpiredCandidates } from "../candidates/retention.js";
 import { catchUpWorkspace } from "../candidates/service.js";
 import { withPlatform, withWorkspace } from "../db/client.js";
@@ -33,6 +34,10 @@ export type SweepReport = {
   referralInvitesPurged: number;
   /** Referral rewards due but missed at submission, paid now. */
   referralsRewarded: number;
+  /** Expired sign-in sessions, deleted. */
+  sessionsPurged: number;
+  /** Email links (verify, reset) that expired or were used, deleted. */
+  emailLinksPurged: number;
   /** Workspaces whose sweep failed (logged); the job exits 1 when there are any. */
   failed: number;
 };
@@ -63,8 +68,18 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     companyInvitationsPurged: 0,
     referralInvitesPurged: 0,
     referralsRewarded: 0,
+    sessionsPurged: 0,
+    emailLinksPurged: 0,
     failed: 0,
   };
+  try {
+    const purged = await purgeAuthLeftovers(deps.db, now);
+    report.sessionsPurged = purged.sessions;
+    report.emailLinksPurged = purged.emailLinks;
+  } catch (err) {
+    report.failed++;
+    deps.log.error(errorReport(err), "sweep failed to purge old sessions and email links");
+  }
   try {
     report.eventsPurged = await withPlatform(deps.db, (tx) => purgeOldEvents(tx, now));
   } catch (err) {

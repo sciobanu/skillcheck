@@ -349,7 +349,7 @@ describe("member invitations", () => {
     // The sign-up verification email, which verifies the account.
     const verify = mailsTo("fresh@example.test").at(-1)!;
     expect(verify.subject).toBe("Confirm your Vettora email");
-    expect((await call("POST", "/api/auth/verify", undefined, { token: tokenIn(verify.text) })).statusCode).toBe(200);
+    expect((await call("POST", "/api/auth/verify", cookieOf(acc), { token: tokenIn(verify.text) })).statusCode).toBe(200);
     expect((await call("GET", "/api/me", cookieOf(acc))).json().user.emailVerified).toBe(true);
   });
 

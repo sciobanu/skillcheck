@@ -52,7 +52,7 @@ describe("project states", () => {
       acceptDpa: true,
     });
     expect(res.statusCode).toBe(201);
-    expect((await call("POST", "/api/auth/verify", undefined, { token: tokenIn(lastMailTo(email).text) })).statusCode).toBe(200);
+    expect((await call("POST", "/api/auth/verify", cookieOf(res), { token: tokenIn(lastMailTo(email).text) })).statusCode).toBe(200);
     const owner = { cookie: cookieOf(res), email, ...(res.json() as { userId: string; workspaceId: string }) };
     const to = `state-member${i}@example.com`;
     expect((await call("POST", "/api/members/invite", owner.cookie, { email: to })).statusCode).toBe(201);

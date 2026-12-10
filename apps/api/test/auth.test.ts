@@ -123,15 +123,38 @@ describe("auth", () => {
   });
 
   it("verifies email once", async () => {
-    await signup("ver@example.com");
+    const su = await signup("ver@example.com");
     const token = tokenIn(lastMailTo("ver@example.com").text);
-    const ok = await post("/api/auth/verify", { token });
+    const ok = await post("/api/auth/verify", { token }, cookieOf(su));
     expect(ok.statusCode).toBe(200);
     const [u] = await t.db.select().from(users).where(eq(users.email, "ver@example.com"));
     expect(u!.emailVerifiedAt).not.toBeNull();
-    const again = await post("/api/auth/verify", { token });
+    const again = await post("/api/auth/verify", { token }, cookieOf(su));
     expect(again.statusCode).toBe(400);
     expect(again.json().error).toBe("This link has expired or was already used.");
+  });
+
+  it("confirming an address needs the account's own session: a stranger's click proves nothing", async () => {
+    // Someone signs up with another person's address and their own password.
+    const squatter = await signup("victim@example.com");
+    const token = tokenIn(lastMailTo("victim@example.com").text);
+    // The real owner of the mailbox clicks the unexpected link, signed out or signed in as someone else.
+    const signedOut = await post("/api/auth/verify", { token });
+    expect(signedOut.statusCode).toBe(401);
+    expect(signedOut.json()).toEqual({ error: "Sign in to confirm your email address." });
+    const other = await signup("someone-else@example.com");
+    const wrong = await post("/api/auth/verify", { token }, cookieOf(other));
+    expect(wrong.statusCode).toBe(403);
+    expect(wrong.json()).toEqual({ error: "This link is for another account. Sign out, then sign in with the account it was sent to." });
+    const [u] = await t.db.select().from(users).where(eq(users.email, "victim@example.com"));
+    expect(u!.emailVerifiedAt).toBeNull();
+    // The link was not used up by those refusals: the account itself can still confirm.
+    expect((await post("/api/auth/verify", { token }, cookieOf(squatter))).statusCode).toBe(200);
+  });
+
+  it("the verification email tells a stranger not to click", async () => {
+    await signup("warned@example.com");
+    expect(lastMailTo("warned@example.com").text).toContain("If you didn't create a Vettora account, ignore this email");
   });
 
   it("resend sends a fresh verification link that works; requires sign-in; no-op once verified", async () => {
@@ -144,7 +167,7 @@ describe("auth", () => {
     expect(t.mailer.sent.length).toBe(sent + 1);
     const second = tokenIn(lastMailTo("resend@example.com").text);
     expect(second).not.toBe(first);
-    expect((await post("/api/auth/verify", { token: second })).statusCode).toBe(200);
+    expect((await post("/api/auth/verify", { token: second }, cookieOf(su))).statusCode).toBe(200);
     const again = await post("/api/auth/verify/resend", {}, cookieOf(su));
     expect(again.statusCode).toBe(200);
     expect(t.mailer.sent.length).toBe(sent + 1);
@@ -226,6 +249,24 @@ describe("auth", () => {
     expect(a.statusCode).toBe(202);
     expect(b.statusCode).toBe(202);
     expect(b.json()).toEqual(a.json());
+  });
+
+  it("password reset request answers before the mail is sent, so a slow or failing send reveals nothing", async () => {
+    await signup("slowmail@example.com");
+    const send = t.mailer.send;
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    t.mailer.send = async () => {
+      await held;
+      throw new Error("smtp down");
+    };
+    try {
+      const res = await post("/api/auth/password-reset/request", { email: "slowmail@example.com" });
+      expect(res.statusCode).toBe(202);
+    } finally {
+      release();
+      t.mailer.send = send;
+    }
   });
 
   it("stores only hashes of tokens", async () => {

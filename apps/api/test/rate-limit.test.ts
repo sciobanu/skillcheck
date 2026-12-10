@@ -48,7 +48,7 @@ describe("invite rate limit", () => {
       const c = res.cookies.find((x) => x.name === "sc_session")!;
       const mail = t.mailer.sent.filter((m) => m.to === email).at(-1)!;
       const token = new URL(/https?:\/\/\S+/.exec(mail.text)![0]).searchParams.get("token")!;
-      await t.app.inject({ method: "POST", url: "/api/auth/verify", payload: { token } });
+      await t.app.inject({ method: "POST", url: "/api/auth/verify", payload: { token }, headers: { cookie: `sc_session=${c.value}` } });
       return `sc_session=${c.value}`;
     };
     const a = await signup("inv-a@example.com");

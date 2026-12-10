@@ -37,7 +37,7 @@ describe("workspace settings", () => {
     const email = `set${++n}@example.com`;
     const res = await call("POST", "/api/auth/signup", undefined, { companyName: "Acme", name: "Ana", email, password: PASSWORD, acceptDpa: true });
     expect(res.statusCode).toBe(201);
-    const v = await call("POST", "/api/auth/verify", undefined, { token: tokenIn(lastMailTo(email).text) });
+    const v = await call("POST", "/api/auth/verify", cookieOf(res), { token: tokenIn(lastMailTo(email).text) });
     expect(v.statusCode).toBe(200);
     return { cookie: cookieOf(res), ...(res.json() as { workspaceId: string }) };
   }

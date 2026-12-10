@@ -96,16 +96,27 @@ export async function resendVerification(deps: AuthDeps, userId: string): Promis
   return true;
 }
 
-/** Verifies the token's address. Returns the user's id when this call verified it, null when it already was. */
-export async function verifyEmailToken(deps: AuthDeps, token: string): Promise<string | null> {
-  const row = await consumeEmailToken(deps.db, "verify", token, deps.now());
-  if (!row.userId) throw new HttpError(400, "This link has expired or was already used.");
-  const user = await deps.db.select().from(users).where(eq(users.id, row.userId));
-  if (user[0] && !user[0].emailVerifiedAt) {
-    await deps.db.update(users).set({ emailVerifiedAt: new Date(deps.now()) }).where(eq(users.id, row.userId));
-    return row.userId;
-  }
-  return null;
+/**
+ * Verifies the token's address for the signed-in account it was sent to. The click alone proves only that someone
+ * reads the mailbox, not that they created the account: whoever signed up with another person's address would
+ * otherwise get it verified by that person's click. A refusal leaves the link unused.
+ * Returns the user's id when this call verified it, null when it already was.
+ */
+export async function verifyEmailToken(deps: AuthDeps, token: string, signedInUserId: string | null): Promise<string | null> {
+  if (!signedInUserId) throw new HttpError(401, "Sign in to confirm your email address.");
+  return deps.db.transaction(async (tx) => {
+    const row = await consumeEmailToken(tx, "verify", token, deps.now());
+    if (!row.userId) throw new HttpError(400, "This link has expired or was already used.");
+    if (row.userId !== signedInUserId) {
+      throw new HttpError(403, "This link is for another account. Sign out, then sign in with the account it was sent to.");
+    }
+    const [user] = await tx.select().from(users).where(eq(users.id, row.userId));
+    if (user && !user.emailVerifiedAt) {
+      await tx.update(users).set({ emailVerifiedAt: new Date(deps.now()) }).where(eq(users.id, row.userId));
+      return row.userId;
+    }
+    return null;
+  });
 }
 
 /** Returns the user id and current workspace to sign in with, or throws the generic 401. */
@@ -121,11 +132,15 @@ export async function checkCredentials(
   return { userId: user.id, workspaceId: await oldestWorkspaceId(deps.db, user.id) };
 }
 
-export async function requestPasswordReset(deps: AuthDeps, email: string): Promise<void> {
+/**
+ * Emails a reset link when the account exists. The send is not awaited, so the answer takes as long for an unknown
+ * address as for a known one; a failed send goes to `onSendError`.
+ */
+export async function requestPasswordReset(deps: AuthDeps, email: string, onSendError: (err: unknown) => void): Promise<void> {
   const user = await findUserByEmail(deps.db, email);
   if (!user) return;
   const token = await createEmailToken(deps.db, "reset", { email: user.email, userId: user.id }, RESET_TTL_MS, deps.now());
-  await deps.mailer.send({ to: user.email, ...resetPassword(link(deps, "/reset/confirm", token)) });
+  deps.mailer.send({ to: user.email, ...resetPassword(link(deps, "/reset/confirm", token)) }).catch(onSendError);
 }
 
 /** Consumes the token, sets the password and ends every session of the user. */

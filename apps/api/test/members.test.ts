@@ -37,7 +37,7 @@ describe("members and workspaces", () => {
     });
     expect(res.statusCode).toBe(201);
     if (verified) {
-      const v = await call("POST", "/api/auth/verify", undefined, { token: tokenIn(lastMailTo(email).text) });
+      const v = await call("POST", "/api/auth/verify", cookieOf(res), { token: tokenIn(lastMailTo(email).text) });
       expect(v.statusCode).toBe(200);
     }
     return { cookie: cookieOf(res), ...(res.json() as { userId: string; workspaceId: string }) };

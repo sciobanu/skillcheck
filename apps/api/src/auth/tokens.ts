@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, lt, or } from "drizzle-orm";
 import type { Db, Tx } from "../db/client.js";
-import { emailTokens } from "../db/schema.js";
+import { emailTokens, sessions } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 
 export type EmailTokenRow = typeof emailTokens.$inferSelect;
@@ -84,4 +84,15 @@ export async function peekEmailToken(
     );
   if (!row) throw new HttpError(400, "This link has expired or was already used.");
   return row;
+}
+
+/** Deletes expired sessions, and email links that expired or were used (they hold the address). */
+export async function purgeAuthLeftovers(db: Db, now: number): Promise<{ sessions: number; emailLinks: number }> {
+  const at = new Date(now);
+  const gone = await db.delete(sessions).where(lt(sessions.expiresAt, at)).returning({ id: sessions.id });
+  const links = await db
+    .delete(emailTokens)
+    .where(or(lt(emailTokens.expiresAt, at), isNotNull(emailTokens.usedAt)))
+    .returning({ id: emailTokens.id });
+  return { sessions: gone.length, emailLinks: links.length };
 }

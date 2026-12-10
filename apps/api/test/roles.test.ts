@@ -45,7 +45,7 @@ describe("owner, admin and member roles", () => {
       acceptDpa: true,
     });
     expect(res.statusCode).toBe(201);
-    expect((await call("POST", "/api/auth/verify", undefined, { token: tokenIn(lastMailTo(email).text) })).statusCode).toBe(200);
+    expect((await call("POST", "/api/auth/verify", cookieOf(res), { token: tokenIn(lastMailTo(email).text) })).statusCode).toBe(200);
     const owner = { cookie: cookieOf(res), ...(res.json() as { userId: string; workspaceId: string }) };
     const join = async (who: string) => {
       const to = `role-${who}${i}@example.com`;

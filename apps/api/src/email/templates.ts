@@ -27,7 +27,7 @@ export const verifyEmail = (link: string): EmailContent =>
     "Welcome to Vettora. Please confirm your email address.",
     "Confirm email",
     link,
-    "This link works for 48 hours. If you did not sign up, you can ignore this email.",
+    "This link works for 48 hours, while you're signed in to the account you created. If you didn't create a Vettora account, ignore this email and don't click the link.",
   );
 
 export const resetPassword = (link: string): EmailContent =>

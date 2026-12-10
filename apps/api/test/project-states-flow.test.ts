@@ -48,7 +48,7 @@ describe("project states in the candidate flow", () => {
       acceptDpa: true,
     });
     expect(res.statusCode).toBe(201);
-    expect((await call("POST", "/api/auth/verify", undefined, { token: tokenIn(lastMailTo(email).text) })).statusCode).toBe(200);
+    expect((await call("POST", "/api/auth/verify", cookieOf(res), { token: tokenIn(lastMailTo(email).text) })).statusCode).toBe(200);
     return { cookie: cookieOf(res), email, ...(res.json() as { userId: string; workspaceId: string }) };
   }
   const act = (cookie: string, id: string, action: string) => call("POST", `/api/projects/${id}/status`, cookie, { action });
