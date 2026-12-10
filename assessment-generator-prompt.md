@@ -34,6 +34,7 @@ Rules for the card:
 - Offer numbered options whenever the answer can be chosen from a list, and always mark one option as **recommended**, with a reason of a few words based on the earlier answers. For multiple choice, say "Reply with the numbers, for example 1 3 4".
 - For a free-text question, give one short example answer instead of options. If a sensible default exists, show it as the recommended answer.
 - For a value you have calculated (time split, questions per section, points), show your proposal as a small table and let `ok` accept it.
+- If your chat interface offers clickable choices, show the options that way too, keeping the same numbers so typed answers still work.
 
 ## Commands the user can use at any time
 - a number, several numbers, or their own words: the answer
