@@ -89,7 +89,7 @@ These behave as in the prototype:
 
 Each project has a **state**: Draft, Ready, Active, Suspended, Archived or Deleted.
 - A new project is Draft; storing a valid assessment (upload, question edit, template, duplicate with a file) makes it Ready.
-- Only Owners and Admins change a state: activate (Ready → Active), suspend (Active → Suspended), resume (Suspended → Active), archive (Active or Suspended → Archived), reactivate (Archived → Active), delete (any state but Active) and restore (Deleted → the state before, for 30 days).
+- Only Owners and Admins change a state: activate (Ready → Active), suspend (Active → Suspended), resume (Suspended → Active), archive (Active or Suspended → Archived), reactivate (Archived → Active), delete (Draft, Ready, Suspended or Archived) and restore (Deleted → the state before, for 30 days).
 - Only an Active project takes new invitations, resends and retakes.
 - Suspended: a candidate who opens the link is told the test is paused; anyone already in the test can finish. On resume, every link still open when the project was suspended gets the suspended time back.
 - Archived: links are closed, the project is read-only, its evaluations stay readable.
