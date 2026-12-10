@@ -99,7 +99,17 @@ async function callerRole(tx: Tx, workspaceId: string, userId: string): Promise<
   return roleOf(me);
 }
 
-/** An open invitation the caller may act on: the owner and admins any, a member only those they sent. */
+/**
+ * A member may act only on invitations they sent that are for the member role: an admin may have raised one to
+ * admin, and its link (copied, resent) would create an admin account for whoever holds it.
+ */
+function checkMemberMayChange(row: InvitationRow, callerId: string, role: Role): void {
+  if (role !== "member") return;
+  if (row.invitedBy !== callerId) throw new HttpError(403, NOT_YOURS);
+  if (roleOfInvitation(row) !== "member") throw new HttpError(403, NOT_ADMIN);
+}
+
+/** An open invitation the caller may act on: the owner and admins any, a member only per checkMemberMayChange. */
 async function ownInvitation(tx: Tx, workspaceId: string, callerId: string, id: string): Promise<InvitationRow> {
   if (!UUID.test(id)) throw new HttpError(404, NO_INVITATION);
   const [row] = await tx
@@ -108,9 +118,7 @@ async function ownInvitation(tx: Tx, workspaceId: string, callerId: string, id: 
     .where(and(eq(memberInvitations.id, id), isOpen()))
     .for("update");
   if (!row) throw new HttpError(404, NO_INVITATION);
-  if (row.invitedBy !== callerId && (await callerRole(tx, workspaceId, callerId)) === "member") {
-    throw new HttpError(403, NOT_YOURS);
-  }
+  checkMemberMayChange(row, callerId, await callerRole(tx, workspaceId, callerId));
   return row;
 }
 
@@ -194,7 +202,7 @@ export async function inviteMember(
       let rows: InvitationRow[];
       if (open) {
         // Inviting again keeps the original inviter.
-        if (open.invitedBy !== inviter.id && myRole === "member") throw new HttpError(403, NOT_YOURS);
+        checkMemberMayChange(open, inviter.id, myRole);
         rows = await tx.update(memberInvitations).set(fields).where(eq(memberInvitations.id, open.id)).returning();
       } else {
         rows = await tx

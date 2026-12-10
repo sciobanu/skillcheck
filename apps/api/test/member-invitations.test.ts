@@ -166,6 +166,37 @@ describe("member invitations", () => {
     expect(again.json()).toEqual({ error: "Invitation not found." });
   });
 
+  it("member can't act on an invitation they sent once an admin raised it to admin", async () => {
+    const owner = await signup();
+    const member = await join(owner, "member");
+    const admin = await join(owner, "admin");
+    const id = (await invite(member.cookie, "raised@example.test")).json().invitation.id as string;
+    const raised = await invite(admin.cookie, "raised@example.test", "admin");
+    expect(raised.statusCode).toBe(200);
+    // The original inviter stays.
+    expect(raised.json().invitation).toMatchObject({ id, role: "admin", invitedBy: { id: member.userId } });
+
+    const sent = mailsTo("raised@example.test").length;
+    for (const [method, url] of [
+      ["POST", `/api/members/invitations/${id}/resend`],
+      ["GET", `/api/members/invitations/${id}/link`],
+      ["DELETE", `/api/members/invitations/${id}`],
+    ] as const) {
+      const res = await call(method, url, member.cookie);
+      expect(res.statusCode).toBe(403);
+      expect(res.json()).toEqual({ error: "Only admins can do this." });
+    }
+    // Inviting the address again (as a member) is the same change.
+    const again = await invite(member.cookie, "raised@example.test");
+    expect(again.statusCode).toBe(403);
+    expect(again.json()).toEqual({ error: "Only admins can do this." });
+    expect(mailsTo("raised@example.test")).toHaveLength(sent);
+    expect(await rowOf(id)).toMatchObject({ role: "admin", revokedAt: null });
+    // Admins and the owner still can.
+    expect((await call("GET", `/api/members/invitations/${id}/link`, admin.cookie)).statusCode).toBe(200);
+    expect((await call("DELETE", `/api/members/invitations/${id}`, owner.cookie)).statusCode).toBe(204);
+  });
+
   it("re-inviting a pending email updates role and resends, no duplicate row", async () => {
     const owner = await signup();
     const admin = await join(owner, "admin", "Ada");
