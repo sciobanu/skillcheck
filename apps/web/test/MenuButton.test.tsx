@@ -28,6 +28,9 @@ it("opens on click and lists items as menuitems", async () => {
   expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Edit", "Delete"]);
   expect(screen.getByText("ada@example.test")).toBeInTheDocument();
   expect(screen.getByRole("separator")).toBeInTheDocument();
+  // Only menu roles are direct children of the menu: the heading is presentational.
+  expect(screen.getByText("Ada Example").parentElement).toHaveAttribute("role", "presentation");
+  expect([...menu.children].map((c) => c.getAttribute("role"))).toEqual(["presentation", "menuitem", "separator", "menuitem"]);
 
   await user.click(screen.getByRole("menuitem", { name: "Edit" }));
   expect(edit).toHaveBeenCalledOnce();
@@ -65,6 +68,15 @@ it("Escape closes and returns focus to the button", async () => {
   button.focus();
   await user.keyboard(" ");
   expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveFocus();
+  await user.keyboard("{Escape}");
+  expect(screen.queryByRole("menu")).toBeNull();
+  expect(button).toHaveFocus();
+});
+
+it("Escape on the button closes the menu and keeps focus there", async () => {
+  const { user, button } = setup([{ label: "Edit", onSelect: () => {} }]);
+  await user.click(button);
+  button.focus();
   await user.keyboard("{Escape}");
   expect(screen.queryByRole("menu")).toBeNull();
   expect(button).toHaveFocus();

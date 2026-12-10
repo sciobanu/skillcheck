@@ -200,6 +200,6 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--sc)}
 .menu-hd{padding:10px 12px 8px;border-bottom:1px solid var(--olv);margin-bottom:4px}.menu-hd b{display:block;font:500 14px Roboto,sans-serif}.menu-hd span{color:var(--ink2);font-size:12px}
 .menu-sep{height:1px;background:var(--olv);margin:4px 0}
 .mi{display:flex;align-items:center;gap:10px;width:100%;padding:8px 12px;border:0;border-radius:8px;background:none;color:var(--ink);font:14px Roboto,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}
-.mi:hover,.mi:focus{background:var(--sc);outline:0}.mi:disabled{opacity:.45;cursor:default;background:none}
+.mi:hover,.mi:focus{background:var(--sc)}.mi:focus:not(:focus-visible){outline:0}.mi:focus-visible{outline:2px solid var(--pr);outline-offset:-2px}.mi:disabled{opacity:.45;cursor:default;background:none}
 .mi .ic{width:18px;height:18px;color:var(--ink2)}.mi .chk{color:var(--pr)}.mi-sp{width:18px;flex:none}.mi.danger,.mi.danger .ic{color:var(--err)}
 .mi .ct{margin-left:auto;padding-left:16px;color:var(--ink2);font-size:12px}

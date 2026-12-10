@@ -81,6 +81,9 @@ export function MenuButton({
           if (e.key === "ArrowDown" && !open) {
             e.preventDefault();
             setOpen(true);
+          } else if (e.key === "Escape" && open) {
+            e.preventDefault();
+            setOpen(false);
           }
         }}
       >
@@ -95,7 +98,7 @@ export function MenuButton({
             if ("separator" in item) return <div key={i} role="separator" className="menu-sep" />;
             if ("heading" in item)
               return (
-                <div key={i} className="menu-hd">
+                <div key={i} role="presentation" className="menu-hd">
                   <b>{item.heading}</b>
                   {item.sub && <span>{item.sub}</span>}
                 </div>
