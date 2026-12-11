@@ -3,17 +3,23 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { EvaluationDetail, ReviewView, Workspace } from "../src/api";
-import { downloadEvaluationPdf, loadLogo } from "../src/pages/evaluations/pdf";
+import { downloadEvaluationPdf, loadLogo, loadJsPdf } from "../src/pages/evaluations/pdf";
 
-vi.mock("../src/pages/evaluations/pdf", () => ({ downloadEvaluationPdf: vi.fn(), loadLogo: vi.fn() }));
+const JSPDF = {} as typeof import("jspdf");
+vi.mock("../src/pages/evaluations/pdf", () => ({ downloadEvaluationPdf: vi.fn(), loadLogo: vi.fn(), loadJsPdf: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(loadJsPdf).mockResolvedValue(JSPDF);
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.mocked(downloadEvaluationPdf).mockReset();
   vi.mocked(loadLogo).mockReset();
+  vi.mocked(loadJsPdf).mockReset();
 });
 
 const json = (body: unknown, status = 200) =>
@@ -286,7 +292,7 @@ it("download pdf shows preparing and saves the file", async () => {
   const busy = await screen.findByRole("button", { name: "Preparing…" });
   expect(busy).toBeDisabled();
   expect(loadLogo).toHaveBeenCalledWith("/api/logos/w1/abc");
-  expect(downloadEvaluationPdf).toHaveBeenCalledWith(d, { name: "Acme", color: "#00897b", logo });
+  expect(downloadEvaluationPdf).toHaveBeenCalledWith(JSPDF, d, { name: "Acme", color: "#00897b", logo });
   done();
   expect(await screen.findByRole("button", { name: "Download PDF" })).toBeEnabled();
   expect(screen.queryByRole("alert")).toBeNull();
@@ -299,7 +305,19 @@ it("a pdf that can't be created shows an error", async () => {
   await user.click(await screen.findByRole("button", { name: "Download PDF" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("The PDF couldn't be created. Check your connection and try again.");
   expect(loadLogo).not.toHaveBeenCalled();
-  expect(downloadEvaluationPdf).toHaveBeenCalledWith(expect.anything(), { name: "Acme", color: "", logo: null });
+  expect(downloadEvaluationPdf).toHaveBeenCalledWith(JSPDF, expect.anything(), { name: "Acme", color: "", logo: null });
+  expect(screen.getByRole("button", { name: "Download PDF" })).toBeEnabled();
+});
+
+it("a pdf whose code is gone after a release asks for a reload", async () => {
+  const user = userEvent.setup();
+  vi.mocked(loadJsPdf).mockRejectedValue(new TypeError("Failed to fetch dynamically imported module"));
+  setup(detail());
+  await user.click(await screen.findByRole("button", { name: "Download PDF" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent(
+    "Vettora was updated since you opened this page. Reload the page, then download the PDF again.",
+  );
+  expect(downloadEvaluationPdf).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "Download PDF" })).toBeEnabled();
 });
 

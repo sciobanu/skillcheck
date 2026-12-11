@@ -131,6 +131,15 @@ it("the pdf has the header, tiles, sections and answers", () => {
   }
 });
 
+it("code with line breaks written as \\n shows them as line breaks", () => {
+  const d = detail();
+  d.drawn.sections[0]!.questions[0]!.code = "Trip    Pickup\\nT101    09:00";
+  const pdf = source(d);
+  expect(pdf).toContain("(Trip    Pickup)");
+  expect(pdf).toContain("(T101    09:00)");
+  expect(pdf).not.toContain("Pickup\\\\n");
+});
+
 it("every page has the page count footer", () => {
   const doc = buildEvaluationPdf(jspdf, detail({}, 40), brand, null, now);
   const n = doc.getNumberOfPages();

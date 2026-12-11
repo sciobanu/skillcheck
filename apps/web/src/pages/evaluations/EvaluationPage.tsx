@@ -252,10 +252,19 @@ export function EvaluationPage() {
     setPreparing(true);
     setPdfError("");
     try {
-      // The PDF code and jsPDF load on first use, apart from the app bundle.
-      const pdf = await import("./pdf");
+      // The PDF code and jsPDF load on first use, apart from the app bundle. Their file names change with every
+      // release, so a page opened before one asks for files that are gone: only a reload gets the new ones.
+      let pdf: typeof import("./pdf");
+      let jspdf: typeof import("jspdf");
+      try {
+        pdf = await import("./pdf");
+        jspdf = await pdf.loadJsPdf();
+      } catch {
+        setPdfError("Vettora was updated since you opened this page. Reload the page, then download the PDF again.");
+        return;
+      }
       const logo = workspace?.logoUrl ? await pdf.loadLogo(workspace.logoUrl) : null;
-      await pdf.downloadEvaluationPdf(e, { name: workspace?.name ?? "", color: workspace?.brandColor ?? "", logo });
+      await pdf.downloadEvaluationPdf(jspdf, e, { name: workspace?.name ?? "", color: workspace?.brandColor ?? "", logo });
     } catch {
       setPdfError("The PDF couldn't be created. Check your connection and try again.");
     } finally {

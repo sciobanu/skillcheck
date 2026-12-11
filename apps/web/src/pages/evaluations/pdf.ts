@@ -1,4 +1,4 @@
-import { activitySummary, type CheckLevel } from "@skillcheck/engine";
+import { activitySummary, preformatted, type CheckLevel } from "@skillcheck/engine";
 import type { jsPDF } from "jspdf";
 import boldUrl from "../../../../../fonts/NotoSans-Bold.ttf?url";
 import regularUrl from "../../../../../fonts/NotoSans-Regular.ttf?url";
@@ -128,7 +128,7 @@ export function buildEvaluationPdf(
   };
   const codeLines = (code: string, w: number): string[] => {
     font(8.5, "normal", MONO);
-    return code.split("\n").flatMap((l) => (l ? (doc.splitTextToSize(tx(l), w) as string[]) : [""]));
+    return preformatted(code).split("\n").flatMap((l) => (l ? (doc.splitTextToSize(tx(l), w) as string[]) : [""]));
   };
   const codeBlock = (cl: string[], x: number, w: number) => {
     const h = cl.length * lh(8.5) + 3;
@@ -554,9 +554,12 @@ export async function loadLogo(url: string): Promise<PdfBrand["logo"]> {
   }
 }
 
-/** Builds the report with jsPDF (loaded on first use) and saves `{candidate}-{project}-evaluation.pdf`. */
-export async function downloadEvaluationPdf(d: EvaluationDetail, brand: PdfBrand): Promise<void> {
-  const [jspdf, fonts] = await Promise.all([import("jspdf"), loadFonts()]);
+/** jsPDF, loaded on first use. */
+export const loadJsPdf = (): Promise<typeof import("jspdf")> => import("jspdf");
+
+/** Builds the report with jsPDF and saves `{candidate}-{project}-evaluation.pdf`. */
+export async function downloadEvaluationPdf(jspdf: typeof import("jspdf"), d: EvaluationDetail, brand: PdfBrand): Promise<void> {
+  const fonts = await loadFonts();
   const doc = buildEvaluationPdf(jspdf, d, brand, fonts, Date.now());
   doc.save(`${slug(d.candidate.name) || "candidate"}-${slug(d.project.name)}-evaluation.pdf`);
 }
