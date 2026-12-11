@@ -1,0 +1,122 @@
+{
+  "schemaVersion": "1.0",
+  "title": "NEMT Dispatcher - Graphics Test",
+  "description": "4 minutes, one section. Work alone, without AI tools or outside help. Blank paper permitted.",
+  "isQuiz": true,
+  "releaseGrades": "MANUAL_AFTER_REVIEW",
+  "shuffleQuestions": false,
+  "shuffleOptions": true,
+  "totalTimeMinutes": 4,
+  "totalPoints": 4,
+  "candidateFields": [
+    {
+      "title": "Candidate name",
+      "type": "TEXT",
+      "required": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "A",
+      "title": "Reading charts and maps",
+      "timeLimitMinutes": 4,
+      "questions": [
+        {
+          "id": "A1",
+          "title": "Look at the chart. On which day were the most booked trips not completed?",
+          "type": "RADIO",
+          "required": true,
+          "figure": {
+            "type": "chart",
+            "chart": "pie",
+            "title": "Trips per day, week 49",
+            "unit": "trips",
+            "labels": [
+              "L0",
+              "L1",
+              "L2",
+              "L3",
+              "L4",
+              "L5",
+              "L6",
+              "L7",
+              "L8"
+            ],
+            "series": [
+              {
+                "name": "Booked",
+                "values": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9
+                ]
+              }
+            ]
+          },
+          "options": [
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri"
+          ],
+          "correctAnswers": [
+            "Wed"
+          ],
+          "points": 1,
+          "answerExplanation": "Not completed: Mon 2, Tue 1, Wed 7, Thu 1, Fri 2"
+        },
+        {
+          "id": "A2",
+          "title": "Look at the map. A driver at the depot must pick up a patient at Oak Clinic. Which route is the shortest?",
+          "type": "RADIO",
+          "required": true,
+          "figure": {
+            "type": "svg",
+            "alt": "A map with the depot, Pine Street, Elm Street and Oak Clinic, joined by roads marked with their length in miles.",
+            "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 220\"><g stroke=\"#5f6368\" stroke-width=\"3\"><line x1=\"50\" y1=\"110\" x2=\"200\" y2=\"40\"/><line x1=\"50\" y1=\"110\" x2=\"200\" y2=\"180\"/><line x1=\"200\" y1=\"40\" x2=\"350\" y2=\"110\"/><line x1=\"200\" y1=\"180\" x2=\"350\" y2=\"110\"/></g><g font-family=\"Roboto, sans-serif\" font-size=\"14\" fill=\"#1f1f1f\"><text x=\"105\" y=\"62\">4 mi</text><text x=\"105\" y=\"170\">3 mi</text><text x=\"275\" y=\"62\">2 mi</text><text x=\"275\" y=\"170\">5 mi</text></g><g fill=\"#0b57d0\"><circle cx=\"50\" cy=\"110\" r=\"9\"/><circle cx=\"200\" cy=\"40\" r=\"9\"/><circle cx=\"200\" cy=\"180\" r=\"9\"/><circle cx=\"350\" cy=\"110\" r=\"9\"/></g><g font-family=\"Roboto, sans-serif\" font-size=\"14\" font-weight=\"bold\" fill=\"#1f1f1f\"><text x=\"20\" y=\"140\">Depot</text><text x=\"165\" y=\"22\">Pine Street</text><text x=\"165\" y=\"212\">Elm Street</text><text x=\"320\" y=\"140\">Oak Clinic</text></g></svg>"
+          },
+          "options": [
+            "Through Pine Street",
+            "Through Elm Street",
+            "Both routes are the same length",
+            "Through Pine Street, then Elm Street"
+          ],
+          "correctAnswers": [
+            "Through Pine Street"
+          ],
+          "points": 1,
+          "answerExplanation": "Pine Street: 4 + 2 = 6 miles; Elm Street: 3 + 5 = 8 miles"
+        },
+        {
+          "id": "A3",
+          "title": "A patient calls to cancel a ride booked for tomorrow. Which of these should the dispatcher do? Select all that apply.",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "Cancel the trip in the system",
+            "Tell the assigned driver about the change",
+            "Keep the trip in case the patient changes their mind",
+            "Ask the patient to call the driver directly"
+          ],
+          "correctAnswers": [
+            "Cancel the trip in the system",
+            "Tell the assigned driver about the change"
+          ],
+          "points": 2,
+          "answerExplanation": "The trip is cancelled in the system and the driver is informed by dispatch"
+        }
+      ]
+    }
+  ],
+  "hrOnly": {
+    "provisionalMinimumTotal": 2,
+    "limitations": "Graphics test file, not for hiring decisions."
+  }
+}

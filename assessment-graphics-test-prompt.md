@@ -87,7 +87,7 @@ A question can show one figure under its title. There are two types. Use only th
 | `type` | yes | `"chart"` |
 | `chart` | yes | `"bar"`, `"line"` or `"pie"` |
 | `title` | yes | Short text above the chart |
-| `labels` | yes | 2 to 12 non-empty strings: the categories (bar, pie) or the points on the horizontal axis (line) |
+| `labels` | yes | 2 to 12 non-empty strings (a pie 2 to 8): the categories (bar, pie) or the points on the horizontal axis (line) |
 | `series` | yes | 1 to 4 items `{"name": "...", "values": [...]}`; a pie has exactly 1. Each `values` list has one number per label, in the same order. Bar and pie values are ≥ 0 |
 | `unit` | optional | Short text for the values, for example `"trips"` or `"€"` |
 
@@ -100,7 +100,7 @@ A question can show one figure under its title. There are two types. Use only th
 | `alt` | yes | One or two sentences that describe the drawing for someone who can't see it, without giving away the answer |
 
 Figure rules:
-- The question's `title` must tell the candidate to use the figure ("Look at the chart above…"), and the correct answer must follow exactly from what the figure shows. For a chart, work out the answer from the numbers in `values`; for a drawing, from the coordinates and labels you drew.
+- The question's `title` must tell the candidate to use the figure ("Look at the chart.", "Use the map."): the figure is shown under the question, so never write "above", and the correct answer must follow exactly from what the figure shows. For a chart, work out the answer from the numbers in `values`; for a drawing, from the coordinates and labels you drew.
 - Everything a candidate needs must be visible: every label readable (font size 12 or more in the `viewBox` units, no overlapping text), no detail too small to see at 600 pixels wide.
 - A figure never contains the answer as text, and the options don't refer to colours alone.
 
@@ -175,7 +175,7 @@ def figure_errs(f,qa):
         c=f.get("chart");lb=f.get("labels");sr=f.get("series")
         if c not in ("bar","line","pie"): e.append(f'{at}: "chart" must be bar, line or pie.')
         if not txt(f.get("title")) or not printable(f.get("title","")): e.append(f'{at}: "title" must be printable text.')
-        if not (isinstance(lb,list) and 2<=len(lb)<=12 and all(txt(x) and printable(x) for x in lb)): e.append(f'{at}: "labels" must be 2 to 12 printable strings.')
+        if not (isinstance(lb,list) and 2<=len(lb)<=(8 if c=="pie" else 12) and all(txt(x) and printable(x) for x in lb)): e.append(f'{at}: "labels" must be 2 to 12 printable strings (a pie 2 to 8).')
         if not (isinstance(sr,list) and 1<=len(sr)<=(1 if c=="pie" else 4)): e.append(f'{at}: "series" must have 1 to 4 items (a pie exactly 1).')
         else:
             for i,s in enumerate(sr):
@@ -384,7 +384,7 @@ If the user asks for changes, make them, then run Step 2 again on the whole file
 # Example figures (structure only)
 
 ```json
-{"id": "A1", "title": "Look at the chart above. On which day did booked trips exceed completed trips by the most?", "type": "RADIO", "required": true,
+{"id": "A1", "title": "Look at the chart. On which day did booked trips exceed completed trips by the most?", "type": "RADIO", "required": true,
  "figure": {"type": "chart", "chart": "bar", "title": "Trips per day", "unit": "trips", "labels": ["Mon", "Tue", "Wed", "Thu"],
             "series": [{"name": "Booked", "values": [42, 38, 51, 47]}, {"name": "Completed", "values": [40, 37, 44, 46]}]},
  "options": ["Mon", "Tue", "Wed", "Thu"], "correctAnswers": ["Wed"], "points": 1, "answerExplanation": "Differences: 2, 1, 7, 1"}

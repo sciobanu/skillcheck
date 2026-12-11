@@ -2,6 +2,7 @@ import { assessmentSummary, candidateMaxPoints, sectionCandidatePoints, type Que
 import type { ProjectDetail } from "../../api";
 import { downloadAssessment } from "./download";
 import { Icon } from "../../ui/Icon";
+import { Figure } from "../../ui/Figure";
 
 type WithFile = ProjectDetail & { assessment: NonNullable<ProjectDetail["assessment"]> };
 
@@ -102,6 +103,7 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit?
                   </div>
                   <p className="pre">{q.title}</p>
                   {q.code && <pre className="code">{preformatted(q.code)}</pre>}
+                  {q.figure && <Figure figure={q.figure} />}
                   <ul className="opts">
                     {q.options.map((o) => (
                       <li key={o} className={q.correctAnswers.includes(o) ? "right" : undefined}>

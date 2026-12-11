@@ -1,4 +1,4 @@
-import { activitySummary, preformatted, type CheckLevel } from "@skillcheck/engine";
+import { activitySummary, preformatted, type CheckLevel, type Figure } from "@skillcheck/engine";
 import type { jsPDF } from "jspdf";
 import boldUrl from "../../../../../fonts/NotoSans-Bold.ttf?url";
 import regularUrl from "../../../../../fonts/NotoSans-Regular.ttf?url";
@@ -597,6 +597,7 @@ export function buildEvaluationPdf(
       const st: [string, Rgb] = r.correct ? ["Correct", C.ok] : r.given.length ? ["Incorrect", C.fail] : ["Not answered", C.fail];
       const tl = q ? lines(q.title, 9.5, "normal", w) : [];
       const cl = q?.code ? codeLines(q.code, w - 5) : [];
+      const fl = q?.figure ? lines(figureText(q.figure), 8.5, "normal", w) : [];
       const al = lines(`Answer: ${r.given.length ? r.given.join("; ") : "no answer"}`, 9, "normal", w);
       const kl = r.correct || !q ? [] : lines(`Correct: ${q.correctAnswers.join("; ")}`, 9, "normal", w);
       const el = q?.answerExplanation ? lines(q.answerExplanation, 8, "normal", w) : [];
@@ -608,6 +609,7 @@ export function buildEvaluationPdf(
         5 +
         tl.length * lh(9.5) +
         (cl.length ? cl.length * lh(8.5) + 4 : 0) +
+        fl.length * lh(8.5) +
         al.length * lh(9) +
         kl.length * lh(9) +
         el.length * lh(8) +
@@ -632,6 +634,7 @@ export function buildEvaluationPdf(
       y += 5;
       put(tl, 9.5, "normal", C.ink, M + 5);
       if (cl.length) codeBlock(cl, M + 5, w);
+      put(fl, 8.5, "normal", C.mut, M + 5);
       put(al, 9, "normal", r.correct ? C.ok : C.fail, M + 5);
       put(kl, 9, "normal", C.ok, M + 5);
       put(el, 8, "normal", C.mut, M + 5);
@@ -702,4 +705,12 @@ export async function downloadEvaluationPdf(jspdf: typeof import("jspdf"), d: Ev
   const fonts = await loadFonts();
   const doc = buildEvaluationPdf(jspdf, d, brand, fonts, Date.now());
   doc.save(`${slug(d.candidate.name) || "candidate"}-${slug(d.project.name)}-evaluation.pdf`);
+}
+
+/** A figure as one line of text for the report: the drawing's description, or the chart's numbers. */
+export function figureText(f: Figure): string {
+  if (f.type === "svg") return `Figure: ${f.alt}`;
+  const unit = f.unit ? ` ${f.unit}` : "";
+  const rows = f.series.map((s) => `${s.name}: ${f.labels.map((l, i) => `${l} ${s.values[i]}${unit}`).join(", ")}`);
+  return `Chart: ${f.title}. ${rows.join(". ")}.`;
 }

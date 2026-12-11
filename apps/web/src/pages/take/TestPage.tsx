@@ -11,6 +11,7 @@ import { clock, plural } from "./format";
 import { ThankYou } from "./ThankYou";
 import { serverDriver, useAttempt, type AttemptDriver } from "./useAttempt";
 import { Icon } from "../../ui/Icon";
+import { Figure } from "../../ui/Figure";
 import { PoweredBy } from "../../ui/PoweredBy";
 import { Toast } from "../../ui/Toast";
 
@@ -284,6 +285,7 @@ function Test({
                   </button>
                 </legend>
                 {q.code && <pre className="code">{preformatted(q.code)}</pre>}
+                {q.figure && <Figure figure={q.figure} />}
                 {checkbox && <p className="ohint">Select all that apply.</p>}
                 {q.options.map((o, k) => (
                   <label key={o} className="opt">

@@ -17,6 +17,7 @@ import { dur } from "../take/format";
 import { ResultChip } from "./EvaluationsTab";
 import { DECISION_CHIP, DECISION_LABEL, activityText, anyActivity, dt, eventLines, extraTime, percent } from "./labels";
 import { Icon, type IconName } from "../../ui/Icon";
+import { Figure } from "../../ui/Figure";
 import { AttemptTimeline, ResultCharts } from "./Charts";
 
 const CHECK_ICON: Record<CheckLevel, IconName> = { ok: "check_circle", warn: "warning", fail: "cancel", info: "info" };
@@ -184,6 +185,7 @@ function Results({ e }: { e: EvaluationDetail & { grade: NonNullable<EvaluationD
                     </div>
                     {q && <p className="pre">{q.title}</p>}
                     {q?.code && <pre className="code">{preformatted(q.code)}</pre>}
+                    {q?.figure && <Figure figure={q.figure} />}
                     <p><small>Answer</small> {r.given.length ? r.given.join("; ") : <i className="muted">No answer</i>}</p>
                     {!r.correct && q && <p><small>Correct</small> {q.correctAnswers.join("; ")}</p>}
                     {q?.answerExplanation && <p className="muted small">{q.answerExplanation}</p>}

@@ -23,7 +23,7 @@
       "questions": [
         {
           "id": "A1",
-          "title": "Look at the chart above. On which day were the most booked trips not completed?",
+          "title": "Look at the chart. On which day were the most booked trips not completed?",
           "type": "RADIO",
           "required": true,
           "figure": {
@@ -66,7 +66,7 @@
         },
         {
           "id": "A2",
-          "title": "Look at the map above. A driver at the depot must pick up a patient at Oak Clinic. Which route is the shortest?",
+          "title": "Look at the map. A driver at the depot must pick up a patient at Oak Clinic. Which route is the shortest?",
           "type": "RADIO",
           "required": true,
           "figure": {

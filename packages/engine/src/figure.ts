@@ -40,8 +40,9 @@ export function figureErrors(f: unknown, qa: string, printable: (s: string) => b
     const { chart, labels, series } = f;
     if (chart !== 'bar' && chart !== 'line' && chart !== 'pie') e.push(`${at}: "chart" must be bar, line or pie.`);
     if (!okText(f.title)) e.push(`${at}: "title" must be printable text.`);
-    const labelsOk = Array.isArray(labels) && labels.length >= 2 && labels.length <= 12 && labels.every(okText);
-    if (!labelsOk) e.push(`${at}: "labels" must be 2 to 12 printable strings.`);
+    const maxLabels = chart === 'pie' ? 8 : 12;
+    const labelsOk = Array.isArray(labels) && labels.length >= 2 && labels.length <= maxLabels && labels.every(okText);
+    if (!labelsOk) e.push(`${at}: "labels" must be 2 to 12 printable strings (a pie 2 to 8).`);
     const maxSeries = chart === 'pie' ? 1 : 4;
     if (!(Array.isArray(series) && series.length >= 1 && series.length <= maxSeries)) {
       e.push(`${at}: "series" must have 1 to 4 items (a pie exactly 1).`);

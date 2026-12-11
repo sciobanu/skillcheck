@@ -4,7 +4,7 @@ import { gradeAttempt, type AssessmentFile } from "@skillcheck/engine";
 import * as jspdf from "jspdf";
 import { expect, it } from "vitest";
 import type { EvaluationDetail } from "../src/api";
-import { buildEvaluationPdf, type PdfBrand } from "../src/pages/evaluations/pdf";
+import { buildEvaluationPdf, figureText, type PdfBrand } from "../src/pages/evaluations/pdf";
 
 const start = Date.UTC(2026, 11, 9, 9, 0);
 
@@ -253,4 +253,23 @@ it("the timeline is left out when the attempt used no time", () => {
   expect(pdf).toContain("(Time used of the limit)");
   expect(pdf).not.toContain("(Section in progress)");
   expect(pdf).toContain("(The candidate stayed on the page the whole time.)");
+});
+
+it("prints a figure as text: the drawing's description, or the chart's numbers", () => {
+  expect(figureText({ type: "svg", svg: '<svg viewBox="0 0 1 1"></svg>', alt: "A map with three stops." })).toBe(
+    "Figure: A map with three stops.",
+  );
+  expect(
+    figureText({
+      type: "chart",
+      chart: "bar",
+      title: "Trips per day",
+      unit: "trips",
+      labels: ["Mon", "Tue"],
+      series: [
+        { name: "Booked", values: [42, 38] },
+        { name: "Completed", values: [40, 37] },
+      ],
+    }),
+  ).toBe("Chart: Trips per day. Booked: Mon 42 trips, Tue 38 trips. Completed: Mon 40 trips, Tue 37 trips.");
 });
