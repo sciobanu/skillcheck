@@ -28,6 +28,7 @@ import {
   listInvitations,
   listMembers,
   removeMember,
+  resendMemberConfirmation,
   resendInvitation,
   transferOwnership,
   type InviteDeps,
@@ -146,6 +147,15 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
         workspaceId: req.workspaceId!,
       });
       return reply.code(204).send();
+    },
+  );
+
+  r.post(
+    "/api/members/:userId/resend-invitation",
+    { ...admin, schema: { params: z.object({ userId: z.uuid() }) } },
+    async (req, reply) => {
+      await resendMemberConfirmation(deps(), req.workspaceId!, req.user!.name, req.params.userId);
+      return reply.code(202).send({ ok: true });
     },
   );
 

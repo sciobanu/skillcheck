@@ -28,7 +28,9 @@ test("the Assessment tab guides the owner to an AI-made file: view, copy and dow
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  // Nothing but the confirm screen until the email is confirmed.
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await page.goto(await verificationLink(request, OWNER));
   await page.getByRole("link", { name: "Continue" }).click();
 

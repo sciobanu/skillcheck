@@ -5,7 +5,7 @@ import type { Db } from "../db/client.js";
 import { withContext, withUser } from "../db/client.js";
 import { authMailDays, memberships, sessions, users, workspaces } from "../db/schema.js";
 import type { Mailer } from "../email/mailer.js";
-import { resetPassword, verifyEmail } from "../email/templates.js";
+import { resetPassword, verifyEmail, type EmailContent } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { dpaAcceptance } from "../workspaces/dpa.js";
 import {
@@ -125,12 +125,20 @@ export async function claimAuthMail(db: Db, userId: string, kind: "verify" | "re
   });
 }
 
-/** Sends a verification link if the account's allowance permits; returns why not otherwise. */
-export async function sendVerificationEmail(deps: AuthDeps, userId: string, email: string): Promise<MailClaim> {
+/**
+ * Sends a verification link if the account's allowance permits; returns why not otherwise. `content` words the email
+ * (an owner's reminder to a member reads differently from the sign-up one).
+ */
+export async function sendVerificationEmail(
+  deps: AuthDeps,
+  userId: string,
+  email: string,
+  content: (link: string) => EmailContent = verifyEmail,
+): Promise<MailClaim> {
   const claim = await claimAuthMail(deps.db, userId, "verify", deps.now());
   if (claim !== "ok") return claim;
   const token = await createEmailToken(deps.db, "verify", { email, userId }, VERIFY_TTL_MS, deps.now());
-  await deps.mailer.send({ to: email, ...verifyEmail(link(deps, "/verify", token)) });
+  await deps.mailer.send({ to: email, ...content(link(deps, "/verify", token)) });
   return "ok";
 }
 

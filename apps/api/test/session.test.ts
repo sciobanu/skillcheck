@@ -15,14 +15,14 @@ describe("sessions and guards", () => {
   const userId = randomUUID();
 
   beforeAll(async () => {
-    t = await testApp();
+    t = await testApp({}, {}, { autoConfirm: false });
     await t.adminDb.insert(workspaces).values([
       { id: wsA, name: "A" },
       { id: wsB, name: "B" },
     ]);
     await t.adminDb
       .insert(users)
-      .values({ id: userId, name: "Ann", email: "ann@example.com", passwordHash: "x" });
+      .values({ id: userId, name: "Ann", email: "ann@example.com", passwordHash: "x", emailVerifiedAt: new Date() });
     await t.adminDb.insert(memberships).values({ workspaceId: wsA, userId });
 
     t.app.post<{ Querystring: { ws?: string } }>("/api/test/login", async (req, reply) => {
@@ -57,6 +57,24 @@ describe("sessions and guards", () => {
     expect(res.statusCode).toBe(200);
     return res;
   }
+
+  it("an account whose email isn't confirmed reaches only its own details and the sign-in routes", async () => {
+    const id = randomUUID();
+    await t.adminDb.insert(users).values({ id, name: "Una", email: "una@example.com", passwordHash: "x" });
+    await t.adminDb.insert(memberships).values({ workspaceId: wsA, userId: id });
+    t.app.post("/api/test/login-una", async (_req, reply) => {
+      await issueSession(reply, id, wsA);
+      return { ok: true };
+    });
+    const cookie = cookieOf(await t.app.inject({ method: "POST", url: "/api/test/login-una" }));
+    for (const url of ["/api/test/me", "/api/test/ws", "/api/projects", "/api/candidates", "/api/members"]) {
+      const res = await t.app.inject({ method: "GET", url, headers: { cookie } });
+      expect(res.statusCode, url).toBe(403);
+      expect(res.json()).toEqual({ error: "Confirm your email address to use Vettora. Open the link we sent you, or ask for a new one." });
+    }
+    expect((await t.app.inject({ method: "GET", url: "/api/me", headers: { cookie } })).statusCode).toBe(200);
+    expect((await t.app.inject({ method: "POST", url: "/api/auth/signout", headers: { cookie } })).statusCode).toBe(204);
+  });
 
   it("requireUser answers 401 without a cookie", async () => {
     const res = await t.app.inject({ method: "GET", url: "/api/test/me" });

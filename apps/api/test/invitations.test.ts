@@ -49,13 +49,12 @@ describe("invitations", () => {
     const c = res.cookies.find((x) => x.name === "sc_session");
     const cookie = `sc_session=${c!.value}`;
     const { workspaceId, userId } = res.json() as { workspaceId: string; userId: string };
-    if (verified) {
-      await t.adminDb.update(users).set({ emailVerifiedAt: new Date(t.clock.now) }).where(eq(users.id, userId));
-    }
+    await t.adminDb.update(users).set({ emailVerifiedAt: new Date(t.clock.now) }).where(eq(users.id, userId));
     const candidate = (
       await call("POST", "/api/candidates", cookie, { name: "Bea Lane", email: `bea${n}@example.test` })
     ).json() as { id: string };
     const projectId = await mkProject(workspaceId, "Backend screening");
+    if (!verified) await t.adminDb.update(users).set({ emailVerifiedAt: null }).where(eq(users.id, userId));
     return { cookie, workspaceId, userId, candidateId: candidate.id, projectId };
   }
   async function mkProject(workspaceId: string, name: string, extra: Partial<typeof projects.$inferInsert> = {}) {
@@ -112,7 +111,7 @@ describe("invitations", () => {
     expect(list[0].invitations[0].state).toBe("invited");
   });
 
-  it("copy link returns the same link without an email, even for an unconfirmed email", async () => {
+  it("copy link returns the same link without an email; nothing works until the email is confirmed", async () => {
     const a = await setup();
     t.mailer.sent.length = 0;
     const view = (await invite(a.cookie, a.candidateId, a.projectId)).json();
@@ -122,7 +121,7 @@ describe("invitations", () => {
     expect(t.mailer.sent).toHaveLength(1);
 
     await t.adminDb.update(users).set({ emailVerifiedAt: null }).where(eq(users.id, a.userId));
-    expect((await call("GET", `/api/invitations/${view.id}/link`, a.cookie)).statusCode).toBe(200);
+    expect((await call("GET", `/api/invitations/${view.id}/link`, a.cookie)).statusCode).toBe(403);
     const resend = await call("POST", `/api/invitations/${view.id}/resend`, a.cookie);
     expect(resend.statusCode).toBe(403);
     expect(t.mailer.sent).toHaveLength(1);
@@ -313,7 +312,7 @@ describe("invitations", () => {
     t.mailer.sent.length = 0;
     const res = await invite(cookie, candidateId, projectId);
     expect(res.statusCode).toBe(403);
-    expect(res.json()).toEqual({ error: "Confirm your email address before inviting candidates." });
+    expect(res.json()).toEqual({ error: "Confirm your email address to use Vettora. Open the link we sent you, or ask for a new one." });
     expect(t.mailer.sent).toHaveLength(0);
     expect(await t.adminDb.select().from(invitations).where(eq(invitations.workspaceId, workspaceId))).toHaveLength(0);
   });

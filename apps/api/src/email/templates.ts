@@ -56,6 +56,16 @@ export const capReached = (
 
 const inviteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
+/** An owner or admin sends this again to a member who joined but hasn't confirmed their email yet. */
+export const memberConfirm = (workspaceName: string, inviterName: string, link: string): EmailContent =>
+  build(
+    `${inviterName} invited you to ${workspaceName} on Vettora`,
+    `${inviterName} invited you to ${workspaceName} on Vettora. Your account is ready: confirm your email address to start using it.`,
+    "Confirm email",
+    link,
+    "Sign in with the password you chose when you joined, then open this link. It works for 48 hours. If you don't know this organization, ignore this email and don't click the link.",
+  );
+
 export const memberInvite = (
   workspaceName: string,
   inviterName: string,
@@ -282,4 +292,4 @@ export const referralInvite = (inviterName: string, inviterCompany: string, link
   return { subject, text, html };
 };
 
-export const templates = { verifyEmail, resetPassword, memberInvite, capReached, candidateInvite, submissionReceived, companyInvite, referralInvite };
+export const templates = { verifyEmail, resetPassword, memberInvite, memberConfirm, capReached, candidateInvite, submissionReceived, companyInvite, referralInvite };

@@ -24,7 +24,7 @@ describe("platform admin", () => {
   let unverified: Signed;
 
   beforeAll(async () => {
-    t = await testApp({ platformAdminEmails: ["ops@example.test", "unverified-ops@example.test"] });
+    t = await testApp({ platformAdminEmails: ["ops@example.test", "unverified-ops@example.test"] }, {}, { autoConfirm: false });
     t.clock.now = DEC;
     // Listed in any case: the check ignores case.
     ops = await signup("Ops@Example.test", "Vettora Ops");
@@ -156,13 +156,16 @@ describe("platform admin", () => {
     await verify(admin.userId);
     await t.adminDb.insert(usage).values({ workspaceId: admin.workspaceId, month: "2026-12", started: 1 });
 
-    for (const cookie of [admin.cookie, unverified.cookie]) {
+    for (const [cookie, error] of [
+      [admin.cookie, "Not allowed."],
+      [unverified.cookie, "Confirm your email address to use Vettora. Open the link we sent you, or ask for a new one."],
+    ] as const) {
       const list = await get("/api/platform/companies", cookie);
       expect(list.statusCode).toBe(403);
-      expect(list.json()).toEqual({ error: "Not allowed." });
+      expect(list.json()).toEqual({ error });
       const res = await reset(admin.workspaceId, cookie);
       expect(res.statusCode).toBe(403);
-      expect(res.json()).toEqual({ error: "Not allowed." });
+      expect(res.json()).toEqual({ error });
     }
     expect(await usageRow(admin.workspaceId, "2026-12")).toMatchObject({ started: 1 });
   });

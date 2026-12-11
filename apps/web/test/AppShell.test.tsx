@@ -65,9 +65,9 @@ const ws = (id: string, name: string, owner: boolean) => ({
   dpaAccepted: true,
 });
 
-it("owner sees members with owner actions, the invite button and the unverified banner", async () => {
+it("owner sees members with owner actions and the invite button", async () => {
   setup("/app/members", () => ({
-    user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: false },
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.com", emailVerified: true },
     workspaces: [ws("w1", "Acme", true)],
     currentWorkspaceId: "w1",
     platformAdmin: false,
@@ -75,7 +75,6 @@ it("owner sees members with owner actions, the invite button and the unverified 
   }));
 
   expect(await screen.findByText("Bob Member")).toBeVisible();
-  expect(screen.getByText(/Verify your email/)).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Actions for Bob Member" }));
   expect(screen.getByRole("menuitem", { name: "Remove" })).toBeVisible();
   expect(screen.getByRole("menuitem", { name: "Make owner" })).toBeVisible();
@@ -106,18 +105,28 @@ const unverified = (): Me => ({
   blockedOwned: [],
 });
 
+it("an account whose email isn't confirmed sees only the confirm screen, not the app", async () => {
+  setup("/app/projects", unverified);
+
+  expect(await screen.findByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  expect(screen.getByText("ada@example.com")).toBeVisible();
+  expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Projects" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Sign out" })).toBeEnabled();
+});
+
 it("resends the verification link and shows a confirmation", async () => {
   const fetchMock = setup("/app/projects", unverified);
 
-  await userEvent.click(await screen.findByRole("button", { name: "Resend link" }));
-  expect(await screen.findByText(/new link/i)).toBeVisible();
+  await userEvent.click(await screen.findByRole("button", { name: "Send a new link" }));
+  expect(await screen.findByText("A new link is on its way.")).toBeVisible();
   expect(fetchMock).toHaveBeenCalledWith("/api/auth/verify/resend", expect.objectContaining({ method: "POST" }));
 });
 
 it("shows the server error when resending fails", async () => {
   setup("/app/projects", unverified, () => {}, () => json({ error: "Too many requests" }, 429));
 
-  await userEvent.click(await screen.findByRole("button", { name: "Resend link" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Send a new link" }));
   expect(await screen.findByText("Too many requests")).toBeVisible();
 });
 

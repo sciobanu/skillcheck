@@ -16,7 +16,7 @@ const tokenIn = (text: string) => new URL(/https?:\/\/\S+/.exec(text)![0]).searc
 describe("auth", () => {
   let t: T;
   beforeAll(async () => {
-    t = await testApp();
+    t = await testApp({}, {}, { autoConfirm: false });
   });
   afterAll(() => t.close());
 

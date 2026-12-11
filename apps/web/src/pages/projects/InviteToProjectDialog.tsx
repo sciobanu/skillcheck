@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { createCandidate, inviteCandidate, type CandidateView, type ExtraTime } from "../../api";
+import { createCandidate, deleteCandidate, inviteCandidate, type CandidateView, type ExtraTime } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { FormError } from "../AuthCard";
 
@@ -45,7 +45,8 @@ export function InviteToProjectDialog({
     mutationFn: async () => {
       const ids = [...ticked];
       // The new candidate first: a taken email stops everything before any invitation goes out.
-      if (adding) ids.push((await createCandidate({ name: name.trim(), email: email.trim(), extraTime })).id);
+      const added = adding ? (await createCandidate({ name: name.trim(), email: email.trim(), extraTime })).id : undefined;
+      if (added) ids.push(added);
       let sent = 0;
       try {
         for (const id of ids) {
@@ -53,6 +54,9 @@ export function InviteToProjectDialog({
           sent++;
         }
       } catch (e) {
+        // The new candidate goes again if their invitation didn't, so trying again doesn't meet "email already taken".
+        if (added && sent < ids.length) await deleteCandidate(added).catch(() => {});
+        if (sent === 0) throw e;
         return { sent, problem: `${people(sent)} invited, then an invitation failed: ${(e as Error).message}` };
       }
       return { sent, problem: undefined };

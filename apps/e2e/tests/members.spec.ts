@@ -25,6 +25,10 @@ async function joinAs(browser: Browser, request: APIRequestContext, email: strin
   await page.getByLabel("Your name").fill(name);
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Join" }).click();
+  // Joining doesn't confirm the address (an invitation link can be copied): the confirmation email does.
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await page.goto(await linkTo(request, email));
+  await page.getByRole("link", { name: "Continue" }).click();
   await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
   await page.goto("/app/members");
   await expect(page.getByRole("heading", { name: "Members", exact: true })).toBeVisible();
@@ -48,7 +52,9 @@ test("owner, admin and member see different things on the members page and in se
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  // Nothing but the confirm screen until the email is confirmed.
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await page.goto(await linkTo(request, OWNER));
   await page.getByRole("link", { name: "Continue" }).click();
 
@@ -123,7 +129,9 @@ test("invitations: dialog, list, not sent, expired, cancel and the join page", a
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
   await page.getByRole("button", { name: "Create account" }).click();
-  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+  // Nothing but the confirm screen until the email is confirmed.
+  await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await page.goto(await linkTo(request, owner));
   await page.getByRole("link", { name: "Continue" }).click();
   await page.goto("/app/members");

@@ -39,7 +39,7 @@ describe("member invitations", () => {
         done();
       },
     });
-    t = await testApp({}, { mailer, logger: { destination } });
+    t = await testApp({}, { mailer, logger: { destination } }, { autoConfirm: false });
   });
   afterAll(() => t.close());
 

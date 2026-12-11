@@ -18,7 +18,7 @@ const PASSWORD = "correct horse battery";
 describe("members and workspaces", () => {
   let t: T;
   beforeAll(async () => {
-    t = await testApp();
+    t = await testApp({}, {}, { autoConfirm: false });
   });
   afterAll(() => t.close());
 
@@ -84,10 +84,14 @@ describe("members and workspaces", () => {
 
     const list = await call("GET", "/api/members", owner.cookie);
     expect(list.json()).toEqual([
-      { userId: owner.userId, name: "Ana", email: "owner1@example.com", isOwner: true, role: "owner", joinedAt: expect.any(String) },
-      { userId: m.user.id, name: "Newbie", email: "new.person@example.com", isOwner: false, role: "member", joinedAt: expect.any(String) },
+      { userId: owner.userId, name: "Ana", email: "owner1@example.com", isOwner: true, role: "owner", joinedAt: expect.any(String), emailConfirmed: true },
+      { userId: m.user.id, name: "Newbie", email: "new.person@example.com", isOwner: false, role: "member", joinedAt: expect.any(String), emailConfirmed: false },
     ]);
-    // A plain member can read the list too.
+    // A plain member can read the list too, once their email is confirmed: nothing works before that.
+    const before = await call("GET", "/api/members", cookie);
+    expect(before.statusCode).toBe(403);
+    expect(before.json()).toEqual({ error: "Confirm your email address to use Vettora. Open the link we sent you, or ask for a new one." });
+    await t.adminDb.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, m.user.id));
     expect((await call("GET", "/api/members", cookie)).statusCode).toBe(200);
   });
 
@@ -155,11 +159,47 @@ describe("members and workspaces", () => {
     }
   });
 
+  it("an owner or admin sends the invitation again to a member who hasn't confirmed their email", async () => {
+    const owner = await signup("owner-remind@example.com", { companyName: "Remind Co" });
+    await invite(owner.cookie, "late@example.com");
+    const acc = await call("POST", "/api/members/accept", undefined, { token: inviteToken("late@example.com"), name: "Lena", password: PASSWORD });
+    const lena = (await me(cookieOf(acc))).user.id as string;
+    const resend = () => call("POST", `/api/members/${lena}/resend-invitation`, owner.cookie);
+
+    t.clock.now += 60_000; // past the minute after the join's own confirmation email
+    expect((await resend()).statusCode).toBe(202);
+    const mail = lastMailTo("late@example.com");
+    expect(mail.subject).toBe("Ana invited you to Remind Co on Vettora");
+    expect(mail.text).toContain("http://localhost:5173/verify?token=");
+    // The link confirms her address once she is signed in.
+    expect((await call("POST", "/api/auth/verify", cookieOf(acc), { token: tokenIn(mail.text) })).statusCode).toBe(200);
+    expect((await me(cookieOf(acc))).user.emailVerified).toBe(true);
+
+    const again = await resend();
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toEqual({ error: "Lena has already confirmed their email." });
+    // Someone outside the organization: not found.
+    const other = await signup("owner-remind2@example.com", { companyName: "Other Co" });
+    expect((await call("POST", `/api/members/${lena}/resend-invitation`, other.cookie)).statusCode).toBe(404);
+    // A plain member can't.
+    expect((await call("POST", `/api/members/${owner.userId}/resend-invitation`, cookieOf(acc))).statusCode).toBe(403);
+  });
+
+  it("resending to an unconfirmed member waits a minute between emails", async () => {
+    const owner = await signup("owner-remind3@example.com", { companyName: "Wait Co" });
+    await invite(owner.cookie, "slow@example.com");
+    const acc = await call("POST", "/api/members/accept", undefined, { token: inviteToken("slow@example.com"), name: "Sol", password: PASSWORD });
+    const sol = (await me(cookieOf(acc))).user.id as string;
+    const soon = await call("POST", `/api/members/${sol}/resend-invitation`, owner.cookie);
+    expect(soon.statusCode).toBe(429);
+    expect(soon.json()).toEqual({ error: "An invitation went out a moment ago. Try again in a minute." });
+  });
+
   it("unverified owner cannot invite", async () => {
     const owner = await signup("owner4@example.com", {}, false);
     const res = await invite(owner.cookie, "x4@example.com");
     expect(res.statusCode).toBe(403);
-    expect(res.json().error).toBe("Verify your email first.");
+    expect(res.json().error).toBe("Confirm your email address to use Vettora. Open the link we sent you, or ask for a new one.");
     expect(t.mailer.sent.some((m) => m.to === "x4@example.com")).toBe(false);
     expect((await call("POST", "/api/members/invite", undefined, { email: "x4@example.com" })).statusCode).toBe(401);
   });
@@ -231,7 +271,9 @@ describe("members and workspaces", () => {
         password: PASSWORD,
       });
       const cookie = cookieOf(res);
-      return { cookie, userId: (await me(cookie)).user.id as string };
+      const userId = (await me(cookie)).user.id as string;
+      await t.adminDb.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, userId));
+      return { cookie, userId };
     };
     const m1 = await join("m1-6@example.com");
     const m2 = await join("m2-6@example.com");

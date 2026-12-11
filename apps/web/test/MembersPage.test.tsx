@@ -18,13 +18,14 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 const MEMBERS: Member[] = [
-  { userId: "u1", name: "Ada Owner", email: "ada@example.com", role: "owner", joinedAt: "2026-11-03T12:00:00Z" },
-  { userId: "u2", name: "Bob Admin", email: "bob@example.com", role: "admin", joinedAt: "2026-11-18T12:00:00Z" },
-  { userId: "u3", name: "Cy Member", email: "cy@example.com", role: "member", joinedAt: "2026-12-02T12:00:00Z" },
+  { userId: "u1", name: "Ada Owner", email: "ada@example.com", role: "owner", joinedAt: "2026-11-03T12:00:00Z", emailConfirmed: true },
+  { userId: "u2", name: "Bob Admin", email: "bob@example.com", role: "admin", joinedAt: "2026-11-18T12:00:00Z", emailConfirmed: true },
+  { userId: "u3", name: "Cy Member", email: "cy@example.com", role: "member", joinedAt: "2026-12-02T12:00:00Z", emailConfirmed: true },
 ];
+const UNCONFIRMED: Member = { userId: "u4", name: "Di Late", email: "di@example.com", role: "member", joinedAt: "2026-12-10T12:00:00Z", emailConfirmed: false };
 
 /** Signs in as the member with `userId`; their role in the organization comes from MEMBERS. */
-function setup(userId: string, invitations: MemberInvitation[] = []) {
+function setup(userId: string, invitations: MemberInvitation[] = [], members: Member[] = MEMBERS) {
   const mine = MEMBERS.find((m) => m.userId === userId)!;
   const me: Me = {
     user: { id: userId, name: mine.name, email: mine.email, emailVerified: true },
@@ -42,7 +43,7 @@ function setup(userId: string, invitations: MemberInvitation[] = []) {
       const method = init?.method ?? "GET";
       if (method !== "GET") writes.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
       if (url === "/api/me") return json(me);
-      if (url === "/api/members" && method === "GET") return json(MEMBERS);
+      if (url === "/api/members" && method === "GET") return json(members);
       if (url === "/api/members/invitations" && method === "GET") return json(invitations);
       if (method !== "GET") return new Response(null, { status: 204 });
       return json({ error: "unexpected " + url }, 500);
@@ -91,6 +92,24 @@ it("an admin can make a member an admin and remove them, but not hand over owner
   await userEvent.click(screen.getByRole("menuitem", { name: "Make admin" }));
   await waitFor(() => expect(writes).toEqual([{ method: "PATCH", url: "/api/members/u3", body: { role: "admin" } }]));
   expect(await screen.findByText("Cy Member is now an admin.")).toBeVisible();
+});
+
+it("an owner or admin can send the invitation again to a member who hasn't confirmed their email", async () => {
+  const writes = setup("u2", [], [...MEMBERS, UNCONFIRMED]);
+  await screen.findByText("Di Late");
+  const row = screen.getByText("Di Late").closest("tr")!;
+  expect(within(row).getByText("Email not confirmed")).toBeVisible();
+  expect(within(screen.getByText("Cy Member").closest("tr")!).queryByText("Email not confirmed")).toBeNull();
+  expect(await itemsOf("Di Late")).toEqual(["Resend invitation", "Make admin", "Remove"]);
+  await userEvent.click(screen.getByRole("menuitem", { name: "Resend invitation" }));
+  await waitFor(() => expect(writes).toEqual([{ method: "POST", url: "/api/members/u4/resend-invitation", body: undefined }]));
+  expect(await screen.findByText("Invitation sent again to di@example.com.")).toBeVisible();
+});
+
+it("a member gets no Resend invitation for others", async () => {
+  setup("u3", [], [...MEMBERS, UNCONFIRMED]);
+  await screen.findByText("Di Late");
+  expect(menuOf("Di Late")).toBeNull();
 });
 
 it("a member only gets Leave on their own row", async () => {

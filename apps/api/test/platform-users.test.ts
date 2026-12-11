@@ -17,7 +17,7 @@ describe("platform: all users", () => {
   let ops: string;
 
   beforeAll(async () => {
-    t = await testApp({ platformAdminEmails: ["ops@example.test"] });
+    t = await testApp({ platformAdminEmails: ["ops@example.test"] }, {}, { autoConfirm: false });
     t.clock.now = NOW;
     ops = (await signup("ops@example.test", "Ops", "Vettora Ops")).cookie;
     await unlockPlatform(t, ops);

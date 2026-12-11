@@ -212,9 +212,10 @@ describe("referrals and credits", () => {
       acceptDpa: true,
     });
     const fresh = cookieOf(res);
+    await t.adminDb.update(users).set({ emailVerifiedAt: null }).where(eq(users.email, "fresh@fresh.example"));
     const unverified = await call("POST", "/api/referrals", fresh, { email: "target@victim.example" });
     expect(unverified.statusCode).toBe(403);
-    expect(unverified.json()).toEqual({ error: "Confirm your email address before inviting other companies." });
+    expect(unverified.json()).toEqual({ error: "Confirm your email address to use Vettora. Open the link we sent you, or ask for a new one." });
 
     const w = await signup("Minute Co");
     const before = t.mailer.sent.length;

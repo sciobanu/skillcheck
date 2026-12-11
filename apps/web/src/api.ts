@@ -75,7 +75,7 @@ export type Me = {
   /** Blocked companies the user owns: they can still erase candidates there, and nothing else. */
   blockedOwned: { id: string; name: string }[];
 };
-export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string };
+export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string; emailConfirmed: boolean };
 
 export const signUp = (b: {
   companyName: string;
@@ -122,6 +122,8 @@ export const getJoinPreview = (token: string) =>
 export const acceptInvite = (b: { token: string; name?: string; password?: string }) =>
   request<{ workspaceId: string }>("POST", "/api/members/accept", b);
 export const removeMember = (userId: string) => request<void>("DELETE", `/api/members/${userId}`);
+export const resendMemberConfirmation = (userId: string) =>
+  request<{ ok: true }>("POST", `/api/members/${encodeURIComponent(userId)}/resend-invitation`);
 export const changeRole = (b: { userId: string; role: "admin" | "member" }) =>
   request<void>("PATCH", `/api/members/${b.userId}`, { role: b.role });
 export const switchWorkspace = (workspaceId: string) =>

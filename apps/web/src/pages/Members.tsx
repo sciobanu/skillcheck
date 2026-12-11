@@ -7,6 +7,7 @@ import {
   listMemberInvitations,
   memberInvitationLink,
   removeMember,
+  resendMemberConfirmation,
   resendMemberInvitation,
   type Member,
   type MemberInvitation,
@@ -85,6 +86,10 @@ export function Members() {
       if (v.userId !== me.user.id) tell(`${v.name} was removed from the organization.`);
     },
   });
+  const remind = useMutation({
+    mutationFn: (m: Member) => resendMemberConfirmation(m.userId),
+    onSuccess: (_r, m) => tell(`Invitation sent again to ${m.email}.`),
+  });
   const setRole = useMutation({
     mutationFn: changeRole,
     onSuccess: (_r, v) => {
@@ -92,7 +97,7 @@ export function Members() {
       tell(`${members.data?.find((m) => m.userId === v.userId)?.name ?? "The member"} is now ${v.role === "admin" ? "an admin" : "a member"}.`);
     },
   });
-  const error = remove.error ?? setRole.error ?? resend.error ?? cancel.error ?? members.error ?? invitations.error;
+  const error = remove.error ?? setRole.error ?? resend.error ?? remind.error ?? cancel.error ?? members.error ?? invitations.error;
 
   const menuFor = (m: Member): MenuItem[] => {
     if (m.userId === me.user.id) {
@@ -106,8 +111,12 @@ export function Members() {
         },
       ];
     }
-    if (myRole === "member" || m.role === "owner") return [];
+    if (myRole === "member") return [];
+    // Anyone who joined but hasn't confirmed their email can be sent the invitation again.
+    const reminder: MenuItem[] = m.emailConfirmed ? [] : [{ label: "Resend invitation", onSelect: () => remind.mutate(m) }];
+    if (m.role === "owner") return reminder;
     const items: MenuItem[] = [
+      ...reminder,
       m.role === "admin"
         ? { label: "Make member", onSelect: () => setRole.mutate({ userId: m.userId, role: "member" }) }
         : { label: "Make admin", onSelect: () => setRole.mutate({ userId: m.userId, role: "admin" }) },
@@ -172,7 +181,10 @@ export function Members() {
                         </div>
                       </div>
                     </td>
-                    <td><span className={`role-pill ${m.role}`}>{ROLE_LABEL[m.role]}</span></td>
+                    <td>
+                      <span className={`role-pill ${m.role}`}>{ROLE_LABEL[m.role]}</span>
+                      {!m.emailConfirmed && <span className="chip warn s" title="They can't use Vettora until they open the confirmation link.">Email not confirmed</span>}
+                    </td>
                     <td className="muted">{joined(m.joinedAt)}</td>
                     <td className="act">
                       {items.length > 0 && <MenuButton variant="icon" icon="more_vert" label={`Actions for ${m.name}`} items={items} align="end" />}

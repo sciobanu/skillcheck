@@ -34,6 +34,16 @@ export interface SessionUser {
   email: string;
 }
 
+export const EMAIL_NOT_CONFIRMED = "Confirm your email address to use Vettora. Open the link we sent you, or ask for a new one.";
+
+/**
+ * What a signed-in account whose email isn't confirmed may still call: its own details, the sign-in and confirmation
+ * routes, joining through an invitation, and the public routes (candidate links, previews). Everything else answers
+ * 403 EMAIL_NOT_CONFIRMED.
+ */
+const OPEN_BEFORE_CONFIRMED = [/^\/api\/me$/, /^\/api\/auth\//, /^\/api\/take\//, /^\/api\/health$/, /^\/api\/members\/(join-preview|accept)$/, /^\/api\/company-invite\//, /^\/api\/referrals\/code\//];
+const openBeforeConfirmed = (route: string | undefined) => !route || !route.startsWith("/api/") || OPEN_BEFORE_CONFIRMED.some((r) => r.test(route));
+
 declare module "fastify" {
   interface FastifyInstance {
     db: Db;
@@ -81,6 +91,7 @@ export function registerSession(app: FastifyInstance): void {
         id: users.id,
         name: users.name,
         email: users.email,
+        emailVerifiedAt: users.emailVerifiedAt,
         workspaceId: sessions.currentWorkspaceId,
         mfaAt: sessions.mfaAt,
       })
@@ -97,6 +108,7 @@ export function registerSession(app: FastifyInstance): void {
       );
     if (!row) return;
     req.user = { id: row.id, name: row.name, email: row.email };
+    if (!row.emailVerifiedAt && !openBeforeConfirmed(req.routeOptions.url)) throw new HttpError(403, EMAIL_NOT_CONFIRMED);
     req.mfaAt = row.mfaAt;
     try {
       await recordSeen(app.db, row.id, app.now());

@@ -20,7 +20,7 @@ describe("company invitations", () => {
   let other: string;
 
   beforeAll(async () => {
-    t = await testApp({ platformAdminEmails: ["ops@example.test"] });
+    t = await testApp({ platformAdminEmails: ["ops@example.test"] }, {}, { autoConfirm: false });
     t.clock.now = NOW;
     ops = await signup("ops@example.test", "Vettora Ops");
     await unlockPlatform(t, ops);

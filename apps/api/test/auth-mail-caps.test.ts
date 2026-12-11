@@ -9,7 +9,7 @@ const PASSWORD = "correct horse battery";
 let t: Awaited<ReturnType<typeof testApp>>;
 
 beforeAll(async () => {
-  t = await testApp();
+  t = await testApp({}, {}, { autoConfirm: false });
   t.clock.now = NOW;
 });
 afterAll(() => t.close());

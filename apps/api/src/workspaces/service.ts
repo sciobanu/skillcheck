@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 import { and, asc, desc, eq, gt, isNull, lt, or } from "drizzle-orm";
-import { findUserByEmail, isUniqueViolation, type AuthDeps } from "../auth/service.js";
+import { findUserByEmail, isUniqueViolation, sendVerificationEmail, type AuthDeps } from "../auth/service.js";
 import { consumeEmailToken, MEMBER_INVITE_TTL_MS, peekEmailToken } from "../auth/tokens.js";
 import { withContext, withUser, withWorkspace, type Db, type Tx } from "../db/client.js";
 import {
@@ -16,7 +16,7 @@ import {
   workspaces,
 } from "../db/schema.js";
 import { eraseCandidate } from "../candidates/service.js";
-import { memberInvite } from "../email/templates.js";
+import { memberConfirm, memberInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { isWorkspaceActive, NOT_ADMIN, roleOf, WORKSPACE_BLOCKED, type Role } from "../http/session.js";
 import { inviteUrl, readInviteLink, signInviteLink } from "./invite-links.js";
@@ -24,7 +24,16 @@ import { inviteUrl, readInviteLink, signInviteLink } from "./invite-links.js";
 const NOT_OWNER = "Only the owner can do this.";
 const NOT_FOUND = "Member not found.";
 
-export type Member = { userId: string; name: string; email: string; isOwner: boolean; role: Role; joinedAt: string };
+export type Member = {
+  userId: string;
+  name: string;
+  email: string;
+  isOwner: boolean;
+  role: Role;
+  joinedAt: string;
+  /** False until the member opens the confirmation link: until then they can't use the app. */
+  emailConfirmed: boolean;
+};
 
 export async function listMembers(deps: AuthDeps, workspaceId: string): Promise<Member[]> {
   const rows = await withWorkspace(deps.db, workspaceId, (tx) =>
@@ -36,13 +45,40 @@ export async function listMembers(deps: AuthDeps, workspaceId: string): Promise<
         isOwner: memberships.isOwner,
         role: memberships.role,
         joinedAt: memberships.createdAt,
+        confirmedAt: users.emailVerifiedAt,
       })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(eq(memberships.workspaceId, workspaceId))
       .orderBy(asc(memberships.createdAt)),
   );
-  return rows.map((m) => ({ ...m, role: roleOf(m), joinedAt: m.joinedAt.toISOString() }));
+  return rows.map(({ confirmedAt, ...m }) => ({ ...m, role: roleOf(m), joinedAt: m.joinedAt.toISOString(), emailConfirmed: confirmedAt !== null }));
+}
+
+const RESEND_REFUSED = {
+  wait: "An invitation went out a moment ago. Try again in a minute.",
+  daily: "This member got several invitations today. Try again tomorrow.",
+  ceiling: "Emails are paused for today. Try again tomorrow.",
+} as const;
+
+/**
+ * Sends a member of this organization who hasn't confirmed their email the invitation again, with a confirmation link
+ * (their member invitation was used up when they joined). For owners and admins; the per-account email limits apply.
+ */
+export async function resendMemberConfirmation(deps: AuthDeps, workspaceId: string, senderName: string, userId: string): Promise<void> {
+  const found = await withWorkspace(deps.db, workspaceId, async (tx) => {
+    const [row] = await tx
+      .select({ email: users.email, name: users.name, confirmedAt: users.emailVerifiedAt, workspace: workspaces.name })
+      .from(memberships)
+      .innerJoin(users, eq(users.id, memberships.userId))
+      .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
+      .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, userId)));
+    return row;
+  });
+  if (!found) throw new HttpError(404, "Member not found.");
+  if (found.confirmedAt) throw new HttpError(409, `${found.name} has already confirmed their email.`);
+  const claim = await sendVerificationEmail(deps, userId, found.email, (link) => memberConfirm(found.workspace, senderName, link));
+  if (claim !== "ok") throw new HttpError(429, RESEND_REFUSED[claim]);
 }
 
 const DAY_MS = 24 * 3600 * 1000;

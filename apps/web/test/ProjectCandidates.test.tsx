@@ -238,6 +238,27 @@ it("invites an existing candidate and a new one to this project only", async () 
   expect(await screen.findByText("2 candidates invited to Backend round.")).toBeVisible();
 });
 
+it("a refused invitation takes back the candidate the dialog just added, so trying again works", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), {
+    "POST /api/candidates": () => json(cand("c6", "Noor Haddad", [])),
+    "POST /api/candidates/c6/invitations": () => json({ error: "A new organization can send 25 invitation emails a day in its first week. Try again tomorrow." }, 429),
+    "DELETE /api/candidates/c6": () => new Response(null, { status: 204 }),
+  });
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  await user.type(within(dialog).getByLabelText("Full name"), "Noor Haddad");
+  await user.type(within(dialog).getByLabelText("Email"), "noor@example.com");
+  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  expect(await within(dialog).findByText("A new organization can send 25 invitation emails a day in its first week. Try again tomorrow.")).toBeVisible();
+  expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
+    "POST /api/candidates",
+    "POST /api/candidates/c6/invitations",
+    "DELETE /api/candidates/c6",
+  ]);
+});
+
 it("the invite dialog asks for a choice and shows a taken email", async () => {
   const user = userEvent.setup();
   const calls = setup(project(), { "POST /api/candidates": () => json({ error: "A candidate with this email already exists." }, 409) });

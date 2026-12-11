@@ -2,24 +2,37 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { acceptDpa, ApiError, eraseCandidateInBlocked, resendVerification, signOut, switchWorkspace } from "../api";
+import { AuthCard } from "../pages/AuthCard";
 import { EraseDialog } from "../pages/candidates/EraseDialog";
 import { useBrand } from "../theme/palette";
 import { useMe } from "./useMe";
 import { Icon } from "../ui/Icon";
 import { MenuButton, type MenuItem } from "../ui/MenuButton";
 
-function VerifyBanner({ email }: { email: string }) {
+/** Until the email address is confirmed, this replaces the whole app (the server refuses everything else too). */
+function ConfirmEmail({ email, onSignOut, signingOut }: { email: string; onSignOut: () => void; signingOut: boolean }) {
+  const qc = useQueryClient();
   const resend = useMutation({ mutationFn: resendVerification });
   return (
-    <div className="banner" role="status">
-      <Icon name="mail" />
-      <span><b>Verify your email.</b> We sent a link to {email}.</span>
-      <button className="btn text" type="button" disabled={resend.isPending} onClick={() => resend.mutate()}>
-        Resend link
-      </button>
-      {resend.isSuccess && <span>A new link is on its way.</span>}
-      {resend.error && <span role="alert">{resend.error.message}</span>}
-    </div>
+    <AuthCard title="Confirm your email">
+      <p>
+        We sent a link to <b>{email}</b>. Open it in this browser to start using Vettora.
+      </p>
+      <p className="muted small">Nothing arrived? Check your spam folder, or ask for a new link.</p>
+      <div className="row" style={{ flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+        <button className="btn filled" type="button" disabled={resend.isPending} onClick={() => resend.mutate()}>
+          Send a new link
+        </button>
+        <button className="btn text" type="button" onClick={() => void qc.invalidateQueries({ queryKey: ["me"] })}>
+          I've confirmed it
+        </button>
+        <button className="btn text" type="button" disabled={signingOut} onClick={onSignOut}>
+          Sign out
+        </button>
+      </div>
+      {resend.isSuccess && <p role="status">A new link is on its way.</p>}
+      {resend.error && <p className="alert" role="alert">{resend.error.message}</p>}
+    </AuthCard>
   );
 }
 
@@ -124,6 +137,7 @@ export function AppShell() {
   if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   if (me.isError) return <p className="alert" role="alert">{me.error.message}</p>;
   if (!data) return <p role="status" className="page">Loading…</p>;
+  if (!data.user.emailVerified) return <ConfirmEmail email={data.user.email} onSignOut={() => out.mutate()} signingOut={out.isPending} />;
 
   // Shown to an owner of a blocked company wherever they are: also above an active company's pages.
   const blockedErase = data.blockedOwned.map((w) => <BlockedErase key={w.id} workspace={w} />);
@@ -184,7 +198,6 @@ export function AppShell() {
         </header>
         <div className="page">
           {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}
-          {!data.user.emailVerified && <VerifyBanner email={data.user.email} />}
           {current?.role === "owner" && !current.dpaAccepted && <DpaBanner workspace={current.name} />}
           {body}
         </div>
