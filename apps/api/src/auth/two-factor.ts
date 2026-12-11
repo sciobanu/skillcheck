@@ -4,7 +4,7 @@ import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import type { Db, Tx } from "../db/client.js";
-import { users } from "../db/schema.js";
+import { sessions, users } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 import { markSessionMfa, organizationsRequiring, requireUser } from "../http/session.js";
 import { recordEvent } from "../platform/events.js";
@@ -111,7 +111,14 @@ export function registerTwoFactorRoutes(app: FastifyInstance): void {
     if (before?.on) throw new HttpError(409, "Two-step verification is already on.");
     await checkCode(app, userId, req.body.code, { backup: false, enabling: true });
     const { codes, hashes } = newBackupCodes();
-    await app.db.update(users).set({ totpBackupCodes: hashes }).where(eq(users.id, userId));
+    const stored = await app.db
+      .update(users)
+      .set({ totpBackupCodes: hashes })
+      .where(and(eq(users.id, userId), isNull(users.totpBackupCodes)))
+      .returning({ id: users.id });
+    if (stored.length === 0) throw new HttpError(409, "Two-step verification is already on.");
+    // The person's other sessions were opened with the password alone: they now wait for a code too.
+    await app.db.update(sessions).set({ mfaPending: true }).where(eq(sessions.userId, userId));
     await markSessionMfa(req);
     await recordEvent(app.db, req.log, { kind: "account.2fa_on", at: app.now(), userId });
     return { backupCodes: codes };

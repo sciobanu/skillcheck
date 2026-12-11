@@ -167,3 +167,27 @@ it("the operator resets a person's lost 2FA from the platform", async () => {
   expect((await call("POST", "/api/auth/2fa/verify", s, { code: nextCode(secret) })).statusCode).toBe(200);
   expect((await call("GET", "/api/platform/companies", s)).statusCode).toBe(200);
 });
+
+it("the password doesn't reset wrong codes: guessing stays locked out", async () => {
+  const kim = await signup("kim@example.test", "Kim Co", "Kim");
+  const { secret } = await turnOn(kim.cookie);
+  let s = await signin("kim@example.test");
+  for (let i = 0; i < 6; i++) {
+    expect((await call("POST", "/api/auth/2fa/verify", s, { code: "000000" })).statusCode).toBe(400);
+    // Signing in again with the right password used to clear the count.
+    if (i === 2) s = await signin("kim@example.test");
+  }
+  expect((await call("POST", "/api/auth/2fa/verify", s, { code: nextCode(secret) })).statusCode).toBe(429);
+  expect((await call("POST", "/api/auth/signin", s, { email: "kim@example.test", password: PASSWORD })).statusCode).toBe(429);
+});
+
+it("turning 2FA on makes the person's other sessions wait for a code", async () => {
+  const ben = await signup("ben@example.test", "Ben Co", "Ben");
+  const other = await signin("ben@example.test");
+  expect((await call("GET", "/api/projects", other)).statusCode).toBe(200);
+  const { secret } = await turnOn(ben.cookie);
+  expect((await call("GET", "/api/projects", ben.cookie)).statusCode).toBe(200);
+  expect((await call("GET", "/api/projects", other)).json()).toMatchObject({ twoFactor: "code" });
+  expect((await me(other)).twoFactor.requiredBy).toEqual([]);
+  expect((await call("POST", "/api/auth/2fa/verify", other, { code: nextCode(secret) })).statusCode).toBe(200);
+});

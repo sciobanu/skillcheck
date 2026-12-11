@@ -136,7 +136,9 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     "/api/auth/signin",
     { schema: { body: z.object({ email, password: z.string().min(1).max(200) }) } },
     async (req, reply) => {
-      const { userId, workspaceId } = await checkCredentials(deps(), req.body.email, req.body.password, req.user?.id ?? null);
+      // A session still waiting for its 2FA code doesn't count as signed in: it gets the sign-in wait like anyone.
+      const signedInAs = req.twoFactor === "ok" ? (req.user?.id ?? null) : null;
+      const { userId, workspaceId } = await checkCredentials(deps(), req.body.email, req.body.password, signedInAs);
       await issueSession(reply, userId, workspaceId);
       await recordEvent(app.db, req.log, { kind: "account.signed_in", at: app.now(), userId, workspaceId });
       return reply.code(200).send({ ok: true });
@@ -181,7 +183,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       since: row?.totpEnabledAt?.toISOString() ?? null,
       backupCodesLeft: row?.totpBackupCodes?.length ?? 0,
       /** The user's organizations that require 2FA (it can't be turned off while there are any). */
-      requiredBy: await organizationsRequiring(app.db, user.id),
+      requiredBy: req.twoFactor === "code" ? [] : await organizationsRequiring(app.db, user.id),
     };
     const me = { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt };
     // Before the sign-in code, the password alone shows nothing about the person's organizations.

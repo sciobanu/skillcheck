@@ -249,7 +249,8 @@ export async function checkCredentials(
   signedInAs: string | null = null,
 ): Promise<{ userId: string; workspaceId: string | null }> {
   const user = await checkPassword(deps, email, password, signedInAs);
-  await clearFailedSignins(deps.db, user);
+  // With 2FA on, only the code clears the count: otherwise the password would reset wrong codes and allow endless guesses.
+  if (!user.totpEnabledAt) await clearFailedSignins(deps.db, user);
   return { userId: user.id, workspaceId: await oldestWorkspaceId(deps.db, user.id) };
 }
 
