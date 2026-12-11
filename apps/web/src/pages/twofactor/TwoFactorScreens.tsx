@@ -100,10 +100,13 @@ export function TwoFactorBanner({ onSetUp }: { onSetUp: () => void }) {
   const [hidden, setHidden] = useState(() => sessionStorage.getItem(DISMISSED) === "1");
   if (hidden) return null;
   return (
-    <div className="banner" role="status">
-      <Icon name="shield" />
-      <span>Please activate 2FA from your profile menu.</span>
-      <button className="btn text" type="button" onClick={onSetUp}>Set up 2FA</button>
+    <div className="banner2fa" role="status">
+      <span className="banner2fa-ic" aria-hidden="true"><Icon name="shield" size={20} /></span>
+      <span className="banner2fa-t">
+        <b>Please activate 2FA from your profile menu.</b>
+        <span>A code from your phone at sign-in keeps your candidates' data safe if your password leaks.</span>
+      </span>
+      <button className="btn filled" type="button" onClick={onSetUp}>Activate 2FA</button>
       <button
         className="btn text"
         type="button"

@@ -56,6 +56,7 @@ it("without 2FA the reminder shows; the profile menu sets it up: scan, confirm, 
     },
   });
   expect(await screen.findByText("Please activate 2FA from your profile menu.")).toBeVisible();
+  expect(screen.getByTitle("2FA is off")).toBeInTheDocument();
 
   await userEvent.click(screen.getByRole("button", { name: /^Account/ }));
   await userEvent.click(screen.getByRole("menuitem", { name: /Two-step verification/ }));

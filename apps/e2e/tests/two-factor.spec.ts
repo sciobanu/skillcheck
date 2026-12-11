@@ -70,9 +70,14 @@ test("2FA: a user turns it on, the owner requires it, a member without it can on
     await expect(page.getByText("Please activate 2FA from your profile menu.")).toBeVisible();
     await page.screenshot({ path: "test-results/2fa-banner.png" });
     await page.getByRole("button", { name: /^Account/ }).click();
-    await page.getByRole("menuitem", { name: /Two-step verification/ }).click();
+    await page.screenshot({ path: "test-results/2fa-menu-off.png" });
+    await page.getByRole("menuitem", { name: "Two-step verification (2FA): Off" }).click();
     owner = await setUp(page, "Done", "dialog");
     await expect(page.getByText("Please activate 2FA from your profile menu.")).toHaveCount(0);
+    await page.getByRole("button", { name: /^Account/ }).click();
+    await expect(page.getByRole("menuitem", { name: "Two-step verification (2FA): On" })).toBeVisible();
+    await page.screenshot({ path: "test-results/2fa-menu-on.png" });
+    await page.keyboard.press("Escape");
   });
 
   await test.step("the owner requires 2FA with a backup code", async () => {

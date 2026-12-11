@@ -194,7 +194,13 @@ export function AppShell() {
               { separator: true as const },
             ]
           : []),
-        { label: "Two-step verification", icon: "shield", hint: data.twoFactor.on ? "On" : "Off", onSelect: () => setTwoFactorOpen(true) },
+        {
+          label: "Two-step verification (2FA)",
+          icon: data.twoFactor.on ? "shield_check" : "shield",
+          chip: data.twoFactor.on ? { label: "On", tone: "ok" as const } : { label: "Off", tone: "warn" as const },
+          onSelect: () => setTwoFactorOpen(true),
+        },
+        { separator: true as const },
         { label: "Sign out", icon: "log_out", disabled: out.isPending, onSelect: () => out.mutate() },
       ]
     : [];
@@ -263,7 +269,7 @@ export function AppShell() {
           <div className="tb-title">
             {current?.logoUrl ? <img className="tb-logo" src={current.logoUrl} alt={current.name} title={current.name} /> : (current?.name ?? "Vettora")}
           </div>
-          <MenuButton label={data.user.name} variant="profile" align="end" ariaLabel={`Account: ${data.user.name}`} items={profileItems} />
+          <MenuButton label={data.user.name} variant="profile" align="end" ariaLabel={`Account: ${data.user.name}`} items={profileItems} dot={data.twoFactor.on ? undefined : "2FA is off"} />
         </header>
         <div className="page">
           {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}

@@ -2,7 +2,18 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Icon, type IconName } from "./Icon";
 
 export type MenuItem =
-  | { label: string; icon?: IconName; onSelect: () => void; checked?: boolean; count?: number; danger?: boolean; disabled?: boolean; hint?: string }
+  | {
+      label: string;
+      icon?: IconName;
+      onSelect: () => void;
+      checked?: boolean;
+      count?: number;
+      danger?: boolean;
+      disabled?: boolean;
+      hint?: string;
+      /** A status chip at the end of the item, e.g. "On" / "Off". */
+      chip?: { label: string; tone: "ok" | "warn" };
+    }
   | { separator: true }
   | { heading: string; sub?: string };
 
@@ -20,6 +31,7 @@ export function MenuButton({
   variant = "pill",
   align = "start",
   ariaLabel,
+  dot,
 }: {
   label: string;
   icon?: IconName;
@@ -27,6 +39,8 @@ export function MenuButton({
   variant?: "pill" | "icon" | "profile";
   align?: "start" | "end";
   ariaLabel?: string;
+  /** For the profile variant: a small dot on the avatar, with this text as its tooltip (e.g. "2FA is off"). */
+  dot?: string;
 }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -89,7 +103,12 @@ export function MenuButton({
           }
         }}
       >
-        {variant === "profile" && <span className="av s" aria-hidden="true">{initials(label)}</span>}
+        {variant === "profile" && (
+          <span className="av s" aria-hidden="true">
+            {initials(label)}
+            {dot && <span className="av-dot" title={dot} />}
+          </span>
+        )}
         {icon && <Icon name={icon} />}
         {variant !== "icon" && <span>{label}</span>}
         {variant !== "icon" && <Icon name="chevron_down" className="mb-chev" />}
@@ -113,7 +132,15 @@ export function MenuButton({
                 role={radio ? "menuitemradio" : "menuitem"}
                 aria-checked={radio ? item.checked : undefined}
                 aria-describedby={item.hint ? `${menuId}-h${i}` : undefined}
-                aria-label={item.count !== undefined ? `${item.label} (${item.count})` : item.hint ? item.label : undefined}
+                aria-label={
+                  item.count !== undefined
+                    ? `${item.label} (${item.count})`
+                    : item.chip
+                      ? `${item.label}: ${item.chip.label}`
+                      : item.hint
+                        ? item.label
+                        : undefined
+                }
                 tabIndex={-1}
                 disabled={item.disabled}
                 className={`mi${item.danger ? " danger" : ""}`}
@@ -132,6 +159,7 @@ export function MenuButton({
                   <span>{item.label}</span>
                 )}
                 {item.count !== undefined && <span className="ct">{item.count}</span>}
+                {item.chip && <span className={`chip s mi-chip ${item.chip.tone}`}>{item.chip.label}</span>}
               </button>
             );
           })}

@@ -409,8 +409,9 @@ it("a single organization shows no switcher in the profile menu", async () => {
   setup("/app/projects", () => ({ ...two(), workspaces: [ws("w1", "Acme", true)] }));
   await userEvent.click(await screen.findByRole("button", { name: /^Account/ }));
   expect(screen.queryByText("Switch organization")).toBeNull();
-  // The heading's own rule separates it from Sign out: no second line.
-  expect(screen.queryByRole("separator")).toBeNull();
+  // One rule, between Two-step verification and Sign out (the heading draws its own).
+  expect(screen.getAllByRole("separator")).toHaveLength(1);
+  expect(screen.getByRole("menuitem", { name: "Two-step verification (2FA): On" })).toBeVisible();
 });
 
 it("there is no separate Sign out link or Workspace select", async () => {
