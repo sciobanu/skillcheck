@@ -1,3 +1,4 @@
+import { activityLog } from "@skillcheck/engine";
 import type { EvaluationDetail } from "../../api";
 import { Icon } from "../../ui/Icon";
 import { dur } from "../take/format";
@@ -90,14 +91,21 @@ export function ResultCharts({ e }: { e: Graded }) {
   );
 }
 
+export type Period = { from: number; to: number };
 export type Timeline = {
   segs: { id: string; title: string; from: number; to: number }[];
-  away: { from: number; to: number }[];
+  away: Period[];
+  closed: Period[];
+  /** Copy and paste moments. */
+  marks: { t: number; k: "copy" | "paste" }[];
   total: number;
   ticks: number[];
 };
 
-/** The attempt timeline in ms from the start: section segments end to end, the periods away from the page and 5-minute ticks; null when no time was used. */
+/**
+ * The attempt timeline in ms from the start: section segments end to end, the periods away from the page and with
+ * the page closed, the copy and paste moments and 5-minute ticks; null when no time was used.
+ */
 export function timelineData(e: Pick<EvaluationDetail, "drawn" | "clock" | "events">): Timeline | null {
   const { startedAt, submittedAt, sectionTimes } = e.clock;
   const end = submittedAt ?? startedAt;
@@ -112,36 +120,67 @@ export function timelineData(e: Pick<EvaluationDetail, "drawn" | "clock" | "even
   const total = Math.max(at, end - startedAt);
   if (total <= 0) return null;
 
-  const away: Timeline["away"] = [];
-  let open: number | null = null;
-  for (const ev of [...e.events].sort((a, b) => a.t - b.t)) {
-    if (ev.k === "leave" && open === null) open = ev.t - startedAt;
-    else if (ev.k === "return" && open !== null) {
-      away.push({ from: open, to: ev.t - startedAt });
-      open = null;
-    }
-  }
-  if (open !== null) away.push({ from: open, to: Math.max(open, end - startedAt) });
+  const log = activityLog(e.events, end);
+  const rel = (p: Period): Period => ({ from: p.from - startedAt, to: p.to - startedAt });
+  const marks = log.lines.flatMap((l) => (l.k === "copy" || l.k === "paste" ? [{ t: l.t - startedAt, k: l.k }] : []));
 
   const ticks: number[] = [];
   for (let t = 0; t <= total; t += 5 * MINUTE) ticks.push(t);
-  return { segs, away, total, ticks };
+  return { segs, away: log.away.map(rel), closed: log.closed.map(rel), marks, total, ticks };
 }
 
-/** Section segments end to end on a time axis, with the periods the candidate was away from the page. */
+/**
+ * Rows for labels centred at `x` (percent of the track) and `w` wide (percent): a label that would run into the one
+ * before it on the first row moves to the second.
+ */
+export function labelRows(items: { x: number; w: number }[]): number[] {
+  let prev: { right: number; row: number } | null = null;
+  return items.map(({ x, w }) => {
+    const row = prev && prev.row === 0 && x - w / 2 < prev.right ? 1 : 0;
+    prev = { right: x + w / 2, row };
+    return row;
+  });
+}
+
+/** Centres a label on `x` (percent), or keeps it inside the track when it would stick out at an edge. */
+const anchor = (x: number, w: number) => ({
+  left: `${x}%`,
+  transform: x - w / 2 < 0 ? "none" : x + w / 2 > 100 ? "translateX(-100%)" : "translateX(-50%)",
+});
+
+/** Label width as a percentage of a track about `trackPx` wide, at `px` font size. */
+const labelW = (text: string, px: number, trackPx = 620) => ((text.length * px * 0.6 + 8) / trackPx) * 100;
+
+/**
+ * Section letters on a time axis in fixed green, with the periods away from the page (red) and closed (striped red),
+ * copy and paste marks, keys and the section names. The colours don't follow the workspace brand.
+ */
 export function AttemptTimeline({ e }: { e: Graded }) {
   const tl = timelineData(e);
   if (!tl) return null;
-  const { segs, away, total, ticks } = tl;
+  const { segs, away, closed, marks, total, ticks } = tl;
 
   const label =
     `Timeline of the ${dur(total)} attempt: ` +
     segs.map((s) => `section ${s.id} from ${dur(s.from)} to ${dur(s.to)}`).join(", ") +
-    (away.length ? `; away from the page ${away.map((a) => `${dur(a.from)} to ${dur(a.to)}`).join(" and ")}` : "; no time away from the page");
+    (away.length ? `; away from the page ${away.map((a) => `${dur(a.from)} to ${dur(a.to)}`).join(" and ")}` : "; no time away from the page") +
+    (closed.length ? `; page closed ${closed.map((a) => `${dur(a.from)} to ${dur(a.to)}`).join(" and ")}` : "") +
+    (marks.length ? `; ${marks.map((m) => `${m.k === "copy" ? "copied" : "pasted"} text at ${dur(m.t)}`).join(", ")}` : "");
+
+  const periods = [
+    ...away.map((p) => ({ ...p, closed: false })),
+    ...closed.map((p) => ({ ...p, closed: true })),
+  ].sort((a, b) => a.from - b.from);
+  const topBoxes = periods.map((p) => ({ x: pct((p.from + p.to) / 2, total), w: labelW(`${p.closed ? "closed" : "away"} ${dur(p.to - p.from)}`, 12) }));
+  const bottomBoxes = marks.map((m) => ({ x: pct(m.t, total), w: labelW(m.k, 11) }));
+  const tops = labelRows(topBoxes);
+  const bottoms = labelRows(bottomBoxes);
+  const lifted = tops.some((r) => r === 1);
+  const lowered = bottoms.some((r) => r === 1);
 
   return (
     <figure className="tl" aria-label={label}>
-      <div className="tl-bar">
+      <div className={`tl-bar${lifted ? " tl-lift" : ""}`}>
         {segs.map((s, i) => {
           const first = i === 0 ? 4 : 0;
           const last = i === segs.length - 1 ? 4 : 0;
@@ -154,32 +193,53 @@ export function AttemptTimeline({ e }: { e: Graded }) {
                 width: `${pct(s.to - s.from, total)}%`,
                 borderRadius: `${first}px ${last}px ${last}px ${first}px`,
               }}
-              title={`Section ${s.id} · ${dur(s.from)}–${dur(s.to)}`}
+              title={`Section ${s.id} · ${s.title} · ${dur(s.from)}–${dur(s.to)}`}
             >
-              {s.id} · {s.title}
+              {s.id}
             </span>
           );
         })}
-        {away.map((a, i) => (
-          <span key={i}>
-            <span
-              className="tl-away"
-              style={{ left: `${pct(a.from, total)}%`, width: `${pct(a.to - a.from, total)}%` }}
-              title={`Away ${dur(a.from)}–${dur(a.to)} (${dur(a.to - a.from)})`}
-            />
-            <span className="tl-away-l" style={{ left: `${pct((a.from + a.to) / 2, total)}%` }}>away {dur(a.to - a.from)}</span>
+        {periods.map((p, i) => {
+          const len = dur(p.to - p.from);
+          return (
+            <span key={i}>
+              <span
+                className={`tl-away${p.closed ? " tl-closed" : ""}`}
+                style={{ left: `${pct(p.from, total)}%`, width: `${pct(p.to - p.from, total)}%` }}
+                title={`${p.closed ? "Page closed" : "Away"} ${dur(p.from)}–${dur(p.to)} (${len})`}
+              />
+              <span
+                className={`tl-away-l${tops[i] ? " tl-row2" : ""}`}
+                style={anchor(topBoxes[i]!.x, topBoxes[i]!.w)}
+              >
+                {p.closed ? "closed" : "away"} {len}
+              </span>
+            </span>
+          );
+        })}
+        {marks.map((m, i) => (
+          <span key={`m${i}`}>
+            <span className="tl-clip" style={{ left: `${pct(m.t, total)}%` }} title={`${m.k === "copy" ? "Copied" : "Pasted"} text at ${dur(m.t)}`} />
+            <span className={`tl-clip-l${bottoms[i] ? " tl-row2" : ""}`} style={anchor(bottomBoxes[i]!.x, bottomBoxes[i]!.w)}>{m.k}</span>
           </span>
         ))}
       </div>
-      <div className="tl-axis" aria-hidden="true">
+      <div className={`tl-axis${marks.length ? (lowered ? " tl-below2" : " tl-below") : ""}`} aria-hidden="true">
         {ticks.map((t) => (
           <span key={t} style={{ left: `${pct(t, total)}%` }}>{dur(t)}</span>
         ))}
       </div>
       <figcaption className="tl-legend">
         <span><i className="tl-sw" />Section in progress</span>
-        <span><i className="tl-sw tl-sw-away" />Away from the page</span>
+        {away.length > 0 && <span><i className="tl-sw tl-sw-away" />Away from the page</span>}
+        {closed.length > 0 && <span><i className="tl-sw tl-sw-away tl-closed" />Page closed</span>}
+        {marks.length > 0 && <span><i className="tl-sw tl-sw-clip" />Copied or pasted text</span>}
       </figcaption>
+      <ul className="tl-names" aria-label="Sections">
+        {e.drawn.sections.map((s) => (
+          <li key={s.id}><b>{s.id}</b><span>{s.title}</span></li>
+        ))}
+      </ul>
     </figure>
   );
 }

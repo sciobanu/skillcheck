@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import type { AssessmentFile, AttemptClock } from "@skillcheck/engine";
+import type { ActivityEvent, AssessmentFile, AttemptClock } from "@skillcheck/engine";
 import {
   bigint,
   boolean,
@@ -286,7 +286,7 @@ export const attempts = pgTable(
     /** Answers accepted only because the page reported being offline (the longer grace): shown to the reviewers. */
     offlineLateAnswers: integer("offline_late_answers").notNull().default(0),
     events: jsonb("events")
-      .$type<{ t: number; k: "leave" | "return" | "copy" | "paste"; s: number }[]>()
+      .$type<{ t: number; k: ActivityEvent["k"]; s: number }[]>()
       .notNull()
       .default([]),
     fields: jsonb("fields").$type<{ title: string; value: string }[]>().notNull().default([]),

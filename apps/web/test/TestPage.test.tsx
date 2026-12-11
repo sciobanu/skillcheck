@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { AttemptView, TakeView } from "../src/api";
+import { forgetPageLoad, markStarted } from "../src/pages/take/activity";
 
 const NOW = Date.UTC(2026, 11, 9, 10, 0, 0);
 const MIN = 60_000;
@@ -68,6 +69,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.documentElement.classList.remove("lg");
+  forgetPageLoad();
 });
 
 type Call = { method: string; url: string; body: any; keepalive?: boolean };
@@ -304,7 +306,34 @@ it("records leaving, returning, copy and paste", async () => {
   const batches = s.calls.filter((c) => c.url.endsWith("/events"));
   expect(batches.every((c) => c.keepalive)).toBe(true);
   const sent = batches.flatMap((c) => c.body.events);
-  expect(sent.map((e: { k: string }) => e.k)).toEqual(["leave", "return", "copy", "paste"]);
+  // The test opened without being started on this page load: a reopen.
+  expect(sent.map((e: { k: string }) => e.k)).toEqual(["reopen", "leave", "return", "copy", "paste"]);
+});
+
+it("the test page right after starting is no reopen; unloading the page records a close", async () => {
+  markStarted("tok123");
+  const s = open(attempt());
+  await screen.findByText("Section 1 of 2");
+  act(() => {
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(new Event("pagehide"));
+  });
+  await waitFor(() => expect(s.calls.filter((c) => c.url.endsWith("/events"))).toHaveLength(1));
+  expect(s.calls.find((c) => c.url.endsWith("/events"))!.body.events.map((e: { k: string }) => e.k)).toEqual(["leave", "close"]);
+});
+
+it("a page kept in the back/forward cache is no close", async () => {
+  markStarted("tok123");
+  const s = open(attempt());
+  await screen.findByText("Section 1 of 2");
+  const hide = new Event("pagehide");
+  Object.defineProperty(hide, "persisted", { value: true });
+  act(() => {
+    window.dispatchEvent(new Event("blur"));
+    window.dispatchEvent(hide);
+  });
+  await waitFor(() => expect(s.calls.filter((c) => c.url.endsWith("/events"))).toHaveLength(1));
+  expect(s.calls.find((c) => c.url.endsWith("/events"))!.body.events.map((e: { k: string }) => e.k)).toEqual(["leave"]);
 });
 
 it("timers, questions and flags have accessible names", async () => {
@@ -332,7 +361,7 @@ it("page hide sends events with keepalive", async () => {
   await waitFor(() => expect(s.calls.filter((c) => c.url.endsWith("/events"))).toHaveLength(1));
   const sent = s.calls.find((c) => c.url.endsWith("/events"))!;
   expect(sent.keepalive).toBe(true);
-  expect(sent.body.events.map((e: { k: string }) => e.k)).toEqual(["leave"]);
+  expect(sent.body.events.map((e: { k: string }) => e.k)).toEqual(["reopen", "leave", "close"]);
 });
 
 it("page hide sends events while a timed send is still on its way", async () => {
@@ -355,6 +384,6 @@ it("page hide sends events while a timed send is still on its way", async () => 
   });
   await waitFor(() => expect(events()).toHaveLength(2));
   expect(events().map((c) => c.keepalive)).toEqual([true, true]);
-  expect(events()[1]!.body.events.map((e: { k: string }) => e.k)).toEqual(["return"]);
+  expect(events()[1]!.body.events.map((e: { k: string }) => e.k)).toEqual(["return", "close"]);
   release();
 });

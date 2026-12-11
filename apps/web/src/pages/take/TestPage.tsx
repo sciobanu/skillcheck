@@ -6,7 +6,7 @@ import { getTake, type AttemptView } from "../../api";
 import { useBrand } from "../../theme/palette";
 import { Dialog } from "../../ui/Dialog";
 import { AuthCard, FormError } from "../AuthCard";
-import { useActivity } from "./activity";
+import { reopenKeyFor, useActivity } from "./activity";
 import { clock, plural } from "./format";
 import { ThankYou } from "./ThankYou";
 import { serverDriver, useAttempt, type AttemptDriver } from "./useAttempt";
@@ -51,7 +51,7 @@ function ServerTest() {
         {take.isError ? <p>Your answers were submitted. You can close this page.</p> : <p role="status">Loading…</p>}
       </AuthCard>
     );
-  return <Test driver={driver} done={done} logoUrl={take.data?.logoUrl ?? null} />;
+  return <Test driver={driver} done={done} logoUrl={take.data?.logoUrl ?? null} reopenKey={reopenKeyFor(token)} />;
 }
 
 function useLargeText() {
@@ -78,15 +78,18 @@ function Test({
   driver,
   done,
   logoUrl,
+  reopenKey = null,
 }: {
   driver: AttemptDriver;
   done: (view: AttemptView) => ReactNode;
   logoUrl: string | null;
+  /** Set for a candidate's own attempt: opening its test page again is recorded as a reopen. */
+  reopenKey?: string | null;
 }) {
   const [toast, setToast] = useState<{ text: string; at: number } | null>(null);
   const notify = useCallback((text: string) => setToast({ text, at: Date.now() }), []);
   const a = useAttempt(driver, notify);
-  useActivity(a.view?.status === "in_progress", driver.events, a.serverNow);
+  useActivity(a.view?.status === "in_progress", driver.events, a.serverNow, reopenKey);
   const [large, setLarge] = useLargeText();
   const [confirm, setConfirm] = useState<{ last: boolean; text: string } | null>(null);
   // Time can move the attempt on while the confirm is open: the question no longer applies.

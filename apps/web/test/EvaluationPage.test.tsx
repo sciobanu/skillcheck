@@ -248,11 +248,13 @@ it("activity lists the events with their section", async () => {
   setup(detail());
   const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
   expect(text(card)).toContain("The candidate left the page 1 time (0:30 away), pasted 1 time.");
-  expect([...card.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
+  expect([...card.querySelectorAll(".evlist li")].map((li) => li.textContent)).toEqual([
     "1:00Left the page · section A",
-    "1:30Came back · section A",
+    "1:30Came back after 0:30 · section A",
     "3:20Pasted text · section B",
   ]);
+  // The timeline shows letters; the names are listed under it.
+  expect([...card.querySelectorAll(".tl-names li")].map((li) => li.textContent)).toEqual(["AReading", "BDesign"]);
   expect(card).toHaveTextContent(
     "Candidates are told this is recorded. It is what the candidate's browser reported, so treat it as an indication, not proof. Leaving can have innocent reasons, such as a notification or a dropped connection: ask before drawing conclusions.",
   );
@@ -269,7 +271,29 @@ it("a candidate who stayed on the page", async () => {
   setup(detail({ events: [] }));
   const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
   expect(text(card)).toContain("The candidate stayed on the page the whole time.");
-  expect(card.querySelector("ul")).toBeNull();
+  expect(card.querySelector(".evlist")).toBeNull();
+});
+
+it("closing the page is listed in red with the time until it was opened again", async () => {
+  setup(
+    detail({
+      events: [
+        { t: start + 60_000, k: "leave", s: 0 },
+        { t: start + 60_300, k: "close", s: 0 },
+        { t: start + 150_000, k: "reopen", s: 0 },
+      ],
+    }),
+  );
+  const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
+  expect(text(card)).toContain("The candidate closed the page 1 time (1:30 until it was opened again).");
+  expect([...card.querySelectorAll(".evlist li")].map((li) => li.textContent)).toEqual([
+    "1:00Closed or reloaded the page · section A",
+    "2:30Opened the test again after 1:30 · section A",
+  ]);
+  expect([...card.querySelectorAll(".evlist .ev-inc")].map((b) => b.textContent)).toEqual([
+    "Closed or reloaded the page",
+    "Opened the test again",
+  ]);
 });
 
 it("the decision radios and notes have labels", async () => {

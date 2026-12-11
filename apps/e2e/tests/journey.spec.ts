@@ -97,6 +97,11 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await expect(progress).toBeVisible();
     const count = Number(/of (\d+)/.exec((await progress.textContent()) ?? "")?.[1]);
     expect(count).toBeGreaterThan(1);
+    // Reloading the page is recorded as closing it and opening the test again.
+    const reopened = bea.waitForRequest((r) => r.url().endsWith("/events") && (r.postData() ?? "").includes('"reopen"'));
+    await bea.reload();
+    await reopened;
+    await expect(progress).toBeVisible();
     for (let i = 1; i <= count; i++) {
       const last = i === count;
       await expect(bea.getByText(`Section ${i} of ${count}`)).toBeVisible();
@@ -119,6 +124,9 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.getByRole("tab", { name: "Evaluations" }).click();
     await page.getByRole("row").filter({ hasText: "Bea Lane" }).click();
     await expect(page.getByRole("heading", { name: "Bea Lane", exact: true })).toBeVisible();
+    const activity = page.locator(".card").filter({ has: page.getByRole("heading", { name: "Activity during the assessment" }) });
+    await expect(activity.getByText("Closed or reloaded the page")).toBeVisible();
+    await expect(activity.getByText("Opened the test again")).toBeVisible();
     // The radio itself is hidden under its segment; a person clicks the label.
     await page.getByRole("radiogroup", { name: "Decision" }).locator("label", { hasText: "Advance" }).click();
     await expect(page.getByRole("radio", { name: "Advance" })).toBeChecked();

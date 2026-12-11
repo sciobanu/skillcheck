@@ -101,8 +101,8 @@ it("the pdf has the header, tiles, sections and answers", () => {
     "(City)",
     "(Cluj)",
     "(Submitted)",
-    "(Activity)",
-    "(left the page 1 time \\(0:30 away\\))",
+    "(Activity during the assessment)",
+    "(The candidate left the page 1 time \\(0:30 away\\).)",
     "(Reviewer notes)",
     "(Ask about B)",
     "(Thresholds)",
@@ -196,7 +196,7 @@ it("the pdf has the points, time and timeline charts", () => {
     "(of 3:45)",
     "(time out)",
     "(2:15)",
-    "(Attempt timeline)",
+    "(Activity during the assessment)",
     "(away 0:30)",
     "(away 1:20)",
     "(0:00)",
@@ -208,6 +208,42 @@ it("the pdf has the points, time and timeline charts", () => {
   }
   expect(pdf.indexOf("(Charts)")).toBeGreaterThan(pdf.indexOf("(Thresholds)"));
   expect(pdf.indexOf("(Charts)")).toBeLessThan(pdf.indexOf("(Sections)"));
+  // Letters on the bar, names under it, and the timeline in fixed green whatever the brand (#0b57d0 here).
+  expect(pdf).toContain("(Reading)");
+  expect(pdf).toContain("(1:30) Tj");
+  expect(pdf).toContain("0.51 0.79 0.58 rg");
+  expect(pdf.indexOf("(Activity during the assessment)")).toBeGreaterThan(pdf.indexOf("(Charts)"));
+  expect(pdf.indexOf("(Activity during the assessment)")).toBeLessThan(pdf.indexOf("(Sections)"));
+});
+
+it("the pdf lists the page closed, copy and paste like the evaluation page", () => {
+  const pdf = source(
+    detail({
+      events: [
+        { t: start + 30_000, k: "copy", s: 0 },
+        { t: start + 60_000, k: "leave", s: 0 },
+        { t: start + 60_300, k: "close", s: 0 },
+        { t: start + 150_000, k: "reopen", s: 0 },
+        { t: start + 200_000, k: "paste", s: 0 },
+      ],
+    }),
+  );
+  for (const s of [
+    "(The candidate closed the page 1 time \\(1:30 until it was opened again\\), copied 1 time, pasted 1 time.)",
+    "(closed 1:30)",
+    "(copy)",
+    "(paste)",
+    "(Page closed)",
+    "(Copied or pasted text)",
+    "(Closed or reloaded the page)",
+    "(Opened the test again)",
+    "( after 1:30 \xb7 section A)",
+    "(Copied text)",
+  ]) {
+    expect(pdf).toContain(s);
+  }
+  expect(pdf).not.toContain("(Away from the page)");
+  expect(pdf).not.toContain("(Left the page)");
 });
 
 it("the timeline is left out when the attempt used no time", () => {
@@ -215,6 +251,6 @@ it("the timeline is left out when the attempt used no time", () => {
   const pdf = source(detail({ events: [], clock: { ...base.clock, submittedAt: start, sectionTimes: {}, timedOut: [] } }));
   expect(pdf).toContain("(Points by section)");
   expect(pdf).toContain("(Time used of the limit)");
-  expect(pdf).not.toContain("(Attempt timeline)");
   expect(pdf).not.toContain("(Section in progress)");
+  expect(pdf).toContain("(The candidate stayed on the page the whole time.)");
 });

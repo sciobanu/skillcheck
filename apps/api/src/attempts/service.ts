@@ -11,6 +11,7 @@ import {
   startClock,
   submit,
   timeFactorOf,
+  type ActivityEvent,
   type AssessmentFile,
   type AttemptClock,
   type PublicIntro,
@@ -407,7 +408,7 @@ const MAX_EVENTS = 400;
 export async function addEvents(
   app: FastifyInstance,
   token: string,
-  events: { t: number; k: "leave" | "return" | "copy" | "paste" }[],
+  events: ActivityEvent[],
 ): Promise<void> {
   await withAttempt(app, token, async (tx, row, now) => {
     if (row.status !== "in_progress") return;

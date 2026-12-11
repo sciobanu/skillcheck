@@ -8,7 +8,7 @@ import { DEFAULT_BRAND, palette } from "../../theme/palette";
 import { dur } from "../take/format";
 import { slug } from "../projects/download";
 import { pct as share, timelineData } from "./Charts";
-import { DECISION_LABEL, RESULT_LABEL, activityText, dt, extraTime, percent, type Result } from "./labels";
+import { DECISION_LABEL, RESULT_LABEL, activityText, anyActivity, dt, eventLines, extraTime, percent, type Result } from "./labels";
 
 export type PdfBrand = { name: string; color: string; logo: { dataUrl: string; width: number; height: number } | null };
 type Rgb = [number, number, number];
@@ -81,6 +81,25 @@ export function buildEvaluationPdf(
     fill: rgb(pal.sc[0]),
     line: [196, 199, 197] as Rgb,
     code: [244, 245, 247] as Rgb,
+  };
+  /** The attempt timeline's fixed colours, as on the evaluation page: green sections, red time away. */
+  const TL = {
+    sec: [129, 201, 149] as Rgb,
+    onSec: [11, 61, 27] as Rgb,
+    away: [197, 34, 31] as Rgb,
+    clip: [60, 64, 67] as Rgb,
+  };
+  /** White diagonal stripes over a filled rectangle (the page closed). */
+  const stripes = (x: number, top: number, w: number, h: number) => {
+    doc.setDrawColor(255, 255, 255);
+    doc.setLineWidth(0.35);
+    for (let k = x - h; k < x + w; k += 1.4) {
+      // The line from (k, top + h) to (k + h, top), cut to the rectangle.
+      const x0 = Math.max(k, x);
+      const x1 = Math.min(k + h, x + w);
+      if (x1 <= x0) continue;
+      doc.line(x0, top + h - (x0 - k), x1, top + h - (x1 - k));
+    }
   };
   const LV: Record<CheckLevel, [Rgb, string]> = { ok: [C.ok, "PASS"], fail: [C.fail, "FAIL"], warn: [C.warn, "WARN"], info: [C.mut, "INFO"] };
   const RC: Record<Result, Rgb> = { ok: C.ok, warn: C.warn, fail: C.fail };
@@ -201,7 +220,6 @@ export function buildEvaluationPdf(
   };
   for (const f of d.fields) kv(f.title, f.value);
   kv("Submitted", `${dt(c.submittedAt)} (started ${dt(c.startedAt)})`);
-  kv("Activity", activityText(activitySummary(d.events, c.submittedAt ?? c.startedAt)));
   if (rv?.note) kv("Reviewer notes", rv.note);
   y += 2;
 
@@ -318,55 +336,100 @@ export function buildEvaluationPdf(
   }
   y = ctop + capH + Math.max(g.sections.length * pRow, d.drawn.sections.length * tRow) + 3;
 
+  // Activity during the assessment, as on the evaluation page. The timeline colours are fixed, whatever the brand.
+  const act = activitySummary(d.events, c.submittedAt ?? c.startedAt);
+  // The heading, the summary and the timeline start on the same page.
+  ensure(timelineData(d) ? 75 : 30);
+  head("Activity during the assessment");
+  para(anyActivity(act) ? `The candidate ${activityText(act)}.` : "The candidate stayed on the page the whole time.", 10, "normal", C.ink, 1.5);
+  const late = d.offlineLateAnswers ?? 0;
+  if (late > 0) {
+    para(
+      `${late === 1 ? "1 answer was" : `${late} answers were`} received after time, allowed because the candidate's page reported a lost connection.`,
+      9,
+      "normal",
+      C.mut,
+      1.5,
+    );
+  }
   const tl = timelineData(d);
   if (tl) {
-    const { segs, away, total, ticks } = tl;
+    const { segs, away, closed, marks, total, ticks } = tl;
     const X = (t: number) => M + (CW * share(t, total)) / 100;
-    // Away labels sit above the bar, lifted a row when they would run into the previous one.
-    font(7, "bold");
-    let prev: { left: number; w: number; row: number } | null = null;
-    const awayLbl = away.map((a) => {
-      const t = `away ${dur(a.to - a.from)}`;
-      const w = doc.getTextWidth(t);
-      const left = Math.min(Math.max(X((a.from + a.to) / 2) - w / 2, M), W - M - w);
-      const row = prev && prev.row === 0 && left < prev.left + prev.w + 1.5 ? 1 : 0;
-      prev = { left, w, row };
-      return { a, t, left, row };
-    });
-    const rows = awayLbl.length ? 1 + Math.max(...awayLbl.map((l) => l.row)) : 0;
     const TLH = 7;
-    ensure(capH + rows * 3.2 + TLH + 6 + 6);
-    font(9.5, "bold");
-    col(C.ink);
-    doc.text("Attempt timeline", M, y + 3.4);
-    font(7);
-    col(C.mut);
-    doc.text(tx(`The ${dur(total)} attempt: sections end to end, with the periods away from the page.`), M, y + 7.2);
-    y += 9.5 + rows * 3.2;
+    const ROW = 3.2;
+    const TAG = 4.2;
+    // Labels above (time away, closed) and tags below (copy, paste) move to a second row when they would collide.
+    const rowsOf = <T,>(items: T[], text: (i: T) => string, centre: (i: T) => number, pad: number) => {
+      let prev: { left: number; w: number; row: number } | null = null;
+      return items.map((i) => {
+        const t = text(i);
+        const w = doc.getTextWidth(t) + pad;
+        const left = Math.min(Math.max(centre(i) - w / 2, M), W - M - w);
+        const row: number = prev && prev.row === 0 && left < prev.left + prev.w + 1.5 ? 1 : 0;
+        prev = { left, w, row };
+        return { i, t, w, left, row };
+      });
+    };
+    const periods = [...away.map((p) => ({ ...p, closed: false })), ...closed.map((p) => ({ ...p, closed: true }))].sort(
+      (a, b) => a.from - b.from,
+    );
+    font(7, "bold");
+    const tops = rowsOf(periods, (p) => `${p.closed ? "closed" : "away"} ${dur(p.to - p.from)}`, (p) => X((p.from + p.to) / 2), 0);
+    font(6.5, "bold");
+    const bottoms = rowsOf(marks, (m) => m.k, (m) => X(m.t), 2.4);
+    const upRows = tops.length ? 1 + Math.max(...tops.map((l) => l.row)) : 0;
+    const downRows = bottoms.length ? 1 + Math.max(...bottoms.map((l) => l.row)) : 0;
+    const names = d.drawn.sections;
+    const nameRows = Math.ceil(names.length / 2);
+    ensure(3 + upRows * ROW + TLH + 2 + downRows * TAG + 6.5 + 6 + 3 + Math.min(nameRows, 4) * lh(8.5));
+    y += 3 + upRows * ROW;
     const by = y;
-    bar(M, by, CW, TLH, C.fill);
+
+    // Sections: letters on green, a white gap between them.
     for (const s of segs) {
       const sx = X(s.from);
       const sw = X(s.to) - sx;
-      bar(sx, by, sw, TLH, C.pr);
-      doc.setDrawColor(255, 255, 255);
-      doc.setLineWidth(0.5);
-      if (s.from > 0) doc.line(sx, by, sx, by + TLH);
-      if (sw > 6) {
+      bar(sx, by, sw, TLH, TL.sec);
+      if (s.from > 0) {
+        doc.setDrawColor(255, 255, 255);
+        doc.setLineWidth(0.5);
+        doc.line(sx, by, sx, by + TLH);
+      }
+      if (sw > 3) {
         font(7.5, "bold");
-        doc.setTextColor(255, 255, 255);
-        doc.text(fit(`${s.id} · ${s.title}`, sw - 3), sx + 1.5, by + TLH / 2 + 1.2);
+        col(TL.onSec);
+        doc.text(tx(s.id), sx + sw / 2, by + TLH / 2 + 1.2, { align: "center" });
       }
     }
-    for (const l of awayLbl) {
-      const ax = X(l.a.from);
-      doc.setFillColor(...C.warn);
-      doc.rect(ax, by - 0.6, Math.max(X(l.a.to) - ax, 0.6), TLH + 1.2, "F");
+    // Time away (red) and closed (red with white stripes), taller than the bar, with a white edge.
+    for (const l of tops) {
+      const p = l.i;
+      const ax = X(p.from);
+      const aw = Math.max(X(p.to) - ax, 0.8);
+      doc.setFillColor(255, 255, 255);
+      doc.rect(ax - 0.4, by - 1.2, aw + 0.8, TLH + 2.4, "F");
+      doc.setFillColor(...TL.away);
+      doc.rect(ax, by - 0.8, aw, TLH + 1.6, "F");
+      if (p.closed) stripes(ax, by - 0.8, aw, TLH + 1.6);
       font(7, "bold");
-      col(C.warn);
-      doc.text(l.t, l.left, by - 1.3 - l.row * 3.2);
+      col(TL.away);
+      doc.text(l.t, l.left, by - 1.8 - l.row * ROW);
     }
-    y = by + TLH;
+    // Copy and paste: a dark line through the bar and a tag under it.
+    for (const l of bottoms) {
+      const mx = X(l.i.t);
+      doc.setDrawColor(...TL.clip);
+      doc.setLineWidth(0.5);
+      doc.line(mx, by - 0.6, mx, by + TLH + 1.6 + l.row * TAG);
+      const ty = by + TLH + 1.6 + l.row * TAG;
+      doc.setFillColor(...TL.clip);
+      doc.roundedRect(l.left, ty, l.w, 3.4, 0.6, 0.6, "F");
+      font(6.5, "bold");
+      doc.setTextColor(255, 255, 255);
+      doc.text(l.t, l.left + 1.2, ty + 2.5);
+    }
+    y = by + TLH + (downRows ? 1.6 + downRows * TAG : 0);
     font(6.5);
     col(C.mut);
     doc.setDrawColor(...C.line);
@@ -379,20 +442,97 @@ export function buildEvaluationPdf(
       doc.text(lbl, Math.min(Math.max(tx0 - lw / 2, M), W - M - lw), y + 3.8);
     }
     y += 6.5;
+
+    // Keys, only for what happened.
     let lx = M;
-    for (const [sw, t] of [
-      [C.pr, "Section in progress"],
-      [C.warn, "Away from the page"],
-    ] as [Rgb, string][]) {
-      doc.setFillColor(...sw);
-      doc.rect(lx, y + 0.2, 3, 2.6, "F");
+    const key = (t: string, draw: (x: number) => void) => {
+      draw(lx);
       font(7.5);
       col(C.mut);
       doc.text(t, lx + 4.5, y + 2.5);
       lx += 4.5 + doc.getTextWidth(t) + 6;
+    };
+    key("Section in progress", (x) => {
+      doc.setFillColor(...TL.sec);
+      doc.rect(x, y + 0.2, 3, 2.6, "F");
+    });
+    if (away.length) {
+      key("Away from the page", (x) => {
+        doc.setFillColor(...TL.away);
+        doc.rect(x, y + 0.2, 3, 2.6, "F");
+      });
+    }
+    if (closed.length) {
+      key("Page closed", (x) => {
+        doc.setFillColor(...TL.away);
+        doc.rect(x, y + 0.2, 3, 2.6, "F");
+        stripes(x, y + 0.2, 3, 2.6);
+      });
+    }
+    if (marks.length) {
+      key("Copied or pasted text", (x) => {
+        doc.setFillColor(...TL.clip);
+        doc.rect(x + 1, y + 0.2, 0.8, 2.6, "F");
+      });
     }
     y += 6;
+
+    // The section names, two columns, letters as on the bar.
+    doc.setDrawColor(...C.line);
+    doc.setLineWidth(0.2);
+    doc.line(M, y, W - M, y);
+    y += 2.5;
+    const colW = CW / 2;
+    for (let r = 0; r < nameRows; r++) {
+      ensure(lh(8.5) + 0.5);
+      for (let k = 0; k < 2; k++) {
+        const s = names[r * 2 + k];
+        if (!s) continue;
+        const x = M + k * colW;
+        doc.setFillColor(...TL.sec);
+        doc.roundedRect(x, y + 0.1, 3.6, 3.6, 0.6, 0.6, "F");
+        font(7, "bold");
+        col(TL.onSec);
+        doc.text(tx(s.id), x + 1.8, y + 2.7, { align: "center" });
+        font(8.5);
+        col(C.ink);
+        doc.text(fit(s.title, colW - 8), x + 5.5, y + 2.9);
+      }
+      y += lh(8.5) + 0.5;
+    }
   }
+
+  // The events, as listed on the page; closing and reopening in red.
+  const evs = eventLines(d);
+  if (evs.length) {
+    y += 2;
+    doc.setDrawColor(...C.line);
+    doc.setLineWidth(0.2);
+    doc.line(M, y, W - M, y);
+    y += 2.5;
+    for (const l of evs) {
+      ensure(lh(8.5));
+      font(8.5);
+      col(C.mut);
+      doc.text(l.at, M, y + 2.9);
+      font(8.5, l.incident ? "bold" : "normal");
+      col(l.incident ? TL.away : C.ink);
+      const label = tx(l.label);
+      doc.text(label, M + 14, y + 2.9);
+      const lw = doc.getTextWidth(label);
+      font(8.5);
+      col(C.ink);
+      doc.text(fit(l.rest, CW - 14 - lw), M + 14 + lw, y + 2.9);
+      y += lh(8.5);
+    }
+  }
+  y += 2;
+  para(
+    "Candidates are told this is recorded. It is what the candidate's browser reported, so treat it as an indication, not proof. Leaving can have innocent reasons, such as a notification or a dropped connection: ask before drawing conclusions.",
+    8,
+    "normal",
+    C.mut,
+  );
 
   head("Sections");
   const cols: [string, number, "left" | "right"][] = [

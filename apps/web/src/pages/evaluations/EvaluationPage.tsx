@@ -15,12 +15,11 @@ import { useMe } from "../../shell/useMe";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { dur } from "../take/format";
 import { ResultChip } from "./EvaluationsTab";
-import { DECISION_CHIP, DECISION_LABEL, activityText, dt, extraTime, percent } from "./labels";
+import { DECISION_CHIP, DECISION_LABEL, activityText, anyActivity, dt, eventLines, extraTime, percent } from "./labels";
 import { Icon, type IconName } from "../../ui/Icon";
 import { AttemptTimeline, ResultCharts } from "./Charts";
 
 const CHECK_ICON: Record<CheckLevel, IconName> = { ok: "check_circle", warn: "warning", fail: "cancel", info: "info" };
-const EVENT_LABEL = { leave: "Left the page", return: "Came back", copy: "Copied text", paste: "Pasted text" } as const;
 const MINUTE = 60_000;
 
 const initials = (name: string) =>
@@ -87,7 +86,8 @@ function DecisionForm({ attemptId, review, onSaved }: { attemptId: string; revie
 
 function Activity({ e }: { e: EvaluationDetail & { grade: NonNullable<EvaluationDetail["grade"]> } }) {
   const act = activitySummary(e.events, e.clock.submittedAt ?? e.clock.startedAt);
-  const moved = act.leaves || act.copies || act.pastes;
+  const moved = anyActivity(act);
+  const lines = eventLines(e);
   return (
     <div className="card">
       <h2>Activity during the assessment</h2>
@@ -101,17 +101,14 @@ function Activity({ e }: { e: EvaluationDetail & { grade: NonNullable<Evaluation
         </p>
       )}
       <AttemptTimeline e={e} />
-      {e.events.length > 0 && (
+      {lines.length > 0 && (
         <ul className="evlist">
-          {e.events.map((ev, i) => {
-            const section = e.drawn.sections[ev.s];
-            return (
-              <li key={i}>
-                <time>{dur(ev.t - e.clock.startedAt)}</time>
-                <span>{EVENT_LABEL[ev.k]}{section ? ` · section ${section.id}` : ""}</span>
-              </li>
-            );
-          })}
+          {lines.map((l, i) => (
+            <li key={i}>
+              <time>{l.at}</time>
+              <span>{l.incident ? <b className="ev-inc">{l.label}</b> : l.label}{l.rest}</span>
+            </li>
+          ))}
         </ul>
       )}
       <p className="muted small" style={{ marginTop: 8 }}>

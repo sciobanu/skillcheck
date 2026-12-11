@@ -2,6 +2,19 @@ import { useEffect, useRef } from "react";
 import type { ActivityEvent } from "../../api";
 
 const MAX_EVENTS = 400;
+
+/** Links whose attempt this page load started. Opening the test of any other running attempt is a reopen. */
+const startedHere = new Set<string>();
+const reopenLogged = new Set<string>();
+/** Called when this page starts the attempt of `token`, so its test page doesn't count as a reopen. */
+export const markStarted = (token: string) => void startedHere.add(token);
+/** The key `useActivity` logs a `reopen` for: the token, unless this page load started that attempt. */
+export const reopenKeyFor = (token: string): string | null => (startedHere.has(token) ? null : token);
+/** Forgets what this page load started and reopened, as a new page load would (for tests). */
+export const forgetPageLoad = () => {
+  startedHere.clear();
+  reopenLogged.clear();
+};
 const BATCH = 50;
 const SEND_EVERY_MS = 3000;
 
@@ -11,15 +24,18 @@ const SEND_EVERY_MS = 3000;
  * and at most 400 events are kept per page. Events are sent in batches every few seconds and when the page is hidden,
  * always with `keepalive` (batches are small) so a batch still arrives when the tab closes while it is on its way.
  * Hiding the page sends at once, even while a timed send is still on its way.
+ * Unloading the page (closed, reloaded, browser quit; not a page kept in the back/forward cache) logs a `close`.
+ * With a `reopenKey` (the test opened for an attempt started on another page load), a `reopen` is logged once.
  */
 export function useActivity(
   enabled: boolean,
   send: (events: ActivityEvent[], init?: { keepalive?: boolean }) => Promise<void>,
   now: () => number,
+  reopenKey: string | null = null,
 ) {
   const r = useRef({ buffer: [] as ActivityEvent[], last: null as ActivityEvent["k"] | null, count: 0, sending: 0 });
-  const io = useRef({ send, now });
-  io.current = { send, now };
+  const io = useRef({ send, now, reopenKey });
+  io.current = { send, now, reopenKey };
 
   useEffect(() => {
     if (!enabled) return;
@@ -40,6 +56,7 @@ export function useActivity(
     const log = (k: ActivityEvent["k"]) => {
       if (k === "leave" && s.last === "leave") return;
       if (k === "return" && s.last !== "leave") return;
+      if (k === "close" && s.last === "close") return;
       if (s.count >= MAX_EVENTS) return;
       s.count++;
       s.last = k;
@@ -54,7 +71,15 @@ export function useActivity(
     const onFocus = () => log("return");
     const onCopy = () => log("copy");
     const onPaste = () => log("paste");
-    const onHide = () => void flush(true);
+    const onHide = (e: PageTransitionEvent) => {
+      if (!e.persisted) log("close");
+      void flush(true);
+    };
+    const key = io.current.reopenKey;
+    if (key && !reopenLogged.has(key)) {
+      reopenLogged.add(key);
+      log("reopen");
+    }
 
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", onBlur);

@@ -66,7 +66,7 @@ export function registerAttemptRoutes(app: FastifyInstance): void {
         params,
         body: z.object({
           events: z
-            .array(z.object({ t: z.number(), k: z.enum(["leave", "return", "copy", "paste"]) }))
+            .array(z.object({ t: z.number(), k: z.enum(["leave", "return", "copy", "paste", "close", "reopen"]) }))
             .min(1)
             .max(50),
         }),

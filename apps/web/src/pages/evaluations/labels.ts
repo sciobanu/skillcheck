@@ -1,5 +1,5 @@
-import type { ActivitySummary } from "@skillcheck/engine";
-import type { Decision } from "../../api";
+import { activityLog, type ActivitySummary } from "@skillcheck/engine";
+import type { Decision, EvaluationDetail } from "../../api";
 import { dur, plural } from "../take/format";
 import type { IconName } from "../../ui/Icon";
 
@@ -27,14 +27,46 @@ export const dt = (t: number | null): string =>
     ? "—"
     : new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-/** The prototype's `actText`. */
+/** Whether the candidate did anything worth reporting: left or closed the page, copied or pasted. */
+export const anyActivity = (s: ActivitySummary): boolean => Boolean(s.leaves || s.closes || s.copies || s.pastes);
+
+/** The prototype's `actText`, with closing the page. */
 export const activityText = (s: ActivitySummary): string =>
-  s.leaves || s.copies || s.pastes
+  anyActivity(s)
     ? [
         s.leaves ? `left the page ${plural(s.leaves, "time")} (${dur(s.awayMs)} away)` : "",
+        s.closes ? `closed the page ${plural(s.closes, "time")} (${dur(s.closedMs)} until it was opened again)` : "",
         s.copies ? `copied ${plural(s.copies, "time")}` : "",
         s.pastes ? `pasted ${plural(s.pastes, "time")}` : "",
       ]
         .filter(Boolean)
         .join(", ")
     : "stayed on the page";
+
+/** One line of the event list: `label` is red when `incident` (closing or reopening the page). */
+export type EventLine = { at: string; label: string; rest: string; incident: boolean };
+
+/** The recorded events as listed under the timeline, with the time away a return (or reopen) ends. */
+export function eventLines(e: Pick<EvaluationDetail, "events" | "clock" | "drawn">): EventLine[] {
+  const end = e.clock.submittedAt ?? e.clock.startedAt;
+  return activityLog(e.events, end).lines.map((ev) => {
+    const section = e.drawn.sections[ev.s];
+    const where = section ? ` · section ${section.id}` : "";
+    const after = ev.after !== undefined ? ` after ${dur(ev.after)}` : "";
+    const at = dur(ev.t - e.clock.startedAt);
+    switch (ev.k) {
+      case "leave":
+        return { at, label: "Left the page", rest: where, incident: false };
+      case "return":
+        return { at, label: `Came back${after}`, rest: where, incident: false };
+      case "copy":
+        return { at, label: "Copied text", rest: where, incident: false };
+      case "paste":
+        return { at, label: "Pasted text", rest: where, incident: false };
+      case "close":
+        return { at, label: "Closed or reloaded the page", rest: where, incident: true };
+      case "reopen":
+        return { at, label: "Opened the test again", rest: after + where, incident: true };
+    }
+  });
+}

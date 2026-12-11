@@ -167,7 +167,8 @@ it("timeline orders sections and marks leave/return pairs", async () => {
   const fig = await screen.findByRole("figure", { name: /^Timeline of the 6:00 attempt/ });
   expect(fig).toHaveAccessibleName(/section A from 0:00 to 3:45, section B from 3:45 to 6:00; away from the page 1:00 to 1:30/);
   const segs = [...fig.querySelectorAll<HTMLElement>(".tl-seg")];
-  expect(segs.map((s) => s.title)).toEqual(["Section A · 0:00–3:45", "Section B · 3:45–6:00"]);
+  expect(segs.map((s) => s.title)).toEqual(["Section A · Reading · 0:00–3:45", "Section B · Design · 3:45–6:00"]);
+  expect(segs.map((s) => s.textContent)).toEqual(["A", "B"]);
   expect(segs[0]!.style.left).toBe("0%");
   const away = within(fig).getByTitle("Away 1:00–1:30 (0:30)");
   expect(parseFloat(away.style.left)).toBeCloseTo(16.667, 2);
@@ -175,6 +176,42 @@ it("timeline orders sections and marks leave/return pairs", async () => {
   expect(within(fig).getByText("Section in progress")).toBeVisible();
   expect(within(fig).getByText("Away from the page")).toBeVisible();
   expect(within(fig).getAllByTitle(/^Away /)).toHaveLength(1);
+  // Only the keys for what happened.
+  expect(within(fig).queryByText("Page closed")).toBeNull();
+  // The sample attempt pasted once.
+  expect(within(fig).getByText("Copied or pasted text")).toBeVisible();
+  expect(within(within(fig).getByRole("list", { name: "Sections" })).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    "AReading",
+    "BDesign",
+  ]);
+});
+
+it("timeline shows the page closed until it was opened again, and copy and paste marks", async () => {
+  setup(
+    detail({
+      events: [
+        { t: start + 30_000, k: "copy", s: 0 },
+        { t: start + 60_000, k: "leave", s: 0 },
+        { t: start + 60_300, k: "close", s: 0 },
+        { t: start + 150_000, k: "reopen", s: 0 },
+        { t: start + 200_000, k: "paste", s: 0 },
+      ],
+    }),
+  );
+  const fig = await screen.findByRole("figure", { name: /^Timeline/ });
+  expect(fig).toHaveAccessibleName(/page closed 1:00 to 2:30; copied text at 0:30, pasted text at 3:20/);
+  const closed = within(fig).getByTitle("Page closed 1:00–2:30 (1:30)");
+  expect(closed).toHaveClass("tl-closed");
+  expect(within(fig).getByText("closed 1:30")).toBeVisible();
+  // The leave just before the close is part of it.
+  expect(within(fig).queryAllByTitle(/^Away /)).toHaveLength(0);
+  expect(within(fig).getByTitle("Copied text at 0:30")).toBeVisible();
+  expect(within(fig).getByTitle("Pasted text at 3:20")).toBeVisible();
+  expect(within(fig).getByText("copy")).toBeVisible();
+  expect(within(fig).getByText("paste")).toBeVisible();
+  expect(within(fig).getByText("Page closed")).toBeVisible();
+  expect(within(fig).getByText("Copied or pasted text")).toBeVisible();
+  expect(within(fig).queryByText("Away from the page")).toBeNull();
 });
 
 it("an open leave at submit runs to the end", async () => {

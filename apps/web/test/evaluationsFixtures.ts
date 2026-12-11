@@ -39,7 +39,7 @@ export const submitted = (
     startedAt: at(startH),
     submittedAt: at(startH, 6),
     timeSpentMs: 6 * 60_000,
-    activity: { leaves: 0, awayMs: 0, copies: 0, pastes: 0 },
+    activity: { leaves: 0, awayMs: 0, copies: 0, pastes: 0, closes: 0, closedMs: 0 },
     ...rest,
   });
 };
@@ -54,7 +54,7 @@ export const view = (): EvaluationsView => ({
       total: 8,
       startH: 9,
       review: { decision: "advance", note: "Strong", decidedBy: "Ada Owner", decidedAt: at(12) },
-      activity: { leaves: 2, awayMs: 45_000, copies: 0, pastes: 1 },
+      activity: { leaves: 2, awayMs: 45_000, copies: 0, pastes: 1, closes: 0, closedMs: 0 },
     }),
     submitted({
       invitationId: "i2",

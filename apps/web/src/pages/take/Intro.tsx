@@ -6,6 +6,7 @@ import { ApiError, beginAttempt, type TakeView } from "../../api";
 import { FormError } from "../AuthCard";
 import { Hero } from "./Hero";
 import { minutes, plural } from "./format";
+import { markStarted } from "./activity";
 import { forgetStored } from "./useAttempt";
 import { Icon } from "../../ui/Icon";
 import { PoweredBy } from "../../ui/PoweredBy";
@@ -34,6 +35,7 @@ export function Intro({ token, take, preview }: Props) {
     mutationFn: () => beginAttempt(token, { fields: values, consent: true }),
     onSuccess: () => {
       forgetStored(token); // a retake on this link never shows or sends the earlier attempt's answers
+      markStarted(token); // its test page is the first opening, not a reopen
       qc.removeQueries({ queryKey: ["take", token] });
       navigate(`/a/${encodeURIComponent(token)}/test`);
     },
