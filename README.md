@@ -274,7 +274,7 @@ gcloud storage buckets update gs://my-project-skillcheck-state --versioning
 
 The bucket holds the Terraform state; it stays private and versioned.
 
-Choose an SMTP email provider (Brevo, for example), verify the sending address or domain there, and note its SMTP URL and the sender address. The sender address becomes `SKILLCHECK_MAIL_FROM`. For a first test you can use a Gmail account with an app password instead; that is for testing only, until you have a real provider and your own domain.
+Choose an SMTP email provider (Brevo, for example), verify the sending address or domain there, and note its SMTP URL and the sender address. With Resend, verify the domain (its DKIM and `send` records go next to any existing mail records, which keep working), create an API key with sending access, and use `smtps://resend:<API key>@smtp.resend.com:465` as the SMTP URL. The sender address becomes `SKILLCHECK_MAIL_FROM`. For a first test you can use a Gmail account with an app password instead; that is for testing only, until you have a real provider and your own domain.
 
 #### Sending from Microsoft 365 (Exchange Online)
 
