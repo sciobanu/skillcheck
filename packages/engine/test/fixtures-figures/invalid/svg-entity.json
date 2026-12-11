@@ -1,0 +1,124 @@
+{
+  "schemaVersion": "1.0",
+  "title": "NEMT Dispatcher - Graphics Test",
+  "description": "4 minutes, one section. Work alone, without AI tools or outside help. Blank paper permitted.",
+  "isQuiz": true,
+  "releaseGrades": "MANUAL_AFTER_REVIEW",
+  "shuffleQuestions": false,
+  "shuffleOptions": true,
+  "totalTimeMinutes": 4,
+  "totalPoints": 4,
+  "candidateFields": [
+    {
+      "title": "Candidate name",
+      "type": "TEXT",
+      "required": true
+    }
+  ],
+  "sections": [
+    {
+      "id": "A",
+      "title": "Reading charts and maps",
+      "timeLimitMinutes": 4,
+      "questions": [
+        {
+          "id": "A1",
+          "title": "Look at the chart above. On which day were the most booked trips not completed?",
+          "type": "RADIO",
+          "required": true,
+          "figure": {
+            "type": "chart",
+            "chart": "bar",
+            "title": "Trips per day, week 49",
+            "unit": "trips",
+            "labels": [
+              "Mon",
+              "Tue",
+              "Wed",
+              "Thu",
+              "Fri"
+            ],
+            "series": [
+              {
+                "name": "Booked",
+                "values": [
+                  42,
+                  38,
+                  51,
+                  47,
+                  35
+                ]
+              },
+              {
+                "name": "Completed",
+                "values": [
+                  40,
+                  37,
+                  44,
+                  46,
+                  33
+                ]
+              }
+            ]
+          },
+          "options": [
+            "Mon",
+            "Tue",
+            "Wed",
+            "Thu",
+            "Fri"
+          ],
+          "correctAnswers": [
+            "Wed"
+          ],
+          "points": 1,
+          "answerExplanation": "Not completed: Mon 2, Tue 1, Wed 7, Thu 1, Fri 2"
+        },
+        {
+          "id": "A2",
+          "title": "Look at the map above. A driver at the depot must pick up a patient at Oak Clinic. Which route is the shortest?",
+          "type": "RADIO",
+          "required": true,
+          "figure": {
+            "type": "svg",
+            "alt": "A map with the depot, Pine Street, Elm Street and Oak Clinic, joined by roads marked with their length in miles.",
+            "svg": "<!DOCTYPE svg [<!ENTITY a \"b\">]><svg viewBox=\"0 0 10 10\"><text>&a;</text></svg>"
+          },
+          "options": [
+            "Through Pine Street",
+            "Through Elm Street",
+            "Both routes are the same length",
+            "Through Pine Street, then Elm Street"
+          ],
+          "correctAnswers": [
+            "Through Pine Street"
+          ],
+          "points": 1,
+          "answerExplanation": "Pine Street: 4 + 2 = 6 miles; Elm Street: 3 + 5 = 8 miles"
+        },
+        {
+          "id": "A3",
+          "title": "A patient calls to cancel a ride booked for tomorrow. Which of these should the dispatcher do? Select all that apply.",
+          "type": "CHECKBOX",
+          "required": true,
+          "options": [
+            "Cancel the trip in the system",
+            "Tell the assigned driver about the change",
+            "Keep the trip in case the patient changes their mind",
+            "Ask the patient to call the driver directly"
+          ],
+          "correctAnswers": [
+            "Cancel the trip in the system",
+            "Tell the assigned driver about the change"
+          ],
+          "points": 2,
+          "answerExplanation": "The trip is cancelled in the system and the driver is informed by dispatch"
+        }
+      ]
+    }
+  ],
+  "hrOnly": {
+    "provisionalMinimumTotal": 2,
+    "limitations": "Graphics test file, not for hiring decisions."
+  }
+}

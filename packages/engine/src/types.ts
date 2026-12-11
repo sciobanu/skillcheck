@@ -1,3 +1,5 @@
+import type { Figure } from './figure.js';
+
 export type QuestionType = 'RADIO' | 'CHECKBOX';
 
 export interface Question {
@@ -10,6 +12,7 @@ export interface Question {
   correctAnswers: string[];
   points: number;
   answerExplanation?: string;
+  figure?: Figure;
 }
 
 export interface Section {

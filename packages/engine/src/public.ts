@@ -1,7 +1,7 @@
 import type { AssessmentFile, CandidateField, Question, Section } from './types.js';
 
 /** What a candidate's browser may receive for one question: no answer keys or points. */
-export type PublicQuestion = Pick<Question, 'id' | 'title' | 'code' | 'type' | 'required' | 'options'>;
+export type PublicQuestion = Pick<Question, 'id' | 'title' | 'code' | 'type' | 'required' | 'options' | 'figure'>;
 
 /** One drawn section as the candidate sees it. `index` is 0-based; `count` is the number of sections. */
 export interface PublicSection {
@@ -26,6 +26,7 @@ export interface PublicIntro {
 function publicQuestion(q: Question): PublicQuestion {
   const out: PublicQuestion = { id: q.id, title: q.title, type: q.type, options: [...q.options] };
   if (q.code !== undefined) out.code = q.code;
+  if (q.figure !== undefined) out.figure = structuredClone(q.figure);
   if (q.required !== undefined) out.required = q.required;
   return out;
 }

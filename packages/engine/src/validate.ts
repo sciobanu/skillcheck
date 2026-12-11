@@ -1,3 +1,4 @@
+import { SVG_MAX_LENGTH, figureErrors } from './figure.js';
 import type { AssessmentFile } from './types.js';
 
 type Obj = Record<string, unknown>;
@@ -5,7 +6,7 @@ type Obj = Record<string, unknown>;
 const TOP = ['schemaVersion', 'title', 'description', 'isQuiz', 'releaseGrades', 'shuffleQuestions', 'shuffleOptions',
   'totalTimeMinutes', 'totalPoints', 'candidateFields', 'sections', 'hrOnly'];
 const SEC = ['id', 'title', 'description', 'timeLimitMinutes', 'pickQuestions', 'questions'];
-const QUE = ['id', 'title', 'code', 'type', 'required', 'options', 'correctAnswers', 'points', 'answerExplanation'];
+const QUE = ['id', 'title', 'code', 'type', 'required', 'options', 'correctAnswers', 'points', 'answerExplanation', 'figure'];
 const FLD = ['title', 'type', 'required'];
 const HR = ['provisionalMinimumTotal', 'minimumSectionPoints', 'requiredCorrectQuestionIds', 'concentrationComparison', 'limitations'];
 const CC = ['early', 'late', 'warningDeclinePoints'];
@@ -37,11 +38,14 @@ export const LIMITS = { sections: 50, questions: 500, options: 20, candidateFiel
 function tooBig(j: Obj): string[] {
   const e: string[] = [];
   let longest = 0;
-  const walk = (x: unknown, depth: number): void => {
+  let longestSvg = 0;
+  const walk = (x: unknown, depth: number, key = ''): void => {
     if (depth > 8) return;
-    if (typeof x === 'string') longest = Math.max(longest, x.length);
-    else if (Array.isArray(x)) for (const v of x) walk(v, depth + 1);
-    else if (isObj(x)) for (const v of Object.values(x)) walk(v, depth + 1);
+    if (typeof x === 'string') {
+      if (key === 'svg') longestSvg = Math.max(longestSvg, x.length);
+      else longest = Math.max(longest, x.length);
+    } else if (Array.isArray(x)) for (const v of x) walk(v, depth + 1);
+    else if (isObj(x)) for (const [k, v] of Object.entries(x)) walk(v, depth + 1, k);
   };
   const secs = Array.isArray(j.sections) ? j.sections : [];
   if (secs.length > LIMITS.sections) e.push(`The file has more than ${LIMITS.sections} sections.`);
@@ -69,6 +73,7 @@ function tooBig(j: Obj): string[] {
   if (e.length) return e.slice(0, 20);
   walk(j, 0);
   if (longest > LIMITS.textLength) e.push(`A text in the file is longer than ${LIMITS.textLength} characters.`);
+  if (longestSvg > SVG_MAX_LENGTH) e.push(`An SVG drawing (figure) in the file is longer than ${SVG_MAX_LENGTH} characters.`);
   return e;
 }
 
@@ -170,6 +175,7 @@ function check(j: unknown): string[] {
       if ('required' in q && typeof q.required !== 'boolean') e.push(`${qa}: "required" must be true or false.`);
       if ('code' in q && !txt(q.code)) e.push(`${qa}: "code" must be non-empty text.`);
       unprintable(q, ['title', 'code', 'answerExplanation'], qa);
+      if ('figure' in q) e.push(...figureErrors(q.figure, qa, printable));
     });
     if ('pickQuestions' in s) {
       const n = s.pickQuestions;
