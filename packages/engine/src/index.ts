@@ -12,3 +12,4 @@ export * from './summary.js';
 export * from './extra.js';
 export * from './activity.js';
 export * from './fields.js';
+export * from './text.js';

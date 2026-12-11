@@ -1,4 +1,4 @@
-import { assessmentSummary, candidateMaxPoints, sectionCandidatePoints, type Question } from "@skillcheck/engine";
+import { assessmentSummary, candidateMaxPoints, sectionCandidatePoints, type Question, preformatted } from "@skillcheck/engine";
 import type { ProjectDetail } from "../../api";
 import { downloadAssessment } from "./download";
 import { Icon } from "../../ui/Icon";
@@ -101,7 +101,7 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit?
                     )}
                   </div>
                   <p className="pre">{q.title}</p>
-                  {q.code && <pre className="code">{q.code}</pre>}
+                  {q.code && <pre className="code">{preformatted(q.code)}</pre>}
                   <ul className="opts">
                     {q.options.map((o) => (
                       <li key={o} className={q.correctAnswers.includes(o) ? "right" : undefined}>

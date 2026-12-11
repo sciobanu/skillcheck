@@ -108,7 +108,7 @@ Produce the JSON exactly as described here. If the user's wishes conflict with a
 - A single JSON object, UTF-8, valid JSON: double quotes only, no comments, no trailing commas, no `NaN` and no undefined values.
 - Use only the keys listed below. Any other key is an error.
 - Numbers are JSON numbers, not strings. Use whole numbers for points and minutes.
-- Text is plain text. Write line breaks as `\n`: they display as line breaks. No HTML and no Markdown.
+- Text is plain text. Write line breaks as `\n`: they display as line breaks. In the JSON file that is one backslash followed by `n`; never write `\\n`, which shows a backslash and an n instead of a new line. No HTML and no Markdown.
 - Use only letters from the Latin, Greek and Cyrillic alphabets (accented letters such as é, ș, ț, ł and ő are fine), digits and ordinary punctuation, including curly quotes, dashes, "…", "•" and "€". No emoji and no symbols such as ✓ ✗ → ← − ★, because the PDF report cannot print them.
 
 ## Top level

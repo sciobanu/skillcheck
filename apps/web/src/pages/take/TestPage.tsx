@@ -1,3 +1,4 @@
+import { preformatted } from "@skillcheck/engine";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
@@ -279,7 +280,7 @@ function Test({
                     <Icon name="flag" />
                   </button>
                 </legend>
-                {q.code && <pre className="code">{q.code}</pre>}
+                {q.code && <pre className="code">{preformatted(q.code)}</pre>}
                 {checkbox && <p className="ohint">Select all that apply.</p>}
                 {q.options.map((o, k) => (
                   <label key={o} className="opt">

@@ -1,4 +1,4 @@
-import { activitySummary, type CheckLevel } from "@skillcheck/engine";
+import { activitySummary, type CheckLevel, preformatted } from "@skillcheck/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -186,7 +186,7 @@ function Results({ e }: { e: EvaluationDetail & { grade: NonNullable<EvaluationD
                       <span className="pts">{r.points} / {r.max}</span>
                     </div>
                     {q && <p className="pre">{q.title}</p>}
-                    {q?.code && <pre className="code">{q.code}</pre>}
+                    {q?.code && <pre className="code">{preformatted(q.code)}</pre>}
                     <p><small>Answer</small> {r.given.length ? r.given.join("; ") : <i className="muted">No answer</i>}</p>
                     {!r.correct && q && <p><small>Correct</small> {q.correctAnswers.join("; ")}</p>}
                     {q?.answerExplanation && <p className="muted small">{q.answerExplanation}</p>}
