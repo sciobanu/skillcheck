@@ -5,8 +5,11 @@ test("sign-in page shows the brand panel headline and the form", async ({ page }
   await expect(page.getByText("Timed skill assessments")).toBeVisible();
   await expect(page.getByText("for the people you hire.")).toBeVisible();
   await expect(page.getByText("Free during early access")).toBeVisible();
+  await expect(page.getByText("Tailored tests with your favorite AI tool", { exact: true })).toBeVisible();
   await expect(page.getByText("The server keeps the time", { exact: true })).toBeVisible();
-  await expect(page.getByText("No card needed. Up to 25 candidates a month while Vettora is in early access.")).toBeVisible();
+  await expect(
+    page.getByText("No card needed. Up to 25 candidates a month while Vettora is in early access, plus other freebies for you along the way."),
+  ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();
 });
@@ -19,6 +22,16 @@ test("at 390 px the form is visible without scrolling past the brand panel", asy
   const email = await page.getByLabel("Email").boundingBox();
   expect(email).not.toBeNull();
   expect(email!.y + email!.height).toBeLessThanOrEqual(844);
+});
+
+test("at 820 px the brand panel shrinks to a header and the form shows first", async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1040 });
+  await page.goto("/signin");
+  await expect(page.getByRole("img", { name: "Vettora" })).toBeVisible();
+  await expect(page.getByText("Timed skill assessments")).toBeHidden();
+  const email = await page.getByLabel("Email").boundingBox();
+  expect(email).not.toBeNull();
+  expect(email!.y + email!.height).toBeLessThanOrEqual(1040);
 });
 
 test("at 1024 px the form sits to the right of the brand panel", async ({ page }) => {

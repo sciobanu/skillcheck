@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { confirmPasswordReset } from "../api";
-import { AuthCard, Field, FormError } from "./AuthCard";
+import { AuthCard, FormError, NewPassword } from "./AuthCard";
 
 export function ResetConfirm() {
   const token = useSearchParams()[0].get("token");
@@ -19,6 +19,8 @@ export function ResetConfirm() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // The repeated password must match (jsdom and old browsers don't stop the submit themselves).
+    if (!(e.currentTarget as HTMLFormElement).checkValidity()) return;
     if (token) m.mutate({ token, password });
   };
 
@@ -29,8 +31,7 @@ export function ResetConfirm() {
       ) : (
         <form onSubmit={submit}>
           <FormError message={m.error?.message} />
-          <Field label="New password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className="hint">At least 10 characters.</p>
+          <NewPassword label="New password" value={password} onChange={setPassword} />
           <button className="btn filled wide" type="submit" disabled={m.isPending}>Set password</button>
         </form>
       )}

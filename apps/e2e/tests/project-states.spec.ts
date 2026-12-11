@@ -36,11 +36,12 @@ test("an owner moves a project through its states from the All projects list", a
     await page.getByLabel("Company name").fill("States Hiring");
     await page.getByLabel("Your name").fill("Sam Owner");
     await page.getByLabel("Email").fill(OWNER);
-    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Repeat password").fill(PASSWORD);
     await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
     await page.getByRole("button", { name: "Create account" }).click();
     // Nothing but the confirm screen until the email is confirmed.
-    await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
     await page.goto(await verificationLink(request, OWNER));
     await page.getByRole("link", { name: "Continue" }).click();

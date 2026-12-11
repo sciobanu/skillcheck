@@ -108,7 +108,7 @@ const unverified = (): Me => ({
 it("an account whose email isn't confirmed sees only the confirm screen, not the app", async () => {
   setup("/app/projects", unverified);
 
-  expect(await screen.findByRole("heading", { name: "Confirm your email" })).toBeVisible();
+  expect(await screen.findByRole("heading", { name: "Check your inbox" })).toBeVisible();
   expect(screen.getByText("ada@example.com")).toBeVisible();
   expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Projects" })).toBeNull();
@@ -119,8 +119,19 @@ it("resends the verification link and shows a confirmation", async () => {
   const fetchMock = setup("/app/projects", unverified);
 
   await userEvent.click(await screen.findByRole("button", { name: "Send a new link" }));
-  expect(await screen.findByText("A new link is on its way.")).toBeVisible();
+  expect(await screen.findByText("A new link is on its way. It can take a minute to arrive.")).toBeVisible();
   expect(fetchMock).toHaveBeenCalledWith("/api/auth/verify/resend", expect.objectContaining({ method: "POST" }));
+  // Another link only after a minute: the button counts down.
+  expect(screen.getByRole("button", { name: "Send a new link (1:00)" })).toBeDisabled();
+});
+
+it("says so when the email isn't confirmed yet after \"I've confirmed my email\"", async () => {
+  setup("/app/projects", unverified);
+
+  await userEvent.click(await screen.findByRole("button", { name: "I've confirmed my email" }));
+  expect(
+    await screen.findByText("We don't see the confirmation yet. Go to your inbox, click the link in the newest email from Vettora, then try again."),
+  ).toBeVisible();
 });
 
 it("shows the server error when resending fails", async () => {

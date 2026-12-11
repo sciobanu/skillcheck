@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { acceptInvite, ApiError, getJoinPreview } from "../api";
-import { AuthCard, Field, FormError } from "./AuthCard";
+import { AuthCard, Field, FormError, NewPassword } from "./AuthCard";
 
 export function Join() {
   const token = useSearchParams()[0].get("token");
@@ -44,6 +44,8 @@ export function Join() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // The repeated password must match (jsdom and old browsers don't stop the submit themselves).
+    if (!(e.currentTarget as HTMLFormElement).checkValidity()) return;
     create.mutate({ name, password });
   };
 
@@ -79,8 +81,7 @@ export function Join() {
           <FormError message={create.error?.message} />
           <Field label="Email" type="email" readOnly value={p.email} />
           <Field label="Your name" autoComplete="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
-          <Field label="Password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className="hint">At least 10 characters. We'll email a link to confirm your address.</p>
+          <NewPassword hint="At least 10 characters. We'll email a link to confirm your address." value={password} onChange={setPassword} />
           <button className="btn filled wide" type="submit" disabled={create.isPending}>Join</button>
         </form>
       ) : needsSignIn ? (

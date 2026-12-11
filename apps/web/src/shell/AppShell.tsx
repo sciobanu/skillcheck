@@ -10,28 +10,78 @@ import { Icon } from "../ui/Icon";
 import { MenuButton, type MenuItem } from "../ui/MenuButton";
 
 /** Until the email address is confirmed, this replaces the whole app (the server refuses everything else too). */
+const RESEND_WAIT_S = 60;
+
+/** The only screen an account sees until its email address is confirmed (the server refuses everything else). */
 function ConfirmEmail({ email, onSignOut, signingOut }: { email: string; onSignOut: () => void; signingOut: boolean }) {
   const qc = useQueryClient();
-  const resend = useMutation({ mutationFn: resendVerification });
+  const [note, setNote] = useState<{ tone: "ok" | "info" | "warn"; text: string } | null>(null);
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+  const resend = useMutation({
+    mutationFn: resendVerification,
+    onSuccess: () => {
+      setNote({ tone: "ok", text: "A new link is on its way. It can take a minute to arrive." });
+      setWait(RESEND_WAIT_S);
+    },
+    onError: (e) =>
+      setNote({ tone: e instanceof ApiError && e.status === 429 ? "info" : "warn", text: e.message }),
+  });
+  const check = useMutation({
+    mutationFn: async () => {
+      await qc.refetchQueries({ queryKey: ["me"] });
+      return qc.getQueryData<{ user: { emailVerified: boolean } }>(["me"])?.user.emailVerified ?? false;
+    },
+    onSuccess: (confirmed) => {
+      if (!confirmed)
+        setNote({ tone: "warn", text: "We don't see the confirmation yet. Go to your inbox, click the link in the newest email from Vettora, then try again." });
+    },
+  });
+  const clock = `${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")}`;
   return (
-    <AuthCard title="Confirm your email">
-      <p>
-        We sent a link to <b>{email}</b>. Open it in this browser to start using Vettora.
-      </p>
-      <p className="muted small">Nothing arrived? Check your spam folder, or ask for a new link.</p>
-      <div className="row" style={{ flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-        <button className="btn filled" type="button" disabled={resend.isPending} onClick={() => resend.mutate()}>
-          Send a new link
-        </button>
-        <button className="btn text" type="button" onClick={() => void qc.invalidateQueries({ queryKey: ["me"] })}>
-          I've confirmed it
-        </button>
-        <button className="btn text" type="button" disabled={signingOut} onClick={onSignOut}>
-          Sign out
-        </button>
+    <AuthCard
+      title="Check your inbox"
+      badge={
+        <span className="confirm-badge" aria-hidden="true">
+          <Icon name="mail" size={28} />
+        </span>
+      }
+    >
+      <div className="confirm">
+        <div className="confirm-text">
+          <p>We sent a confirmation link to</p>
+          <p className="confirm-email">{email}</p>
+          <p>Go to your inbox and click the confirmation link to start using Vettora. The link works for 48 hours.</p>
+        </div>
+        {note && (
+          <p className={`confirm-note ${note.tone}`} role={note.tone === "warn" ? "alert" : "status"}>
+            <Icon name={note.tone === "ok" ? "check" : note.tone === "info" ? "info" : "error"} size={18} />
+            <span>{note.text}</span>
+          </p>
+        )}
+        <div className="confirm-actions">
+          <button className="btn filled wide" type="button" disabled={check.isPending} onClick={() => check.mutate()}>
+            I've confirmed my email
+          </button>
+          <button className="btn outlined wide" type="button" disabled={resend.isPending || wait > 0} onClick={() => resend.mutate()}>
+            {wait > 0 ? `Send a new link (${clock})` : "Send a new link"}
+          </button>
+        </div>
+        <div className="confirm-help">
+          <p>Nothing arrived? Look in your spam or promotions folder. The email comes from Vettora.</p>
+          <p>
+            Wrong address?{" "}
+            <button className="linkish" type="button" disabled={signingOut} onClick={onSignOut}>
+              Sign out
+            </button>{" "}
+            and sign up again with the right one.
+          </p>
+        </div>
       </div>
-      {resend.isSuccess && <p role="status">A new link is on its way.</p>}
-      {resend.error && <p className="alert" role="alert">{resend.error.message}</p>}
     </AuthCard>
   );
 }

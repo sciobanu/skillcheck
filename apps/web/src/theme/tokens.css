@@ -28,7 +28,7 @@ button,input,select,textarea{font-family:inherit}
 .link{border:0;background:none;color:var(--pr);font:500 14px Roboto,sans-serif;cursor:pointer;padding:8px 0;text-decoration:underline}
 .fab{display:inline-flex;align-items:center;gap:12px;height:56px;padding:0 20px 0 16px;border-radius:16px;border:0;background:var(--prc);color:var(--onprc);font:500 14px Roboto,sans-serif;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 1px 3px rgb(0 0 0/.2),0 4px 8px 3px rgb(0 0 0/.1);white-space:nowrap}
 @media(pointer:coarse){.btn{height:44px}.icon-btn{width:44px;height:44px}}
-.tf{display:grid;gap:6px;margin:0 0 16px}.tf>span,.tf>label{font:500 13px Roboto,sans-serif;color:var(--ink2)}.tf-hint{font-size:13px;color:var(--ink2)}
+.tf{display:grid;gap:6px;margin:0 0 16px}.tf>span,.tf>label{font:500 13px Roboto,sans-serif;color:var(--ink2)}.tf-hint{font-size:13px;color:var(--ink2)}.tf-hint.tf-error{color:var(--err)}
 .tf input:not([type=checkbox]):not([type=radio]):not([type=color]),.tf textarea,.tf select,.sel{font:16px Roboto,sans-serif;padding:13px 15px;border:1px solid var(--ol);border-radius:4px;background:transparent;color:var(--ink);width:100%}
 .tf textarea.mono{font:14px/1.5 'Roboto Mono',ui-monospace,monospace}
 .tf input:focus,.tf textarea:focus,.tf select:focus{outline:0;border:2px solid var(--pr);padding:12px 14px}
@@ -413,3 +413,16 @@ td.act,th.act{text-align:right;white-space:nowrap}
 @media(max-width:720px){.dh{grid-template-columns:1fr;padding:28px 24px}.dh-ring{justify-self:start}.rf{padding:28px 22px}.rf-steps{grid-template-columns:1fr}.rf-mail{flex-wrap:wrap}}
 .rail-logo a{display:block;border-radius:12px}.rail-logo a[aria-current=page]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px #7a35f0}
 .tb-logo{display:block;height:36px;max-width:220px;object-fit:contain}
+
+/* Confirm your email (AppShell) */
+.confirm{display:flex;flex-direction:column;gap:24px}.confirm p{margin:0}
+.confirm-badge{margin-bottom:20px;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#7a35f0,#087cfa)}
+.confirm-text{display:flex;flex-direction:column;gap:8px;line-height:1.5;color:var(--ink2)}
+.confirm-email{font-size:16px;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.confirm-note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.45}.confirm-note .ic{flex:none;margin-top:1px}
+.confirm-note.ok{background:light-dark(#e6f4ea,#0f3d1f);color:light-dark(#0d652d,#c4eed0)}
+.confirm-note.info{background:light-dark(#e8f0fe,#0f2a52);color:light-dark(#0842a0,#d3e3fd)}
+.confirm-note.warn{background:light-dark(#fef7e0,#4a3500);color:light-dark(#7a4f01,#ffe08a)}
+.confirm-actions{display:flex;flex-direction:column;gap:12px}.confirm-actions .btn{height:48px;border-radius:24px}
+.confirm-help{border-top:1px solid var(--olv,#e3e3e3);padding-top:16px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5;color:var(--ink2)}
+.linkish{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--pr);cursor:pointer}.linkish:hover{text-decoration:underline}

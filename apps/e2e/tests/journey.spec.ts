@@ -34,11 +34,12 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.getByLabel("Company name").fill("Acme Hiring");
     await page.getByLabel("Your name").fill("Ana Owner");
     await page.getByLabel("Email").fill(OWNER);
-    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
+    await page.getByLabel("Repeat password").fill(PASSWORD);
     await page.getByRole("checkbox", { name: "I accept the data-processing agreement on behalf of my company." }).check();
     await page.getByRole("button", { name: "Create account" }).click();
     // Nothing but the confirm screen until the email is confirmed.
-    await expect(page.getByRole("heading", { name: "Confirm your email" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Check your inbox" })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   });
 

@@ -1,8 +1,8 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { PoweredBy } from "../ui/PoweredBy";
-import { CONSENT_TITLE, HERO_FINE, HERO_HEADLINE, HERO_HEADLINE_GRADIENT, HERO_LEAD, HERO_PILL, KEEPS_TIME_TITLE, SAVED_TITLE } from "../brand/copy";
+import { AI_TITLE, AUTH_FINE, AUTH_LEAD, CONSENT_TITLE, HERO_HEADLINE, HERO_HEADLINE_GRADIENT, HERO_PILL, KEEPS_TIME_TITLE, SAVED_TITLE } from "../brand/copy";
 
-const CHECKS = [KEEPS_TIME_TITLE, SAVED_TITLE, CONSENT_TITLE];
+const CHECKS = [AI_TITLE, KEEPS_TIME_TITLE, SAVED_TITLE, CONSENT_TITLE];
 
 /**
  * Two-panel auth layout: the brand panel on the left, the form card on the right. Below 900 px the panel shrinks
@@ -15,9 +15,12 @@ export function AuthCard({
   brand = true,
   company,
   logoUrl,
+  badge,
   children,
 }: {
   title: string;
+  /** Shown above the title, e.g. an icon tile. */
+  badge?: ReactNode;
   intro?: string;
   brand?: boolean;
   /** The company a candidate page belongs to (with `brand={false}` only). */
@@ -33,6 +36,7 @@ export function AuthCard({
           <span>{company}</span>
         </div>
       )}
+      {badge}
       <h1>{title}</h1>
       {intro && <p className="muted">{intro}</p>}
       {children}
@@ -61,7 +65,7 @@ export function AuthCard({
           <p className="auth2-headline">
             {HERO_HEADLINE} <span>{HERO_HEADLINE_GRADIENT}</span>
           </p>
-          <p className="auth2-lead">{HERO_LEAD}</p>
+          <p className="auth2-lead">{AUTH_LEAD}</p>
           <ul className="auth2-checks">
             {CHECKS.map((c) => (
               <li key={c}>
@@ -75,7 +79,7 @@ export function AuthCard({
             ))}
           </ul>
         </div>
-        <p className="auth2-fine">{HERO_FINE}</p>
+        <p className="auth2-fine">{AUTH_FINE}</p>
       </aside>
       <main className="auth2-main">{card}</main>
     </div>
@@ -88,6 +92,47 @@ export function Field({ label, ...input }: { label: string } & InputHTMLAttribut
       <span>{label}</span>
       <input {...input} />
     </label>
+  );
+}
+
+export const PASSWORDS_DIFFER = "The passwords don't match.";
+
+/**
+ * A new password and the same password again. Until both match, the repeat field is invalid, so the form's
+ * `checkValidity()` fails and the browser won't submit it; the mismatch shows under the field once something is typed.
+ */
+export function NewPassword({
+  label = "Password",
+  hint = "At least 10 characters.",
+  value,
+  onChange,
+}: {
+  label?: string;
+  hint?: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const [again, setAgain] = useState("");
+  const repeat = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const differ = again !== value;
+  useEffect(() => repeat.current?.setCustomValidity(differ ? PASSWORDS_DIFFER : ""), [differ]);
+  const shown = differ && again !== "";
+  return (
+    <>
+      <div className="tf">
+        <label htmlFor={`${id}-pw`}>{label}</label>
+        <input id={`${id}-pw`} type="password" autoComplete="new-password" required minLength={10} maxLength={200} aria-describedby={`${id}-hint`} value={value} onChange={(e) => onChange(e.target.value)} />
+        <small id={`${id}-hint`} className="tf-hint">{hint}</small>
+      </div>
+      <div className="tf">
+        <label htmlFor={`${id}-again`}>Repeat {label.toLowerCase()}</label>
+        <input id={`${id}-again`} ref={repeat} type="password" autoComplete="new-password" required maxLength={200} aria-invalid={shown} aria-describedby={`${id}-again-hint`} value={again} onChange={(e) => setAgain(e.target.value)} />
+        <small id={`${id}-again-hint`} className={shown ? "tf-hint tf-error" : "tf-hint"} role={shown ? "alert" : undefined}>
+          {shown ? PASSWORDS_DIFFER : "Type it again so a typo doesn't lock you out."}
+        </small>
+      </div>
+    </>
   );
 }
 

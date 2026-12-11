@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getCompanyInvitePreview, getReferrer, signUp } from "../api";
-import { AuthCard, Field, FormError } from "./AuthCard";
+import { AuthCard, Field, FormError, NewPassword } from "./AuthCard";
 
 export function SignUp() {
   const navigate = useNavigate();
@@ -45,6 +45,8 @@ export function SignUp() {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // The repeated password must match (jsdom and old browsers don't stop the submit themselves).
+    if (!(e.currentTarget as HTMLFormElement).checkValidity()) return;
     // The required box below blocks the submit until it is ticked.
     m.mutate({ companyName, name, email, password, acceptDpa: true, ...(invited ? { invite } : {}), ...(referrer ? { ref } : {}) });
   };
@@ -72,8 +74,7 @@ export function SignUp() {
         <Field label="Company name" autoComplete="organization" required maxLength={100} value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
         <Field label="Your name" autoComplete="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        <Field label="Password" type="password" autoComplete="new-password" required minLength={10} maxLength={200} value={password} onChange={(e) => setPassword(e.target.value)} />
-        <p className="hint">At least 10 characters.</p>
+        <NewPassword value={password} onChange={setPassword} />
         <label className="consent small" style={{ margin: "12px 0 16px" }}>
           <input type="checkbox" required />
           <span>
