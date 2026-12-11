@@ -117,6 +117,9 @@ importers:
       react-router-dom:
         specifier: ^7.18.7
         version: 7.18.7(@types/react@18.3.32)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      uqr:
+        specifier: ^0.1.2
+        version: 0.1.3
     devDependencies:
       '@testing-library/jest-dom':
         specifier: ^6.9.1
@@ -2359,6 +2362,9 @@ packages:
     resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
+  uqr@0.1.3:
+    resolution: {integrity: sha512-0rjE8iEJe4YmT9TOhwsZtqCMRLc5DXZUI2UEYUUg63ikBkqqE5EYWaI0etFe/5KUcmcYwLih2RND1kq+hrUJXA==}
+
   util-deprecate@1.0.2:
     resolution: {integrity: sha512-EPD5q1uXyFxJpCrLnCc1nHnq3gOa6DZBocAIiI2TaSCA7VCJ1UJDMagCzIkXNsUYfD1daK//LTEQ8xiIbrHtcw==}
 
@@ -4474,6 +4480,8 @@ snapshots:
   undici-types@6.21.0: {}
 
   undici@8.14.1: {}
+
+  uqr@0.1.3: {}
 
   util-deprecate@1.0.2: {}
 

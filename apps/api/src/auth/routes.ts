@@ -7,7 +7,7 @@ import { DEFAULT_PRIVACY_NOTICE } from "../attempts/service.js";
 import { withUser } from "../db/client.js";
 import { memberships, users, workspaces } from "../db/schema.js";
 import { errorReport } from "../http/logging.js";
-import { clearSession, isPlatformAdmin, issueSession, platformMfaState, requireUser, roleOf } from "../http/session.js";
+import { clearSession, isPlatformAdmin, issueSession, organizationsRequiring, platformMfaState, requireUser, roleOf } from "../http/session.js";
 import { acceptCompanyInvite } from "../platform/company-invites.js";
 import { recordEvent } from "../platform/events.js";
 import { recordReferralSignUp, REFERRAL_CODE } from "../referrals/service.js";
@@ -175,6 +175,19 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   app.get("/api/me", { preHandler: requireUser }, async (req) => {
     const user = req.user!;
     const [row] = await app.db.select().from(users).where(eq(users.id, user.id));
+    const twoFactor = {
+      state: req.twoFactor,
+      on: !!row?.totpEnabledAt,
+      since: row?.totpEnabledAt?.toISOString() ?? null,
+      backupCodesLeft: row?.totpBackupCodes?.length ?? 0,
+      /** The user's organizations that require 2FA (it can't be turned off while there are any). */
+      requiredBy: await organizationsRequiring(app.db, user.id),
+    };
+    const me = { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt };
+    // Before the sign-in code, the password alone shows nothing about the person's organizations.
+    if (req.twoFactor === "code") {
+      return { user: me, workspaces: [], currentWorkspaceId: null, platformAdmin: false, platformMfa: null, blockedOwned: [], twoFactor };
+    }
     const list = await withUser(app.db, user.id, (tx) =>
       tx
         .select({
@@ -202,7 +215,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
         .orderBy(asc(memberships.createdAt)),
     );
     return {
-      user: { id: user.id, name: user.name, email: user.email, emailVerified: !!row?.emailVerifiedAt },
+      user: me,
       // The notice candidates are shown (the default when the workspace has none): the preview shows it too.
       workspaces: list.map(({ logo, dpaAcceptedAt, ...w }) => ({
         ...w,
@@ -216,6 +229,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       /** For the operator: "ok" once this session entered an authenticator code, else "code" or "setup". */
       platformMfa: await platformMfaState(req),
       blockedOwned,
+      twoFactor,
     };
   });
 }

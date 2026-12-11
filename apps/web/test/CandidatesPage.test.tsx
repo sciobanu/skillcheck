@@ -78,6 +78,7 @@ function setup(opts: {
           workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
+          twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (method === "GET" && url === "/api/usage") return json(opts.usage ?? usage());
       if (method === "GET" && url === "/api/candidates") {

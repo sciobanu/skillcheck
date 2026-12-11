@@ -44,6 +44,8 @@ export function Members() {
 
   const members = useQuery({ queryKey: ["members", workspaceId], queryFn: getMembers });
   const invitations = useQuery({ queryKey: ["member-invitations", workspaceId], queryFn: listMemberInvitations });
+  // The server sends whether each member has 2FA on to owners and admins only.
+  const showTwoFactor = members.data?.some((m) => m.twoFactor !== undefined) ?? false;
   const refresh = () => qc.invalidateQueries();
   const tell = (text: string) => setMessage({ text, at: Date.now(), tone: "success" });
   const copyLink = (getLink: () => Promise<string>, done: string) =>
@@ -162,7 +164,13 @@ export function Members() {
           <table>
             <caption className="visually-hidden">Organization members</caption>
             <thead>
-              <tr><th>Member</th><th>Role</th><th>Joined</th><th className="act"><span className="visually-hidden">Actions</span></th></tr>
+              <tr>
+                <th>Member</th>
+                <th>Role</th>
+                {showTwoFactor && <th>2FA</th>}
+                <th>Joined</th>
+                <th className="act"><span className="visually-hidden">Actions</span></th>
+              </tr>
             </thead>
             <tbody>
               {members.data?.map((m) => {
@@ -185,6 +193,9 @@ export function Members() {
                       <span className={`role-pill ${m.role}`}>{ROLE_LABEL[m.role]}</span>
                       {!m.emailConfirmed && <span className="chip warn s" title="They can't use Vettora until they open the confirmation link.">Email not confirmed</span>}
                     </td>
+                    {showTwoFactor && (
+                      <td>{m.twoFactor ? <span className="chip ok s">On</span> : <span className="chip warn s">Off</span>}</td>
+                    )}
                     <td className="muted">{joined(m.joinedAt)}</td>
                     <td className="act">
                       {items.length > 0 && <MenuButton variant="icon" icon="more_vert" label={`Actions for ${m.name}`} items={items} align="end" />}

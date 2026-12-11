@@ -86,6 +86,7 @@ function setup(
           workspaces: [{ id: "w1", name: "Acme", role, dpaAccepted: true }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
+          twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (url === "/api/projects" && method === "GET") return json([]);
       if (url === "/api/templates") return json([]);
@@ -363,6 +364,7 @@ it("a missing project shows the error and a way back", async () => {
           workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
+          twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (url === "/api/projects") return json([]);
       if (url === "/api/templates") return json([]);

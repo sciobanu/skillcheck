@@ -35,6 +35,7 @@ function setup(userId: string, invitations: MemberInvitation[] = [], members: Me
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   };
   const writes: { method: string; url: string; body: unknown }[] = [];
   vi.stubGlobal(

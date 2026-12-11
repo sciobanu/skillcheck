@@ -78,6 +78,7 @@ const person = (over: Partial<PlatformUser> & { id: string; name: string; email:
   createdAt: Date.UTC(2026, 11, 2, 9),
   lastSeenAt: Date.UTC(2026, 11, 10, 17, 3),
   status: "active",
+  twoFactor: false,
   platformAdmin: false,
   companies: [],
   ...over,
@@ -140,6 +141,7 @@ async function setup(
           platformAdmin,
           platformMfa: platformAdmin ? platformMfa : null,
           blockedOwned: [],
+          twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (url === "/api/projects") return json([]);
       if (url === "/api/dashboard") return json(emptyDashboard);

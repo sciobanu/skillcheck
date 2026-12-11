@@ -93,6 +93,7 @@ function setup(p: ProjectDetail = project(), routes: Record<string, (body: unkno
           workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
+          twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (method === "GET" && url === "/api/candidates") return json(CANDIDATES);
       if (method === "GET" && url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 50, reached: false, invitesSent: 0, inviteLimit: 500 });

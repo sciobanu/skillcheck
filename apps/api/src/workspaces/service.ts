@@ -33,6 +33,8 @@ export type Member = {
   joinedAt: string;
   /** False until the member opens the confirmation link: until then they can't use the app. */
   emailConfirmed: boolean;
+  /** Two-step verification is on (shown to owners and admins only). */
+  twoFactor?: boolean;
 };
 
 export async function listMembers(deps: AuthDeps, workspaceId: string): Promise<Member[]> {
@@ -46,13 +48,20 @@ export async function listMembers(deps: AuthDeps, workspaceId: string): Promise<
         role: memberships.role,
         joinedAt: memberships.createdAt,
         confirmedAt: users.emailVerifiedAt,
+        twoFactorAt: users.totpEnabledAt,
       })
       .from(memberships)
       .innerJoin(users, eq(users.id, memberships.userId))
       .where(eq(memberships.workspaceId, workspaceId))
       .orderBy(asc(memberships.createdAt)),
   );
-  return rows.map(({ confirmedAt, ...m }) => ({ ...m, role: roleOf(m), joinedAt: m.joinedAt.toISOString(), emailConfirmed: confirmedAt !== null }));
+  return rows.map(({ confirmedAt, twoFactorAt, ...m }) => ({
+    ...m,
+    role: roleOf(m),
+    joinedAt: m.joinedAt.toISOString(),
+    emailConfirmed: confirmedAt !== null,
+    twoFactor: twoFactorAt !== null,
+  }));
 }
 
 const RESEND_REFUSED = {

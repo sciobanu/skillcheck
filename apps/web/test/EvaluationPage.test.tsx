@@ -113,6 +113,7 @@ function setup(
           workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true, ...workspace }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
+          twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (url === "/api/evaluations/att1" && method === "GET") return json(current);
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;

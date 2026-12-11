@@ -63,6 +63,7 @@ function setup() {
           workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true, privacyNotice: "Acme keeps your answers for six months." }],
           currentWorkspaceId: "w1",
           blockedOwned: [],
+          twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (url === "/api/projects/p1") return json(detail());
       return json({ error: "unexpected " + url }, 500);

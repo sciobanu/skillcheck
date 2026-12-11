@@ -84,8 +84,8 @@ describe("members and workspaces", () => {
 
     const list = await call("GET", "/api/members", owner.cookie);
     expect(list.json()).toEqual([
-      { userId: owner.userId, name: "Ana", email: "owner1@example.com", isOwner: true, role: "owner", joinedAt: expect.any(String), emailConfirmed: true },
-      { userId: m.user.id, name: "Newbie", email: "new.person@example.com", isOwner: false, role: "member", joinedAt: expect.any(String), emailConfirmed: false },
+      { userId: owner.userId, name: "Ana", email: "owner1@example.com", isOwner: true, role: "owner", joinedAt: expect.any(String), emailConfirmed: true, twoFactor: false },
+      { userId: m.user.id, name: "Newbie", email: "new.person@example.com", isOwner: false, role: "member", joinedAt: expect.any(String), emailConfirmed: false, twoFactor: false },
     ]);
     // A plain member can read the list too, once their email is confirmed: nothing works before that.
     const before = await call("GET", "/api/members", cookie);

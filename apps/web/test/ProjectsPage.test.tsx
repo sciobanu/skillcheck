@@ -71,6 +71,7 @@ function setup(projects: ProjectSummary[], templates: TemplateSummary[] = [], st
         workspaces: [{ id: "w1", name: "Acme", role: "owner", dpaAccepted: true }],
         currentWorkspaceId: "w1",
         blockedOwned: [],
+        twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
       });
     if (url === "/api/projects" && init?.method === "GET") return json(projects);
     if (url === "/api/templates") return json(templates);

@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Config } from "../config.js";
-import { withContext, withWorkspace, type Db } from "../db/client.js";
+import { withContext, withUser, withWorkspace, type Db } from "../db/client.js";
 import { memberships, sessions, users, workspaces } from "../db/schema.js";
 import { recordActivity } from "../usage/milestones.js";
 import { HttpError } from "./errors.js";
@@ -44,6 +44,42 @@ export const EMAIL_NOT_CONFIRMED = "Confirm your email address to use Vettora. O
 const OPEN_BEFORE_CONFIRMED = [/^\/api\/me$/, /^\/api\/auth\//, /^\/api\/take\//, /^\/api\/health$/, /^\/api\/members\/(join-preview|accept)$/, /^\/api\/company-invite\//, /^\/api\/referrals\/code\//];
 const openBeforeConfirmed = (route: string | undefined) => !route || !route.startsWith("/api/") || OPEN_BEFORE_CONFIRMED.some((r) => r.test(route));
 
+/** Where a session stands with two-step verification (2FA). */
+export type TwoFactorState = "ok" | "code" | "setup";
+
+export const TWO_FACTOR_CODE = "Enter the code from your authenticator app to finish signing in.";
+export const TWO_FACTOR_SETUP = "Your organization requires two-step verification (2FA). Set it up to keep using Vettora.";
+
+/**
+ * What a session may still call before the sign-in code ("code") or, when an organization requires 2FA and the person
+ * has none, before setting it up ("setup"): its own details, the auth routes (the code step, signing out, signing in
+ * again) and the public routes. "setup" also opens the setup itself and joining through an invitation. Everything else
+ * answers 403 with `twoFactor` set, and the pages show the code step or the setup.
+ */
+const OPEN_WHILE_CODE = [/^\/api\/me$/, /^\/api\/auth\//, /^\/api\/take\//, /^\/api\/health$/, /^\/api\/logos?\//];
+const OPEN_WHILE_SETUP = [
+  ...OPEN_WHILE_CODE,
+  /^\/api\/me\/2fa\/(setup|enable)$/,
+  /^\/api\/members\/(join-preview|accept)$/,
+  /^\/api\/company-invite\//,
+  /^\/api\/referrals\/code\//,
+];
+const openWhile = (state: TwoFactorState, route: string | undefined) =>
+  state === "ok" || !route || !route.startsWith("/api/") || (state === "code" ? OPEN_WHILE_CODE : OPEN_WHILE_SETUP).some((r) => r.test(route));
+
+/** Names of the user's active organizations that require 2FA, oldest membership first. */
+export async function organizationsRequiring(db: Db, userId: string): Promise<string[]> {
+  const rows = await withUser(db, userId, (tx) =>
+    tx
+      .select({ name: workspaces.name })
+      .from(memberships)
+      .innerJoin(workspaces, eq(workspaces.id, memberships.workspaceId))
+      .where(and(eq(memberships.userId, userId), eq(workspaces.status, "active"), isNotNull(workspaces.requireTwoFactorAt)))
+      .orderBy(asc(memberships.createdAt)),
+  );
+  return rows.map((r) => r.name);
+}
+
 declare module "fastify" {
   interface FastifyInstance {
     db: Db;
@@ -57,6 +93,8 @@ declare module "fastify" {
     role: Role | null;
     /** When this session last entered an authenticator code. */
     mfaAt: Date | null;
+    /** "code": signed in with the password only; "setup": an organization requires 2FA and the user has none. */
+    twoFactor: TwoFactorState;
   }
 }
 
@@ -80,6 +118,7 @@ export function registerSession(app: FastifyInstance): void {
   app.decorateRequest("workspaceId", null);
   app.decorateRequest("role", null);
   app.decorateRequest("mfaAt", null);
+  app.decorateRequest("twoFactor", "ok");
 
   app.addHook("preHandler", async (req) => {
     const raw = req.cookies[SESSION_COOKIE];
@@ -94,6 +133,8 @@ export function registerSession(app: FastifyInstance): void {
         emailVerifiedAt: users.emailVerifiedAt,
         workspaceId: sessions.currentWorkspaceId,
         mfaAt: sessions.mfaAt,
+        mfaPending: sessions.mfaPending,
+        totpEnabledAt: users.totpEnabledAt,
       })
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
@@ -110,6 +151,14 @@ export function registerSession(app: FastifyInstance): void {
     req.user = { id: row.id, name: row.name, email: row.email };
     if (!row.emailVerifiedAt && !openBeforeConfirmed(req.routeOptions.url)) throw new HttpError(403, EMAIL_NOT_CONFIRMED);
     req.mfaAt = row.mfaAt;
+    req.twoFactor = row.mfaPending
+      ? "code"
+      : !row.totpEnabledAt && row.emailVerifiedAt && (await organizationsRequiring(app.db, row.id)).length > 0
+        ? "setup"
+        : "ok";
+    if (!openWhile(req.twoFactor, req.routeOptions.url)) {
+      throw new HttpError(403, req.twoFactor === "code" ? TWO_FACTOR_CODE : TWO_FACTOR_SETUP, { twoFactor: req.twoFactor });
+    }
     try {
       await recordSeen(app.db, row.id, app.now());
     } catch (err) {
@@ -194,7 +243,7 @@ export async function markSessionMfa(req: FastifyRequest): Promise<void> {
   if (!unsigned?.valid) throw new HttpError(401, "Sign in required");
   await req.server.db
     .update(sessions)
-    .set({ mfaAt: new Date(req.server.now()) })
+    .set({ mfaAt: new Date(req.server.now()), mfaPending: false })
     .where(eq(sessions.id, hashToken(unsigned.value)));
 }
 
@@ -206,11 +255,14 @@ export async function issueSession(
   const app = reply.server;
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(app.now() + SESSION_MS);
+  // With 2FA on, the password alone opens nothing: the session waits for the code (a password reset included).
+  const [user] = await app.db.select({ totpEnabledAt: users.totpEnabledAt }).from(users).where(eq(users.id, userId));
   await app.db.insert(sessions).values({
     id: hashToken(token),
     userId,
     currentWorkspaceId: workspaceId,
     expiresAt,
+    mfaPending: !!user?.totpEnabledAt,
   });
   reply.setCookie(SESSION_COOKIE, token, {
     httpOnly: true,

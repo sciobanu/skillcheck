@@ -10,10 +10,14 @@ export const EVENT_KINDS = [
   "account.verified",
   "account.signed_in",
   "account.password_reset",
+  "account.2fa_on",
+  "account.2fa_off",
   "member.invited",
   "member.joined",
   "member.removed",
   "member.left",
+  /** An owner or admin made 2FA required in the company (detail "on") or stopped requiring it ("off"). */
+  "member.2fa_required",
   "project.created",
   "project.assessment_uploaded",
   "project.status",
@@ -27,6 +31,7 @@ export const EVENT_KINDS = [
   "platform.user_blocked",
   "platform.user_unblocked",
   "platform.user_deleted",
+  "platform.user_2fa_reset",
   /** detail = the invited company's name (never the contact's address). */
   "platform.company_invited",
   /** A member emailed a referral invitation; the address is not stored. */

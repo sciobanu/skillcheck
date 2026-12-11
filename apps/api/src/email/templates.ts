@@ -54,6 +54,24 @@ export const capReached = (
     `The count starts again on 1 ${nextMonthName}.`,
   );
 
+/** To the owners and admins when one of them turns the organization's 2FA requirement on or off. */
+export const twoFactorRequirement = (workspaceName: string, actorName: string, required: boolean, link: string): EmailContent =>
+  required
+    ? build(
+        `${workspaceName} now requires two-step verification`,
+        `${actorName} made two-step verification (2FA) required in ${workspaceName}. Everyone in the organization who doesn't have 2FA on can only set it up before using Vettora again.`,
+        "See who has 2FA on",
+        link,
+        "If you didn't expect this change, check with the other owners and admins.",
+      )
+    : build(
+        `${workspaceName} no longer requires two-step verification`,
+        `${actorName} stopped requiring two-step verification (2FA) in ${workspaceName}. People who use 2FA keep it; the others can work with their password only.`,
+        "Open Settings",
+        link,
+        "If you didn't expect this change, check with the other owners and admins.",
+      );
+
 const inviteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** An owner or admin sends this again to a member who joined but hasn't confirmed their email yet. */
@@ -292,4 +310,4 @@ export const referralInvite = (inviterName: string, inviterCompany: string, link
   return { subject, text, html };
 };
 
-export const templates = { verifyEmail, resetPassword, memberInvite, memberConfirm, capReached, candidateInvite, submissionReceived, companyInvite, referralInvite };
+export const templates = { twoFactorRequirement, verifyEmail, resetPassword, memberInvite, memberConfirm, capReached, candidateInvite, submissionReceived, companyInvite, referralInvite };

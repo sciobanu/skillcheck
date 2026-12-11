@@ -36,6 +36,7 @@ import {
 import { recordEvent } from "../platform/events.js";
 import { acceptDpa } from "./dpa.js";
 import { findLogo, getSettings, removeLogo, setLogo, setNotifications, updateSettings } from "./settings.js";
+import { getTwoFactorPolicy, setTwoFactorRequirement } from "./two-factor.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -64,7 +65,11 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
     if (!result.isAllowed && result.isExceeded) throw new HttpError(429, "Too many invitations, try again later");
   };
 
-  r.get("/api/members", member, async (req) => listMembers(deps(), req.workspaceId!));
+  // Whether each member has 2FA on is for owners and admins only.
+  r.get("/api/members", member, async (req) => {
+    const list = await listMembers(deps(), req.workspaceId!);
+    return req.role === "member" ? list.map(({ twoFactor: _, ...m }) => m) : list;
+  });
 
   const inviteDeps = (req: FastifyRequest): InviteDeps => ({ ...deps(), secrets: linkSecrets(app.config), log: req.log });
   const invitationParams = z.object({ id: z.string() });
@@ -226,6 +231,14 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
       },
     },
     async (req) => updateSettings(app.db, req.workspaceId!, req.user!.id, req.body),
+  );
+
+  r.get("/api/settings/two-factor", admin, async (req) => getTwoFactorPolicy(app.db, req.workspaceId!));
+
+  r.put(
+    "/api/settings/two-factor",
+    { ...admin, schema: { body: z.object({ required: z.boolean(), code: z.string().max(20) }) } },
+    async (req) => setTwoFactorRequirement(app, req, req.body.required, req.body.code),
   );
 
   r.put(

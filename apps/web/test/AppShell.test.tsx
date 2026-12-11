@@ -72,6 +72,7 @@ it("owner sees members with owner actions and the invite button", async () => {
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   }));
 
   expect(await screen.findByText("Bob Member")).toBeVisible();
@@ -88,6 +89,7 @@ it("a non-owner can invite but has no owner actions and can leave", async () => 
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   }));
 
   expect(await screen.findByText("Ada Owner")).toBeVisible();
@@ -103,6 +105,7 @@ const unverified = (): Me => ({
   currentWorkspaceId: "w1",
   platformAdmin: false,
   blockedOwned: [],
+  twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
 });
 
 it("an account whose email isn't confirmed sees only the confirm screen, not the app", async () => {
@@ -160,6 +163,7 @@ it("switches to the first workspace when the current one is not the user's", asy
       currentWorkspaceId: current,
       platformAdmin: false,
       blockedOwned: [],
+      twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
     }),
     (id) => (current = id),
   );
@@ -180,6 +184,7 @@ it("the rail has a Candidates link to /app/candidates", async () => {
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   }));
   const link = await screen.findByRole("link", { name: /Candidates/ });
   expect(link).toHaveAttribute("href", "/app/candidates");
@@ -192,6 +197,7 @@ it("the Platform link shows only for platform admins", async () => {
     currentWorkspaceId: "w1",
     platformAdmin,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   });
   setup("/app/projects", me(false));
   await screen.findByRole("link", { name: /Candidates/ });
@@ -213,6 +219,7 @@ it("a user with no organization left, e.g. a blocked one, is told to contact Vet
       currentWorkspaceId: null,
       platformAdmin: false,
       blockedOwned: [],
+      twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
     }),
     onSwitch,
   );
@@ -234,6 +241,7 @@ it("the owner of a blocked company can still delete everything about a candidate
     currentWorkspaceId: null,
     platformAdmin: false,
     blockedOwned: [{ id: "w9", name: "Gone Co" }],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   }));
   const base = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
@@ -267,6 +275,7 @@ it("an owner of a blocked company who also belongs to an active one sees the era
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [{ id: "w9", name: "Gone Co" }],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   }));
   const base = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
@@ -295,6 +304,7 @@ it("applies the workspace brand colour; the rail always shows the Vettora mark",
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   }));
 
   // The mark links home (the dashboard).
@@ -315,6 +325,7 @@ it("the owner sees the agreement banner until accepting", async () => {
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   }));
   const base = fetchMock.getMockImplementation()!;
   fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
@@ -340,6 +351,7 @@ it("a member who isn't the owner doesn't see the agreement banner", async () => 
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   }));
   expect(await screen.findByText("Ada Owner")).toBeVisible();
   expect(screen.queryByText(/data-processing agreement/)).toBeNull();
@@ -351,6 +363,7 @@ const two = () => ({
   currentWorkspaceId: "w1",
   platformAdmin: false,
   blockedOwned: [],
+  twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
 });
 
 it("the profile menu shows name, email and Sign out", async () => {

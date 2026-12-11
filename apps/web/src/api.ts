@@ -14,11 +14,20 @@ export class ApiError extends Error {
     readonly status: number,
     message: string,
     readonly errors?: string[],
+    /** Set when the server refused because of two-step verification: the sign-in code, or the required setup. */
+    readonly twoFactor?: "code" | "setup",
   ) {
     super(message);
     this.name = "ApiError";
   }
 }
+
+/**
+ * Fired when the server refuses a request until the sign-in code or the required 2FA setup: the app then shows that
+ * screen. `lost`: the refused request was a change (not a read), so it wasn't saved.
+ */
+export const TWO_FACTOR_EVENT = "vettora:two-factor";
+export type TwoFactorEventDetail = { state: "code" | "setup"; lost: boolean };
 
 /** `keepalive` lets the request finish after the page is closed. */
 export async function request<T>(method: string, path: string, body?: unknown, init?: { keepalive?: boolean }): Promise<T> {
@@ -44,10 +53,17 @@ export async function request<T>(method: string, path: string, body?: unknown, i
   if (!res.ok) {
     const message = (data as { error?: unknown } | undefined)?.error;
     const errors = (data as { errors?: unknown } | undefined)?.errors;
+    const twoFactor = (data as { twoFactor?: unknown } | undefined)?.twoFactor;
+    const gate = res.status === 403 && (twoFactor === "code" || twoFactor === "setup") ? twoFactor : undefined;
+    if (gate) {
+      const detail: TwoFactorEventDetail = { state: gate, lost: method !== "GET" };
+      window.dispatchEvent(new CustomEvent(TWO_FACTOR_EVENT, { detail }));
+    }
     throw new ApiError(
       res.status,
       typeof message === "string" ? message : `Request failed (${res.status})`,
       Array.isArray(errors) ? errors.filter((e): e is string => typeof e === "string") : undefined,
+      gate,
     );
   }
   return data as T;
@@ -74,8 +90,22 @@ export type Me = {
   platformMfa?: "ok" | "code" | "setup" | null;
   /** Blocked companies the user owns: they can still erase candidates there, and nothing else. */
   blockedOwned: { id: string; name: string }[];
+  twoFactor: TwoFactor;
 };
-export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string; emailConfirmed: boolean };
+/**
+ * Two-step verification (2FA). `state`: "code" after the password, before the sign-in code; "setup" when an
+ * organization requires 2FA and the user has none (the app shows only the setup); else "ok".
+ */
+export type TwoFactor = {
+  state: "ok" | "code" | "setup";
+  on: boolean;
+  since: string | null;
+  backupCodesLeft: number;
+  /** The user's organizations that require 2FA. */
+  requiredBy: string[];
+};
+/** `twoFactor` is there for owners and admins only. */
+export type Member = { userId: string; name: string; email: string; role: Role; joinedAt: string; emailConfirmed: boolean; twoFactor?: boolean };
 
 export const signUp = (b: {
   companyName: string;
@@ -438,6 +468,7 @@ export type PlatformUser = {
   lastSeenAt: number | null;
   status: PlatformUserStatus;
   platformAdmin: boolean;
+  twoFactor: boolean;
   /** `members` counts everyone in the company, this person included. */
   companies: Array<{ id: string; name: string; role: "owner" | "admin" | "member"; members: number }>;
 };
@@ -456,6 +487,8 @@ export const getPlatformUsers = (page: number, status: PlatformUserStatus | null
 };
 export const setUserBlocked = (userId: string, blocked: boolean) =>
   request<PlatformUser>("POST", `/api/platform/users/${encodeURIComponent(userId)}/${blocked ? "block" : "unblock"}`);
+export const resetUserTwoFactor = (userId: string) =>
+  request<PlatformUser>("POST", `/api/platform/users/${encodeURIComponent(userId)}/reset-2fa`);
 export const deleteUser = (userId: string, confirmEmail: string) =>
   request<{ companiesDeleted: string[] }>("DELETE", `/api/platform/users/${encodeURIComponent(userId)}`, { confirmEmail });
 
@@ -556,3 +589,19 @@ export const clearReview = (attemptId: string) =>
 /** The operator's authenticator: a new secret to add to the app, then a code from it. */
 export const setupPlatformMfa = () => request<{ secret: string; uri: string }>("POST", "/api/platform/mfa/setup");
 export const verifyPlatformMfa = (code: string) => request<{ ok: true }>("POST", "/api/platform/mfa/verify", { code });
+
+export const setupTwoFactor = () => request<{ secret: string; uri: string }>("POST", "/api/me/2fa/setup");
+export const enableTwoFactor = (code: string) => request<{ backupCodes: string[] }>("POST", "/api/me/2fa/enable", { code });
+export const newBackupCodes = (code: string) => request<{ backupCodes: string[] }>("POST", "/api/me/2fa/backup-codes", { code });
+export const disableTwoFactor = (code: string) => request<void>("POST", "/api/me/2fa/disable", { code });
+export const verifySignInCode = (code: string) => request<{ ok: true }>("POST", "/api/auth/2fa/verify", { code });
+
+export type TwoFactorPolicy = {
+  required: boolean;
+  since: string | null;
+  byName: string | null;
+  people: Array<{ userId: string; name: string; role: Role; on: boolean }>;
+};
+export const getTwoFactorPolicy = () => request<TwoFactorPolicy>("GET", "/api/settings/two-factor");
+export const setTwoFactorRequired = (required: boolean, code: string) =>
+  request<TwoFactorPolicy>("PUT", "/api/settings/two-factor", { required, code });

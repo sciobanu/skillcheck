@@ -32,6 +32,7 @@ const me = (role: Role): Me => ({
   currentWorkspaceId: "w1",
   platformAdmin: false,
   blockedOwned: [],
+  twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
 });
 
 function setup(initial: WorkspaceSettings) {
@@ -274,6 +275,7 @@ it("unsaved changes are dropped when the workspace changes", async () => {
           ],
           currentWorkspaceId: currentId,
           blockedOwned: [],
+          twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (url === "/api/workspaces/current" && method === "POST") {
         currentId = body.workspaceId;

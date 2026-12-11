@@ -81,6 +81,7 @@ it.each(["/", "/somewhere-else"])("the app opens %s at /app, without the landing
     currentWorkspaceId: "w1",
     platformAdmin: false,
     blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
   };
   vi.stubGlobal(
     "fetch",

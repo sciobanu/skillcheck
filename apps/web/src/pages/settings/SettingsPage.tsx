@@ -16,6 +16,7 @@ import { brandVars } from "../../theme/palette";
 import { FormError } from "../AuthCard";
 import { Hero } from "../take/Hero";
 import { readLogo } from "./readLogo";
+import { SecurityCard } from "./SecurityCard";
 import { Icon } from "../../ui/Icon";
 
 const SWATCHES = ["#0b57d0", "#00897b", "#2e7d32", "#e65100", "#d81b60", "#6a1b9a", "#37474f"];
@@ -249,6 +250,8 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
           </div>
         )}
       </form>
+
+      {canManage && <SecurityCard workspace={s.name} />}
 
       <section className="card settings-card" style={{ marginTop: 16 }}>
         <h2>Your notifications</h2>

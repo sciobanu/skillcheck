@@ -21,6 +21,8 @@ export type PlatformUser = {
   status: UserStatus;
   /** A Vettora operator: can't be blocked or deleted here. */
   platformAdmin: boolean;
+  /** Two-step verification is on. */
+  twoFactor: boolean;
   companies: PlatformUserCompany[];
 };
 
@@ -133,6 +135,7 @@ function view(u: UserRow, companies: PlatformUserCompany[], adminEmails: string[
     lastSeenAt: u.lastSeenAt?.getTime() ?? null,
     status: statusOf(u),
     platformAdmin: adminEmails.includes(u.email.toLowerCase()),
+    twoFactor: u.totpEnabledAt !== null,
     companies,
   };
 }
@@ -145,6 +148,24 @@ async function target(tx: Tx, userId: string, callerId: string, adminEmails: str
   if (u.id === callerId) throw new HttpError(403, "You can't do this to your own account.");
   if (adminEmails.includes(u.email.toLowerCase())) throw new HttpError(403, "A platform admin can't be blocked or deleted.");
   return u;
+}
+
+/**
+ * For a person who lost both their phone and their backup codes, after the operator checked it's them (by email): their
+ * 2FA is turned off. An organization that requires 2FA then asks them to set it up again.
+ */
+export async function resetUserTwoFactor(tx: Tx, userId: string, callerId: string, adminEmails: string[]): Promise<PlatformUser> {
+  const u = await target(tx, userId, callerId, adminEmails);
+  if (!u.totpEnabledAt) throw new HttpError(409, "This person doesn't have two-step verification on.");
+  const [updated] = await tx
+    .update(users)
+    .set({ totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpBackupCodes: null })
+    .where(eq(users.id, userId))
+    .returning();
+  // A session still waiting for the code could never finish now: it starts again from the password.
+  await tx.delete(sessions).where(and(eq(sessions.userId, userId), eq(sessions.mfaPending, true)));
+  const companies = await companiesOf(tx, [userId]);
+  return view(updated!, companies.get(userId) ?? [], adminEmails);
 }
 
 /** Blocks (and signs out everywhere) or unblocks a person. Their companies and the other members are not affected. */

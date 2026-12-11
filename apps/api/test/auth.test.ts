@@ -58,6 +58,7 @@ describe("auth", () => {
       platformAdmin: false,
       platformMfa: null,
       blockedOwned: [],
+      twoFactor: { state: "ok", on: false, since: null, backupCodesLeft: 0, requiredBy: [] },
     });
     expect(lastMailTo("ana@example.com").text).toContain("http://localhost:5173/verify?token=");
   });

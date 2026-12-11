@@ -49,6 +49,10 @@ export const workspaces = pgTable("workspaces", {
     .default(sql`substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)`),
   /** Extra candidates earned through referrals, used one per start once the month's cap is reached. */
   credits: integer("credits").notNull().default(0),
+  /** Set while owners and admins require two-step verification (2FA) here: members without it can only set it up. */
+  requireTwoFactorAt: timestamp("require_two_factor_at", { withTimezone: true }),
+  /** Who turned the requirement on (shown in Settings › Security). */
+  requireTwoFactorBy: uuid("require_two_factor_by"),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("workspaces_referral_code").on(t.referralCode)]);
 
@@ -75,6 +79,8 @@ export const users = pgTable("users", {
   totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
   /** The last 30-second step a code was accepted for, so a code works once. */
   totpLastStep: bigint("totp_last_step", { mode: "number" }),
+  /** SHA-256 hashes of the unused backup codes (auth/two-factor.ts); each works once instead of an app code. */
+  totpBackupCodes: jsonb("totp_backup_codes").$type<string[]>(),
   /** Sign-in emails sent to this account (auth/service.ts claimAuthMail): when last, and how many on auth_mails_day. */
   verifyMailAt: timestamp("verify_mail_at", { withTimezone: true }),
   resetMailAt: timestamp("reset_mail_at", { withTimezone: true }),
@@ -117,6 +123,8 @@ export const sessions = pgTable("sessions", {
   expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   /** When this session last entered an authenticator code; the platform needs it within PLATFORM_MFA_MS. */
   mfaAt: timestamp("mfa_at", { withTimezone: true }),
+  /** Signed in with the password but not yet with the 2FA code: only the code step and signing out work. */
+  mfaPending: boolean("mfa_pending").notNull().default(false),
   createdAt: createdAt(),
 });
 

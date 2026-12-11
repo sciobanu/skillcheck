@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { deleteUser, getPlatformUsers, setUserBlocked, type PlatformUser, type PlatformUserStatus } from "../../api";
+import { deleteUser, getPlatformUsers, resetUserTwoFactor, setUserBlocked, type PlatformUser, type PlatformUserStatus } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
@@ -27,6 +27,7 @@ export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => 
   const [page, setPage] = useState(1);
   const [toBlock, setToBlock] = useState<PlatformUser | null>(null);
   const [toDelete, setToDelete] = useState<PlatformUser | null>(null);
+  const [toReset, setToReset] = useState<PlatformUser | null>(null);
   // The search runs once typing pauses.
   useEffect(() => {
     const id = setTimeout(() => {
@@ -58,6 +59,19 @@ export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => 
     },
     onError: (e: Error) => {
       setToBlock(null);
+      onError(e.message);
+    },
+  });
+
+  const resetting = useMutation({
+    mutationFn: (u: PlatformUser) => resetUserTwoFactor(u.id),
+    onSuccess: (_, u) => {
+      setToReset(null);
+      onMessage(`${u.name}'s two-step verification is reset.`);
+      refresh();
+    },
+    onError: (e: Error) => {
+      setToReset(null);
       onError(e.message);
     },
   });
@@ -174,6 +188,11 @@ export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => 
                                 <Icon name="lock" />
                               </button>
                             )}
+                            {u.twoFactor && (
+                              <button className="tb" type="button" aria-label="Reset 2FA" title="Reset 2FA" onClick={() => setToReset(u)}>
+                                <Icon name="shield" />
+                              </button>
+                            )}
                             <button className="tb dz" type="button" aria-label="Delete user" onClick={() => setToDelete(u)}>
                               <Icon name="trash" />
                             </button>
@@ -236,6 +255,20 @@ export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => 
             onClick={() => toBlock && blocking.mutate({ u: toBlock, blocked: true })}
           >
             Block
+          </button>
+        </div>
+      </Dialog>
+      <Dialog open={toReset !== null} title={`Reset ${toReset?.name ?? ""}'s 2FA?`} onClose={() => setToReset(null)}>
+        <p>
+          Only for someone who lost both their phone and their backup codes, after you checked by email ({toReset?.email}) that it's
+          them. Their two-step verification is turned off; an organization that requires it asks them to set it up again.
+        </p>
+        <div className="dlg-act">
+          <button type="button" className="btn text" onClick={() => setToReset(null)}>
+            Cancel
+          </button>
+          <button type="button" className="btn filled danger" disabled={resetting.isPending} onClick={() => toReset && resetting.mutate(toReset)}>
+            Reset 2FA
           </button>
         </div>
       </Dialog>

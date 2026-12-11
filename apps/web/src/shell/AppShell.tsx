@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { acceptDpa, ApiError, eraseCandidateInBlocked, resendVerification, signOut, switchWorkspace } from "../api";
+import { acceptDpa, ApiError, eraseCandidateInBlocked, resendVerification, signOut, switchWorkspace, TWO_FACTOR_EVENT, type TwoFactorEventDetail } from "../api";
 import { AuthCard } from "../pages/AuthCard";
 import { EraseDialog } from "../pages/candidates/EraseDialog";
+import { TwoFactorBanner, TwoFactorGate, TwoFactorSignIn } from "../pages/twofactor/TwoFactorScreens";
+import { TwoFactorDialog } from "../pages/twofactor/TwoFactorSetup";
 import { useBrand } from "../theme/palette";
 import { useMe } from "./useMe";
 import { Icon } from "../ui/Icon";
@@ -141,6 +143,18 @@ export function AppShell() {
 
   useBrand(current?.brandColor);
 
+  const [twoFactorOpen, setTwoFactorOpen] = useState(false);
+  // A request refused for 2FA (the code step, or a requirement that started while this tab was open): show that screen.
+  const [lostChange, setLostChange] = useState(false);
+  useEffect(() => {
+    const onRefused = (e: Event) => {
+      if ((e as CustomEvent<TwoFactorEventDetail>).detail.lost) setLostChange(true);
+      void qc.invalidateQueries({ queryKey: ["me"] });
+    };
+    window.addEventListener(TWO_FACTOR_EVENT, onRefused);
+    return () => window.removeEventListener(TWO_FACTOR_EVENT, onRefused);
+  }, [qc]);
+
   const switcher = useMutation({
     mutationFn: switchWorkspace,
     onSuccess: () => qc.invalidateQueries(),
@@ -180,6 +194,7 @@ export function AppShell() {
               { separator: true as const },
             ]
           : []),
+        { label: "Two-step verification", icon: "shield", hint: data.twoFactor.on ? "On" : "Off", onSelect: () => setTwoFactorOpen(true) },
         { label: "Sign out", icon: "log_out", disabled: out.isPending, onSelect: () => out.mutate() },
       ]
     : [];
@@ -188,6 +203,10 @@ export function AppShell() {
   if (me.isError) return <p className="alert" role="alert">{me.error.message}</p>;
   if (!data) return <p role="status" className="page">Loading…</p>;
   if (!data.user.emailVerified) return <ConfirmEmail email={data.user.email} onSignOut={() => out.mutate()} signingOut={out.isPending} />;
+  if (data.twoFactor.state === "code") return <TwoFactorSignIn me={data} onSignOut={() => out.mutate()} signingOut={out.isPending} />;
+  if (data.twoFactor.state === "setup") {
+    return <TwoFactorGate me={data} lost={lostChange} onSignOut={() => out.mutate()} signingOut={out.isPending} />;
+  }
 
   // Shown to an owner of a blocked company wherever they are: also above an active company's pages.
   const blockedErase = data.blockedOwned.map((w) => <BlockedErase key={w.id} workspace={w} />);
@@ -249,9 +268,11 @@ export function AppShell() {
         <div className="page">
           {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}
           {current?.role === "owner" && !current.dpaAccepted && <DpaBanner workspace={current.name} />}
+          {!data.twoFactor.on && <TwoFactorBanner onSetUp={() => setTwoFactorOpen(true)} />}
           {body}
         </div>
       </div>
+      {twoFactorOpen && <TwoFactorDialog twoFactor={data.twoFactor} onClose={() => setTwoFactorOpen(false)} />}
     </div>
   );
 }

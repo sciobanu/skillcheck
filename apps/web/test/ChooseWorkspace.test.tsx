@@ -18,6 +18,7 @@ const me = (workspaces: Me["workspaces"]): Me => ({
   currentWorkspaceId: workspaces[0]?.id ?? null,
   platformAdmin: false,
   blockedOwned: [],
+  twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
 });
 const ACME = { id: "w1", name: "Acme", role: "owner" as const, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };
 const GLOBEX = { id: "w2", name: "Globex", role: "member" as const, privacyNotice: "", brandColor: "#0b57d0", logoUrl: null, dpaAccepted: true };

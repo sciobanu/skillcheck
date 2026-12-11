@@ -10,6 +10,7 @@ import { registerErrorHandling } from "./http/errors.js";
 import { loggerOptions } from "./http/logging.js";
 import { registerAttemptRoutes } from "./attempts/routes.js";
 import { registerAuthRoutes } from "./auth/routes.js";
+import { registerTwoFactorRoutes } from "./auth/two-factor.js";
 import { registerWeb } from "./http/web.js";
 import { registerSession } from "./http/session.js";
 import { registerCandidateRoutes } from "./candidates/routes.js";
@@ -91,6 +92,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   registerSession(app);
 
   registerAuthRoutes(app);
+  registerTwoFactorRoutes(app);
   registerWorkspaceRoutes(app);
   registerProjectRoutes(app);
   registerCandidateRoutes(app);

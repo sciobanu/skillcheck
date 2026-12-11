@@ -58,6 +58,7 @@ function setup(projects: ProjectSummary[], role: Role = "owner") {
         workspaces: [{ id: "w1", name: "Acme", role, dpaAccepted: true }],
         currentWorkspaceId: "w1",
         blockedOwned: [],
+        twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
       });
     calls.push({ method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined });
     if (url === "/api/projects" && method === "GET") return json(list);

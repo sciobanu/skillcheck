@@ -48,6 +48,10 @@ export function describe(e: PlatformEvent): React.ReactNode {
       return "Signed in";
     case "account.password_reset":
       return "Reset their password";
+    case "account.2fa_on":
+      return "Turned on two-step verification";
+    case "account.2fa_off":
+      return "Turned off two-step verification";
     case "member.invited":
       return `Invited a new ${e.detail === "admin" ? "Admin" : "Member"}`;
     case "member.joined":
@@ -56,6 +60,8 @@ export function describe(e: PlatformEvent): React.ReactNode {
       return "Removed a member";
     case "member.left":
       return "Left the company";
+    case "member.2fa_required":
+      return e.detail === "off" ? "Stopped requiring two-step verification" : "Required two-step verification";
     case "project.created":
       return <>Created {named}</>;
     case "project.assessment_uploaded":
@@ -80,6 +86,8 @@ export function describe(e: PlatformEvent): React.ReactNode {
       return "Unblocked a user";
     case "platform.user_deleted":
       return "Deleted a user";
+    case "platform.user_2fa_reset":
+      return "Reset a user's two-step verification";
     case "platform.company_invited":
       return <>Invited <b>{e.detail ?? "a company"}</b> to create an organization</>;
     case "referral.invited":

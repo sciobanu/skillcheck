@@ -65,6 +65,7 @@ function setup(d: Dashboard, r: Referrals, onPost?: (body: unknown) => Response)
         currentWorkspaceId: "w1",
         platformAdmin: false,
         blockedOwned: [],
+        twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
       });
     if (url === "/api/dashboard") return json(d);
     if (url === "/api/referrals" && method === "GET") return json(r);

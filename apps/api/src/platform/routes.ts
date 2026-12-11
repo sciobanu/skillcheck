@@ -7,7 +7,7 @@ import { requirePlatformAdmin } from "../http/session.js";
 import { funnel } from "./funnel.js";
 import { EVENT_TYPES, lastWeek, listActivity, recordEvent } from "./events.js";
 import { getCompany, listCompanies, resetUsage, setBlocked } from "./service.js";
-import { USER_STATUSES, deleteUser, listUsers, setUserBlocked } from "./users.js";
+import { USER_STATUSES, deleteUser, listUsers, resetUserTwoFactor, setUserBlocked } from "./users.js";
 import { email, name, token } from "../auth/routes.js";
 import {
   cancelCompanyInvitation,
@@ -154,6 +154,13 @@ export function registerPlatformRoutes(app: FastifyInstance): void {
       return user;
     });
   }
+
+  r.post("/api/platform/users/:userId/reset-2fa", { ...platform, schema: { params: userParams } }, async (req) => {
+    const user = await withPlatform(app.db, (tx) => resetUserTwoFactor(tx, req.params.userId, req.user!.id, adminEmails()));
+    req.log.info({ platformAdminId: req.user!.id, userId: user.id }, "platform admin reset a user's 2FA");
+    await recordEvent(app.db, req.log, { kind: "platform.user_2fa_reset", at: app.now(), userId: req.user!.id });
+    return user;
+  });
 
   r.delete(
     "/api/platform/users/:userId",

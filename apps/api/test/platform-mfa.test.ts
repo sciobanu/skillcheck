@@ -57,15 +57,17 @@ it("the platform stays closed until the operator sets up an authenticator and en
   expect((await call("POST", "/api/platform/mfa/setup", ops)).statusCode).toBe(409);
 });
 
-it("another session needs its own code, a code works once, and the platform asks again after 12 hours", async () => {
+it("another session needs its own code at sign-in, a code works once, and the platform asks again after 12 hours", async () => {
   const second = cookieOf(await call("POST", "/api/auth/signin", undefined, { email: "ops@example.test", password: PASSWORD }));
+  // With the authenticator on, the password alone opens nothing (two-step verification at sign-in).
   const closed = await call("GET", "/api/platform/companies", second);
-  expect(closed.json()).toEqual({ error: "Enter the code from your authenticator app.", mfa: "code" });
+  expect(closed.json()).toMatchObject({ twoFactor: "code" });
 
   // The code the first session used is spent.
-  expect((await call("POST", "/api/platform/mfa/verify", second, { code: totpAt(secret, t.clock.now) })).statusCode).toBe(400);
+  expect((await call("POST", "/api/auth/2fa/verify", second, { code: totpAt(secret, t.clock.now) })).statusCode).toBe(400);
   t.clock.now += STEP;
-  expect((await call("POST", "/api/platform/mfa/verify", second, { code: totpAt(secret, t.clock.now) })).statusCode).toBe(200);
+  // The sign-in code also opens the platform.
+  expect((await call("POST", "/api/auth/2fa/verify", second, { code: totpAt(secret, t.clock.now) })).statusCode).toBe(200);
   expect((await call("GET", "/api/platform/companies", second)).statusCode).toBe(200);
 
   t.clock.now += 12 * HOUR + 1;
