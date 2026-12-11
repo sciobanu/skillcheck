@@ -70,20 +70,24 @@ export function verifyTotp(secret: string, typed: string, now: number, lastStep:
 export const otpauthUri = (secret: string, email: string): string =>
   `otpauth://totp/Vettora:${encodeURIComponent(email)}?secret=${secret}&issuer=Vettora&algorithm=SHA1&digits=6&period=30`;
 
-/** The secret is stored encrypted (AES-256-GCM, key derived from the session secret), so a database copy alone can't make codes. */
-const keyFrom = (sessionSecret: string) => Buffer.from(hkdfSync("sha256", sessionSecret, "vettora", "totp-secret", 32));
+/**
+ * The secret is stored encrypted (AES-256-GCM), so a database copy alone can't make codes. "v2": the key is derived from
+ * the key secret; "v1" (before it existed): from the session secret.
+ */
+const keyFrom = (secret: string) => Buffer.from(hkdfSync("sha256", secret, "vettora", "totp-secret", 32));
 
-export function encryptSecret(secret: string, sessionSecret: string): string {
+export function encryptSecret(secret: string, keys: { keySecret: string }): string {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", keyFrom(sessionSecret), iv);
+  const cipher = createCipheriv("aes-256-gcm", keyFrom(keys.keySecret), iv);
   const data = Buffer.concat([cipher.update(secret, "utf8"), cipher.final()]);
-  return ["v1", iv.toString("base64url"), data.toString("base64url"), cipher.getAuthTag().toString("base64url")].join(".");
+  return ["v2", iv.toString("base64url"), data.toString("base64url"), cipher.getAuthTag().toString("base64url")].join(".");
 }
 
-export function decryptSecret(stored: string, sessionSecret: string): string {
+export function decryptSecret(stored: string, keys: { keySecret: string; sessionSecret: string }): string {
   const [version, iv, data, tag] = stored.split(".");
-  if (version !== "v1" || !iv || !data || !tag) throw new Error("unknown secret format");
-  const decipher = createDecipheriv("aes-256-gcm", keyFrom(sessionSecret), Buffer.from(iv, "base64url"));
+  if ((version !== "v1" && version !== "v2") || !iv || !data || !tag) throw new Error("unknown secret format");
+  const key = keyFrom(version === "v2" ? keys.keySecret : keys.sessionSecret);
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64url"));
   decipher.setAuthTag(Buffer.from(tag, "base64url"));
   return Buffer.concat([decipher.update(Buffer.from(data, "base64url")), decipher.final()]).toString("utf8");
 }

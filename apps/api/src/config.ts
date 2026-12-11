@@ -3,6 +3,7 @@ import { senderAddress } from "./email/graph-mailer.js";
 
 // The value shipped in .env.example; running with it would make session cookies forgeable.
 const PLACEHOLDER_SECRET = "change-me-to-32-or-more-random-characters";
+const PLACEHOLDER_KEY_SECRET = "change-me-to-another-32-or-more-random-characters";
 
 const optionalText = z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional());
 
@@ -17,6 +18,11 @@ const envSchema = z.object({
     .string()
     .min(32, "must be at least 32 characters")
     .refine((v) => v !== PLACEHOLDER_SECRET, "must be changed from the .env.example placeholder"),
+  // Signs candidate and invitation links and encrypts authenticator secrets: kept apart from the cookie secret.
+  KEY_SECRET: z
+    .string()
+    .min(32, "must be at least 32 characters")
+    .refine((v) => v !== PLACEHOLDER_KEY_SECRET, "must be changed from the .env.example placeholder"),
   APP_URL: z.string().min(1),
   // Not needed when email goes through Microsoft Graph (MS_*).
   SMTP_URL: z.string().min(1).optional(),
@@ -60,7 +66,10 @@ export function buildDatabaseUrl(parts: DatabaseUrlParts): string {
 
 export interface Config {
   databaseUrl: string;
+  /** Signs the session cookie. */
   sessionSecret: string;
+  /** Signs links (candidate, member and company invitations) and encrypts authenticator secrets. */
+  keySecret: string;
   appUrl: string;
   /** Exactly one of smtpUrl and graph is set. */
   smtpUrl?: string;
@@ -120,12 +129,16 @@ export function parseConfig(env: Record<string, string | undefined>): Config {
       );
     }
   }
+  if (e.KEY_SECRET === e.SESSION_SECRET) {
+    throw new Error("Invalid configuration: KEY_SECRET: must differ from SESSION_SECRET");
+  }
   if (graph === undefined && e.SMTP_URL === undefined) {
     throw new Error("Invalid configuration: SMTP_URL: required unless MS_TENANT_ID, MS_CLIENT_ID and MS_CLIENT_SECRET are set");
   }
   return {
     databaseUrl,
     sessionSecret: e.SESSION_SECRET,
+    keySecret: e.KEY_SECRET,
     appUrl: e.APP_URL,
     ...(graph === undefined ? { smtpUrl: e.SMTP_URL } : { graph }),
     mailFrom: e.MAIL_FROM,

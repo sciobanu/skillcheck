@@ -25,7 +25,7 @@ export function registerPlatformMfaRoutes(app: FastifyInstance): void {
     const secret = newSecret();
     await app.db
       .update(users)
-      .set({ totpSecret: encryptSecret(secret, app.config.sessionSecret), totpLastStep: null })
+      .set({ totpSecret: encryptSecret(secret, app.config), totpLastStep: null })
       .where(and(eq(users.id, user.id), isNull(users.totpEnabledAt)));
     return { secret, uri: otpauthUri(secret, user.email) };
   });
@@ -38,7 +38,7 @@ export function registerPlatformMfaRoutes(app: FastifyInstance): void {
       const [user] = await app.db.select().from(users).where(eq(users.id, req.user!.id));
       if (!user?.totpSecret) throw new HttpError(400, "Set up the authenticator first.");
       assertNotLocked(user, now);
-      const step = verifyTotp(decryptSecret(user.totpSecret, app.config.sessionSecret), req.body.code, now, user.totpLastStep);
+      const step = verifyTotp(decryptSecret(user.totpSecret, app.config), req.body.code, now, user.totpLastStep);
       // Only the request that moves the last step forward wins, so two sessions can't spend the same code.
       const accepted =
         step !== null &&

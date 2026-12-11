@@ -89,6 +89,7 @@ describe("production build", () => {
         DB_USER: "skillcheck_app",
         DB_PASSWORD: APP_PASSWORD,
         SESSION_SECRET: "test-secret-test-secret-test-secret-00",
+        KEY_SECRET: "test-key-secret-test-key-secret-test-00",
         APP_URL: "http://localhost:5173",
         SMTP_URL: "smtp://localhost:1025",
         MAIL_FROM: "Vettora <no-reply@example.com>",

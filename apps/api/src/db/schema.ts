@@ -75,6 +75,12 @@ export const users = pgTable("users", {
   totpEnabledAt: timestamp("totp_enabled_at", { withTimezone: true }),
   /** The last 30-second step a code was accepted for, so a code works once. */
   totpLastStep: bigint("totp_last_step", { mode: "number" }),
+  /** Sign-in emails sent to this account (auth/service.ts claimAuthMail): when last, and how many on auth_mails_day. */
+  verifyMailAt: timestamp("verify_mail_at", { withTimezone: true }),
+  resetMailAt: timestamp("reset_mail_at", { withTimezone: true }),
+  authMailsDay: text("auth_mails_day"),
+  verifyMailsToday: integer("verify_mails_today").notNull().default(0),
+  resetMailsToday: integer("reset_mails_today").notNull().default(0),
   createdAt: createdAt(),
 });
 
@@ -112,6 +118,12 @@ export const sessions = pgTable("sessions", {
   /** When this session last entered an authenticator code; the platform needs it within PLATFORM_MFA_MS. */
   mfaAt: timestamp("mfa_at", { withTimezone: true }),
   createdAt: createdAt(),
+});
+
+/** Sign-in emails (verify, reset) sent per UTC day, across all accounts: past a ceiling, none go out that day. */
+export const authMailDays = pgTable("auth_mail_days", {
+  day: text("day").primaryKey(),
+  sent: integer("sent").notNull().default(0),
 });
 
 export const emailTokens = pgTable("email_tokens", {
@@ -271,6 +283,8 @@ export const attempts = pgTable(
     answers: jsonb("answers").$type<Record<string, string[]>>().notNull().default({}),
     flags: jsonb("flags").$type<Record<string, true>>().notNull().default({}),
     qtimes: jsonb("qtimes").$type<Record<string, number>>().notNull().default({}),
+    /** Answers accepted only because the page reported being offline (the longer grace): shown to the reviewers. */
+    offlineLateAnswers: integer("offline_late_answers").notNull().default(0),
     events: jsonb("events")
       .$type<{ t: number; k: "leave" | "return" | "copy" | "paste"; s: number }[]>()
       .notNull()
@@ -393,6 +407,9 @@ export const referrals = pgTable(
     companyName: text("company_name"),
     signedUpAt: timestamp("signed_up_at", { withTimezone: true }),
     rewardedAt: timestamp("rewarded_at", { withTimezone: true }),
+    /** When the referrer's share was settled (paid, or nothing left under the limit); null while it waits for the
+     * referrer to qualify (referrals/service.ts payReferrer). */
+    referrerPaidAt: timestamp("referrer_paid_at", { withTimezone: true }),
     /** Credits the referrer got for this one: 10, fewer near the referral limit. */
     referrerCredits: integer("referrer_credits").notNull().default(0),
     createdAt: createdAt(),

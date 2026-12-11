@@ -17,6 +17,34 @@ const errorsOf = (input: unknown): string => {
 };
 
 describe('validateAssessment', () => {
+  it('refuses a file beyond the size limits before checking anything else, and fast', () => {
+    const base = load('valid/example.json') as Record<string, any>;
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `opt ${i}`);
+    const opts = many(52_000);
+    const huge = structuredClone(base);
+    huge.sections[0].questions[0].options = opts;
+    huge.sections[0].questions[0].correctAnswers = [...opts].reverse();
+    const started = performance.now();
+    expect(errorsOf(huge)).toContain('has more than 20 options');
+    expect(performance.now() - started).toBeLessThan(100);
+
+    const sections = structuredClone(base);
+    sections.sections = Array.from({ length: 51 }, () => structuredClone(base.sections[0]));
+    expect(errorsOf(sections)).toContain('more than 50 sections');
+    const questions = structuredClone(base);
+    questions.sections[0].questions = Array.from({ length: 501 }, () => structuredClone(base.sections[0].questions[0]));
+    expect(errorsOf(questions)).toContain('more than 500 questions');
+    const fields = structuredClone(base);
+    fields.candidateFields = Array.from({ length: 21 }, () => ({ title: 'x' }));
+    expect(errorsOf(fields)).toContain('more than 20 candidate fields');
+    const long = structuredClone(base);
+    long.sections[0].questions[0].title = 'x'.repeat(5001);
+    expect(errorsOf(long)).toContain('longer than 5000 characters');
+    const required = structuredClone(base);
+    required.hrOnly = { requiredCorrectQuestionIds: many(501) };
+    expect(errorsOf(required)).toContain('more than 500 entries');
+  });
+
   it.each(validFiles)('accepts %s', f => expect(validateAssessment(load(f)).ok).toBe(true));
   it.each(invalidFiles)('rejects %s', f => expect(validateAssessment(load(f)).ok).toBe(false));
 

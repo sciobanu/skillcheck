@@ -18,6 +18,8 @@ export const REFERRAL_RECIPIENT_DAYS = 30;
 export const REFERRAL_EMAILS_PER_DAY = 200;
 /** Unanswered email invitations are deleted after this many months (the address is personal data). */
 export const REFERRAL_RETENTION_MONTHS = 3;
+/** A referrer is paid only once its company is this old and has assessed a candidate itself (no throwaway accounts). */
+export const REFERRER_MIN_AGE_DAYS = 14;
 
 export const REFERRAL_CODE = /^[0-9a-f]{10}$/;
 
@@ -94,7 +96,8 @@ export async function recordReferralSignUp(
     const set = { referredWorkspaceId: joined.workspaceId, companyName: joined.companyName, signedUpAt: at };
     const updated = await tx
       .update(referrals)
-      .set(set)
+      // The address is not needed once the company has joined: its name is shown instead.
+      .set({ ...set, email: null })
       .where(
         and(
           eq(referrals.referrerWorkspaceId, referrer.id),
@@ -132,27 +135,54 @@ export async function rewardReferral(tx: Tx, workspaceId: string, now: number): 
     .set({ credits: sql`${workspaces.credits} + ${REFERRAL_CREDITS}` })
     .where(eq(workspaces.id, workspaceId));
 
-  await asWorkspace(tx, claimed.referrer, workspaceId, async () => {
-    // The row lock serialises two rewards for the same referrer, so the limit holds.
-    const [referrer] = await tx
-      .select({ status: workspaces.status })
-      .from(workspaces)
-      .where(eq(workspaces.id, claimed.referrer))
-      .for("update");
-    if (referrer?.status !== "active") return;
+  await asWorkspace(tx, claimed.referrer, workspaceId, () => payReferrer(tx, claimed.id, claimed.referrer, now));
+  return true;
+}
+
+/**
+ * Settles the referrer's share of a rewarded referral, in the referrer's workspace context: up to REFERRAL_CREDITS
+ * under REFERRAL_CREDIT_LIMIT, once its company is REFERRER_MIN_AGE_DAYS old and has assessed a candidate itself.
+ * Until then the share waits (the sweep retries); a company no longer active gets nothing. Returns whether it settled.
+ */
+export async function payReferrer(tx: Tx, referralId: string, referrerId: string, now: number): Promise<boolean> {
+  // The row lock serialises two payments to the same referrer, so the limit holds.
+  const [referrer] = await tx
+    .select({ status: workspaces.status, createdAt: workspaces.createdAt, assessed: workspaces.firstAssessedAt })
+    .from(workspaces)
+    .where(eq(workspaces.id, referrerId))
+    .for("update");
+  const [row] = await tx
+    .select({ paid: referrals.referrerPaidAt })
+    .from(referrals)
+    .where(eq(referrals.id, referralId))
+    .for("update");
+  if (!row || row.paid) return false;
+  let give = 0;
+  if (referrer?.status === "active") {
+    const old = referrer.createdAt.getTime() <= now - REFERRER_MIN_AGE_DAYS * 86_400_000;
+    if (!old || !referrer.assessed) return false;
     const [{ earned }] = (await tx
       .select({ earned: sql<number>`coalesce(sum(${referrals.referrerCredits}), 0)::int` })
       .from(referrals)
-      .where(eq(referrals.referrerWorkspaceId, claimed.referrer))) as [{ earned: number }];
-    const give = Math.max(0, Math.min(REFERRAL_CREDITS, REFERRAL_CREDIT_LIMIT - earned));
-    if (give === 0) return;
+      .where(eq(referrals.referrerWorkspaceId, referrerId))) as [{ earned: number }];
+    give = Math.max(0, Math.min(REFERRAL_CREDITS, REFERRAL_CREDIT_LIMIT - earned));
+  }
+  if (give > 0) {
     await tx
       .update(workspaces)
       .set({ credits: sql`${workspaces.credits} + ${give}` })
-      .where(eq(workspaces.id, claimed.referrer));
-    await tx.update(referrals).set({ referrerCredits: give }).where(eq(referrals.id, claimed.id));
-  });
+      .where(eq(workspaces.id, referrerId));
+  }
+  await tx.update(referrals).set({ referrerCredits: give, referrerPaidAt: new Date(now) }).where(eq(referrals.id, referralId));
   return true;
+}
+
+/** Referrer shares still waiting for their referrer to qualify. Runs in the platform context. */
+export async function pendingReferrerShares(tx: Tx): Promise<{ id: string; referrer: string }[]> {
+  return tx
+    .select({ id: referrals.id, referrer: referrals.referrerWorkspaceId })
+    .from(referrals)
+    .where(and(isNotNull(referrals.rewardedAt), isNull(referrals.referrerPaidAt)));
 }
 
 /**
@@ -184,8 +214,8 @@ export async function referralOverview(tx: Tx, workspaceId: string, now: number)
     .where(eq(referrals.referredWorkspaceId, workspaceId));
   const sentThisMonth = mine.filter((r) => r.sentAt && r.sentAt >= monthStart(now)).length;
   const rows: ReferralRow[] = mine.slice(0, 20).map((r) => {
-    const status: ReferralStatus = r.rewardedAt ? "earned" : r.signedUpAt ? "signed_up" : "invited";
-    const at = r.rewardedAt ?? r.signedUpAt ?? r.sentAt ?? r.createdAt;
+    const status: ReferralStatus = r.referrerPaidAt ? "earned" : r.signedUpAt ? "signed_up" : "invited";
+    const at = r.referrerPaidAt ?? r.signedUpAt ?? r.sentAt ?? r.createdAt;
     return { id: r.id, name: r.companyName ?? r.email ?? "", status, at: at.getTime(), credits: r.referrerCredits };
   });
   return {
@@ -254,8 +284,10 @@ export async function sendReferralInvite(
         .from(referrals);
       return rows as [{ toAddress: number; today: number }];
     });
-    if (toAddress > 0) throw new HttpError(429, "This address got an invitation to Vettora recently. Share your link instead.");
-    if (today >= REFERRAL_EMAILS_PER_DAY) throw new HttpError(429, "Invitations by email are paused for today. Share your link instead.");
+    if (today >= REFERRAL_EMAILS_PER_DAY) {
+      deps.log.error({ workspaceId: input.workspaceId }, "daily ceiling for referral emails reached");
+      throw new HttpError(429, "Invitations by email are paused for today. Share your link instead.");
+    }
     const [row] = await tx
       .insert(referrals)
       .values({ referrerWorkspaceId: input.workspaceId, email: input.email, invitedBy: input.userId, sentAt: new Date(now) })
@@ -263,8 +295,11 @@ export async function sendReferralInvite(
       .returning({ id: referrals.id });
     if (!row) throw new HttpError(409, `You've already invited ${input.email}.`);
     const [inviter] = await tx.select({ name: users.name }).from(users).where(eq(users.id, input.userId));
-    return { id: row.id, company: w!.name, code: w!.code, inviter: inviter?.name ?? w!.name };
+    // An address another company invited recently gets no second email; the answer is the same, so it doesn't tell
+    // the member whether anyone else invited that address.
+    return { id: row.id, company: w!.name, code: w!.code, inviter: inviter?.name ?? w!.name, skip: toAddress > 0 };
   });
+  if (prepared.skip) return;
 
   const link = `${deps.appUrl}/signup?ref=${prepared.code}`;
   try {

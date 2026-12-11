@@ -3,7 +3,7 @@ import { hash, verify } from "@node-rs/argon2";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "../db/client.js";
 import { withContext, withUser } from "../db/client.js";
-import { memberships, sessions, users, workspaces } from "../db/schema.js";
+import { authMailDays, memberships, sessions, users, workspaces } from "../db/schema.js";
 import type { Mailer } from "../email/mailer.js";
 import { resetPassword, verifyEmail } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
@@ -83,16 +83,69 @@ export async function signUp(
   return { userId, workspaceId };
 }
 
-export async function sendVerificationEmail(deps: AuthDeps, userId: string, email: string): Promise<void> {
+/** Sign-in emails per account: one verification link a minute, one reset link per 5 minutes, five of each a day. */
+const MAIL_GAP_MS = { verify: 60_000, reset: 5 * 60_000 } as const;
+const MAILS_PER_DAY = 5;
+/** All sign-in emails in a UTC day, across accounts; past it none go out (and an error is logged, for the alert). */
+export const AUTH_MAIL_DAILY_CEILING = 2000;
+
+export type MailClaim = "ok" | "wait" | "daily" | "ceiling";
+
+/** Records a sign-in email about to go to the account, or says why it must not. Counted in the database. */
+export async function claimAuthMail(db: Db, userId: string, kind: "verify" | "reset", now: number): Promise<MailClaim> {
+  return db.transaction(async (tx) => {
+    const [user] = await tx.select().from(users).where(eq(users.id, userId)).for("update");
+    if (!user) return "wait";
+    const day = new Date(now).toISOString().slice(0, 10);
+    const sameDay = user.authMailsDay === day;
+    const last = kind === "verify" ? user.verifyMailAt : user.resetMailAt;
+    const count = !sameDay ? 0 : kind === "verify" ? user.verifyMailsToday : user.resetMailsToday;
+    if (last && now - last.getTime() < MAIL_GAP_MS[kind] && now >= last.getTime()) return "wait";
+    if (count >= MAILS_PER_DAY) return "daily";
+    const [global] = await tx
+      .insert(authMailDays)
+      .values({ day, sent: 1 })
+      .onConflictDoUpdate({
+        target: authMailDays.day,
+        set: { sent: sql`${authMailDays.sent} + 1` },
+        setWhere: sql`${authMailDays.sent} < ${AUTH_MAIL_DAILY_CEILING}`,
+      })
+      .returning({ sent: authMailDays.sent });
+    if (!global) return "ceiling";
+    await tx
+      .update(users)
+      .set({
+        authMailsDay: day,
+        ...(kind === "verify"
+          ? { verifyMailAt: new Date(now), verifyMailsToday: count + 1, resetMailsToday: sameDay ? user.resetMailsToday : 0 }
+          : { resetMailAt: new Date(now), resetMailsToday: count + 1, verifyMailsToday: sameDay ? user.verifyMailsToday : 0 }),
+      })
+      .where(eq(users.id, userId));
+    return "ok";
+  });
+}
+
+/** Sends a verification link if the account's allowance permits; returns why not otherwise. */
+export async function sendVerificationEmail(deps: AuthDeps, userId: string, email: string): Promise<MailClaim> {
+  const claim = await claimAuthMail(deps.db, userId, "verify", deps.now());
+  if (claim !== "ok") return claim;
   const token = await createEmailToken(deps.db, "verify", { email, userId }, VERIFY_TTL_MS, deps.now());
   await deps.mailer.send({ to: email, ...verifyEmail(link(deps, "/verify", token)) });
+  return "ok";
 }
+
+const MAIL_REFUSED: Record<Exclude<MailClaim, "ok">, string> = {
+  wait: "We just sent you a link. Wait a minute before asking for another.",
+  daily: "You've asked for several links today. Try again tomorrow.",
+  ceiling: "Emails are paused for today. Try again tomorrow.",
+};
 
 /** Sends a fresh verification link, unless the address is already verified. Returns whether a mail was sent. */
 export async function resendVerification(deps: AuthDeps, userId: string): Promise<boolean> {
   const [user] = await deps.db.select().from(users).where(eq(users.id, userId));
   if (!user || user.emailVerifiedAt) return false;
-  await sendVerificationEmail(deps, user.id, user.email);
+  const claim = await sendVerificationEmail(deps, user.id, user.email);
+  if (claim !== "ok") throw new HttpError(429, MAIL_REFUSED[claim]);
   return true;
 }
 
@@ -150,10 +203,14 @@ export async function clearFailedSignins(db: Db, user: { id: string; failedSigni
   await db.update(users).set({ failedSignins: 0, signinLockedUntil: null }).where(eq(users.id, user.id));
 }
 
-/** Checks the password, with the account's failure count and wait. Returns the user row, or throws the generic 401. */
-export async function checkPassword(deps: AuthDeps, email: string, password: string) {
+/**
+ * Checks the password, with the account's failure count and wait. Returns the user row, or throws the generic 401.
+ * `signedInAs`: the account the request's own session belongs to. A device signed in to this account skips the wait,
+ * so strangers' wrong guesses can't lock its owner out (its own wrong passwords still count).
+ */
+export async function checkPassword(deps: AuthDeps, email: string, password: string, signedInAs: string | null = null) {
   const user = await findUserByEmail(deps.db, email);
-  if (user) assertNotLocked(user, deps.now());
+  if (user && user.id !== signedInAs) assertNotLocked(user, deps.now());
   const ok = await verify(user ? user.passwordHash : await getDummyHash(), password).catch(() => false);
   if (!user) throw new HttpError(401, WRONG_CREDENTIALS);
   if (!ok) {
@@ -181,19 +238,28 @@ export async function checkCredentials(
   deps: AuthDeps,
   email: string,
   password: string,
+  signedInAs: string | null = null,
 ): Promise<{ userId: string; workspaceId: string | null }> {
-  const user = await checkPassword(deps, email, password);
+  const user = await checkPassword(deps, email, password, signedInAs);
   await clearFailedSignins(deps.db, user);
   return { userId: user.id, workspaceId: await oldestWorkspaceId(deps.db, user.id) };
 }
 
 /**
- * Emails a reset link when the account exists. The send is not awaited, so the answer takes as long for an unknown
- * address as for a known one; a failed send goes to `onSendError`.
+ * Emails a reset link when the account exists and its allowance permits (the answer is the same either way). The send
+ * is not awaited, so the answer takes as long for an unknown address as for a known one; a failed send goes to
+ * `onSendError`, a refusal to `onRefused`.
  */
-export async function requestPasswordReset(deps: AuthDeps, email: string, onSendError: (err: unknown) => void): Promise<void> {
+export async function requestPasswordReset(
+  deps: AuthDeps,
+  email: string,
+  onSendError: (err: unknown) => void,
+  onRefused: (claim: MailClaim) => void = () => {},
+): Promise<void> {
   const user = await findUserByEmail(deps.db, email);
   if (!user) return;
+  const claim = await claimAuthMail(deps.db, user.id, "reset", deps.now());
+  if (claim !== "ok") return onRefused(claim);
   const token = await createEmailToken(deps.db, "reset", { email: user.email, userId: user.id }, RESET_TTL_MS, deps.now());
   deps.mailer.send({ to: user.email, ...resetPassword(link(deps, "/reset/confirm", token)) }).catch(onSendError);
 }

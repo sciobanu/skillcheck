@@ -63,3 +63,25 @@ it("an unknown address gets the same answer as a wrong password, and is never lo
     expect(res.json()).toEqual({ error: "Wrong email or password." });
   }
 });
+
+it("the owner's own device still signs in with the right password while strangers keep the account locked", async () => {
+  const first = await signup("owner-device@example.test");
+  const own = `sc_session=${first.cookies.find((c) => c.name === "sc_session")!.value}`;
+  for (let i = 0; i < 6; i++) await signin("owner-device@example.test", "wrong password");
+  expect((await signin("owner-device@example.test", PASSWORD)).statusCode).toBe(429);
+  const mine = await t.app.inject({
+    method: "POST",
+    url: "/api/auth/signin",
+    payload: { email: "owner-device@example.test", password: PASSWORD },
+    headers: { cookie: own },
+  });
+  expect(mine.statusCode).toBe(200);
+  // A wrong password from that device still counts and is refused.
+  const wrong = await t.app.inject({
+    method: "POST",
+    url: "/api/auth/signin",
+    payload: { email: "owner-device@example.test", password: "wrong password" },
+    headers: { cookie: own },
+  });
+  expect(wrong.statusCode).toBe(401);
+});

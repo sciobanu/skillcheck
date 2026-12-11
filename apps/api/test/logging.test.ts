@@ -30,6 +30,9 @@ describe("redactUrl", () => {
     expect(redactUrl(`/a/${TOKEN}`)).toBe("/a/:token");
     expect(redactUrl(`/a/${TOKEN}/`)).toBe("/a/:token/");
     expect(redactUrl(`/verify-email?token=${TOKEN}`)).toBe("/verify-email?token=:token");
+    // Company invitation links: /signup?invite=…
+    expect(redactUrl(`/signup?invite=${TOKEN}`)).toBe("/signup?invite=:token");
+    expect(redactUrl(`/signup?ref=abc&invite=${TOKEN}&x=1`)).toBe("/signup?ref=abc&invite=:token&x=1");
     expect(redactUrl(`/join?next=1&token=${TOKEN}&x=2`)).toBe("/join?next=1&token=:token&x=2");
     expect(redactUrl("/api/projects/abc")).toBe("/api/projects/abc");
     expect(redactUrl("/app/members")).toBe("/app/members");

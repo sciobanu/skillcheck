@@ -48,6 +48,8 @@ export type EvaluationDetail = {
   flags: string[];
   qtimes: Record<string, number>;
   events: AttemptRow["events"];
+  /** Answers accepted after time only because the page said it had been offline. */
+  offlineLateAnswers: number;
   fields: { title: string; value: string }[];
   clock: {
     startedAt: number;
@@ -96,7 +98,10 @@ async function reviewsOf(tx: Tx, attemptIds: string[]): Promise<Map<string, Revi
 function toRow(
   invitationId: string,
   candidate: typeof candidates.$inferSelect,
-  mine: AttemptRow[],
+  /** Newest first: every attempt's status. */
+  mine: Pick<AttemptRow, "status">[],
+  /** The latest submitted attempt, in full. */
+  a: AttemptRow | undefined,
   review: ReviewView | null,
 ): EvaluationRow {
   const base = {
@@ -105,7 +110,6 @@ function toRow(
     status: mine[0]?.status ?? ("not_started" as const),
     attempts: mine.length,
   };
-  const a = mine.find((x) => x.status === "submitted");
   if (!a) {
     return {
       ...base,
@@ -158,11 +162,12 @@ export async function listEvaluations(tx: Tx, projectId: string, now: number): P
     .innerJoin(candidates, eq(candidates.id, invitations.candidateId))
     .where(eq(invitations.projectId, projectId))
     .orderBy(asc(candidates.name), asc(invitations.id));
-  const all =
+  // Every attempt's status, but the stored assessment copy (large) only for the one graded per candidate.
+  const light =
     invites.length === 0
       ? []
       : await tx
-          .select()
+          .select({ id: attempts.id, invitationId: attempts.invitationId, status: attempts.status })
           .from(attempts)
           .where(
             inArray(
@@ -171,7 +176,14 @@ export async function listEvaluations(tx: Tx, projectId: string, now: number): P
             ),
           )
           .orderBy(desc(attempts.createdAt));
-  const byInvitation = (id: string) => all.filter((a) => a.invitationId === id);
+  const graded = new Set(
+    invites
+      .map((i) => light.find((a) => a.invitationId === i.id && a.status === "submitted")?.id)
+      .filter((id): id is string => id !== undefined),
+  );
+  const full = graded.size === 0 ? [] : await tx.select().from(attempts).where(inArray(attempts.id, [...graded]));
+  const fullById = new Map(full.map((a) => [a.id, a]));
+  const byInvitation = (id: string) => light.filter((a) => a.invitationId === id);
   const latest = invites
     .map((i) => byInvitation(i.id).find((a) => a.status === "submitted")?.id)
     .filter((id): id is string => id !== undefined);
@@ -187,7 +199,8 @@ export async function listEvaluations(tx: Tx, projectId: string, now: number): P
     rows: invites.map((i) => {
       const mine = byInvitation(i.id);
       const submitted = mine.find((a) => a.status === "submitted");
-      return toRow(i.id, i.candidate, mine, (submitted && decided.get(submitted.id)) ?? null);
+      const graded = submitted ? fullById.get(submitted.id) : undefined;
+      return toRow(i.id, i.candidate, mine, graded, (submitted && decided.get(submitted.id)) ?? null);
     }),
   };
 }
@@ -232,6 +245,7 @@ export async function getEvaluation(tx: Tx, attemptId: string, now: number): Pro
     flags: Object.keys(row.flags),
     qtimes: row.qtimes,
     events: row.events,
+    offlineLateAnswers: row.offlineLateAnswers,
     fields: row.fields,
     clock: {
       startedAt: c.startedAt,

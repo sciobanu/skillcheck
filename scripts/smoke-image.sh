@@ -19,6 +19,7 @@ IMAGE="skillcheck-smoke:$SUFFIX"
 PG_PASSWORD="$(rand 16)"
 APP_DB_PASSWORD="$(rand 16)"
 SESSION_SECRET="$(rand 32)"
+KEY_SECRET="$(rand 32)"
 
 cleanup() {
   status=$?
@@ -68,7 +69,7 @@ echo "==> Starting the server"
 docker run -d --name "$APP" --network "$NET" -p 127.0.0.1::8080 \
   -e DB_HOST="$PG" -e DB_PORT=5432 -e DB_NAME=skillcheck \
   -e DB_USER=skillcheck_app -e DB_PASSWORD="$APP_DB_PASSWORD" \
-  -e SESSION_SECRET="$SESSION_SECRET" \
+  -e SESSION_SECRET="$SESSION_SECRET" -e KEY_SECRET="$KEY_SECRET" \
   -e APP_URL=http://localhost:8080 \
   -e SMTP_URL="smtp://$MAIL:1025" -e MAIL_FROM=noreply@example.test \
   -e TRUST_PROXY=1 \

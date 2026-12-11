@@ -12,11 +12,17 @@ resource "random_password" "session" {
   length = 64
 }
 
+# Signs candidate and invitation links and encrypts authenticator secrets, apart from the session (cookie) secret.
+resource "random_password" "key" {
+  length = 64
+}
+
 locals {
   secret_ids = {
     db_admin_password = "skillcheck-db-admin-password"
     db_app_password   = "skillcheck-db-app-password"
     session_secret    = "skillcheck-session-secret"
+    key_secret        = "skillcheck-key-secret"
     smtp_url          = "skillcheck-smtp-url"
     ms_client_secret  = "skillcheck-ms-client-secret"
   }
@@ -63,6 +69,11 @@ resource "google_secret_manager_secret_version" "db_app_password" {
 resource "google_secret_manager_secret_version" "session_secret" {
   secret      = google_secret_manager_secret.this["session_secret"].id
   secret_data = random_password.session.result
+}
+
+resource "google_secret_manager_secret_version" "key_secret" {
+  secret      = google_secret_manager_secret.this["key_secret"].id
+  secret_data = random_password.key.result
 }
 
 # skillcheck-smtp-url and skillcheck-ms-client-secret get no version here: the

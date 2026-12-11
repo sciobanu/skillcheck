@@ -30,6 +30,48 @@ const unknownKeys = (o: Obj, allowed: string[], at?: string) =>
     .map(k => (at ? `${at}: unknown key "${k}".` : `Unknown top-level key "${k}".`));
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** Far above any real assessment; checked first, so a crafted file can't make the checks below slow. */
+export const LIMITS = { sections: 50, questions: 500, options: 20, candidateFields: 20, requiredIds: 500, textLength: 5000 };
+
+/** Size limits on the file's shape and every text in it; empty when within them. */
+function tooBig(j: Obj): string[] {
+  const e: string[] = [];
+  let longest = 0;
+  const walk = (x: unknown, depth: number): void => {
+    if (depth > 8) return;
+    if (typeof x === 'string') longest = Math.max(longest, x.length);
+    else if (Array.isArray(x)) for (const v of x) walk(v, depth + 1);
+    else if (isObj(x)) for (const v of Object.values(x)) walk(v, depth + 1);
+  };
+  const secs = Array.isArray(j.sections) ? j.sections : [];
+  if (secs.length > LIMITS.sections) e.push(`The file has more than ${LIMITS.sections} sections.`);
+  let total = 0;
+  for (const s of secs) {
+    const qs = isObj(s) && Array.isArray(s.questions) ? s.questions : [];
+    total += qs.length;
+    for (const q of qs) {
+      if (!isObj(q)) continue;
+      for (const k of ['options', 'correctAnswers'] as const) {
+        const list = q[k];
+        if (Array.isArray(list) && list.length > LIMITS.options) {
+          e.push(`Question ${typeof q.id === 'string' ? q.id.slice(0, 40) : ''} has more than ${LIMITS.options} options.`);
+          break;
+        }
+      }
+    }
+  }
+  if (total > LIMITS.questions) e.push(`The file has more than ${LIMITS.questions} questions.`);
+  if (Array.isArray(j.candidateFields) && j.candidateFields.length > LIMITS.candidateFields)
+    e.push(`The file has more than ${LIMITS.candidateFields} candidate fields.`);
+  const rq = isObj(j.hrOnly) ? j.hrOnly.requiredCorrectQuestionIds : undefined;
+  if (Array.isArray(rq) && rq.length > LIMITS.requiredIds)
+    e.push(`hrOnly.requiredCorrectQuestionIds has more than ${LIMITS.requiredIds} entries.`);
+  if (e.length) return e.slice(0, 20);
+  walk(j, 0);
+  if (longest > LIMITS.textLength) e.push(`A text in the file is longer than ${LIMITS.textLength} characters.`);
+  return e;
+}
+
 export function validateAssessment(input: unknown): { ok: true; file: AssessmentFile } | { ok: false; errors: string[] } {
   const errors = check(input);
   return errors.length ? { ok: false, errors } : { ok: true, file: input as AssessmentFile };
@@ -37,6 +79,8 @@ export function validateAssessment(input: unknown): { ok: true; file: Assessment
 
 function check(j: unknown): string[] {
   if (!isObj(j)) return ['The file must contain one JSON object.'];
+  const big = tooBig(j);
+  if (big.length) return big;
   const e: string[] = [];
   const unprintable = (o: Obj, keys: string[], at: string) => {
     for (const k of keys) {
@@ -68,7 +112,7 @@ function check(j: unknown): string[] {
 
   let secs = j.sections;
   if (!Array.isArray(secs) || !secs.length) { e.push('"sections" must be a list with at least one section.'); secs = []; }
-  const qids: string[] = [], sids: string[] = [], pooled = new Set<string>();
+  const qids = new Set<string>(), sids = new Set<string>(), pooled = new Set<string>();
   const secPts = new Map<string, number>(), pmap = new Map<string, number>();
   let pts = 0, secSum = 0;
   (secs as unknown[]).forEach((s, si) => {
@@ -77,8 +121,8 @@ function check(j: unknown): string[] {
     e.push(...unknownKeys(s, SEC, at));
     if (!txt(s.id)) e.push(`${at}: missing "id".`);
     else {
-      if (sids.includes(s.id)) e.push(`${at}: the section id is used twice.`);
-      sids.push(s.id);
+      if (sids.has(s.id)) e.push(`${at}: the section id is used twice.`);
+      sids.add(s.id);
     }
     if (!txt(s.title)) e.push(`${at}: missing "title".`);
     unprintable(s, ['title', 'description'], at);
@@ -97,10 +141,10 @@ function check(j: unknown): string[] {
       e.push(...unknownKeys(q, QUE, qa));
       if (!txt(q.id)) e.push(`${qa}: missing "id".`);
       else {
-        if (qids.includes(q.id)) e.push(`${qa}: the id is used twice.`);
+        if (qids.has(q.id)) e.push(`${qa}: the id is used twice.`);
         else if (txt(s.id) && !new RegExp(`^${escapeRe(s.id)}[0-9]+$`).test(q.id))
           e.push(`${qa}: the id must be the section id followed by a number, for example ${s.id}1.`);
-        qids.push(q.id);
+        qids.add(q.id);
         ids.push(q.id);
       }
       if (!txt(q.title)) e.push(`${qa}: missing "title".`);
@@ -109,12 +153,12 @@ function check(j: unknown): string[] {
       if (!Array.isArray(o) || o.length < 2 || !o.every(txt)) e.push(`${qa}: needs at least two non-empty text "options".`);
       else if (new Set(o).size !== o.length) e.push(`${qa}: two options have the same text.`);
       else {
-        const opts = o as string[];
-        if (!opts.every(printable)) e.push(`${qa}: an option has characters the PDF report cannot print.`);
+        const opts = new Set(o as string[]);
+        if (!(o as string[]).every(printable)) e.push(`${qa}: an option has characters the PDF report cannot print.`);
         const c = q.correctAnswers;
         if (!Array.isArray(c) || !c.length) e.push(`${qa}: needs "correctAnswers".`);
         else {
-          const bad = c.filter(x => !opts.includes(x as string));
+          const bad = c.filter(x => !opts.has(x as string));
           if (bad.length) e.push(`${qa}: correct answer “${String(bad[0])}” is not exactly one of the options.`);
           if (new Set(c).size !== c.length) e.push(`${qa}: a correct answer is listed twice.`);
           if (q.type === 'RADIO' && c.length !== 1) e.push(`${qa}: a RADIO question has exactly one correct answer.`);
@@ -156,7 +200,7 @@ function check(j: unknown): string[] {
   let rq = h.requiredCorrectQuestionIds || [];
   if (!Array.isArray(rq)) { e.push('hrOnly.requiredCorrectQuestionIds must be a list.'); rq = []; }
   for (const qid of rq as unknown[]) {
-    if (typeof qid !== 'string' || !qids.includes(qid)) e.push(`hrOnly.requiredCorrectQuestionIds: no question "${String(qid)}".`);
+    if (typeof qid !== 'string' || !qids.has(qid)) e.push(`hrOnly.requiredCorrectQuestionIds: no question "${String(qid)}".`);
     else if (pooled.has(qid)) e.push(`hrOnly.requiredCorrectQuestionIds: "${qid}" is in a section with "pickQuestions", so a candidate may not get it.`);
   }
   const cc = h.concentrationComparison;
@@ -170,7 +214,7 @@ function check(j: unknown): string[] {
     const mm = typeof r === 'string' ? /^([A-Za-z]+)([0-9]+)-([A-Za-z]+)([0-9]+)$/.exec(r) : null;
     if (!mm || mm[1] !== mm[3]) { e.push(`${cat}.${k} must look like "E01-E10".`); continue; }
     const prefix = mm[1] ?? '', lo = Number(mm[2]), hi = Number(mm[4]);
-    const hit = qids.filter(x => {
+    const hit = [...qids].filter(x => {
       const d = x.startsWith(prefix) ? x.slice(prefix.length) : '';
       return /^[0-9]+$/.test(d) && Number(d) >= lo && Number(d) <= hi;
     });

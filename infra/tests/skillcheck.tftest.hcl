@@ -36,6 +36,14 @@ override_resource {
 }
 
 override_resource {
+  target          = google_secret_manager_secret_version.key_secret
+  override_during = plan
+  values = {
+    version = "1"
+  }
+}
+
+override_resource {
   target          = google_service_account.run
   override_during = plan
   values = {
@@ -167,8 +175,8 @@ run "secrets_reach_containers_only_as_secret_references" {
   assert {
     condition = sort([
       for e in google_cloud_run_v2_service.server.template[0].containers[0].env : e.name if length(e.value_source) > 0
-    ]) == tolist(["DB_PASSWORD", "SESSION_SECRET", "SMTP_URL"])
-    error_message = "The server must receive exactly DB_PASSWORD, SESSION_SECRET and SMTP_URL as secrets."
+    ]) == tolist(["DB_PASSWORD", "KEY_SECRET", "SESSION_SECRET", "SMTP_URL"])
+    error_message = "The server must receive exactly DB_PASSWORD, KEY_SECRET, SESSION_SECRET and SMTP_URL as secrets."
   }
 }
 
@@ -472,8 +480,8 @@ run "sweep_job_reads_only_server_secrets" {
   assert {
     condition = sort([
       for e in google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env : e.name if length(e.value_source) > 0
-    ]) == tolist(["DB_PASSWORD", "SESSION_SECRET", "SMTP_URL"])
-    error_message = "The sweep job must receive exactly the server's secrets: DB_PASSWORD, SESSION_SECRET and SMTP_URL."
+    ]) == tolist(["DB_PASSWORD", "KEY_SECRET", "SESSION_SECRET", "SMTP_URL"])
+    error_message = "The sweep job must receive exactly the server's secrets: DB_PASSWORD, KEY_SECRET, SESSION_SECRET and SMTP_URL."
   }
 
   assert {
@@ -692,7 +700,7 @@ run "email_through_microsoft_graph" {
         google_cloud_run_v2_service.server.template[0].containers[0].env,
         google_cloud_run_v2_job.sweep.template[0].template[0].containers[0].env,
       ] :
-      sort([for e in env : e.name if length(e.value_source) > 0]) == tolist(["DB_PASSWORD", "MS_CLIENT_SECRET", "SESSION_SECRET"]) &&
+      sort([for e in env : e.name if length(e.value_source) > 0]) == tolist(["DB_PASSWORD", "KEY_SECRET", "MS_CLIENT_SECRET", "SESSION_SECRET"]) &&
       one([for e in env : e.value if e.name == "MS_TENANT_ID"]) == "00000000-0000-0000-0000-000000000001" &&
       one([for e in env : e.value if e.name == "MS_CLIENT_ID"]) == "00000000-0000-0000-0000-000000000002"
     ])

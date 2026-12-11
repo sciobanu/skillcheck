@@ -1,3 +1,4 @@
+import { linkSecrets } from "../candidates/links.js";
 import { and, asc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
@@ -23,13 +24,16 @@ import {
 } from "./service.js";
 
 export const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
-// No control characters (CR/LF would reach mail subjects).
+// No control characters (CR/LF would reach mail subjects), and no web addresses: names appear in emails to other
+// people (a company inviting candidates, a member inviting a colleague), where a link would read as ours.
+export const NO_ADDRESS = /:\/\/|\bwww\./i;
 export const name = z
   .string()
   .trim()
   .min(1)
   .max(100)
-  .refine((v) => !/\p{Cc}/u.test(v), "must not contain control characters");
+  .refine((v) => !/\p{Cc}/u.test(v), "must not contain control characters")
+  .refine((v) => !NO_ADDRESS.test(v), "must not contain a web address");
 export const password = z.string().min(10).max(200);
 export const token = z.string().min(1).max(200);
 
@@ -66,7 +70,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       const invited =
         req.body.invite !== undefined &&
         (await acceptCompanyInvite(
-          { db: app.db, sessionSecret: app.config.sessionSecret, now: app.now },
+          { db: app.db, linkSecrets: linkSecrets(app.config), now: app.now },
           req.body.invite,
           req.body.email,
           workspaceId,
@@ -105,7 +109,9 @@ export function registerAuthRoutes(app: FastifyInstance): void {
       }
       if (!invited) {
         try {
-          await sendVerificationEmail(d, userId, req.body.email);
+          if ((await sendVerificationEmail(d, userId, req.body.email)) === "ceiling") {
+            req.log.error("daily ceiling for sign-in emails reached");
+          }
         } catch (err) {
           // The account exists and is signed in; a failed mail must not turn that into an error.
           req.log.error(errorReport(err), "failed to send verification email");
@@ -130,7 +136,7 @@ export function registerAuthRoutes(app: FastifyInstance): void {
     "/api/auth/signin",
     { schema: { body: z.object({ email, password: z.string().min(1).max(200) }) } },
     async (req, reply) => {
-      const { userId, workspaceId } = await checkCredentials(deps(), req.body.email, req.body.password);
+      const { userId, workspaceId } = await checkCredentials(deps(), req.body.email, req.body.password, req.user?.id ?? null);
       await issueSession(reply, userId, workspaceId);
       await recordEvent(app.db, req.log, { kind: "account.signed_in", at: app.now(), userId, workspaceId });
       return reply.code(200).send({ ok: true });
@@ -143,7 +149,14 @@ export function registerAuthRoutes(app: FastifyInstance): void {
   });
 
   r.post("/api/auth/password-reset/request", { schema: { body: z.object({ email }) } }, async (req, reply) => {
-    await requestPasswordReset(deps(), req.body.email, (err) => req.log.error(errorReport(err), "failed to send reset email"));
+    await requestPasswordReset(
+      deps(),
+      req.body.email,
+      (err) => req.log.error(errorReport(err), "failed to send reset email"),
+      (claim) => {
+        if (claim === "ceiling") req.log.error("daily ceiling for sign-in emails reached");
+      },
+    );
     return reply.code(202).send({ ok: true });
   });
 

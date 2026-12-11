@@ -47,6 +47,13 @@ describe("referrals and credits", () => {
     return { cookie: cookieOf(res), userId, workspaceId };
   }
   const overview = async (cookie: string) => (await call("GET", "/api/referrals", cookie)).json() as ReferralOverview;
+  const sweep = () => runSweep({ db: t.db, mailer: t.mailer, appUrl: "http://localhost:5173", now: () => t.clock.now, log });
+  /** A referrer that qualifies for its share: 15 days old and has assessed a candidate. */
+  const qualify = (workspaceId: string) =>
+    t.adminDb
+      .update(workspaces)
+      .set({ createdAt: new Date(NOW - 15 * DAY), firstAssessedAt: new Date(NOW - DAY) })
+      .where(eq(workspaces.id, workspaceId));
   const creditsOf = async (workspaceId: string) =>
     (await t.adminDb.select({ c: workspaces.credits }).from(workspaces).where(eq(workspaces.id, workspaceId)))[0]!.c;
 
@@ -83,6 +90,7 @@ describe("referrals and credits", () => {
 
   it("the first submission pays both companies once", async () => {
     const north = await signup("Copperleaf Hotels");
+    await qualify(north.workspaceId);
     const joined = await signup("Sandstone Clinics", (await overview(north.cookie)).code);
     await assess(joined.workspaceId);
     expect(await creditsOf(joined.workspaceId)).toBe(10);
@@ -99,6 +107,7 @@ describe("referrals and credits", () => {
 
   it("a company earns at most 100 credits by inviting; the invited one always gets 10", async () => {
     const big = await signup("Big Referrer");
+    await qualify(big.workspaceId);
     await t.adminDb.insert(referrals).values(
       // Ten paid referrals: 95 credits so far.
       Array.from({ length: 10 }, (_, i) => ({
@@ -106,6 +115,7 @@ describe("referrals and credits", () => {
         companyName: `Old ${i}`,
         signedUpAt: new Date(NOW),
         rewardedAt: new Date(NOW),
+        referrerPaidAt: new Date(NOW),
         referrerCredits: i === 9 ? 5 : 10,
       })),
     );
@@ -118,6 +128,30 @@ describe("referrals and credits", () => {
     expect(await creditsOf(big.workspaceId)).toBe(5);
     expect(await creditsOf(b.workspaceId)).toBe(10);
     expect((await overview(big.cookie)).earned).toBe(100);
+  });
+
+  it("a new referrer that hasn't assessed anyone is paid later, once it qualifies", async () => {
+    const fresh = await signup("Fresh Referrer");
+    const joined = await signup("Quick Joiner", (await overview(fresh.cookie)).code);
+    await assess(joined.workspaceId);
+    expect(await creditsOf(joined.workspaceId)).toBe(10);
+    expect(await creditsOf(fresh.workspaceId)).toBe(0);
+    expect((await overview(fresh.cookie)).rows[0]).toMatchObject({ status: "signed_up", credits: 0 });
+    await sweep();
+    expect(await creditsOf(fresh.workspaceId)).toBe(0);
+    await qualify(fresh.workspaceId);
+    await sweep();
+    await sweep();
+    expect(await creditsOf(fresh.workspaceId)).toBe(10);
+    expect((await overview(fresh.cookie)).rows[0]).toMatchObject({ status: "earned", credits: 10 });
+  });
+
+  it("an emailed invitation's address is not kept once the company signs up", async () => {
+    const a = await signup("Address Keeper");
+    expect((await call("POST", "/api/referrals", a.cookie, { email: "joiner@address.example" })).statusCode).toBe(201);
+    await signup("Address Joiner", (await overview(a.cookie)).code, "joiner@address.example");
+    const [row] = await t.adminDb.select().from(referrals).where(eq(referrals.referrerWorkspaceId, a.workspaceId));
+    expect(row).toMatchObject({ email: null, companyName: "Address Joiner" });
   });
 
   it("a start past the monthly cap uses a credit; the month is reached only when both run out", async () => {
@@ -201,14 +235,17 @@ describe("referrals and credits", () => {
     const a = await signup("First Inviter");
     const b = await signup("Second Inviter");
     expect((await call("POST", "/api/referrals", a.cookie, { email: "popular@target.example" })).statusCode).toBe(201);
+    const mails = t.mailer.sent.length;
     const twice = await call("POST", "/api/referrals", b.cookie, { email: "Popular@target.example" });
-    expect(twice.statusCode).toBe(429);
-    expect(twice.json()).toEqual({ error: "This address got an invitation to Vettora recently. Share your link instead." });
+    // The same answer as a sent invitation, so the member can't tell someone else invited the address; no email.
+    expect(twice.statusCode).toBe(201);
+    expect(t.mailer.sent.length).toBe(mails);
     // 31 days later (moved in the data: sessions last 30 days).
     await t.adminDb.update(referrals).set({ sentAt: new Date(NOW - 31 * DAY) }).where(eq(referrals.email, "popular@target.example"));
     t.clock.now = NOW + MINUTE;
     try {
-      expect((await call("POST", "/api/referrals", b.cookie, { email: "popular@target.example" })).statusCode).toBe(201);
+      const c = await signup("Third Inviter");
+      expect((await call("POST", "/api/referrals", c.cookie, { email: "popular@target.example" })).statusCode).toBe(201);
 
       // Fill the platform's daily budget.
       const filler = await signup("Filler Co");
@@ -242,6 +279,7 @@ describe("referrals and credits", () => {
 
   it("the sweep pays a missed reward and deletes unanswered invitations after 3 months", async () => {
     const r = await signup("Sweep Referrer");
+    await qualify(r.workspaceId);
     const joined = await signup("Sweep Joiner", (await overview(r.cookie)).code);
     // A reward missed at submission: assessed, but not paid.
     await t.adminDb.update(workspaces).set({ firstAssessedAt: new Date(NOW) }).where(eq(workspaces.id, joined.workspaceId));

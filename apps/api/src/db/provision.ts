@@ -25,3 +25,16 @@ export async function provisionDatabase(
   const literal = `'${appPassword.replaceAll("'", "''")}'`;
   await adminDb.execute(sql.raw(`ALTER ROLE skillcheck_app PASSWORD ${literal}`));
 }
+
+/**
+ * What a failure may print: a failed statement's text can hold a literal (the role password above), so a query error
+ * is described by its database error code only.
+ */
+export function safeErrorText(err: unknown): string {
+  if (!(err instanceof Error)) return "unknown error";
+  if ("query" in err) {
+    const code = (err as { cause?: { code?: unknown } }).cause?.code;
+    return `a database statement failed (error ${typeof code === "string" ? code : "unknown"})`;
+  }
+  return err.message;
+}

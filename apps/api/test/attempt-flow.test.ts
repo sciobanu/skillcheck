@@ -132,6 +132,8 @@ describe("the attempt flow", () => {
     const offline = await put(s.token, { sectionIndex: 0, offline: true, answers: { [b.id]: [b.options[0]!] } });
     expect(offline.json()).toMatchObject({ accepted: [b.id], rejected: [] });
     expect((await row(s.id)).answers).toEqual({ [a.id]: [a.options[0]], [b.id]: [b.options[0]] });
+    // Only the answer let in by the offline report is counted, for the reviewers.
+    expect((await row(s.id)).offlineLateAnswers).toBe(1);
   });
 
   it("an answer for a section left with Next is rejected", async () => {

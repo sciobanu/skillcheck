@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, notExists, sql } from "drizzle-orm";
 import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import type { Tx } from "../db/client.js";
@@ -227,6 +227,18 @@ export async function updateCandidate(
       if (isUniqueViolation(err)) throw emailTaken();
       throw err;
     }
+  }
+  // A link mailed to the old address stops working (it may be someone else's inbox); the reviewer sends a new one.
+  // Not for an assessment in progress, which keeps its link.
+  if (patch.email !== undefined && patch.email.toLowerCase() !== current.email.toLowerCase()) {
+    const running = tx
+      .select({ id: attempts.invitationId })
+      .from(attempts)
+      .where(and(eq(attempts.invitationId, invitations.id), eq(attempts.status, "in_progress")));
+    await tx
+      .update(invitations)
+      .set({ linkVersion: sql`${invitations.linkVersion} + 1`, sentAt: null })
+      .where(and(eq(invitations.candidateId, id), notExists(running)));
   }
   return toView(row, await invitationViews(tx, await invitationsOf(tx, id), now));
 }

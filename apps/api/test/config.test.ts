@@ -4,6 +4,7 @@ import { buildDatabaseUrl, parseConfig } from "../src/config.js";
 const env = {
   DATABASE_URL: "postgres://skillcheck_app:pw@localhost:5432/skillcheck",
   SESSION_SECRET: "x".repeat(32),
+  KEY_SECRET: "k".repeat(32),
   APP_URL: "http://localhost:5173",
   SMTP_URL: "smtp://localhost:1025",
   MAIL_FROM: "Vettora <no-reply@example.com>",
@@ -20,6 +21,15 @@ describe("parseConfig", () => {
 
   it("rejects a short session secret", () => {
     expect(() => parseConfig({ ...env, SESSION_SECRET: "short" })).toThrow(/SESSION_SECRET/);
+  });
+
+  it("needs a key secret of its own", () => {
+    const { KEY_SECRET: _, ...without } = env;
+    expect(() => parseConfig(without)).toThrow(/KEY_SECRET/);
+    expect(() => parseConfig({ ...env, KEY_SECRET: "short" })).toThrow(/KEY_SECRET/);
+    expect(() => parseConfig({ ...env, KEY_SECRET: env.SESSION_SECRET })).toThrow(/KEY_SECRET: must differ/);
+    expect(() => parseConfig({ ...env, KEY_SECRET: "change-me-to-another-32-or-more-random-characters" })).toThrow(/KEY_SECRET/);
+    expect(parseConfig(env).keySecret).toBe("k".repeat(32));
   });
 
   it("rejects the placeholder from .env.example", () => {

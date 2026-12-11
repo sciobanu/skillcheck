@@ -4,7 +4,7 @@ import { useRef, useState, type DragEvent } from "react";
 import { ApiError, uploadAssessment, type ProjectDetail } from "../../api";
 import { Icon } from "../../ui/Icon";
 
-const MAX_BYTES = 1_048_576;
+const MAX_BYTES = 200 * 1024;
 const SHOWN = 10;
 
 const readText = (file: File) =>
@@ -64,7 +64,7 @@ export function UploadZone({
   const read = async (file: File | undefined) => {
     if (input.current) input.current.value = "";
     if (!file) return;
-    if (file.size > MAX_BYTES) return setProblem({ message: "This file is too large. The limit is 1 MB." });
+    if (file.size > MAX_BYTES) return setProblem({ message: "This file is too large. The limit is 200 KB." });
     let parsed: unknown;
     try {
       parsed = JSON.parse(await readText(file));

@@ -49,7 +49,7 @@ export class GraphMailer implements Mailer {
       from: { emailAddress: { address: this.sender } },
       toRecipients: [{ emailAddress: { address: m.to } }],
     };
-    const body = JSON.stringify({ message, saveToSentItems: true });
+    const body = JSON.stringify({ message, saveToSentItems: false });
     let { res, token } = await this.post(body);
     if (res.status === 401) {
       // A token revoked or expired early: one fresh token, one more try. Another send may have renewed it already.

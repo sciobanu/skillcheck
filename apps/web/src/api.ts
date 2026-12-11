@@ -522,6 +522,8 @@ export type EvaluationDetail = {
   qtimes: Record<string, number>;
   /** `s`: the index of the section the candidate was in. */
   events: (ActivityEvent & { s: number })[];
+  /** Answers accepted after time only because the candidate's page said it had been offline. */
+  offlineLateAnswers?: number;
   fields: { title: string; value: string }[];
   clock: {
     startedAt: number;

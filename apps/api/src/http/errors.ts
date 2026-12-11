@@ -42,7 +42,9 @@ export function registerErrorHandling(app: FastifyInstance): void {
       return reply.code(400).send({ error: `${where}${first?.message ?? "Invalid request"}` });
     }
     if ((err as { code?: string }).code === "FST_ERR_CTP_BODY_TOO_LARGE") {
-      return reply.code(413).send({ error: "This file is too large. The limit is 1 MB." });
+      const limit = req.routeOptions.bodyLimit ?? app.initialConfig.bodyLimit ?? 1_048_576;
+      const size = limit >= 1_048_576 ? `${Math.round(limit / 1_048_576)} MB` : `${Math.round(limit / 1024)} KB`;
+      return reply.code(413).send({ error: `This file is too large. The limit is ${size}.` });
     }
     // Client errors raised by Fastify or its plugins (bad JSON, rate limit, ...).
     const status = (err as { statusCode?: number }).statusCode;

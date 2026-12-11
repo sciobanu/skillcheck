@@ -28,7 +28,7 @@ locals {
 
   # Which account reads which secret; nothing else is granted.
   secret_readers = {
-    run     = concat(["db_app_password", "session_secret"], values(local.mail_secret_env))
+    run     = concat(["db_app_password", "session_secret", "key_secret"], values(local.mail_secret_env))
     migrate = ["db_admin_password", "db_app_password"]
   }
 

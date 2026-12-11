@@ -56,7 +56,8 @@ const NOT_YOURS = "Only admins can change invitations sent by others.";
 export type InviteRole = "admin" | "member";
 
 /** The invitation services also sign links (with the session secret) and log failed sends. */
-export type InviteDeps = AuthDeps & { secret: string; log: { error(fields: object, message: string): void } };
+/** `secrets`: linkSecrets(config); the first signs. */
+export type InviteDeps = AuthDeps & { secrets: readonly string[]; log: { error(fields: object, message: string): void } };
 
 export type Invitation = {
   id: string;
@@ -88,7 +89,7 @@ function view(row: InvitationRow, inviterName: string, now: number): Invitation 
 }
 
 const linkOf = (deps: InviteDeps, workspaceId: string, invitationId: string) =>
-  inviteUrl(deps.appUrl, signInviteLink(deps.secret, workspaceId, invitationId));
+  inviteUrl(deps.appUrl, signInviteLink(deps.secrets[0]!, workspaceId, invitationId));
 
 /** The caller's role, read inside the transaction. */
 async function callerRole(tx: Tx, workspaceId: string, userId: string): Promise<Role> {
@@ -321,7 +322,7 @@ const gone = () => new HttpError(410, "This invitation is no longer valid.");
  */
 async function liveInvite(deps: InviteDeps, token: string): Promise<LiveInvite> {
   const now = deps.now();
-  const ref = readInviteLink(deps.secret, token);
+  const ref = readInviteLink(deps.secrets, token);
   if (ref) {
     const { workspaceId, invitationId } = ref;
     const live = () =>

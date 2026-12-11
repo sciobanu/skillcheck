@@ -20,7 +20,7 @@ import { randomBytes } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { isUniqueViolation } from "../auth/service.js";
-import { readLink } from "../candidates/links.js";
+import { linkSecrets, readLink } from "../candidates/links.js";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { attempts, candidates, invitations, projects, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
@@ -178,7 +178,7 @@ async function resolve(
 
 /** The public take view: verify the MAC first, then read only inside the workspace the token names. */
 export async function takeView(app: FastifyInstance, token: string): Promise<TakeView> {
-  const link = readLink(app.config.sessionSecret, token);
+  const link = readLink(linkSecrets(app.config), token);
   if (!link) throw invalidLink();
   const now = app.now();
   const r = await withWorkspace(app.db, link.workspaceId, (tx) =>
@@ -205,7 +205,7 @@ export async function beginAttempt(
   token: string,
   body: { fields: string[] },
 ): Promise<{ attemptId: string }> {
-  const link = readLink(app.config.sessionSecret, token);
+  const link = readLink(linkSecrets(app.config), token);
   if (!link) throw invalidLink();
   const now = app.now();
   let justReached = false;
@@ -306,7 +306,7 @@ async function withAttempt<R>(
   token: string,
   fn: (tx: Tx, row: AttemptRow, now: number) => Promise<R>,
 ): Promise<R> {
-  const link = readLink(app.config.sessionSecret, token);
+  const link = readLink(linkSecrets(app.config), token);
   if (!link) throw invalidLink();
   const now = app.now();
   return withWorkspace(app.db, link.workspaceId, async (tx) => {
@@ -371,6 +371,10 @@ export async function saveAnswers(
       if (questions.has(id) && ms >= 0 && ms <= MAX_QUESTION_MS) qtimes[id] = (qtimes[id] ?? 0) + ms;
     }
     const patch: Partial<typeof attempts.$inferInsert> = { answers, qtimes };
+    // The page's own word that it was offline is what let these in: the reviewers see how many.
+    if (body.offline && !acceptsStoredAnswer(row.drawn, row.clock, body.sectionIndex, now, false)) {
+      patch.offlineLateAnswers = row.offlineLateAnswers + ids.length;
+    }
     // An answer counted after the test was closed by time changes the score of the stored submission.
     if (row.status === "submitted") patch.score = scoreOf({ drawn: row.drawn, answers });
     const saved = await update(tx, row, patch);

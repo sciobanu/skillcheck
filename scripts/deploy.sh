@@ -96,7 +96,8 @@ echo "==> Terraform apply, part 1: project APIs and secrets"
   -target=google_secret_manager_secret.this \
   -target=google_secret_manager_secret_version.db_admin_password \
   -target=google_secret_manager_secret_version.db_app_password \
-  -target=google_secret_manager_secret_version.session_secret
+  -target=google_secret_manager_secret_version.session_secret \
+  -target=google_secret_manager_secret_version.key_secret
 
 if [ -n "${SKILLCHECK_MS_TENANT_ID:-}" ]; then
   mail_secret=skillcheck-ms-client-secret
@@ -168,6 +169,12 @@ gcloud auth print-access-token |
   docker login -u oauth2accesstoken --password-stdin "https://$REGION-docker.pkg.dev"
 docker build --platform linux/amd64 --build-arg VITE_DATA_REGION="$REGION" -t "$IMAGE" .
 docker push "$IMAGE"
+# Deployed by digest: what runs is exactly the image just built, whatever later happens to the tag.
+IMAGE="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
+case "$IMAGE" in
+  "$repository/skillcheck@sha256:"*) echo "==> Deploying $IMAGE" ;;
+  *) echo "Could not read the pushed image's digest." >&2; exit 1 ;;
+esac
 
 echo "==> Running the database migrations"
 gcloud run jobs update "$job" --image "$IMAGE" --region "$REGION" --project "$PROJECT"

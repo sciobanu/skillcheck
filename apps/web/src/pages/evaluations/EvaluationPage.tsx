@@ -94,6 +94,12 @@ function Activity({ e }: { e: EvaluationDetail & { grade: NonNullable<Evaluation
       <p style={{ marginTop: 6 }}>
         {moved ? <><Icon name="visibility_off" /> The candidate {activityText(act)}.</> : <><Icon name="check_circle" /> The candidate stayed on the page the whole time.</>}
       </p>
+      {(e.offlineLateAnswers ?? 0) > 0 && (
+        <p>
+          <Icon name="wifi_off" /> {e.offlineLateAnswers === 1 ? "1 answer was" : `${e.offlineLateAnswers} answers were`} received
+          after time, allowed because the candidate's page reported a lost connection.
+        </p>
+      )}
       <AttemptTimeline e={e} />
       {e.events.length > 0 && (
         <ul className="evlist">
@@ -109,7 +115,7 @@ function Activity({ e }: { e: EvaluationDetail & { grade: NonNullable<Evaluation
         </ul>
       )}
       <p className="muted small" style={{ marginTop: 8 }}>
-        Candidates are told this is recorded. Leaving can have innocent reasons, such as a notification or a dropped connection: ask before drawing conclusions.
+        Candidates are told this is recorded. It is what the candidate's browser reported, so treat it as an indication, not proof. Leaving can have innocent reasons, such as a notification or a dropped connection: ask before drawing conclusions.
       </p>
     </div>
   );

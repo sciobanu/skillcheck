@@ -102,7 +102,7 @@ function prepare(
   view: InvitationView,
   linkVersion: number,
 ): Prepared {
-  const link = linkUrl(app.config.appUrl, signLink(app.config.sessionSecret, workspaceId, view.id, linkVersion));
+  const link = linkUrl(app.config.appUrl, signLink(app.config.keySecret, workspaceId, view.id, linkVersion));
   return {
     view,
     to: names.email,
@@ -230,7 +230,7 @@ export async function copyLink(app: FastifyInstance, workspaceId: string, invita
     if (!row) throw noInvitation();
     return row.linkVersion;
   });
-  return { url: linkUrl(app.config.appUrl, signLink(app.config.sessionSecret, workspaceId, invitationId, linkVersion)) };
+  return { url: linkUrl(app.config.appUrl, signLink(app.config.keySecret, workspaceId, invitationId, linkVersion)) };
 }
 
 export async function cancel(app: FastifyInstance, workspaceId: string, invitationId: string): Promise<void> {

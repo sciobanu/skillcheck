@@ -2,7 +2,7 @@
 import { fileURLToPath } from "node:url";
 import { buildDatabaseUrl } from "./config.js";
 import { createDb } from "./db/client.js";
-import { provisionDatabase } from "./db/provision.js";
+import { provisionDatabase, safeErrorText } from "./db/provision.js";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -30,7 +30,7 @@ try {
     await adminDb.$client.end();
   }
 } catch (err) {
-  // Only the message: never a connection URL or password.
-  console.error(`Migration failed: ${err instanceof Error ? err.message : "unknown error"}`);
+  // Never a connection URL, a password or a failed statement's text.
+  console.error(`Migration failed: ${safeErrorText(err)}`);
   process.exit(1);
 }

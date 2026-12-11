@@ -158,11 +158,21 @@ describe("auth", () => {
     expect(lastMailTo("warned@example.com").text).toContain("If you didn't create a Vettora account, ignore this email");
   });
 
+  it("a company or person name with a web address is refused (names appear in emails to others)", async () => {
+    for (const bad of [{ companyName: "Prize at www.claim.example" }, { name: "See https://claim.example" }]) {
+      expect((await signup("url-name@example.test", bad)).statusCode).toBe(400);
+    }
+    // A dot alone is fine (Acme.io, J. Smith).
+    expect((await signup("url-name-ok@example.test", { companyName: "Acme.io", name: "J. Smith" })).statusCode).toBe(201);
+  });
+
   it("resend sends a fresh verification link that works; requires sign-in; no-op once verified", async () => {
     expect((await post("/api/auth/verify/resend", {})).statusCode).toBe(401);
     const su = await signup("resend@example.com");
     const first = tokenIn(lastMailTo("resend@example.com").text);
     const sent = t.mailer.sent.length;
+    // One link a minute per account.
+    t.clock.now += 60_000;
     const res = await post("/api/auth/verify/resend", {}, cookieOf(su));
     expect(res.statusCode).toBe(202);
     expect(t.mailer.sent.length).toBe(sent + 1);

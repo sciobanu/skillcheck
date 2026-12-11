@@ -185,13 +185,13 @@ Requirements: Node 22, pnpm (run `corepack enable` once; the version is pinned i
 ```bash
 git clone https://github.com/sciobanu/skillcheck.git
 cd skillcheck
-cp .env.example .env     # then set SESSION_SECRET in .env (see below)
+cp .env.example .env     # then set SESSION_SECRET and KEY_SECRET in .env (see below)
 docker compose up -d     # PostgreSQL and Mailpit
 pnpm install
 pnpm --filter @skillcheck/api db:setup
 ```
 
-Set `SESSION_SECRET` in `.env` to a random string of 32 or more characters, for example the output of `openssl rand -base64 48`. The API refuses to start with the placeholder value from `.env.example`.
+Set `SESSION_SECRET` and `KEY_SECRET` in `.env` to two different random strings of 32 or more characters, for example the output of `openssl rand -base64 48` (run it twice). `SESSION_SECRET` signs the sign-in cookie; `KEY_SECRET` signs candidate and invitation links and encrypts authenticator secrets. The API refuses to start with the placeholder values from `.env.example` or with the same value for both.
 
 Then start the API and the web app, each in its own terminal, and leave both running:
 
@@ -422,7 +422,7 @@ The legal pages name the region where the data is stored, from `SKILLCHECK_REGIO
 
 Commit, then run `scripts/deploy.sh`. Migrations must stay compatible with the running version: the old version keeps serving while the new one is prepared, and if a migration fails the server is left unchanged.
 
-Changing `SESSION_SECRET` signs everyone out and breaks every open candidate link.
+Changing `SESSION_SECRET` signs everyone out. Changing `KEY_SECRET` breaks every open candidate and invitation link and the platform admin's authenticator (enrol it again). Links mailed before `KEY_SECRET` existed were signed with `SESSION_SECRET` and still work while it is unchanged.
 
 The migrations run as Cloud SQL's `postgres` user, which is not a superuser and does not bypass row-level security. The `workspaces` and `memberships` tables force row-level security, so a migration that changes *data* in them must first set the row-level security context (`app.workspace_id` / `app.user_id`, see `apps/api/src/db/rls.sql`); otherwise it silently changes no rows.
 

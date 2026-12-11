@@ -72,7 +72,8 @@ describe("GraphMailer", () => {
         from: { emailAddress: { address: "hello@example.test" } },
         toRecipients: [{ emailAddress: { address: "candidate@example.test" } }],
       },
-      saveToSentItems: true,
+      // No copy in Sent Items: it would keep every personal link beyond the retention and erasure rules.
+      saveToSentItems: false,
     });
   });
 

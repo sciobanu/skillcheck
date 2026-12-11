@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { signLink } from "../src/candidates/links.js";
-import { invitations, projects, usage, users } from "../src/db/schema.js";
+import { invitations, projects, usage, users, workspaces } from "../src/db/schema.js";
 import { monthOf } from "../src/usage/service.js";
 import { testApp } from "./helpers/app.js";
 
@@ -31,7 +31,7 @@ describe("invitations", () => {
   });
   afterAll(() => t.close());
 
-  const call = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, cookie?: string, payload?: object) =>
+  const call = (method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, cookie?: string, payload?: object) =>
     t.app.inject({ method, url, payload, headers: cookie ? { cookie } : {} });
 
   let n = 0;
@@ -161,6 +161,59 @@ describe("invitations", () => {
     expect((await call("POST", `/api/invitations/${view.id}/resend`, cookie)).statusCode).toBe(200);
     expect(tokenOf(t.mailer.sent[1]!.text)).toBe(token);
     expect((await take(token)).json().state).toBe("in_progress");
+  });
+
+  it("changing the candidate's email retires the link sent to the old address", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    const view = (await invite(cookie, candidateId, projectId)).json();
+    const oldToken = tokenOf(t.mailer.sent[0]!.text);
+    const patched = await call("PATCH", `/api/candidates/${candidateId}`, cookie, { email: "moved@example.test" });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json().invitations[0]).toMatchObject({ id: view.id, sentAt: null });
+    expect((await take(oldToken)).statusCode).toBe(404);
+    const url = (await call("GET", `/api/invitations/${view.id}/link`, cookie)).json().url as string;
+    expect(url).not.toContain(oldToken);
+    // The same address again changes nothing.
+    const same = await call("PATCH", `/api/candidates/${candidateId}`, cookie, { email: "Moved@example.test" });
+    expect(same.statusCode).toBe(200);
+    expect((await call("GET", `/api/invitations/${view.id}/link`, cookie)).json().url).toBe(url);
+  });
+
+  it("changing the email of a candidate in the middle of the assessment keeps their link", async () => {
+    const { cookie, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    await invite(cookie, candidateId, projectId);
+    const token = tokenOf(t.mailer.sent[0]!.text);
+    expect((await call("POST", `/api/take/${token}/begin`, undefined, { fields: [], consent: true })).statusCode).toBe(201);
+    expect((await call("PATCH", `/api/candidates/${candidateId}`, cookie, { email: "moved2@example.test" })).statusCode).toBe(200);
+    expect((await take(token)).json().state).toBe("in_progress");
+  });
+
+  it("a company in its first week sends at most 25 invitation emails a day", async () => {
+    const { cookie, workspaceId, candidateId, projectId } = await setup();
+    await t.adminDb.update(workspaces).set({ createdAt: new Date(t.clock.now - DAY) }).where(eq(workspaces.id, workspaceId));
+    const others = await Promise.all(Array.from({ length: 25 }, (_, i) => mkProject(workspaceId, `Filler ${i}`)));
+    await t.adminDb.insert(invitations).values(
+      others.map((p) => ({ workspaceId, candidateId, projectId: p, expiresAt: new Date(t.clock.now + DAY), sentAt: new Date(t.clock.now) })),
+    );
+    const res = await invite(cookie, candidateId, projectId);
+    expect(res.statusCode).toBe(429);
+    expect(res.json()).toEqual({ error: "A new organization can send 25 invitation emails a day in its first week. Try again tomorrow." });
+    // An older company has only the monthly allowance.
+    await t.adminDb.update(workspaces).set({ createdAt: new Date(t.clock.now - 8 * DAY) }).where(eq(workspaces.id, workspaceId));
+    expect((await invite(cookie, candidateId, projectId)).statusCode).toBe(201);
+  });
+
+  it("links are signed with the key secret; a link signed with the session secret before it existed still works", async () => {
+    const { cookie, workspaceId, candidateId, projectId } = await setup();
+    t.mailer.sent.length = 0;
+    const view = (await invite(cookie, candidateId, projectId)).json();
+    const token = tokenOf(t.mailer.sent[0]!.text);
+    expect(token).toBe(signLink(t.app.config.keySecret, workspaceId, view.id));
+    // The same invitation's link as mailed before the key secret existed.
+    expect((await take(signLink(t.app.config.sessionSecret, workspaceId, view.id))).statusCode).toBe(200);
+    expect((await take(signLink("some-other-secret-some-other-secret-0", workspaceId, view.id))).statusCode).toBe(404);
   });
 
   it("invitation emails link the workspace logo", async () => {
@@ -309,7 +362,7 @@ describe("invitations", () => {
     expect(await t.adminDb.select().from(invitations).where(eq(invitations.id, view.id))).toHaveLength(1);
 
     // A token signed for workspace B with A's invitation id finds nothing.
-    const forged = signLink(t.app.config.sessionSecret, b.workspaceId, view.id);
+    const forged = signLink(t.app.config.keySecret, b.workspaceId, view.id);
     expect((await take(forged)).statusCode).toBe(404);
     expect((await take(tokenA)).statusCode).toBe(200);
   });

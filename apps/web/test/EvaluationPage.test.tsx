@@ -248,8 +248,15 @@ it("activity lists the events with their section", async () => {
     "3:20Pasted text · section B",
   ]);
   expect(card).toHaveTextContent(
-    "Candidates are told this is recorded. Leaving can have innocent reasons, such as a notification or a dropped connection: ask before drawing conclusions.",
+    "Candidates are told this is recorded. It is what the candidate's browser reported, so treat it as an indication, not proof. Leaving can have innocent reasons, such as a notification or a dropped connection: ask before drawing conclusions.",
   );
+  expect(card).not.toHaveTextContent("received after time");
+});
+
+it("activity says how many answers came in after time on an offline report", async () => {
+  setup(detail({ offlineLateAnswers: 2 }));
+  const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
+  expect(card).toHaveTextContent("2 answers were received after time, allowed because the candidate's page reported a lost connection.");
 });
 
 it("a candidate who stayed on the page", async () => {

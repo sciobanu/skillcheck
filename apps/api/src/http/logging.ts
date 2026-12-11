@@ -1,11 +1,11 @@
 import type { FastifyServerOptions } from "fastify";
 
-/** Replaces link tokens in a URL with `:token`: the candidate routes, the email link and `token=` query values. */
+/** Replaces link tokens in a URL with `:token`: the candidate routes, the email link, `token=` and `invite=` values. */
 export function redactUrl(url: string): string {
   return url
     .replace(/^\/api\/take\/[^/?#]+/, "/api/take/:token")
     .replace(/^\/a\/[^/?#]+/, "/a/:token")
-    .replace(/([?&]token=)[^&#]*/g, "$1:token");
+    .replace(/([?&](?:token|invite)=)[^&#]*/g, "$1:token");
 }
 
 /** Cloud Logging's names for pino's levels. */

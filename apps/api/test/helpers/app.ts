@@ -7,6 +7,7 @@ export const testConfig: Config = {
   databaseUrl: "postgres://skillcheck_app:test-only@localhost:5432/skillcheck",
   port: 3000,
   sessionSecret: "test-secret-test-secret-test-secret-00",
+  keySecret: "test-key-secret-test-key-secret-test-00",
   appUrl: "http://localhost:5173",
   smtpUrl: "smtp://localhost:1025",
   mailFrom: "Vettora <no-reply@example.com>",

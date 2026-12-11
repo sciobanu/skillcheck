@@ -194,11 +194,11 @@ it("upload shows JSON and validation errors", async () => {
   expect(calls).toHaveLength(1);
 });
 
-it("refuses a file over 1 MB", async () => {
+it("refuses a file over 200 KB", async () => {
   const calls = setup(detail());
   await screen.findByRole("heading", { name: "Java basics" });
-  await userEvent.upload(fileInput(), jsonFile("x".repeat(1_048_577)));
-  expect(await screen.findByText("This file is too large. The limit is 1 MB.")).toBeVisible();
+  await userEvent.upload(fileInput(), jsonFile("x".repeat(200 * 1024 + 1)));
+  expect(await screen.findByText("This file is too large. The limit is 200 KB.")).toBeVisible();
   expect(calls).toEqual([]);
 });
 

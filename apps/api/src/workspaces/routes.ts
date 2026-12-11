@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { email, name, password, token } from "../auth/routes.js";
+import { linkSecrets } from "../candidates/links.js";
 import { confirmPassword, sendVerificationEmail, type AuthDeps } from "../auth/service.js";
 import { HttpError } from "../http/errors.js";
 import { errorReport } from "../http/logging.js";
@@ -64,7 +65,7 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
 
   r.get("/api/members", member, async (req) => listMembers(deps(), req.workspaceId!));
 
-  const inviteDeps = (req: FastifyRequest): InviteDeps => ({ ...deps(), secret: app.config.sessionSecret, log: req.log });
+  const inviteDeps = (req: FastifyRequest): InviteDeps => ({ ...deps(), secrets: linkSecrets(app.config), log: req.log });
   const invitationParams = z.object({ id: z.string() });
 
   // A new invitation is 201; inviting an address with an open invitation updates and resends it (200).
@@ -121,7 +122,9 @@ export function registerWorkspaceRoutes(app: FastifyInstance): void {
         await issueSession(reply, userId, workspaceId);
         // The account starts unverified and gets the sign-up verification email; a failed mail must not fail the join.
         try {
-          await sendVerificationEmail(d, userId, email);
+          if ((await sendVerificationEmail(d, userId, email)) === "ceiling") {
+            req.log.error("daily ceiling for sign-in emails reached");
+          }
         } catch (err) {
           req.log.error(errorReport(err), "failed to send verification email");
         }

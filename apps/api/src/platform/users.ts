@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, exists, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { Tx } from "../db/client.js";
-import { emailTokens, memberships, sessions, users, workspaces } from "../db/schema.js";
+import { companyInvitations, emailTokens, memberships, referrals, sessions, users, workspaces } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 import { roleOf, type Role } from "../http/session.js";
 import { wipeWorkspace } from "../workspaces/service.js";
@@ -209,6 +209,10 @@ export async function deleteUser(
   }
   await tx.delete(sessions).where(eq(sessions.userId, userId));
   await tx.delete(emailTokens).where(eq(emailTokens.userId, userId));
+  // Invitations the platform keeps that carry the address (citext: any case). A member invitation is its company's
+  // record, closed to the platform; it expires on its own.
+  await tx.delete(companyInvitations).where(eq(companyInvitations.email, u.email));
+  await tx.update(referrals).set({ email: null }).where(eq(referrals.email, u.email));
   await tx
     .update(users)
     .set({

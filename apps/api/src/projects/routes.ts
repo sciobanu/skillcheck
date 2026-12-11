@@ -1,5 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
+import { LIMITS } from "@skillcheck/engine";
+import { NO_ADDRESS } from "../auth/routes.js";
 import { z } from "zod";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireAdmin, requireMember } from "../http/session.js";
@@ -25,23 +27,27 @@ const nameField = z
   .trim()
   .min(1)
   .max(MAX_NAME)
-  .refine((v) => !/\p{Cc}/u.test(v), "must not contain control characters");
+  .refine((v) => !/\p{Cc}/u.test(v), "must not contain control characters")
+  .refine((v) => !NO_ADDRESS.test(v), "must not contain a web address");
 const description = z.string().trim().max(300);
 const welcome = z.string().trim().max(600);
 // Any string: a malformed id is answered 404 by the service, like a missing project.
 const params = z.object({ projectId: z.string() });
 
 const questionParams = params.extend({ questionId: z.string() });
+// The engine's limits (LIMITS in validate.ts), so an edit can't make a question the upload would refuse.
+const text = z.string().max(LIMITS.textLength);
 const questionEdit = z.object({
-  title: z.string(),
-  code: z.string().optional(),
+  title: text,
+  code: text.optional(),
   type: z.enum(["RADIO", "CHECKBOX"]),
-  options: z.array(z.string()),
-  correctAnswers: z.array(z.string()),
+  options: z.array(text).max(LIMITS.options),
+  correctAnswers: z.array(text).max(LIMITS.options),
   points: z.number(),
-  answerExplanation: z.string().optional(),
+  answerExplanation: text.optional(),
 });
-const UPLOAD_LIMIT = 1_048_576;
+/** Real assessments are a few dozen KB; the bound keeps a crafted file from costing the server much. */
+const UPLOAD_LIMIT = 200 * 1024;
 
 export function registerProjectRoutes(app: FastifyInstance): void {
   const r = app.withTypeProvider<ZodTypeProvider>();

@@ -61,7 +61,7 @@ gcloud run jobs create skillcheck-sweep-restore --image "$image" \
   --service-account skillcheck-run@<project>.iam.gserviceaccount.com \
   --set-cloudsql-instances <restored connection name> \
   --set-env-vars DB_HOST=/cloudsql/<restored connection name>,DB_NAME=skillcheck,DB_USER=skillcheck_app,APP_URL=http://localhost:8080,MAIL_FROM=no-reply@example.invalid,SMTP_URL=smtp://127.0.0.1:1 \
-  --set-secrets DB_PASSWORD=skillcheck-db-app-password:latest,SESSION_SECRET=skillcheck-session-secret:latest \
+  --set-secrets DB_PASSWORD=skillcheck-db-app-password:latest,SESSION_SECRET=skillcheck-session-secret:latest,KEY_SECRET=skillcheck-key-secret:latest \
   --max-retries 0 --task-timeout 900s --region <region> --project <project>
 
 gcloud run jobs execute skillcheck-sweep-restore --wait --region <region> --project <project>
@@ -113,7 +113,7 @@ gcloud run deploy skillcheck-restore --image "$image" --no-allow-unauthenticated
   --service-account skillcheck-run@<project>.iam.gserviceaccount.com \
   --set-cloudsql-instances <restored connection name> --max-instances 1 \
   --set-env-vars DB_HOST=/cloudsql/<restored connection name>,DB_NAME=skillcheck,DB_USER=skillcheck_app,APP_URL=http://localhost:8080,WEB_DIST=/app/web,MAIL_FROM=no-reply@example.invalid,SMTP_URL=smtp://127.0.0.1:1 \
-  --set-secrets DB_PASSWORD=skillcheck-db-app-password:latest,SESSION_SECRET=skillcheck-session-secret:latest \
+  --set-secrets DB_PASSWORD=skillcheck-db-app-password:latest,SESSION_SECRET=skillcheck-session-secret:latest,KEY_SECRET=skillcheck-key-secret:latest \
   --region <region> --project <project>
 
 gcloud run services proxy skillcheck-restore --port 8080 --region <region> --project <project>

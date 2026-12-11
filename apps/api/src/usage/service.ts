@@ -1,7 +1,7 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { withWorkspace, type Tx } from "../db/client.js";
-import { memberships, users, usage, workspaces } from "../db/schema.js";
+import { invitations, memberships, users, usage, workspaces } from "../db/schema.js";
 import { capReached } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 
@@ -20,6 +20,10 @@ export type Usage = {
 };
 
 export const INVITES_PER_CANDIDATE = 10;
+/** Invitation emails a day for a company in its first NEW_COMPANY_DAYS (countInviteEmail). */
+export const NEW_COMPANY_INVITES_PER_DAY = 25;
+const NEW_COMPANY_DAYS = 7;
+const DAY_MS = 86_400_000;
 const MONTH_NAMES = [
   "January",
   "February",
@@ -109,6 +113,21 @@ export async function countStart(
 }
 
 export async function countInviteEmail(tx: Tx, workspaceId: string, now: number): Promise<void> {
+  // A company in its first week sends at most NEW_COMPANY_INVITES_PER_DAY a day: a throwaway sign-up can't use the
+  // monthly allowance in one go to mail strangers.
+  const [w] = await tx.select({ createdAt: workspaces.createdAt }).from(workspaces).where(eq(workspaces.id, workspaceId));
+  if (w && w.createdAt.getTime() > now - NEW_COMPANY_DAYS * DAY_MS) {
+    const [{ n }] = (await tx
+      .select({ n: sql<number>`count(*)::int` })
+      .from(invitations)
+      .where(and(eq(invitations.workspaceId, workspaceId), gte(invitations.sentAt, new Date(now - DAY_MS))))) as [{ n: number }];
+    if (n >= NEW_COMPANY_INVITES_PER_DAY) {
+      throw new HttpError(
+        429,
+        `A new organization can send ${NEW_COMPANY_INVITES_PER_DAY} invitation emails a day in its first week. Try again tomorrow.`,
+      );
+    }
+  }
   const month = monthOf(now);
   await ensureRow(tx, workspaceId, month);
   const rows = await tx.execute(sql`

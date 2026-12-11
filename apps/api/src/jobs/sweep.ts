@@ -9,7 +9,7 @@ import { errorReport } from "../http/logging.js";
 import { purgeOldCompanyInvitations } from "../platform/company-invites.js";
 import { purgeOldEvents } from "../platform/events.js";
 import { RESTORE_DAYS } from "../projects/states.js";
-import { pendingReferralRewards, purgeOldReferralInvites, rewardReferral } from "../referrals/service.js";
+import { payReferrer, pendingReferralRewards, pendingReferrerShares, purgeOldReferralInvites, rewardReferral } from "../referrals/service.js";
 import { deleteOldInvitations } from "../workspaces/service.js";
 
 export type SweepDeps = NotifyDeps;
@@ -96,6 +96,10 @@ export async function runSweep(deps: SweepDeps): Promise<SweepReport> {
     report.referralInvitesPurged = await withPlatform(deps.db, (tx) => purgeOldReferralInvites(tx, now));
     for (const id of await withPlatform(deps.db, pendingReferralRewards)) {
       if (await withWorkspace(deps.db, id, (tx) => rewardReferral(tx, id, now))) report.referralsRewarded++;
+    }
+    // Referrers whose company has since qualified (old enough, assessed a candidate itself).
+    for (const s of await withPlatform(deps.db, pendingReferrerShares)) {
+      await withWorkspace(deps.db, s.referrer, (tx) => payReferrer(tx, s.id, s.referrer, now));
     }
   } catch (err) {
     report.failed++;

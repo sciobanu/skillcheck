@@ -37,11 +37,12 @@ export type CompanyInvitation = {
   acceptedAt: number | null;
 };
 
-export type CompanyInviteDeps = { db: Db; mailer: Mailer; appUrl: string; sessionSecret: string; now: () => number; log: FastifyBaseLogger };
+/** `linkSecrets`: linkSecrets(config); the first signs. */
+export type CompanyInviteDeps = { db: Db; mailer: Mailer; appUrl: string; linkSecrets: readonly string[]; now: () => number; log: FastifyBaseLogger };
 
 export const companyInviteUrl = (appUrl: string, token: string) => `${appUrl}/signup?invite=${token}`;
-const linkOf = (deps: Pick<CompanyInviteDeps, "appUrl" | "sessionSecret">, id: string) =>
-  companyInviteUrl(deps.appUrl, codec.sign(deps.sessionSecret, NIL, id));
+const linkOf = (deps: Pick<CompanyInviteDeps, "appUrl" | "linkSecrets">, id: string) =>
+  companyInviteUrl(deps.appUrl, codec.sign(deps.linkSecrets[0]!, NIL, id));
 
 function statusOf(r: Row, now: number): CompanyInvitationStatus {
   if (r.acceptedAt) return "joined";
@@ -155,8 +156,8 @@ export async function cancelCompanyInvitation(tx: Tx, id: string, now: number): 
 }
 
 /** Runs `fn` with only the linked invitation visible, after checking the link's MAC. */
-async function withLink<T>(deps: Pick<CompanyInviteDeps, "db" | "sessionSecret">, token: string, fn: (tx: Tx, id: string) => Promise<T>): Promise<T> {
-  const read = codec.read(deps.sessionSecret, token);
+async function withLink<T>(deps: Pick<CompanyInviteDeps, "db" | "linkSecrets">, token: string, fn: (tx: Tx, id: string) => Promise<T>): Promise<T> {
+  const read = codec.read(deps.linkSecrets, token);
   if (!read || read.workspaceId !== NIL) throw new HttpError(400, LINK_FAILED);
   return deps.db.transaction(async (tx) => {
     await tx.execute(sql`select set_config('app.company_invitation_id', ${read.invitationId}, true)`);
@@ -169,7 +170,7 @@ const live = (id: string, now: number) =>
 
 /** What the sign-up form fills in from an invitation link. */
 export async function previewCompanyInvite(
-  deps: Pick<CompanyInviteDeps, "db" | "sessionSecret" | "now">,
+  deps: Pick<CompanyInviteDeps, "db" | "linkSecrets" | "now">,
   token: string,
 ): Promise<{ email: string; contactName: string; companyName: string }> {
   return withLink(deps, token, async (tx, id) => {
@@ -185,7 +186,7 @@ export async function previewCompanyInvite(
  * bad or stale link, another address) leaves the sign-up an ordinary one.
  */
 export async function acceptCompanyInvite(
-  deps: Pick<CompanyInviteDeps, "db" | "sessionSecret" | "now">,
+  deps: Pick<CompanyInviteDeps, "db" | "linkSecrets" | "now">,
   token: string,
   email: string,
   workspaceId: string,

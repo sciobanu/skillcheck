@@ -64,6 +64,15 @@ resource "google_cloud_run_v2_job" "sweep" {
             }
           }
         }
+        env {
+          name = "KEY_SECRET"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.this["key_secret"].secret_id
+              version = google_secret_manager_secret_version.key_secret.version
+            }
+          }
+        }
         dynamic "env" {
           for_each = local.mail_env
           content {
@@ -106,6 +115,7 @@ resource "google_cloud_run_v2_job" "sweep" {
     google_secret_manager_secret_iam_member.access,
     google_secret_manager_secret_version.db_app_password,
     google_secret_manager_secret_version.session_secret,
+    google_secret_manager_secret_version.key_secret,
   ]
 }
 

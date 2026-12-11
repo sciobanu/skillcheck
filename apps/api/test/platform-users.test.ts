@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { memberships, platformEvents, sessions, users, workspaces } from "../src/db/schema.js";
+import { companyInvitations, memberships, platformEvents, referrals, sessions, users, workspaces } from "../src/db/schema.js";
 import type { PlatformUser, UserPage } from "../src/platform/users.js";
 import { testApp } from "./helpers/app.js";
 import { unlockPlatform } from "./helpers/platform.js";
@@ -124,6 +124,14 @@ describe("platform: all users", () => {
 
   it("deleting needs the typed email, removes the person everywhere and deletes companies they were alone in", async () => {
     const maya = await rowOf("maya@northwind.example");
+    // Invitations that carry her address, kept by the platform.
+    const [harborWs] = await t.adminDb.select().from(workspaces).where(eq(workspaces.name, "Harbor & Pine"));
+    await t.adminDb.insert(companyInvitations).values({
+      email: "maya@northwind.example",
+      companyName: "Northwind Hiring",
+      expiresAt: new Date(t.clock.now + 86_400_000),
+    });
+    await t.adminDb.insert(referrals).values({ referrerWorkspaceId: harborWs!.id, email: "Maya@northwind.example", sentAt: new Date(t.clock.now) });
     const wrong = await call("DELETE", `/api/platform/users/${maya.id}`, ops, { confirmEmail: "maya@example.test" });
     expect(wrong.statusCode).toBe(400);
 
@@ -134,6 +142,8 @@ describe("platform: all users", () => {
     const [row] = await t.adminDb.select().from(users).where(eq(users.id, maya.id));
     expect(row).toMatchObject({ name: "Deleted user", email: `deleted-${maya.id}@deleted.invalid`, passwordHash: "!" });
     expect(row!.deletedAt).not.toBeNull();
+    expect(await t.adminDb.select().from(companyInvitations).where(eq(companyInvitations.email, "maya@northwind.example"))).toEqual([]);
+    expect(await t.adminDb.select().from(referrals).where(eq(referrals.email, "maya@northwind.example"))).toEqual([]);
     expect(await t.adminDb.select().from(memberships).where(eq(memberships.userId, maya.id))).toEqual([]);
     const [northwind] = await t.adminDb.select().from(workspaces).where(eq(workspaces.name, "Northwind Hiring"));
     expect(northwind!.status).toBe("deleted");

@@ -1,3 +1,4 @@
+import { linkSecrets } from "../candidates/links.js";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -51,7 +52,7 @@ export function registerPlatformRoutes(app: FastifyInstance): void {
     db: app.db,
     mailer: app.mailer,
     appUrl: app.config.appUrl,
-    sessionSecret: app.config.sessionSecret,
+    linkSecrets: linkSecrets(app.config),
     now: app.now,
     log,
   });
@@ -82,7 +83,7 @@ export function registerPlatformRoutes(app: FastifyInstance): void {
 
   // Public: the sign-up form fills in the invited address and company from the link.
   r.get("/api/company-invite/preview", { schema: { querystring: z.object({ token }) } }, async (req) =>
-    previewCompanyInvite({ db: app.db, sessionSecret: app.config.sessionSecret, now: app.now }, req.query.token),
+    previewCompanyInvite({ db: app.db, linkSecrets: linkSecrets(app.config), now: app.now }, req.query.token),
   );
 
   // No longer shown on the page (the activity log replaced it); kept for the spec's funnel numbers (5.9).

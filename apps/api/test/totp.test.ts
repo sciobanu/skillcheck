@@ -33,10 +33,15 @@ describe("totp", () => {
   it("stores the secret encrypted, and only the same key opens it", () => {
     const secret = newSecret();
     expect(secret).toMatch(/^[A-Z2-7]{32}$/);
-    const stored = encryptSecret(secret, "key-one-key-one-key-one-key-one-00");
+    const keys = { keySecret: "key-one-key-one-key-one-key-one-00", sessionSecret: "session-session-session-session-00" };
+    const stored = encryptSecret(secret, keys);
+    expect(stored).toMatch(/^v2\./);
     expect(stored).not.toContain(secret);
-    expect(decryptSecret(stored, "key-one-key-one-key-one-key-one-00")).toBe(secret);
-    expect(() => decryptSecret(stored, "another-key-another-key-another-00")).toThrow();
+    expect(decryptSecret(stored, keys)).toBe(secret);
+    expect(() => decryptSecret(stored, { ...keys, keySecret: "another-key-another-key-another-00" })).toThrow();
+    // A secret stored before the key secret existed ("v1") opens with the session secret.
+    const v1 = encryptSecret(secret, { keySecret: keys.sessionSecret }).replace(/^v2\./, "v1.");
+    expect(decryptSecret(v1, keys)).toBe(secret);
   });
 
   it("builds the link authenticator apps understand", () => {

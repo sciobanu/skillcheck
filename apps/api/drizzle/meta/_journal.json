@@ -134,6 +134,20 @@
       "when": 1796945726079,
       "tag": "0018_invitation_link_version",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796947962016,
+      "tag": "0019_review2_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796948099296,
+      "tag": "0020_referrer_paid",
+      "breakpoints": true
     }
   ]
 }

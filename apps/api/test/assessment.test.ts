@@ -97,9 +97,9 @@ describe("assessment upload and question edit", () => {
   it("upload limits and malformed bodies give clear errors", async () => {
     const cookie = await signup("a4@example.com");
     const id = await project(cookie);
-    const big = await upload(cookie, id, { pad: "x".repeat(1_048_577) });
+    const big = await upload(cookie, id, { pad: "x".repeat(200 * 1024) });
     expect(big.statusCode).toBe(413);
-    expect(big.json()).toEqual({ error: "This file is too large. The limit is 1 MB." });
+    expect(big.json()).toEqual({ error: "This file is too large. The limit is 200 KB." });
 
     const arr = await upload(cookie, id, []);
     expect(arr.statusCode).toBe(422);

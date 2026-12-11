@@ -204,6 +204,7 @@ describe("evaluations", () => {
       flags: [drawn.sections[0]!.questions[0]!.id],
       qtimes: {},
       events: [{ t: secondStart + 1_000, k: "copy", s: 0 }],
+      offlineLateAnswers: 0,
       fields: FIELDS,
       clock: {
         startedAt: secondStart,
