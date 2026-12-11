@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { dayOf, isDateField } from "@skillcheck/engine";
 import { ApiError, beginAttempt, type TakeView } from "../../api";
 import { FormError } from "../AuthCard";
 import { Hero } from "./Hero";
@@ -23,7 +24,7 @@ export function Intro({ token, take, preview }: Props) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [values, setValues] = useState(() =>
-    intro.candidateFields.map((f) => (/\bname\b/i.test(f.title) ? candidateName : "")),
+    intro.candidateFields.map((f) => (isDateField(f.title) ? dayOf(Date.now()) : /\bname\b/i.test(f.title) ? candidateName : "")),
   );
   const [consent, setConsent] = useState(false);
   const [practice, setPractice] = useState<string | null>(null);
@@ -153,20 +154,23 @@ export function Intro({ token, take, preview }: Props) {
 
         <form className="card" onSubmit={submit}>
           <h2 style={{ marginBottom: 14 }}>Your details</h2>
-          {intro.candidateFields.map((f, i) => (
-            <label key={i} className="tf">
-              <span>
-                {f.title}
-                {f.required && <span className="req" aria-hidden="true">{" *"}</span>}
-              </span>
-              <input
-                value={values[i] ?? ""}
-                aria-required={f.required ? true : undefined}
-                maxLength={200}
-                onChange={(e) => setValues(values.map((v, j) => (j === i ? e.target.value : v)))}
-              />
-            </label>
-          ))}
+          {intro.candidateFields.map((f, i) =>
+            // Date fields aren't asked: the day the candidate begins is recorded instead.
+            isDateField(f.title) ? null : (
+              <label key={i} className="tf">
+                <span>
+                  {f.title}
+                  {f.required && <span className="req" aria-hidden="true">{" *"}</span>}
+                </span>
+                <input
+                  value={values[i] ?? ""}
+                  aria-required={f.required ? true : undefined}
+                  maxLength={200}
+                  onChange={(e) => setValues(values.map((v, j) => (j === i ? e.target.value : v)))}
+                />
+              </label>
+            ),
+          )}
           <details style={{ margin: "4px 0 10px" }}>
             <summary className="link" style={{ display: "inline" }}>Read the privacy notice</summary>
             <p className="pre small muted" style={{ marginTop: 8 }}>{privacyNotice}</p>

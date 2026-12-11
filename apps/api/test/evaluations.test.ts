@@ -10,7 +10,8 @@ type T = Awaited<ReturnType<typeof testApp>>;
 const MIN = 60_000;
 const FIELDS = [
   { title: "Candidate name", value: "Bea Lane" },
-  { title: "Assessment date", value: "9 Dec" },
+  // The server writes the day the candidate began, whatever the browser sent.
+  { title: "Assessment date", value: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) },
 ];
 
 describe("evaluations", () => {

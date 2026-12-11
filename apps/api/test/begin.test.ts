@@ -55,6 +55,7 @@ describe("take view and begin", () => {
 
   it("begin starts an attempt and counts one candidate", async () => {
     const s = await setup(100);
+    // Whatever the browser sends for the date field, the server writes the day the candidate begins.
     const res = await begin(s.token, { fields: [" Bea Lane ", "9 Dec"], consent: true });
     expect(res.statusCode).toBe(201);
     const [a] = await t.adminDb.select().from(attempts).where(eq(attempts.id, res.json().attemptId));
@@ -64,7 +65,7 @@ describe("take view and begin", () => {
       status: "in_progress",
       fields: [
         { title: "Candidate name", value: "Bea Lane" },
-        { title: "Assessment date", value: "9 Dec" },
+        { title: "Assessment date", value: new Date(t.clock.now).toISOString().slice(0, 10) },
       ],
     });
     expect(a!.consentAt.getTime()).toBe(t.clock.now);
@@ -82,9 +83,9 @@ describe("take view and begin", () => {
     const s = await setup();
     expect((await begin(s.token, { fields: ["a", "b"] })).statusCode).toBe(400);
     expect((await begin(s.token, { fields: ["a", "b"], consent: false })).statusCode).toBe(400);
-    const missing = await begin(s.token, { fields: ["Bea", "  "], consent: true });
+    const missing = await begin(s.token, { fields: ["  ", "b"], consent: true });
     expect(missing.statusCode).toBe(400);
-    expect(missing.json()).toEqual({ error: "Fill in Assessment date." });
+    expect(missing.json()).toEqual({ error: "Fill in Candidate name." });
     expect((await begin(s.token, { fields: ["a".repeat(201), "b"], consent: true })).statusCode).toBe(400);
     expect(await startedOf(s.workspaceId)).toBe(0);
     expect(await attemptsOf(s.workspaceId)).toHaveLength(0);

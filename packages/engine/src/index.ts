@@ -11,3 +11,4 @@ export * from './public.js';
 export * from './summary.js';
 export * from './extra.js';
 export * from './activity.js';
+export * from './fields.js';

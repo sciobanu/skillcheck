@@ -89,7 +89,7 @@ Ask them in this order, one per message. Skip a question only when an earlier an
 27. A short limitations note for reviewers. Propose one (for example: "Not a validated psychometric test; pilot before using thresholds for hiring.").
 
 ### F. Candidate details and instructions
-28. Fields the candidate fills in before starting. Recommend "Candidate name" and "Assessment date". The software pre-fills a field whose title contains the word "name" and shows a date picker for one containing the word "date".
+28. Fields the candidate fills in before starting. Recommend "Candidate name" only. The software pre-fills a field whose title contains the word "name". Don't add a date field: the software records when each candidate starts, and a field whose title contains the word "date" is never shown to candidates.
 29. The instructions candidates read before starting. Propose the full text yourself (total time, what is allowed: paper, calculator or none, and that they cannot return to a finished section) and ask the user to accept it or say what to change.
 
 ## Close the interview with a blueprint

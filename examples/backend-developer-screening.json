@@ -13,11 +13,6 @@
       "title": "Candidate name",
       "type": "TEXT",
       "required": true
-    },
-    {
-      "title": "Assessment date",
-      "type": "TEXT",
-      "required": true
     }
   ],
   "sections": [

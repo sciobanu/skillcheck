@@ -84,6 +84,7 @@ const intro = (over: Partial<NonNullable<TakeView["intro"]>> = {}): NonNullable<
   candidateFields: [
     { title: "Full name", type: "TEXT", required: true },
     { title: "Phone", type: "TEXT" },
+    { title: "Assessment date", type: "TEXT", required: true },
   ],
   sections: [
     { title: "Basics", questionCount: 5, timeLimitMinutes: 10 },
@@ -157,12 +158,14 @@ it("begin sends the fields and opens the test", async () => {
   await userEvent.clear(name);
   await userEvent.type(name, "Ana P.");
   await userEvent.type(screen.getByLabelText("Phone"), "0700");
+  // The date field is not asked: the day is sent for it.
+  expect(screen.queryByLabelText(/Assessment date/)).toBeNull();
   await userEvent.click(screen.getByLabelText(/I have read the privacy notice/));
   await userEvent.click(screen.getByRole("button", { name: "Begin assessment" }));
   await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/a/tok123/test"));
   const post = fetchMock.mock.calls.find(([, i]) => i?.method === "POST")!;
   expect(post[0]).toBe("/api/take/tok123/begin");
-  expect(JSON.parse(post[1]!.body as string)).toEqual({ fields: ["Ana P.", "0700"], consent: true });
+  expect(JSON.parse(post[1]!.body as string)).toEqual({ fields: ["Ana P.", "0700", expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)], consent: true });
 });
 
 it("shows the API's message when begin is refused", async () => {

@@ -15,6 +15,8 @@ import {
   type AttemptClock,
   type PublicIntro,
   type PublicSection,
+  dayOf,
+  isDateField,
 } from "@skillcheck/engine";
 import { randomBytes } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
@@ -217,7 +219,8 @@ export async function beginAttempt(
       const file = r.file!;
 
       const fields = (file.candidateFields ?? []).map((d, i) => {
-        const value = (body.fields[i] ?? "").trim();
+        // A date field isn't shown to the candidate: it gets the day they begin.
+        const value = isDateField(d.title) ? dayOf(now) : (body.fields[i] ?? "").trim();
         if (d.required && value === "") throw new HttpError(400, `Fill in ${d.title}.`);
         return { title: d.title, value };
       });
