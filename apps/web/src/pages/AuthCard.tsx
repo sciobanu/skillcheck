@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { PoweredBy } from "../ui/PoweredBy";
-import { AI_TITLE, AUTH_FINE, AUTH_LEAD, CONSENT_TITLE, HERO_HEADLINE, HERO_HEADLINE_GRADIENT, HERO_PILL, KEEPS_TIME_TITLE, SAVED_TITLE } from "../brand/copy";
+import { AI_TITLE, CONSENT_TITLE, HERO_FINE, HERO_HEADLINE, HERO_HEADLINE_GRADIENT, HERO_LEAD, HERO_PILL, KEEPS_TIME_TITLE, SAVED_TITLE } from "../brand/copy";
 
 const CHECKS = [AI_TITLE, KEEPS_TIME_TITLE, SAVED_TITLE, CONSENT_TITLE];
 
@@ -65,7 +65,7 @@ export function AuthCard({
           <p className="auth2-headline">
             {HERO_HEADLINE} <span>{HERO_HEADLINE_GRADIENT}</span>
           </p>
-          <p className="auth2-lead">{AUTH_LEAD}</p>
+          <p className="auth2-lead">{HERO_LEAD}</p>
           <ul className="auth2-checks">
             {CHECKS.map((c) => (
               <li key={c}>
@@ -79,7 +79,7 @@ export function AuthCard({
             ))}
           </ul>
         </div>
-        <p className="auth2-fine">{AUTH_FINE}</p>
+        <p className="auth2-fine">{HERO_FINE}</p>
       </aside>
       <main className="auth2-main">{card}</main>
     </div>
