@@ -122,6 +122,35 @@ tests are on the canvas, one "How to implement" board per category. The executab
   This is a feature, not a look change: it ships as its own step after step 6. Open: should "Change start"
   send an updated event?
 
+## Owner answers (2026-12-12, second round)
+
+1. Default brand = Vettora violet #4430f4 (organizations without a colour, sign-in, platform). Yes.
+2. Font: Inter (owner left it to the designer: clearer at small sizes in tables and badges, matches the
+   rounder controls).
+3. Buttons: pill.
+4. Invite dialog: candidate picker with pills, folded "Add a new candidate", button "Invite N". Yes.
+5. Calendar on the Candidates tab: designed and built as part of the migration (step 6), with
+   `@mantine/schedule`. All designs must match the current version of the app.
+- Calendar invite on Change start: no new email (keeps today's rule that changing the start sends nothing).
+
+## Design rulings after the fidelity pass (designer's calls, 2026-12-12)
+
+Rule: where the boards' notes left a look question open, keep what the app does today unless an owner decision
+above says otherwise. Concretely:
+- Tabs text only; dialogs keep no close X (dismiss with Cancel/Escape as today); 2FA app code stays one text field
+  (no PinInput); password fields get no show/hide eye; Security card stays folded; All users stays a section of
+  the Platform page; referral block, usage ring and emails keep today's look (emails optional, non-goal).
+- Archived badge grey outline; Evaluation decision = SegmentedControl with coloured labels; timeline keeps its
+  fixed colours; loading = Mantine `Loader`/`Button loading` in place of plain "Loading…"/hourglass.
+- A brand colour too light for white text uses its darker shade automatically (`readableShade`).
+- Preview with no assessment keeps today's layout.
+- Calendar: status chip counts follow the picked day; past set-time openings are not shown (no new field);
+  invite date = `InvitationView.sentAt`; "opens" events only while the invitation is `scheduled`; a cell shows
+  up to 3 events then "+N more" (popover); below ~700 px a week agenda replaces the grid. If
+  `@mantine/schedule` cannot render custom chips, use `@mantine/dates` `Calendar` with `renderDay`.
+- The canvas (`docs/design/2026-12-12-mantine-canvas/`, 68 boards) is the visual source of truth; every
+  `Impl*.dc.html` board lists source files, mapping and tests per category.
+
 ## Left to the builder
 
 Exact component props beyond those named, file splits inside a page, the shade values of the generated brand

@@ -67,7 +67,7 @@
    "x": 0,
    "y": 0,
    "w": 1100,
-   "h": 5500,
+   "h": 5170,
    "title": "How to implement \u2013 candidate pages",
    "page": "candidate"
   },
@@ -75,7 +75,7 @@
    "x": 1180,
    "y": 0,
    "w": 1440,
-   "h": 2130,
+   "h": 2120,
    "title": "Invitation page (welcome, before you start)",
    "page": "candidate",
    "expand": "fill"
@@ -93,29 +93,29 @@
    "x": 4220,
    "y": 0,
    "w": 1440,
-   "h": 1440,
+   "h": 1446,
    "title": "Waiting for the start: countdown, checking, stopped, started",
    "page": "candidate"
   },
   "CandidateTest.dc.html": {
    "x": 0,
-   "y": 5620,
+   "y": 5290,
    "w": 1440,
-   "h": 1840,
+   "h": 1825,
    "title": "Test \u2013 section with timers",
    "page": "candidate"
   },
   "CandidateFigures.dc.html": {
    "x": 1520,
-   "y": 5620,
+   "y": 5290,
    "w": 1440,
-   "h": 2060,
+   "h": 2050,
    "title": "Test \u2013 question with a chart and a drawing",
    "page": "candidate"
   },
   "SubmitBusy.dc.html": {
    "x": 3040,
-   "y": 5620,
+   "y": 5290,
    "w": 1440,
    "h": 900,
    "title": "Submitting \u2013 page locked",
@@ -123,33 +123,49 @@
   },
   "CandidateThankYou.dc.html": {
    "x": 4560,
-   "y": 5620,
+   "y": 5290,
    "w": 1440,
-   "h": 400,
+   "h": 382,
    "title": "Submitted \u2013 thank you",
    "page": "candidate"
   },
   "CandidateStates.dc.html": {
    "x": 0,
-   "y": 7800,
+   "y": 7460,
    "w": 1440,
-   "h": 1180,
-   "title": "Link pages \u2013 paused, closed, expired",
+   "h": 796,
+   "title": "Link pages \u2013 paused, closed, expired, invalid",
    "page": "candidate"
   },
   "CandidateLegal.dc.html": {
    "x": 1520,
-   "y": 7800,
+   "y": 7460,
    "w": 1440,
-   "h": 1480,
+   "h": 1396,
    "title": "Legal \u2013 privacy policy",
+   "page": "candidate"
+  },
+  "CandidateTestStates.dc.html": {
+   "x": 3040,
+   "y": 7460,
+   "w": 1440,
+   "h": 1421,
+   "title": "Test \u2013 confirmations, timers and notices",
+   "page": "candidate"
+  },
+  "CandidatePreview.dc.html": {
+   "x": 4560,
+   "y": 7460,
+   "w": 1440,
+   "h": 1302,
+   "title": "Project preview \u2013 candidate page as the team sees it",
    "page": "candidate"
   },
   "ImplAuth.dc.html": {
    "x": 0,
    "y": 0,
    "w": 1100,
-   "h": 4880,
+   "h": 5105,
    "title": "How to implement \u2013 sign-in & account",
    "page": "auth"
   },
@@ -169,67 +185,83 @@
    "title": "Sign up",
    "page": "auth"
   },
-  "AuthChoose.dc.html": {
+  "AuthSignUpStates.dc.html": {
    "x": 4220,
    "y": 0,
+   "w": 1600,
+   "h": 972,
+   "title": "Create your account \u2013 invitation, referral, expired",
+   "page": "auth"
+  },
+  "AuthChoose.dc.html": {
+   "x": 0,
+   "y": 5225,
    "w": 1440,
    "h": 660,
    "title": "Choose organization",
    "page": "auth"
   },
   "AuthVerify.dc.html": {
-   "x": 0,
-   "y": 5000,
+   "x": 1520,
+   "y": 5225,
    "w": 1440,
-   "h": 660,
+   "h": 1285,
    "title": "Verify email",
    "page": "auth"
   },
   "AuthConfirmEmail.dc.html": {
-   "x": 1520,
-   "y": 5000,
+   "x": 3040,
+   "y": 5225,
    "w": 1440,
    "h": 690,
    "title": "Confirm your email",
    "page": "auth"
   },
   "AuthConfirmEmailStates.dc.html": {
-   "x": 3040,
-   "y": 5000,
+   "x": 4560,
+   "y": 5225,
    "w": 1600,
    "h": 770,
    "title": "Confirm your email \u2013 states",
    "page": "auth"
   },
   "AuthConfirmEmailNarrow.dc.html": {
-   "x": 4720,
-   "y": 5000,
+   "x": 0,
+   "y": 6630,
    "w": 820,
    "h": 680,
    "title": "Confirm your email \u2013 narrow window",
    "page": "auth"
   },
   "AuthReset.dc.html": {
-   "x": 0,
-   "y": 5890,
+   "x": 900,
+   "y": 6630,
    "w": 1440,
-   "h": 1270,
+   "h": 1484,
    "title": "Reset password",
    "page": "auth"
   },
   "AuthJoin.dc.html": {
-   "x": 1520,
-   "y": 5890,
+   "x": 2420,
+   "y": 6630,
    "w": 1440,
    "h": 790,
    "title": "Join organization",
+   "page": "auth"
+  },
+  "AuthJoinStates.dc.html": {
+   "x": 3940,
+   "y": 6630,
+   "w": 1040,
+   "h": 1036,
+   "title": "Join your team \u2013 other states",
    "page": "auth"
   },
   "ImplTwoFactor.dc.html": {
    "x": 0,
    "y": 0,
    "w": 1100,
-   "h": 4810,
+   "h": 5118,
    "title": "How to implement \u2013 two-factor",
    "page": "twofactor"
   },
@@ -237,7 +269,7 @@
    "x": 1180,
    "y": 0,
    "w": 1440,
-   "h": 1694,
+   "h": 1790,
    "title": "2FA \u2013 reminder banner and profile menu",
    "page": "twofactor"
   },
@@ -245,7 +277,7 @@
    "x": 2700,
    "y": 0,
    "w": 1440,
-   "h": 1328,
+   "h": 1511,
    "title": "2FA \u2013 set up and manage",
    "page": "twofactor"
   },
@@ -259,17 +291,17 @@
   },
   "TwoFactorGate.dc.html": {
    "x": 0,
-   "y": 4930,
+   "y": 5238,
    "w": 1440,
-   "h": 2080,
+   "h": 2323,
    "title": "2FA \u2013 required: set up first",
    "page": "twofactor"
   },
   "TwoFactorRequired.dc.html": {
    "x": 1520,
-   "y": 4930,
+   "y": 5238,
    "w": 1440,
-   "h": 2023,
+   "h": 2296,
    "title": "2FA \u2013 organization requires it",
    "page": "twofactor"
   },
@@ -277,7 +309,7 @@
    "x": 0,
    "y": 0,
    "w": 1100,
-   "h": 5140,
+   "h": 6460,
    "title": "How to implement \u2013 projects",
    "page": "projects"
   },
@@ -292,13 +324,13 @@
   "NewProjectDialog.dc.html": {
    "x": 2700,
    "y": 0,
-   "w": 640,
+   "w": 1920,
    "h": 920,
    "title": "New project dialog",
    "page": "projects"
   },
   "ProjectPage.dc.html": {
-   "x": 3420,
+   "x": 4700,
    "y": 0,
    "w": 1440,
    "h": 1130,
@@ -307,7 +339,7 @@
   },
   "ProjectStates.dc.html": {
    "x": 0,
-   "y": 5260,
+   "y": 6580,
    "w": 1440,
    "h": 1070,
    "title": "Project states \u2013 lifecycle",
@@ -315,7 +347,7 @@
   },
   "ProjectStateHeaders.dc.html": {
    "x": 1520,
-   "y": 5260,
+   "y": 6580,
    "w": 1440,
    "h": 1580,
    "title": "Project header per state",
@@ -323,15 +355,15 @@
   },
   "ProjectAssessment.dc.html": {
    "x": 3040,
-   "y": 5260,
+   "y": 6580,
    "w": 1440,
-   "h": 1380,
+   "h": 1400,
    "title": "Project \u2013 Assessment tab",
    "page": "projects"
   },
   "UploadCheck.dc.html": {
    "x": 4560,
-   "y": 5260,
+   "y": 6580,
    "w": 1440,
    "h": 1860,
    "title": "Upload check \u2013 checking, ready, failed",
@@ -339,17 +371,41 @@
   },
   "AssessmentGuideProposal.dc.html": {
    "x": 0,
-   "y": 7240,
+   "y": 8560,
    "w": 1440,
-   "h": 1450,
+   "h": 2340,
    "title": "Assessment guide \u2013 AI in three steps",
+   "page": "projects"
+  },
+  "ProjectConfirmDialogs.dc.html": {
+   "x": 1520,
+   "y": 8560,
+   "w": 1440,
+   "h": 830,
+   "title": "Project actions \u2013 confirm and result",
+   "page": "projects"
+  },
+  "ProjectEmptyStates.dc.html": {
+   "x": 3040,
+   "y": 8560,
+   "w": 1440,
+   "h": 1210,
+   "title": "Projects \u2013 empty states",
+   "page": "projects"
+  },
+  "ProjectQuestionEdit.dc.html": {
+   "x": 4560,
+   "y": 8560,
+   "w": 1440,
+   "h": 1340,
+   "title": "Questions and answers \u2013 edit question",
    "page": "projects"
   },
   "ImplCandidates.dc.html": {
    "x": 0,
    "y": 0,
    "w": 1100,
-   "h": 5250,
+   "h": 7860,
    "title": "How to implement \u2013 candidates & invitations",
    "page": "candidates"
   },
@@ -357,7 +413,7 @@
    "x": 1180,
    "y": 0,
    "w": 1440,
-   "h": 980,
+   "h": 1114,
    "title": "Invite candidates \u2013 Manual start (default)",
    "page": "candidates"
   },
@@ -365,7 +421,7 @@
    "x": 2700,
    "y": 0,
    "w": 1440,
-   "h": 1060,
+   "h": 1084,
    "title": "Invite candidates \u2013 At a set time, picker open",
    "page": "candidates"
   },
@@ -379,25 +435,33 @@
   },
   "ProjectCandidates.dc.html": {
    "x": 0,
-   "y": 5370,
+   "y": 7980,
    "w": 1440,
-   "h": 1754,
-   "title": "Project \u2013 Candidates tab",
+   "h": 2058,
+   "title": "Project \u2013 Candidates tab with calendar",
+   "page": "candidates"
+  },
+  "CandidatesCalendar.dc.html": {
+   "x": 1520,
+   "y": 7980,
+   "w": 1440,
+   "h": 2970,
+   "title": "Candidates tab \u2013 calendar states (day, +more, empty, narrow)",
    "page": "candidates"
   },
   "Candidates.dc.html": {
-   "x": 1520,
-   "y": 5370,
+   "x": 3040,
+   "y": 7980,
    "w": 1440,
-   "h": 1381,
+   "h": 1597,
    "title": "Candidates \u2013 all projects",
    "page": "candidates"
   },
   "ScheduledStartTeam.dc.html": {
-   "x": 3040,
-   "y": 5370,
+   "x": 4560,
+   "y": 7980,
    "w": 1440,
-   "h": 2260,
+   "h": 2790,
    "title": "Start later \u2013 statuses, Start, Change start",
    "page": "candidates"
   },
@@ -405,7 +469,7 @@
    "x": 0,
    "y": 0,
    "w": 1100,
-   "h": 2605,
+   "h": 4340,
    "title": "How to implement \u2013 evaluations",
    "page": "evaluations"
   },
@@ -421,15 +485,23 @@
    "x": 2700,
    "y": 0,
    "w": 1440,
-   "h": 1337,
+   "h": 1550,
    "title": "Evaluation \u2013 attempt timeline",
+   "page": "evaluations"
+  },
+  "EvaluationStates.dc.html": {
+   "x": 4220,
+   "y": 0,
+   "w": 1440,
+   "h": 2232,
+   "title": "Evaluation page \u2013 states",
    "page": "evaluations"
   },
   "ImplOrganization.dc.html": {
    "x": 0,
    "y": 0,
    "w": 1100,
-   "h": 5660,
+   "h": 5770,
    "title": "How to implement \u2013 organization",
    "page": "organization"
   },
@@ -437,7 +509,7 @@
    "x": 1180,
    "y": 0,
    "w": 1440,
-   "h": 2510,
+   "h": 2410,
    "title": "Home dashboard",
    "page": "organization"
   },
@@ -445,7 +517,7 @@
    "x": 2700,
    "y": 0,
    "w": 1440,
-   "h": 740,
+   "h": 800,
    "title": "Members \u2013 members and invitations",
    "page": "organization"
   },
@@ -459,17 +531,25 @@
   },
   "Settings.dc.html": {
    "x": 0,
-   "y": 5780,
+   "y": 5890,
    "w": 1440,
-   "h": 1920,
+   "h": 1640,
    "title": "Settings \u2013 organization, branding, privacy, security",
+   "page": "organization"
+  },
+  "SettingsDangerArea.dc.html": {
+   "x": 1520,
+   "y": 5890,
+   "w": 940,
+   "h": 500,
+   "title": "Settings \u2013 Danger area open",
    "page": "organization"
   },
   "ImplPlatform.dc.html": {
    "x": 0,
    "y": 0,
    "w": 1100,
-   "h": 3960,
+   "h": 4260,
    "title": "How to implement \u2013 platform admin",
    "page": "platform"
   },
@@ -477,7 +557,7 @@
    "x": 1180,
    "y": 0,
    "w": 1440,
-   "h": 2040,
+   "h": 2120,
    "title": "Platform \u2013 last week, activity, companies",
    "page": "platform"
   },
@@ -485,7 +565,7 @@
    "x": 2700,
    "y": 0,
    "w": 1440,
-   "h": 1000,
+   "h": 1050,
    "title": "Platform \u2013 all users",
    "page": "platform"
   },
@@ -499,7 +579,7 @@
   },
   "PlatformDeleteUserDialog.dc.html": {
    "x": 0,
-   "y": 4080,
+   "y": 4380,
    "w": 560,
    "h": 520,
    "title": "Delete user dialog",
@@ -507,9 +587,9 @@
   },
   "EmailOrgInvite.dc.html": {
    "x": 640,
-   "y": 4080,
+   "y": 4380,
    "w": 1440,
-   "h": 1650,
+   "h": 1660,
    "title": "Email \u2013 invitation to create an organization",
    "page": "platform"
   }
@@ -527,9 +607,12 @@
   "CandidateThankYou.dc.html",
   "CandidateStates.dc.html",
   "CandidateLegal.dc.html",
+  "CandidateTestStates.dc.html",
+  "CandidatePreview.dc.html",
   "ImplAuth.dc.html",
   "AuthSignIn.dc.html",
   "AuthSignUp.dc.html",
+  "AuthSignUpStates.dc.html",
   "AuthChoose.dc.html",
   "AuthVerify.dc.html",
   "AuthConfirmEmail.dc.html",
@@ -537,6 +620,7 @@
   "AuthConfirmEmailNarrow.dc.html",
   "AuthReset.dc.html",
   "AuthJoin.dc.html",
+  "AuthJoinStates.dc.html",
   "ImplTwoFactor.dc.html",
   "TwoFactorPrompt.dc.html",
   "TwoFactorSetup.dc.html",
@@ -552,21 +636,27 @@
   "ProjectAssessment.dc.html",
   "UploadCheck.dc.html",
   "AssessmentGuideProposal.dc.html",
+  "ProjectConfirmDialogs.dc.html",
+  "ProjectEmptyStates.dc.html",
+  "ProjectQuestionEdit.dc.html",
   "ImplCandidates.dc.html",
   "InviteMantine.dc.html",
   "InviteMantineSetTime.dc.html",
   "InviteToday.dc.html",
   "ProjectCandidates.dc.html",
+  "CandidatesCalendar.dc.html",
   "Candidates.dc.html",
   "ScheduledStartTeam.dc.html",
   "ImplEvaluations.dc.html",
   "Evaluation.dc.html",
   "EvaluationTimeline.dc.html",
+  "EvaluationStates.dc.html",
   "ImplOrganization.dc.html",
   "Dashboard.dc.html",
   "Members.dc.html",
   "InviteDialog.dc.html",
   "Settings.dc.html",
+  "SettingsDangerArea.dc.html",
   "ImplPlatform.dc.html",
   "Platform.dc.html",
   "PlatformUsers.dc.html",

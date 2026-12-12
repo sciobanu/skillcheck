@@ -23,137 +23,144 @@ code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;bor
 </style>
 </helmet>
 <div style="width: 1100px; box-sizing: border-box; padding: 56px 64px">
-  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Candidate experience – implementation notes</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
-  <p style="margin: 0" class="dim">Boards: Main (invitation page), CandidateTest, CandidateFigures, SubmitBusy, CandidateThankYou, CandidateStates, CandidateLegal, ScheduledStartCandidate. Paths are under <code>apps/web/src/</code>; web tests under <code>apps/web/test/</code>, e2e under <code>apps/e2e/tests/</code>.</p>
+  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Candidate experience – implementation notes</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). The candidate boards use the example company brand blue #0b57d0. Decided: Vettora violet #4430f4 is the default brand (no colour picked, sign-in, platform); today's code default is <code>DEFAULT_BRAND = "#0b57d0"</code> in <code>theme/palette.ts</code>, so that constant changes. Light and dark follow the device.</div>
+  <p style="margin: 0" class="dim">Boards: Main (invitation page), ScheduledStartCandidate, CandidateTest, CandidateFigures, CandidateTestStates (new), SubmitBusy, CandidateThankYou, CandidateStates, CandidateLegal, CandidatePreview (new). Current is the “today” comparison and is not a build target. Paths are under <code>apps/web/src/</code>; web tests under <code>apps/web/test/</code>, e2e under <code>apps/e2e/tests/</code>.</p>
 
   <h2>0. Ground rules for this category</h2>
   <ul style="margin: 0; padding-left: 20px">
-    <li><b>Mantine 9</b> (9.9.1). It needs React 19.2, so step 0 of the migration upgrades React 18.3 → 19.2 (<code>apps/web/package.json</code> has <code>react ^18.3.1</code> today). Packages: <code>@mantine/core</code>, <code>@mantine/hooks</code>, <code>@mantine/dates</code> (+ <code>dayjs</code>), <code>@mantine/notifications</code>, <code>@mantine/dropzone</code>, <code>@mantine/schedule</code>. Font: <code>@fontsource-variable/inter</code>. Candidate pages need only core, hooks and notifications.</li>
-    <li><b>Company brand colour is the primary</b> on every candidate page, as today: buttons, focus ring, selected answers, the question navigator, timers and progress. The boards use the example brand <span class="sw" style="background:#0b57d0"></span><code>#0b57d0</code> (filled), light bg <span class="sw" style="background:#e8f0fe"></span><code>#e8f0fe</code>, light text <span class="sw" style="background:#0842a0"></span><code>#0842a0</code>. Vettora violet appears only in the “Powered by” logo and on the Vettora legal pages. The hero gradient stays the brand pair (<code>hero1</code> → <code>hero2</code> from <code>palette()</code>).</li>
-    <li><b>Brand → Mantine colour tuple.</b> Today <code>theme/palette.ts</code> turns one seed into OKLCH tones (<code>palette()</code>) and <code>useBrand(brandColor)</code> writes them as <code>light-dark()</code> CSS variables (<code>applyBrand</code>, style tag <code>#brandcss</code>); it is called in <code>TakePage.tsx</code>, <code>take/TestPage.tsx</code> (<code>ServerTest</code>) and <code>projects/PreviewPage.tsx</code>. Add <code>brandTuple(hex)</code> next to it: 10 shades from the same <code>fromOklch()</code> at fixed lightness steps (0.97, 0.93, 0.86, 0.77, 0.68, 0.59, <b>pr</b>, 0.43, 0.36, 0.29), shade 6 = today's <code>pr</code> so buttons keep their colour. Register a colour <code>brand</code> in the theme (default tuple from <code>DEFAULT_BRAND</code>) and, on the take routes, let <code>applyBrand</code> also write <code>--mantine-color-brand-0…9</code> and the <code>--mantine-primary-color-*</code> variables (filled, filled-hover, light, light-hover, light-color) through a <code>cssVariablesResolver</code>-shaped helper, removed again when the page unmounts. A nested <code>MantineProvider</code> per page is the fallback if variable overrides turn out brittle; <code>createTheme</code> per page does not change CSS variables on its own.</li>
-    <li><b>Contrast check on white text:</b> before using shade 6 as filled, check white on it ≥ 4.5:1; if it fails, take the first darker shade that passes (7, then 8) as <code>primaryShade</code>, and set <code>autoContrast: true</code> so light brand colours get dark text. Light-variant text uses shade 7–8 on shade 0–1 (≥ 4.5:1). Example: white on <code>#0b57d0</code> 6.4:1; <code>#0842a0</code> on <code>#e8f0fe</code> about 8:1.</li>
-    <li><b>Dark mode stays.</b> The app follows the system light/dark setting today (<code>theme/tokens.css</code>: <code>color-scheme: light dark</code>, <code>data-theme</code> override). Use <code>MantineProvider defaultColorScheme="auto"</code>; the brand tuple gets its dark pair from the second value of <code>palette()</code> (already computed), applied under <code>[data-mantine-color-scheme=dark]</code>. The boards show light only.</li>
+    <li><b>Mantine 9</b> (9.9.1). It needs React 19.2, so step 0 of the migration upgrades React 18.3 → 19.2 (<code>apps/web/package.json</code> has <code>react ^18.3.1</code> today). Candidate pages need only <code>@mantine/core</code>, <code>@mantine/hooks</code> and <code>@mantine/notifications</code>. Font: <code>@fontsource-variable/inter</code>.</li>
+    <li><b>Company brand colour is the primary</b> on every candidate page: buttons, focus ring, selected answers, the question navigator, progress. Boards: filled <span class="sw" style="background:#0b57d0"></span><code>#0b57d0</code>, light bg <span class="sw" style="background:#e8f0fe"></span><code>#e8f0fe</code>, light text <span class="sw" style="background:#0842a0"></span><code>#0842a0</code>. The hero, the Time left chip and the link-state background use the brand pair <code>hero1 → hero2</code>; the welcome box, the flag and the preview bar use the brand's tertiary tones <code>ter</code> / <code>terc</code> / <code>onterc</code> (<span class="sw" style="background:#8a4fc4"></span><code>#8a4fc4</code>, <span class="sw" style="background:#f1e3ff"></span><code>#f1e3ff</code>, <code>#2c0b4d</code> for the example brand). Chart series keep <code>--viz-1…8</code>. Vettora appears only in “Powered by” and on the legal pages.</li>
+    <li><b>Brand → Mantine colour tuple.</b> <code>theme/palette.ts</code> turns one seed into OKLCH tones (<code>palette()</code>) and <code>useBrand(brandColor)</code> writes them as <code>light-dark()</code> CSS variables (<code>applyBrand</code>, style tag <code>#brandcss</code>); called in <code>TakePage.tsx</code>, <code>take/TestPage.tsx</code> (<code>ServerTest</code>) and <code>projects/PreviewPage.tsx</code>. Add <code>brandTuple(hex)</code>: 10 shades from <code>fromOklch()</code> at fixed lightness steps, shade 6 = today's <code>pr</code>; let <code>applyBrand</code> also write <code>--mantine-color-brand-0…9</code> and the <code>--mantine-primary-color-*</code> variables; keep <code>ter</code>/<code>terc</code>/<code>hero1</code>/<code>hero2</code> as they are.</li>
+    <li><b>Contrast:</b> white on shade 6 must reach 4.5:1, else the first darker shade that passes becomes <code>primaryShade</code>; <code>autoContrast: true</code>.</li>
+    <li><b>Dark mode stays</b>: <code>MantineProvider defaultColorScheme="auto"</code>; the dark tones come from the second value of <code>palette()</code>. Boards show light only.</li>
     <li>All texts unchanged; legal text word for word. Tests find these pages by role and label; the exceptions (classes, markup) are listed per page.</li>
   </ul>
 
-  <h2>1. Candidate invitation page, part by part (board: Main)</h2>
-  <p style="margin: 0"><b>Source:</b> <code>pages/TakePage.tsx</code> (routes the link state), <code>pages/take/Intro.tsx</code>, <code>pages/take/Waiting.tsx</code>, <code>pages/take/Hero.tsx</code>, <code>ui/PoweredBy.tsx</code>; styles in <code>theme/tokens.css</code>.</p>
+  <h2>1. Candidate invitation page (board: Main)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/TakePage.tsx</code> (routes the link state), <code>pages/take/Intro.tsx</code>, <code>pages/take/Hero.tsx</code>, <code>pages/take/format.ts</code> (<code>minutes</code>, <code>plural</code>), <code>ui/PoweredBy.tsx</code>; styles in <code>theme/tokens.css</code>. Default privacy notice text: <code>apps/api/src/attempts/service.ts</code>.</p>
   <table class="m">
-    <thead><tr><th style="width: 32%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <thead><tr><th style="width: 30%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
     <tbody>
-      <tr><td>Hero (company name, title, facts)</td><td><code>Hero.tsx</code>, gradient</td><td>Same gradient; company as a pill; facts as white <code>Badge size="lg"</code> with icons</td></tr>
-      <tr><td>Welcome text, Before you start</td><td><code>.card</code></td><td><code>Paper</code>; rules as <code>List</code> with <code>ThemeIcon variant="light" radius="xl"</code></td></tr>
-      <tr><td>Sections table</td><td><code>table.dt</code></td><td><code>Table</code> with a tinted header row</td></tr>
-      <tr><td>Practice question</td><td>radio rows</td><td><code>Radio.Card</code> group, two columns; feedback as <code>Alert</code> (green / red, with icon)</td></tr>
-      <tr><td>Your details</td><td><code>.tf</code> inputs</td><td><code>TextInput withAsterisk</code></td></tr>
-      <tr><td>Privacy notice</td><td>link + <code>details</code></td><td><code>Accordion variant="contained"</code></td></tr>
-      <tr><td>Consent, Begin</td><td>checkbox, filled button</td><td><code>Checkbox</code>; <code>Button size="lg" radius="xl"</code> with arrow <code>rightSection</code></td></tr>
-      <tr><td>Waiting (not open yet)</td><td><code>Waiting.tsx</code></td><td>Same texts; countdown digits in <code>Paper</code> tiles; checks as <code>Progress</code>; Refresh <code>Button variant="light"</code></td></tr>
-      <tr><td>Footer</td><td>Powered by Vettora</td><td>Unchanged (logo rule)</td></tr>
+      <tr><td>Hero (logo + company, title, description, facts)</td><td><code>Hero.tsx</code> <code>.hero</code>, <code>.brandmark</code>, <code>.facts</code></td><td>Same gradient and blobs; logo + name as a pill; facts (time, questions, sections) as white <code>Badge size="lg"</code> with icons</td></tr>
+      <tr><td>Welcome text (only when set)</td><td><code>.card</code> &gt; <code>.welcome</code> (tertiary box)</td><td><code>Paper</code> with an inner tertiary box (<code>terc</code> bg, <code>onterc</code> text), <code>white-space: pre-wrap</code></td></tr>
+      <tr><td>Before you start: 7 rules (the section-time rule only when a section has its own limit; extra time named when <code>timeFactor</code> &gt; 1)</td><td><code>ul.rules</code></td><td><code>List</code> with <code>ThemeIcon variant="light" radius="xl"</code></td></tr>
+      <tr><td>Sections table (Section, Questions, Time or “—”)</td><td><code>table.dt</code></td><td><code>Table</code> with a tinted header row</td></tr>
+      <tr><td>Practice question + “Correct.” / “Not quite: the answer is Monday.”</td><td><code>fieldset.practice</code>, <code>.opt</code>, <code>p.pfb role=status</code></td><td><code>Radio.Card</code> group (two columns); feedback as a green / red light <code>Alert</code>, <code>role="status"</code> kept</td></tr>
+      <tr><td>Your details (file's candidate fields; name prefilled; date fields not asked)</td><td><code>.tf</code> inputs, <code>maxLength 200</code></td><td><code>TextInput withAsterisk</code> for required fields</td></tr>
+      <tr><td>“Read the privacy notice”</td><td>link-style <code>summary</code> + <code>details</code></td><td><code>Accordion variant="contained"</code>, same label</td></tr>
+      <tr><td>Consent, error, Begin</td><td>checkbox, <code>FormError</code> (“Tick the box to agree before you begin.”), <code>.btn.filled</code> with play icon</td><td><code>Checkbox</code>; <code>Alert color="red"</code>; <code>Button size="lg" radius="xl"</code> with play <code>rightSection</code>, disabled while starting</td></tr>
+      <tr><td>Footer</td><td><code>footer.powered</code></td><td>Unchanged</td></tr>
     </tbody>
   </table>
-  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only. Main.dc.html still shows violet buttons; with the brand rule above they take the company colour. <b>Tests:</b> <code>TakePage.test.tsx</code> (texts by role; <code>.hero .brandmark img</code>, <code>footer.powered</code> – keep those class names on <code>Hero</code> and <code>PoweredBy</code>), <code>Hero.test.tsx</code> (<code>.brandmark</code>), <code>journey.spec.ts</code> (checkbox “I have read the privacy notice”, button “Begin assessment”), <code>figures.spec.ts</code> (“Begin assessment”).</p>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only. <b>Tests:</b> <code>TakePage.test.tsx</code> (texts by role; <code>.hero .brandmark img</code>, <code>footer.powered</code> – keep those class names), <code>Hero.test.tsx</code> (<code>.brandmark</code>), <code>journey.spec.ts</code> (“I have read the privacy notice”, “Begin assessment”), <code>figures.spec.ts</code>.</p>
 
-  <h2>2. Test page (boards: CandidateTest, CandidateFigures)</h2>
-  <p style="margin: 0"><b>Source:</b> <code>pages/take/TestPage.tsx</code> (<code>Test</code>, <code>useLargeText</code>), <code>pages/take/useAttempt.ts</code>, <code>pages/take/format.ts</code> (<code>clock</code>, <code>plural</code>), <code>ui/Figure.tsx</code>, <code>ui/Dialog.tsx</code>, <code>ui/Toast.tsx</code>; also embedded by <code>pages/projects/PreviewPage.tsx</code>.</p>
-  <table class="m">
-    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
-    <tbody>
-      <tr><td>Top bar</td><td><code>header.qbar</code>, sticky</td><td><code>Box component="header" pos="sticky" top={0}</code>, white, bottom border; company logo, then <code>Text size="xs" c="dimmed"</code> “Section 2 of 3” over <code>Text fw={600}</code> section title</td></tr>
-      <tr><td>Larger text</td><td><code>.icon-btn</code>, <code>aria-pressed</code>, html class <code>lg</code></td><td><code>ActionIcon variant="subtle" size="lg" aria-pressed</code>; keep the html class (Mantine sizes are rem, so <code>html.lg</code> can also raise the root size)</td></tr>
-      <tr><td>Timers</td><td><code>.tm</code>, <code>.tm.main</code>, <code>.low</code> under 1 min</td><td>Pill chip: <code>Paper radius="xl"</code> + <code>RingProgress size={36} thickness={4}</code> (time left / limit) + label and <code>clock()</code> digits (tabular). Section: default chip; Time left: filled brand. Under a minute: <code>color="red"</code>. Keep <code>role="timer"</code> and the labels</td></tr>
-      <tr><td>Question navigator</td><td><code>.qchip</code>, <code>.ans</code>, <code>.flg</code></td><td><code>ActionIcon radius="xl" size={38}</code>: answered <code>variant="light"</code>, unanswered <code>variant="default"</code>, current <code>variant="outline"</code>; flagged = <code>Indicator color="orange" size={10}</code>. Same <code>aria-label</code>s</td></tr>
-      <tr><td>Answered bar</td><td><code>.prog</code></td><td><code>Progress size={4} radius={0}</code></td></tr>
-      <tr><td>Section steps</td><td><code>.steps</code> spans</td><td>Same numbers in round 32 px marks joined by short lines (done grey struck through, current filled, next outlined); <code>aria-current="step"</code> kept. Mantine <code>Stepper</code> not used: it adds labels and buttons we don't want</td></tr>
-      <tr><td>Title, policy text</td><td><code>h1</code>, <code>p.pre.muted</code></td><td><code>Title order={1}</code> 32 px 700; <code>Text c="dimmed" style={{whiteSpace:'pre-line'}}</code></td></tr>
-      <tr><td>Question card</td><td><code>fieldset.card.q</code>, <code>legend</code>, <code>.qn</code>, <code>.req</code></td><td><code>Paper component="fieldset"</code> (keep <code>id="q-i"</code>, <code>tabIndex</code>, key 1–9 handler); number as <code>ThemeIcon radius="xl"</code> (filled when answered); required <code>*</code> red</td></tr>
-      <tr><td>Answers</td><td><code>label.opt</code> + radio / checkbox, <code>kbd</code></td><td>RADIO: <code>Radio.Group</code> + <code>Radio.Card</code> with <code>Radio.Indicator</code>; CHECKBOX: <code>Checkbox.Group</code> + <code>Checkbox.Card</code> (“Select all that apply.” stays); shortcut as <code>Kbd size="xs"</code>. Selected card: 2 px brand border, brand.0 bg</td></tr>
-      <tr><td>Flag</td><td><code>.flag</code>, <code>aria-pressed</code></td><td><code>ActionIcon variant="subtle"</code>; pressed <code>variant="light" color="orange"</code> with a filled flag</td></tr>
-      <tr><td>Code, figures</td><td><code>pre.code</code>, <code>Figure</code></td><td><code>Code block</code>; <code>Figure</code> keeps its SVG and classes, restyled: grid <code>#e9ecef</code> dashed, labels <code>#495057</code> 12 px, rounded bar ends, series <code>--viz-1…</code> (shown as brand blue); drawings framed by a bordered box radius 12</td></tr>
-      <tr><td>Footer row</td><td><code>.qfoot</code>, <code>.btn.filled</code></td><td><code>Group justify="space-between"</code>; <code>Button size="lg" radius="xl" rightSection</code> (arrow / send), <code>disabled</code> while busy</td></tr>
-      <tr><td>Confirm</td><td><code>ui/Dialog</code></td><td><code>Modal</code>: Cancel <code>variant="default"</code>, Next section / Submit filled</td></tr>
-      <tr><td>Offline, late banners</td><td><code>p.banner role=status</code></td><td><code>Alert color="yellow" variant="light"</code>, <code>role="status"</code> kept</td></tr>
-      <tr><td>Toast</td><td><code>ui/Toast</code></td><td><code>@mantine/notifications</code> (shared step)</td></tr>
-    </tbody>
-  </table>
-  <p style="margin: 10px 0 0"><b>Behaviour changes / proposals:</b> (1) <b>Current question</b> outlined in the navigator – new: today the navigator has no current state; needs a scroll spy (<code>IntersectionObserver</code> on the cards) or focus tracking (<code>a.focus</code> already reports it). (2) Flag colour orange instead of purple. (3) <b>No Previous / Next per question and no Textarea</b> drawn: the app shows all questions of a section on one page, sections can't be revisited, and question types are only RADIO and CHECKBOX (<code>packages/engine/src/types.ts</code>).</p>
-  <p style="margin: 6px 0 0"><b>Tests:</b> <code>TestPage.test.tsx</code> relies on classes: <code>toHaveClass("ans")</code>, <code>toHaveClass("flg")</code> on navigator buttons, <code>.busy-under</code> with <code>inert</code>, html class <code>lg</code> – pass those <code>className</code>s to the Mantine components or update the test. <code>Figure.test.tsx</code> relies on <code>figcaption</code>, <code>.fig-legend</code>, <code>.fig-plot</code>, <code>.fig-val</code>, <code>.fig-lg</code>, <code>.fig-slice</code>; <code>figures.spec.ts</code> counts <code>.fig-val</code>. <code>journey.spec.ts</code> uses “Question 1, answered”, “Next section”, “Submit assessment” (disabled while sending) and the confirm dialog buttons. <code>PreviewPage.test.tsx</code> renders the test by role only.</p>
-
-  <h2>3. Sending answers (board: SubmitBusy)</h2>
-  <p style="margin: 0"><b>Source:</b> <code>pages/take/TestPage.tsx</code> (<code>busy</code> state, <code>.busy-ov</code>, <code>.busy-card</code>, <code>.busy-under</code> with <code>inert</code>).</p>
+  <h2>2. Waiting for the start (board: ScheduledStartCandidate)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/take/Waiting.tsx</code> (<code>Waiting</code>, <code>Countdown</code>, <code>RefreshButton</code>, <code>MAX_CHECKS = 10</code>), placed by <code>Intro.tsx</code> when <code>state === "waiting"</code>.</p>
   <table class="m">
     <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
     <tbody>
-      <tr><td>Overlay</td><td><code>.busy-ov</code>, dark scrim + blur</td><td><code>LoadingOverlay visible zIndex={50} overlayProps={{ blur: 2, backgroundOpacity: 0.55, color: 'var(--mantine-color-dark-9)' }}</code></td></tr>
-      <tr><td>Card</td><td><code>.busy-card</code>, <code>.uc-spin</code></td><td>custom <code>loaderProps.children</code>: <code>Paper radius="lg" shadow="xl"</code> with <code>Loader size="lg"</code> (brand), text 18 px 600, hint <code>Text size="sm" c="dimmed"</code>; <code>role="status" aria-live="assertive"</code> kept</td></tr>
-      <tr><td>Page under it</td><td><code>.busy-under</code> + <code>inert</code></td><td>Unchanged (React 19 supports the <code>inert</code> prop natively, so the string workaround can go)</td></tr>
+      <tr><td>Card</td><td><code>.card.wt</code>, centred text, no icon</td><td><code>Paper</code>, <code>Stack align="center"</code>, <code>Title order={2}</code></td></tr>
+      <tr><td>Opening time</td><td><code>toLocaleString</code> (weekday, day, month, year, hour, minute) + “(your time)”</td><td><code>Text fw={600}</code>; e.g. “Tue, 15 Dec 2026, 09:00” in en-GB</td></tr>
+      <tr><td>Countdown</td><td><code>.wt-count</code> (<code>role="timer" aria-live="off"</code>)</td><td><code>Group justify="center"</code> of <code>Paper withBorder radius="md"</code> tiles, digits 34 px 700</td></tr>
+      <tr><td>Checking</td><td><code>.wt-bar</code>, “Check n of 10”</td><td><code>Progress w={320}</code> (<code>aria-hidden</code> as today)</td></tr>
+      <tr><td>Stopped, team start</td><td>text + filled Refresh</td><td><code>Button</code> filled with <code>RotateCcw</code> left; reloads the page</td></tr>
     </tbody>
   </table>
-  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only. <b>Tests:</b> <code>TestPage.test.tsx</code> (“Submitting your answers…”, <code>.busy-under</code> inert), <code>journey.spec.ts</code> (Submit disabled).</p>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none. <b>Tests:</b> <code>TakePage.test.tsx</code> (headings “The hiring team will start your assessment”, “The assessment opens in”), <code>journey.spec.ts</code>.</p>
 
-  <h2>4. Thank you (board: CandidateThankYou)</h2>
-  <p style="margin: 0"><b>Source:</b> <code>pages/take/ThankYou.tsx</code>, <code>pages/take/Hero.tsx</code>, <code>ui/PoweredBy.tsx</code>; reached from <code>TakePage.tsx</code> (state submitted) and <code>TestPage.tsx</code> (<code>ServerTest</code>).</p>
+  <h2>3. Test page (boards: CandidateTest, CandidateFigures, CandidateTestStates)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/take/TestPage.tsx</code> (<code>Test</code>, <code>useLargeText</code>), <code>pages/take/useAttempt.ts</code> (timer toasts, <code>lateNotice</code>), <code>pages/take/format.ts</code> (<code>clock</code>, <code>plural</code>), <code>ui/Figure.tsx</code>, <code>ui/Dialog.tsx</code>, <code>ui/Toast.tsx</code>; also embedded by <code>pages/projects/PreviewPage.tsx</code>.</p>
   <table class="m">
     <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
     <tbody>
-      <tr><td>Hero</td><td><code>Hero</code>, blobs, <code>h1</code> 44 px 400</td><td>Same hero as the invitation page: company pill, <code>Title</code> 42 px 700, lead 17 px</td></tr>
-      <tr><td>Check mark</td><td>–</td><td><b>Proposal:</b> white round <code>ThemeIcon size={56}</code> with a green check before the title (decorative, <code>aria-hidden</code>)</td></tr>
-      <tr><td>Late answers note</td><td><code>p.banner</code></td><td><code>Alert color="yellow"</code> under the hero, <code>role="status"</code></td></tr>
+      <tr><td>Top bar</td><td><code>header.qbar</code>, sticky; logo (hidden under 700 px), “Section 2 of 3” + title</td><td><code>Box component="header" pos="sticky"</code>, white, bottom border</td></tr>
+      <tr><td>Larger text</td><td><code>.icon-btn</code>, <code>aria-pressed</code>, html class <code>lg</code></td><td><code>ActionIcon variant="subtle" aria-pressed</code>; keep the html class</td></tr>
+      <tr><td>Timers (Section only when the section has a limit)</td><td><code>.tm</code>, <code>.tm.main</code>, <code>.low</code> under 1 min (pulse)</td><td>Grey chip / brand-gradient chip with label and <code>clock()</code> digits; under a minute red light colours, pulse off with reduced motion. <code>role="timer"</code> and labels kept</td></tr>
+      <tr><td>Question navigator</td><td><code>.qchip</code>, <code>.ans</code> (filled), <code>.flg</code> (tertiary dot)</td><td><code>ActionIcon radius="xl" size={38}</code>: answered filled, unanswered default; flagged = <code>Indicator</code> in <code>ter</code>. Same <code>aria-label</code>s; no current-question state (as today)</td></tr>
+      <tr><td>Answered bar</td><td><code>.prog</code> (brand gradient)</td><td><code>Progress size={4} radius={0}</code></td></tr>
+      <tr><td>Section steps</td><td><code>.steps</code>: done grey struck through, current filled, next outlined</td><td>Same round 32 px marks, no lines; <code>aria-current="step"</code> kept</td></tr>
+      <tr><td>Title, description, count</td><td><code>h1</code>, <code>p.pre.muted</code>, “6 questions”</td><td><code>Title order={1}</code>; <code>Text c="dimmed"</code> pre-line</td></tr>
+      <tr><td>Question card</td><td><code>fieldset.card.q</code>, <code>.qn</code> (grey), <code>.req</code></td><td><code>Paper component="fieldset"</code> (keep <code>id="q-i"</code>, <code>tabIndex</code>, keys 1–9); number grey <code>ThemeIcon</code></td></tr>
+      <tr><td>Answers</td><td><code>label.opt</code> + radio / checkbox, <code>kbd</code> 1–9</td><td><code>Radio.Card</code> / <code>Checkbox.Card</code> (“Select all that apply.” for CHECKBOX); <code>Kbd</code></td></tr>
+      <tr><td>Flag</td><td><code>.flag</code>, <code>aria-pressed</code>, tertiary when on</td><td><code>ActionIcon variant="subtle"</code>; pressed: <code>ter</code> colour, filled flag</td></tr>
+      <tr><td>Code, figures</td><td><code>pre.code</code>, <code>Figure</code></td><td><code>Code block</code>; <code>Figure</code> keeps its SVG and classes, series <code>--viz-*</code></td></tr>
+      <tr><td>Footer row</td><td><code>.qfoot</code>: “2 of 6 answered · 1 flagged”, Next section / Submit assessment</td><td><code>Group justify="space-between"</code>; <code>Button size="lg"</code>, disabled while busy</td></tr>
+      <tr><td>Confirm</td><td><code>ui/Dialog</code>, no close button</td><td><code>Modal withCloseButton={false}</code>: Cancel default, Next section / Submit filled</td></tr>
+      <tr><td>Offline, late banners</td><td><code>p.banner role=status</code></td><td><code>Alert color="yellow"</code>, <code>role="status"</code> kept</td></tr>
+      <tr><td>Toast</td><td><code>ui/Toast</code> (5 timer / time-up texts, or the error of next/submit)</td><td><code>@mantine/notifications</code></td></tr>
     </tbody>
   </table>
-  <p style="margin: 10px 0 0"><b>Tests:</b> <code>journey.spec.ts</code> (heading “Thank you, Bea!”), <code>TakePage.test.tsx</code> (<code>.hero .brandmark img</code>), <code>Hero.test.tsx</code>.</p>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only. <b>Tests:</b> <code>TestPage.test.tsx</code> relies on classes <code>ans</code> / <code>flg</code> on navigator buttons, <code>.busy-under</code> with <code>inert</code>, html class <code>lg</code>, and dialog names “Go to the next section?” / “Submit your answers?” – pass the classNames or update the test. <code>Figure.test.tsx</code> relies on <code>figcaption</code>, <code>.fig-legend</code>, <code>.fig-plot</code>, <code>.fig-val</code>, <code>.fig-lg</code>, <code>.fig-slice</code>; <code>figures.spec.ts</code> counts <code>.fig-val</code>. <code>useAttempt.test.ts</code> (texts), <code>Toast.test.tsx</code>, <code>journey.spec.ts</code>.</p>
 
-  <h2>5. Link paused, closed, expired (board: CandidateStates)</h2>
-  <p style="margin: 0"><b>Source:</b> <code>pages/TakePage.tsx</code> (text map for <code>paused</code>, <code>expired</code>, <code>closed</code>, also <code>waiting</code> and <code>unavailable</code>), rendered by <code>pages/AuthCard.tsx</code> with <code>brand={false}</code> (shared with the sign-in pages, see ImplAuth).</p>
+  <h2>4. Sending answers (board: SubmitBusy)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/take/TestPage.tsx</code> (<code>busy</code>, <code>.busy-ov</code>, <code>.busy-card</code>, <code>.busy-under</code> + <code>inert</code>).</p>
   <table class="m">
     <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
     <tbody>
-      <tr><td>Background</td><td>brand gradient</td><td>Unchanged (brand <code>hero1 → hero2</code>)</td></tr>
-      <tr><td>Card</td><td><code>.lcard</code>, radius 28</td><td><code>Paper radius="lg" p={36} w={460}</code> with the modal shadow</td></tr>
-      <tr><td>Company</td><td><code>.brandmark</code> (logo + name)</td><td>Logo in a round brand.1 slot + name 15 px 600; no logo → name only</td></tr>
-      <tr><td>State icon</td><td>–</td><td><b>Proposal:</b> <code>ThemeIcon variant="light" radius="xl" size={44}</code>: paused yellow (pause), closed gray (lock), expired red (clock); decorative, the text carries the meaning</td></tr>
-      <tr><td>Title, text</td><td><code>h1</code>, <code>p</code></td><td><code>Title order={1}</code> 28 px 700; <code>Text size="md"</code></td></tr>
+      <tr><td>Overlay</td><td>dark scrim + blur</td><td><code>LoadingOverlay visible zIndex={50} overlayProps={{ blur: 2 }}</code></td></tr>
+      <tr><td>Card</td><td>spinner, “Opening the next section…” or “Submitting your answers…”, “Please wait and don't close this page.”</td><td><code>Paper radius="lg"</code> + <code>Loader size="lg"</code>; <code>role="status" aria-live="assertive"</code> kept</td></tr>
+      <tr><td>Page under it</td><td><code>.busy-under</code> + <code>inert</code> string</td><td>React 19 <code>inert</code> prop</td></tr>
     </tbody>
   </table>
-  <p style="margin: 10px 0 0"><b>Tests:</b> <code>TakePage.test.tsx</code> (texts; <code>.lcard .brandmark</code> and its <code>img</code>, <code>footer.powered</code>, no Vettora image in the card) – keep the <code>lcard</code> and <code>brandmark</code> class names or update the test.</p>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none. <b>Tests:</b> <code>TestPage.test.tsx</code>, <code>journey.spec.ts</code> (Submit disabled).</p>
 
-  <h2>6. Privacy policy (board: CandidateLegal)</h2>
-  <p style="margin: 0"><b>Source:</b> <code>legal/LegalPage.tsx</code> (<code>LegalPage</code>, <code>PLACEHOLDER_WARNING</code>), <code>legal/PrivacyPolicy.tsx</code>, <code>legal/legal.css</code>, <code>pages/LegalRoute.tsx</code> (in-app route), <code>site/pages.tsx</code> (public site uses the same texts).</p>
+  <h2>5. Thank you (boards: CandidateThankYou; time-ran-out and late variant on CandidateTestStates)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/take/ThankYou.tsx</code>, <code>Hero.tsx</code>, <code>ui/PoweredBy.tsx</code>; reached from <code>TakePage.tsx</code> (state submitted) and <code>TestPage.tsx</code> (<code>ServerTest</code>).</p>
   <table class="m">
     <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
     <tbody>
-      <tr><td>Header</td><td><code>.legal-header</code>, text link “Vettora”</td><td><b>Proposal:</b> white bar 64 px, Vettora logo + wordmark in one <code>Anchor</code> (same href, label “Vettora home”)</td></tr>
-      <tr><td>Warning</td><td><code>p.legal-warning role=note</code></td><td><code>Alert color="yellow" icon</code>, keep <code>role="note"</code> and keep it the first child of <code>main</code></td></tr>
-      <tr><td>Text</td><td><code>main.legal</code></td><td><code>Typography</code> inside a <code>Paper</code> (proposal: today plain on the page); h1 40 px 700, h2 20 px 600, body 16/1.65; links Vettora violet (a Vettora page, not the company's)</td></tr>
+      <tr><td>Hero</td><td><code>Hero</code>, “Thank you, {first name}!”, “Your answers were submitted[ when the time ran out]. …”</td><td>Same hero as the invitation page; no icon</td></tr>
+      <tr><td>Late answers note</td><td><code>p.banner</code> under the hero</td><td><code>Alert color="yellow"</code>, <code>role="status"</code></td></tr>
     </tbody>
   </table>
-  <p style="margin: 10px 0 0"><b>Tests:</b> <code>legal.test.tsx</code> (<code>main</code>'s first element is the warning), <code>site.test.ts</code> (public site pages).</p>
+  <p style="margin: 10px 0 0"><b>Tests:</b> <code>journey.spec.ts</code> (“Thank you, Bea!”), <code>TakePage.test.tsx</code>, <code>Hero.test.tsx</code>.</p>
 
-  <h2>7. Waiting for the start (board: ScheduledStartCandidate)</h2>
-  <p style="margin: 0"><b>Source:</b> <code>pages/take/Waiting.tsx</code> (<code>Waiting</code>, <code>Countdown</code>, <code>RefreshButton</code>, <code>MAX_CHECKS</code>), placed by <code>pages/take/Intro.tsx</code>. Built on 12 Dec 2026.</p>
+  <h2>6. Link states without the test (board: CandidateStates)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/TakePage.tsx</code> (texts for <code>paused</code>, <code>expired</code>, <code>closed</code>, <code>waiting</code> without intro, <code>available</code>/<code>unavailable</code> = <code>UNAVAILABLE</code>; error and loading cards titled “Assessment”), invalid-link text from <code>apps/api/src/attempts/service.ts</code>; rendered by <code>pages/AuthCard.tsx</code> with <code>brand={false}</code>.</p>
   <table class="m">
     <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
     <tbody>
-      <tr><td>Card</td><td><code>.card.wt</code></td><td><code>Paper</code>, 2 px brand border while waiting; header <code>ThemeIcon variant="light" radius="xl" size={48}</code> + <code>Title order={2}</code> + dimmed line</td></tr>
-      <tr><td>Countdown</td><td><code>.wt-count</code> (<code>role="timer" aria-live="off"</code>)</td><td><code>SimpleGrid cols={4}</code> of <code>Paper withBorder radius="md"</code> tiles: digits 34 px 700 brand.7, label 12 px</td></tr>
-      <tr><td>Checking</td><td><code>.wt-bar</code>, “Check n of 10”</td><td><code>Progress size="md" radius="xl" value={checks / MAX_CHECKS * 100}</code>; spinner icon as <code>Loader size="sm"</code></td></tr>
-      <tr><td>Stopped</td><td>text + Refresh</td><td><code>ThemeIcon color="orange" variant="light"</code>; Refresh <code>Button variant="light" leftSection={&lt;RotateCcw/&gt;}</code> (filled today)</td></tr>
-      <tr><td>Team start</td><td>text + Refresh</td><td>Same <code>Paper</code>, users icon, Refresh light</td></tr>
+      <tr><td>Background</td><td><code>.login</code>, brand gradient</td><td>Unchanged</td></tr>
+      <tr><td>Card</td><td><code>.lcard</code></td><td><code>Paper radius="lg" p={36} w={420}</code>, modal shadow</td></tr>
+      <tr><td>Company</td><td><code>.brandmark</code> (logo + name); none on the error card</td><td>Logo slot + name 15 px 600</td></tr>
+      <tr><td>Title, text</td><td><code>h1</code> project name (or “Assessment”), <code>p</code>; error as <code>FormError</code></td><td><code>Title order={1}</code> 28 px; error <code>Alert color="red"</code></td></tr>
     </tbody>
   </table>
-  <p style="margin: 10px 0 0"><b>Behaviour:</b> none. Board and code differ in small ways: the countdown date is <code>toLocaleString</code> (“Tue, 15 Dec 2026, 09:00”), the countdown card has no icon in code, and the team-start and stopped cards put “It isn't open yet.” / “We stopped checking after 10 minutes.” into the paragraph instead of a second line. Build from the code texts. <b>Tests:</b> <code>TakePage.test.tsx</code> and <code>journey.spec.ts</code> (waiting texts, no “Begin assessment” before the start).</p>
+  <p style="margin: 10px 0 0"><b>Tests:</b> <code>TakePage.test.tsx</code> (texts; <code>.lcard .brandmark</code> + <code>img</code>, <code>footer.powered</code>, no Vettora image in the card), <code>AuthCard.test.tsx</code>.</p>
 
-  <h2>8. Open questions for the owner</h2>
+  <h2>7. Legal pages (board: CandidateLegal)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/LegalRoute.tsx</code> (<code>/legal/privacy|terms|dpa|subprocessors</code>, header links to <code>/app</code>), <code>legal/LegalPage.tsx</code> (<code>PLACEHOLDER_WARNING</code>), <code>legal/PrivacyPolicy.tsx</code>, <code>TermsOfService.tsx</code>, <code>DataProcessingAgreement.tsx</code>, <code>SubProcessors.tsx</code>, <code>legal/region.ts</code> (storage place from <code>VITE_DATA_REGION</code>; board shows europe-west1), <code>legal/legal.css</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Header</td><td><code>.legal-header</code>, text link “Vettora”</td><td><code>Anchor</code> text link, same href</td></tr>
+      <tr><td>Warning</td><td><code>p.legal-warning role=note</code></td><td><code>Alert color="yellow"</code>, keep <code>role="note"</code> and first child of <code>main</code></td></tr>
+      <tr><td>Text</td><td><code>main.legal</code>, plain on the page</td><td><code>Typography</code>, plain on the page; h1 32 px, h2 20 px</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Tests:</b> <code>legal.test.tsx</code>, <code>site.test.ts</code>.</p>
+
+  <h2>8. Project preview (board: CandidatePreview)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/projects/PreviewPage.tsx</code> (<code>.pv</code>, <code>.pvbar</code>, <code>RESULT_TEXT</code>), <code>pages/take/localDriver.ts</code>; reuses <code>Intro</code>, <code>TestPage</code>, <code>Hero</code>. Brand and logo: the current workspace's.</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Preview bar</td><td><code>.pvbar</code> sticky, tertiary colours, eye icon, “Skip to next section” / “Finish now” (while the test runs), “Exit preview” link</td><td><code>Group</code> sticky band in <code>terc</code>/<code>onterc</code>, <code>Button variant="subtle"</code>; the test's top bar sits under it (<code>top: 48</code>)</td></tr>
+      <tr><td>Intro</td><td><code>Intro</code> with <code>preview</code>: empty name, Begin needs no tick</td><td>As section 1</td></tr>
+      <tr><td>End</td><td>Hero “Preview result”, card with score, “Time used”, “Result: …”, checks list, Preview again / Back to project</td><td><code>Paper</code>; score 40 px 700; <code>List</code>; <code>Button variant="default"</code> + filled</td></tr>
+      <tr><td>No file / loading / error</td><td><code>AuthCard title="Preview"</code> (default <code>brand</code> layout)</td><td>As the auth card (see ImplAuth)</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none. <b>Tests:</b> <code>PreviewPage.test.tsx</code> (bar text, “Preview result”, “Preview again”, “Skip to next section”, “Finish now”, “Exit preview”; by role).</p>
+
+  <h2>9. Open questions for the owner</h2>
   <ul style="margin: 0; padding-left: 20px">
-    <li>Navigator: build the “current question” outline (scroll spy), or keep only answered / flagged as today?</li>
-    <li>Flags: orange (shown) instead of today's purple?</li>
-    <li>Decorative icons added on the thank-you hero (check) and the paused / closed / expired cards: keep them?</li>
-    <li>Legal pages: logo in the header and the text in a Paper (shown), or plain text on the page as today?</li>
     <li>Brand colours too light for white text: step to a darker shade automatically (proposed), or warn the workspace in Settings when it picks the colour?</li>
+    <li>Preview with no assessment file shows the Vettora two-panel auth layout (<code>AuthCard</code> default), unlike the rest of the preview: keep, or use the plain candidate card?</li>
   </ul>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":5500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":5170}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body>

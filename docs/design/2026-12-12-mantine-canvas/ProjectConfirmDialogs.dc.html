@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Project actions: confirm and result</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4;text-decoration:none}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dm{color:#495057}
+.cap{margin:0 0 10px;font:600 13px Inter,sans-serif;color:#495057;letter-spacing:.04em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:13px;background:#212529;color:#fff;font:600 12px Inter,sans-serif;position:absolute;left:16px;top:14px;z-index:2}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.bd{background:#fff;border:1px solid #dee2e6;color:#212529}.bf{background:#4430f4;color:#fff}.bl{background:#eeebff;color:#3624d6}.br{background:#e03131;color:#fff}.bs{background:none;color:#3624d6;padding:0 12px}
+.modal{position:absolute;box-sizing:border-box;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgb(0 0 0/.25)}
+.modal h2{margin:0;padding:24px 24px 0;font:600 20px/1.3 Inter,sans-serif}
+.foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid #f1f3f5}
+.ov{position:relative;overflow:hidden;background:rgb(33 37 41/.55);border-radius:16px}
+.toast{display:flex;align-items:center;gap:12px;min-width:300px;padding:14px 18px 14px 16px;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.16);border-left:4px solid #2f9e44;font-size:14px;box-sizing:border-box}
+.empty{display:grid;justify-items:center;text-align:center;gap:6px;padding:48px 16px;border:1px dashed #ced4da;border-radius:16px;background:#fff}
+.empty .ei{width:40px;height:40px;color:#495057}
+.empty b{font:600 17px Inter,sans-serif}.empty p{margin:0;font-size:14px;color:#495057;max-width:56ch;line-height:1.5}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;margin:0}
+.in{min-height:42px;padding:10px 14px;border:1px solid #ced4da;border-radius:12px;font:15px/1.5 Inter,sans-serif;color:#212529;box-sizing:border-box;background:#fff;width:100%;resize:vertical}
+.mono{font:13px/1.6 'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 830px; box-sizing: border-box; padding: 48px">
+  <p class="cap" style="color: #3624d6">Built · Projects list and project page › state actions</p>
+  <h1 style="margin: 0 0 10px; font: 700 32px/1.2 Inter, sans-serif">Project actions – confirm and result</h1>
+  <p class="dm" style="margin: 0 0 28px; max-width: 1060px; font-size: 15px; line-height: 1.6">Suspend, Archive and Delete ask first, from the row menu on the projects list or the ⋮ menu on the project page. Activate, Resume, Reactivate, Restore and Duplicate run at once. Each action ends with a toast; after Delete on the project page the app goes back to the projects list and shows the toast there.</p>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+  <div class="ov" style="height: 330px">
+    <span class="pill">1 · Suspend</span>
+    <div class="modal" role="dialog" aria-label="Suspend project" style="left: 24px; right: 24px; top: 58px">
+      <h2>Suspend project</h2>
+      <p class="dm" style="margin: 0; padding: 12px 24px 20px; font-size: 15px; line-height: 1.55">Suspend “Customer Support Associate – Screening”? New candidates can't start until you resume it. People already in the test can finish.</p>
+      <div class="foot"><button type="button" class="btn bd">Cancel</button><button type="button" class="btn bf">Suspend</button></div>
+    </div>
+  </div>
+  <div class="ov" style="height: 330px">
+    <span class="pill">2 · Archive</span>
+    <div class="modal" role="dialog" aria-label="Archive project" style="left: 24px; right: 24px; top: 58px">
+      <h2>Archive project</h2>
+      <p class="dm" style="margin: 0; padding: 12px 24px 20px; font-size: 15px; line-height: 1.55">Archive “Customer Support – Weekend Cover”? Candidate links close and the results become read-only. You can reactivate it later.</p>
+      <div class="foot"><button type="button" class="btn bd">Cancel</button><button type="button" class="btn bf">Archive</button></div>
+    </div>
+  </div>
+  <div class="ov" style="height: 330px">
+    <span class="pill">3 · Delete</span>
+    <div class="modal" role="dialog" aria-label="Delete project" style="left: 24px; right: 24px; top: 58px">
+      <h2>Delete project</h2>
+      <p class="dm" style="margin: 0; padding: 12px 24px 20px; font-size: 15px; line-height: 1.55">Delete “Customer Support – Autumn 2025”? You can restore it for 30 days. After that the project and its candidates' results are erased.</p>
+      <div class="foot"><button type="button" class="btn bd">Cancel</button><button type="button" class="btn br">Delete</button></div>
+    </div>
+  </div>
+  </div>
+
+  <p class="cap" style="margin-top: 36px">Toasts after an action (bottom of the page)</p>
+  <div style="display: flex; flex-wrap: wrap; gap: 16px">
+    <div class="toast" role="status"><svg class="ic" viewBox="0 0 24 24" style="color: #2f9e44" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Project activated</span></div>
+    <div class="toast" role="status"><svg class="ic" viewBox="0 0 24 24" style="color: #2f9e44" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Project suspended</span></div>
+    <div class="toast" role="status"><svg class="ic" viewBox="0 0 24 24" style="color: #2f9e44" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Project resumed</span></div>
+    <div class="toast" role="status"><svg class="ic" viewBox="0 0 24 24" style="color: #2f9e44" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Project archived</span></div>
+    <div class="toast" role="status"><svg class="ic" viewBox="0 0 24 24" style="color: #2f9e44" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Project reactivated</span></div>
+    <div class="toast" role="status"><svg class="ic" viewBox="0 0 24 24" style="color: #2f9e44" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Project restored</span></div>
+
+    <div class="toast" role="status"><svg class="ic" viewBox="0 0 24 24" style="color: #2f9e44" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Project deleted. You can restore it for 30 days.</span></div>
+    <div class="toast" role="alert" style="border-left-color: #e03131"><svg class="ic" viewBox="0 0 24 24" style="color: #c92a2a" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg><span>Suspend or archive the project first.</span></div>
+  </div>
+  <p class="dm" style="margin: 12px 0 0; font-size: 13px">The red toast shows the server's message when an action is refused, for example Delete on an active project. Duplicate opens the copy at once and says “Project duplicated” in the page’s status line, not as a toast.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":830}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

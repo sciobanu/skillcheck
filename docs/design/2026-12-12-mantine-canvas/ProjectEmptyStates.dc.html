@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Projects: empty states</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4;text-decoration:none}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dm{color:#495057}
+.cap{margin:0 0 10px;font:600 13px Inter,sans-serif;color:#495057;letter-spacing:.04em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:13px;background:#212529;color:#fff;font:600 12px Inter,sans-serif;position:absolute;left:16px;top:14px;z-index:2}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.bd{background:#fff;border:1px solid #dee2e6;color:#212529}.bf{background:#4430f4;color:#fff}.bl{background:#eeebff;color:#3624d6}.br{background:#e03131;color:#fff}.bs{background:none;color:#3624d6;padding:0 12px}
+.modal{position:absolute;box-sizing:border-box;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgb(0 0 0/.25)}
+.modal h2{margin:0;padding:24px 24px 0;font:600 20px/1.3 Inter,sans-serif}
+.foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid #f1f3f5}
+.ov{position:relative;overflow:hidden;background:rgb(33 37 41/.55);border-radius:16px}
+.toast{display:flex;align-items:center;gap:12px;min-width:300px;padding:14px 18px 14px 16px;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.16);border-left:4px solid #2f9e44;font-size:14px;box-sizing:border-box}
+.empty{display:grid;justify-items:center;text-align:center;gap:6px;padding:48px 16px;border:1px dashed #ced4da;border-radius:16px;background:#fff}
+.empty .ei{width:40px;height:40px;color:#495057}
+.empty b{font:600 17px Inter,sans-serif}.empty p{margin:0;font-size:14px;color:#495057;max-width:56ch;line-height:1.5}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;margin:0}
+.in{min-height:42px;padding:10px 14px;border:1px solid #ced4da;border-radius:12px;font:15px/1.5 Inter,sans-serif;color:#212529;box-sizing:border-box;background:#fff;width:100%;resize:vertical}
+.mono{font:13px/1.6 'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1210px; box-sizing: border-box; padding: 48px">
+  <p class="cap" style="color: #3624d6">Built · Projects list and project page</p>
+  <h1 style="margin: 0 0 10px; font: 700 32px/1.2 Inter, sans-serif">Projects – empty states</h1>
+  <p class="dm" style="margin: 0 0 28px; max-width: 1060px; font-size: 15px; line-height: 1.6">What the projects list and the Evaluations tab show when there is nothing to list yet. The rail and top bar are as on the Projects board.</p>
+
+  <p class="cap">1 · Projects list, no projects yet</p>
+  <div class="paper" style="padding: 28px 32px">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 24px">
+      <div><h2 style="margin: 0 0 6px; font: 700 28px/1.2 Inter, sans-serif">Projects</h2><p class="dm" style="margin: 0; font-size: 14px">Each project holds one assessment, its candidates and their evaluations.</p></div>
+      <button type="button" class="btn bf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New project</button>
+    </div>
+    <div class="empty"><svg class="ic ei" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.2 10H20a2 2 0 0 1 1.9 2.5l-1.5 6A2 2 0 0 1 18.5 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.7.9l.8 1.2a2 2 0 0 0 1.7.9H18a2 2 0 0 1 2 2v2"/></svg><b>No projects yet</b><p>Choose New project to start from a template or upload your own assessment JSON, then assign candidates.</p></div>
+  </div>
+
+  <p class="cap" style="margin-top: 32px">2 · Projects list, projects but none active (the All projects panel follows)</p>
+  <div class="paper" style="padding: 24px 32px">
+    <h2 style="margin: 0 0 4px; font: 600 20px/1.3 Inter, sans-serif">Active <span class="dm" style="font-weight: 500">· 0</span></h2>
+    <p class="dm" style="margin: 0 0 14px; font-size: 14px">Open to candidates: you can invite people and they can take the test.</p>
+    <p class="dm" style="margin: 0; font-size: 14px">No active projects. Activate a ready project from the list below.</p>
+  </div>
+
+  <p class="cap" style="margin-top: 32px">3 · Evaluations tab</p>
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+    <div><p class="dm" style="margin: 0 0 8px; font-size: 13px">No assessment uploaded</p><div class="empty"><svg class="ic ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 12v6M15 15l-3-3-3 3"/></svg><b>Upload the assessment first</b><p>Open the Assessment tab and upload the JSON file with the questions.</p></div></div>
+    <div><p class="dm" style="margin: 0 0 8px; font-size: 13px">Nobody invited yet</p><div class="empty"><svg class="ic ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg><b>No candidates invited yet</b><p>Invite candidates from the Candidates page.</p></div></div>
+    <div><p class="dm" style="margin: 0 0 8px; font-size: 13px">Search or filters match nobody (stats and filters stay above)</p><div class="empty"><svg class="ic ei" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 13v6l-2 2v-8L4 5h11M18 5h3l-4.4 5M2 2l20 20"/></svg><b>No candidates match</b><p>Change the search or the filters.</p></div></div>
+  </div>
+  <p class="dm" style="margin: 20px 0 8px; font-size: 13px">While the evaluations load (also the projects list and the project page)</p>
+  <div class="paper" style="padding: 16px 24px"><p role="status" style="margin: 0; font-size: 15px">Loading…</p></div>
+  <p class="dm" style="margin: 12px 0 0; font-size: 13px">On the All projects table a search with no result shows one row: “No projects match.”</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1210}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

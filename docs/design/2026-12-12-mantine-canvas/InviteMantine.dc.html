@@ -29,7 +29,7 @@ a{color:#4430f4}
 .cg span{height:36px;display:grid;place-items:center;border-radius:10px;font-size:14px}
 </style>
 </helmet>
-<div style="position: relative; width: 1440px; height: 980px; overflow: hidden">
+<div style="position: relative; width: 1440px; height: 1114px; overflow: hidden">
   <div aria-hidden="true" style="position: absolute; inset: 0; padding: 32px 120px; font-family: Inter, sans-serif">
     <div style="font-size: 30px; font-weight: 600; margin-bottom: 6px">Customer Support Associate – Screening</div>
     <div style="display: flex; gap: 28px; border-bottom: 1px solid #dee2e6; margin: 18px 0 24px; font-size: 14px; font-weight: 600"><span style="padding: 12px 0">Evaluations</span><span style="padding: 12px 0; border-bottom: 3px solid #4430f4; color: #4430f4">Candidates</span><span style="padding: 12px 0">Assessment</span></div>
@@ -44,9 +44,16 @@ a{color:#4430f4}
     </div>
     <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 18px">
       <label class="lb">Your candidates
-        <span class="in" style="height: auto; min-height: 42px; padding: 6px 10px; flex-wrap: wrap; gap: 6px"><span class="pl">Lea Brandt<svg class="ic" style="width: 14px; height: 14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span class="pl">Aiko Tanaka<svg class="ic" style="width: 14px; height: 14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span class="hn" style="margin-left: 4px">Search by name or email</span></span>
+        <span class="in" style="height: auto; min-height: 42px; padding: 6px 10px; flex-wrap: wrap; gap: 6px"><span class="pl">Lea Brandt<svg class="ic" style="width: 14px; height: 14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span class="pl">Aiko Tanaka<svg class="ic" style="width: 14px; height: 14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span class="hn" style="margin-left: 4px">Filter by name or email</span></span>
       </label>
-      <div style="border: 1px dashed #ced4da; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; color: #3624d6; font-size: 14px; font-weight: 600"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add a new candidate</div>
+      <div style="border: 1px solid #dee2e6; border-radius: 12px; padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+        <button type="button" aria-expanded="true" style="all: unset; display: flex; align-items: center; gap: 10px; color: #3624d6; font: 600 14px Inter, sans-serif; cursor: pointer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>Add a new candidate</button>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+          <label class="lb">Full name<span class="in"></span></label>
+          <label class="lb">Email<span class="in"></span></label>
+        </div>
+        <label class="lb" style="width: 50%; padding-right: 6px; box-sizing: border-box">Extra time<span class="in"><span style="flex: 1">None</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></label>
+      </div>
       <label class="lb">Coordinator
         <span class="in"><span class="av">AP</span><span style="flex: 1">Ana Pop (you)</span><span class="bdg" style="background: #eeebff; color: #3624d6">Owner</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
         <span class="hn" style="font-weight: 400">Keeps in contact with the candidates, sets up the meeting room and supervises the test.</span>
@@ -69,7 +76,7 @@ a{color:#4430f4}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1114}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

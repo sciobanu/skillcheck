@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Questions and answers, Edit question</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4;text-decoration:none}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dm{color:#495057}
+.cap{margin:0 0 10px;font:600 13px Inter,sans-serif;color:#495057;letter-spacing:.04em;text-transform:uppercase}
+.pill{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:13px;background:#212529;color:#fff;font:600 12px Inter,sans-serif;position:absolute;left:16px;top:14px;z-index:2}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.bd{background:#fff;border:1px solid #dee2e6;color:#212529}.bf{background:#4430f4;color:#fff}.bl{background:#eeebff;color:#3624d6}.br{background:#e03131;color:#fff}.bs{background:none;color:#3624d6;padding:0 12px}
+.modal{position:absolute;box-sizing:border-box;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgb(0 0 0/.25)}
+.modal h2{margin:0;padding:24px 24px 0;font:600 20px/1.3 Inter,sans-serif}
+.foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid #f1f3f5}
+.ov{position:relative;overflow:hidden;background:rgb(33 37 41/.55);border-radius:16px}
+.toast{display:flex;align-items:center;gap:12px;min-width:300px;padding:14px 18px 14px 16px;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.16);border-left:4px solid #2f9e44;font-size:14px;box-sizing:border-box}
+.empty{display:grid;justify-items:center;text-align:center;gap:6px;padding:48px 16px;border:1px dashed #ced4da;border-radius:16px;background:#fff}
+.empty .ei{width:40px;height:40px;color:#495057}
+.empty b{font:600 17px Inter,sans-serif}.empty p{margin:0;font-size:14px;color:#495057;max-width:56ch;line-height:1.5}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;margin:0}
+.in{min-height:42px;padding:10px 14px;border:1px solid #ced4da;border-radius:12px;font:15px/1.5 Inter,sans-serif;color:#212529;box-sizing:border-box;background:#fff;width:100%;resize:vertical}
+.mono{font:13px/1.6 'JetBrains Mono',monospace}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1340px; box-sizing: border-box; padding: 48px">
+  <p class="cap" style="color: #3624d6">Built · Project › Assessment tab</p>
+  <h1 style="margin: 0 0 10px; font: 700 32px/1.2 Inter, sans-serif">Questions and answers, Edit question</h1>
+  <p class="dm" style="margin: 0 0 28px; max-width: 1060px; font-size: 15px; line-height: 1.6">Under the assessment card, “Questions and answers” (folded by default) lists every question by section, the correct options in green bold. Edit opens the dialog (not on archived projects). The edit is checked like an upload before it is saved; problems show as “This file can't be used” with the list.</p>
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) 640px; gap: 32px; align-items: start">
+    <section><p class="cap">1 · Questions and answers, open</p>
+  <div class="paper" style="padding: 20px 24px">
+    <div style="display: flex; align-items: center; gap: 12px"><b style="flex: 1; font: 600 17px Inter, sans-serif">Questions and answers</b><span class="dm" style="font-size: 13px">Edit any question here</span><svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
+    <section>
+      <h3 style="margin: 18px 0 4px; font: 600 16px Inter, sans-serif">A · Written communication</h3>
+      <p class="dm" style="margin: 0; font-size: 13px">Each question is about writing to customers or colleagues. Choose the best answer.</p>
+      <ol style="list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px">
+        <li style="padding: 14px 16px; border-radius: 12px; background: #f8f9fa">
+          <div style="display: flex; align-items: center; gap: 8px"><span class="dm" style="font: 500 13px Inter, sans-serif">A1 · Single choice · 2 pts</span><button type="button" class="btn bs" style="height: 32px; margin-left: auto"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5Z"/></svg>Edit</button></div>
+          <p style="margin: 4px 0; font-size: 15px; line-height: 1.5">A customer writes: “My order A-30418 was due on Tuesday and still hasn’t arrived.” Which reply is the clearest and most professional?</p>
+          <ul style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.55"><li>Sorry about that. Couriers are sometimes slow at this time of year, so please wait a few more days and it should turn up.</li><li style="font-weight: 700; color: #2b8a3e">I’m sorry your order is late. The courier shows it was held at their depot and is now due on Friday. I’ll check on Friday at noon and write to you either way.<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)"> (correct)</span></li><li>Your order was delayed by circumstances outside our control. Our terms and conditions say we are not responsible for courier delays, so there is nothing more we can do.</li><li>Hi! Don’t worry at all, it will definitely arrive very soon. The courier is usually really fast, so you should have it any moment now!</li></ul>
+          <p class="dm" style="margin: 6px 0 0; font-size: 13px; line-height: 1.5">It apologises, gives the facts, a new date and a concrete next step; the others are vague, defensive or promise what the agent can’t know.</p>
+        </li>
+        <li style="padding: 14px 16px; border-radius: 12px; background: #f8f9fa">
+          <div style="display: flex; align-items: center; gap: 8px"><span class="dm" style="font: 500 13px Inter, sans-serif">A2 · Single choice · 2 pts</span><button type="button" class="btn bs" style="height: 32px; margin-left: auto"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5Z"/></svg>Edit</button></div>
+          <p style="margin: 4px 0; font-size: 15px; line-height: 1.5">Which sentence is written correctly?</p>
+          <ul style="margin: 6px 0 0; padding-left: 20px; font-size: 14px; line-height: 1.55"><li>You’re refund has been approved and should reach you’re account within five working days.</li><li>Your refund has been aproved and should reach your account within five working days.</li><li style="font-weight: 700; color: #2b8a3e">Your refund has been approved and should reach your account within five working days.<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)"> (correct)</span></li><li>Your refund has been approved and should reach you’re account within five working days.</li></ul>
+          <p class="dm" style="margin: 6px 0 0; font-size: 13px; line-height: 1.5">“Your” is the possessive and “approved” has two p’s; each other option has at least one of these errors.</p>
+        </li>
+      </ol>
+      <p class="dm" style="margin: 10px 0 0; font-size: 13px">… the other questions of section A, then sections B and C</p>
+    </section>
+  </div>
+    </section>
+    <section><p class="cap">2 · Edit question</p>
+  <div class="ov" style="height: 940px">
+    <div class="modal" role="dialog" aria-label="Edit question A1" style="left: 24px; right: 24px; top: 32px">
+      <h2>Edit question A1</h2>
+      <form style="padding: 12px 24px 0; display: flex; flex-direction: column; gap: 16px">
+        <p class="dm" style="margin: 0; font-size: 13px; line-height: 1.5">Section A · Written communication. Changes apply to attempts that start after you save. Attempts already started or submitted keep the version they started with and are not re-scored.</p>
+        <label class="lb">Question<textarea class="in" rows="4" style="height: 96px">A customer writes: “My order A-30418 was due on Tuesday and still hasn’t arrived.” Which reply is the clearest and most professional?</textarea></label>
+        <label class="lb">Code (optional, shown in a monospace block with its indentation)<textarea class="in mono" rows="5" spellcheck="false" style="height: 112px"></textarea></label>
+        <div class="lb" role="radiogroup" aria-label="Type"><span>Type</span>
+          <span style="display: inline-flex; align-self: flex-start; padding: 4px; border-radius: 12px; background: #f1f3f5; gap: 4px">
+            <label style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 9px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0/.1); font: 600 14px Inter, sans-serif; color: #212529"><input type="radio" name="t" checked style="position: absolute; opacity: 0"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>Single choice</label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 9px; font: 500 14px Inter, sans-serif; color: #495057"><input type="radio" name="t" style="position: absolute; opacity: 0"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="3"/><path d="m8 12 3 3 5-6"/></svg>Select all that apply</label>
+          </span>
+        </div>
+        <label class="lb">Options, one per line. Start the correct ones with *<textarea class="in mono" rows="5" spellcheck="false" style="height: 170px">Sorry about that. Couriers are sometimes slow at this time of year, so please wait a few more days and it should turn up.
+*I’m sorry your order is late. The courier shows it was held at their depot and is now due on Friday. I’ll check on Friday at noon and write to you either way.
+Your order was delayed by circumstances outside our control. Our terms and conditions say we are not responsible for courier delays, so there is nothing more we can do.
+Hi! Don’t worry at all, it will definitely arrive very soon. The courier is usually really fast, so you should have it any moment now!</textarea></label>
+        <div style="display: flex; gap: 12px">
+          <label class="lb" style="width: 120px; flex: none">Points<input class="in" type="number" min="0" step="1" value="2"></label>
+          <label class="lb" style="flex: 1">Explanation for reviewers<input class="in" value="It apologises, gives the facts, a new date and a concrete next step; the others are vague, defensive or promise what the agent can’t know."></label>
+        </div>
+      </form>
+      <div class="foot" style="margin-top: 20px"><button type="button" class="btn bd">Cancel</button><button type="button" class="btn bf">Save question</button></div>
+    </div>
+  </div>
+    </section>
+  </div>
+  <div style="margin-top: 28px; padding: 18px 24px; border: 1px dashed #b9adff; border-radius: 16px; background: #fff; font-size: 14px; line-height: 1.7">
+    <b style="color: #3624d6">Messages</b> – “Mark at least one correct option with * at the start of its line.” · “Points must be a whole number, 0 or more.” · after saving, the page says “Question A1 saved”.
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Settings › Danger area open – Mantine</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rail{width:88px;flex:none;box-sizing:border-box;background:#fff;border-right:1px solid #e9ecef;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 0}
+.ri{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,sans-serif;color:#495057;text-decoration:none}
+.ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+.ri.on{color:#3624d6}.ri.on>span{background:#eeebff}
+.ri .ic{width:22px;height:22px}
+.top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 32px}
+.pb{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 12px 0 5px;border:1px solid #dee2e6;border-radius:20px;background:#fff;font:600 14px Inter,sans-serif;color:#212529}
+.av{width:36px;height:36px;border-radius:18px;background:#eeebff;color:#3624d6;display:grid;place-items:center;font:600 13px Inter,sans-serif;flex:none}
+.av.s{width:30px;height:30px;font-size:12px}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px 0 18px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.f{background:#4430f4;color:#fff}
+.bdg{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.b-vi{background:#eeebff;color:#3624d6}.b-bl{background:#e7f5ff;color:#1864ab}.b-gr{background:#f1f3f5;color:#495057}.b-gn{background:#ebfbee;color:#2b8a3e}.b-ye{background:#fff9db;color:#8a5a00}
+.tb{width:100%;border-collapse:collapse}
+.tb th{font:600 13px Inter,sans-serif;color:#495057;padding:11px 16px;text-align:left;background:#f8f9fa;border-bottom:1px solid #dee2e6}
+.tb td{padding:12px 16px;font-size:14px;border-bottom:1px solid #f1f3f5;vertical-align:middle}
+.tb tr:last-child td{border-bottom:0}
+.dm{color:#495057}
+.ai{width:36px;height:36px;border:0;border-radius:10px;background:none;color:#495057;display:inline-grid;place-items:center;cursor:pointer}
+
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;margin:0}
+.in{height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;font:15px Inter,sans-serif;color:#212529;box-sizing:border-box;background:#fff;width:100%;display:flex;align-items:center;gap:10px}
+textarea::placeholder{color:#868e96}
+.hn{font:400 13px/1.5 Inter,sans-serif;color:#495057;margin:0}
+.acc{border:1px solid #dee2e6;border-radius:12px;overflow:hidden;background:#fff}
+.ai-{border-top:1px solid #dee2e6}.ai-:first-child{border-top:0}
+.ah{display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;border:0;background:#f8f9fa;font:inherit;color:inherit;text-align:left;cursor:pointer;box-sizing:border-box}
+.ai-.open>.ah{background:#fff}
+.ah .t{flex:1;display:flex;flex-direction:column;gap:2px}.ah .t b{font:600 17px/1.3 Inter,sans-serif}.ah .t small{font-size:13px;color:#495057}
+.ah .chev{transition:none}.ai-.open>.ah .chev{transform:rotate(180deg)}
+.ti{width:36px;height:36px;border-radius:18px;background:#eeebff;color:#3624d6;display:grid;place-items:center;flex:none}
+.sh2{margin:0;display:flex;align-items:center;gap:12px;font:600 20px/1.3 Inter,sans-serif}
+.ap{padding:4px 20px 24px 70px;display:flex;flex-direction:column;gap:16px}
+.sw{width:32px;height:32px;border-radius:16px;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;box-shadow:inset 0 0 0 1px rgb(0 0 0/.1)}
+.b2{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;white-space:nowrap;box-sizing:border-box;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 940px; height: 500px; box-sizing: border-box; padding: 40px; background: #f8f9fa">
+  <p style="margin: 0 0 14px; font-size: 13px; color: #495057">Settings, bottom of the page (owner only): the Danger area opened. It is closed when the page opens.</p>
+  <div class="acc" style="border-color: #ffa8a8">
+    <section class="ai- open">
+      <button type="button" class="ah" aria-expanded="true"><span class="ti" style="background: #fff5f5; color: #c92a2a"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="t"><b style="color: #c92a2a">Danger area</b><small>Delete the organization</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="ap" style="border-top: 1px solid #ffe3e3; padding-top: 18px">
+        <div>
+          <h3 style="margin: 0 0 4px; font: 600 16px/1.3 Inter, sans-serif">Delete organization</h3>
+          <p class="hn" style="font-size: 14px">Deletes all projects, candidates, results and members of Northwind Hiring. This can't be undone.</p>
+        </div>
+        <label class="lb">Type Northwind Hiring to confirm<input class="in" value="" autocomplete="off"></label>
+        <label class="lb">Your password<input class="in" type="password" value="" autocomplete="current-password"></label>
+        <div style="display: flex; justify-content: flex-end"><button type="submit" disabled class="b2" style="background: #e03131; color: #fff; opacity: .45; cursor: default; padding: 0 22px 0 18px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Delete organization</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":940,"height":500}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

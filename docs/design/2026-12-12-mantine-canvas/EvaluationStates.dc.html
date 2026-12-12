@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Evaluation page states (Mantine)</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529;font-size:15px}
+a{color:#3624d6;text-decoration:none}
+p{margin:0}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{margin:0;font:700 28px/1.25 Inter,sans-serif}
+h2{margin:0;font:600 20px/1.3 Inter,sans-serif}
+.dim{color:#495057}
+.tag{margin:0 0 12px;font:600 15px Inter,sans-serif}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 18px;border-radius:18px;border:1px solid transparent;font:600 14px Inter,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.btn.md{height:42px;border-radius:21px;padding:0 22px}
+.btn[disabled]{opacity:.6;cursor:not-allowed}
+.f{background:#4430f4;color:#fff}.sb{background:none;color:#3624d6}.ro{background:#fff;border-color:#e03131;color:#c92a2a}
+.ai{width:36px;height:36px;border-radius:10px;border:0;background:none;color:#495057;display:inline-grid;place-items:center;cursor:pointer;padding:0}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.bd{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.bd .ic{width:12px;height:12px;stroke-width:2}
+.yel{background:#fff9db;color:#8a5a00}.grn{background:#ebfbee;color:#2b8a3e}.red{background:#fff5f5;color:#c92a2a}.grp{background:#f8f0fc;color:#862e9c}
+.av{border-radius:50%;display:grid;place-items:center;font:600 14px Inter,sans-serif;flex:none;width:44px;height:44px;background:#f8f0fc;color:#862e9c}
+.stat{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.stat small{font:500 13px Inter,sans-serif;color:#495057}
+.br{display:grid;grid-template-columns:180px 1fr 112px;align-items:center;gap:12px;font-size:14px}
+.trk{position:relative;height:10px;border-radius:5px;background:#f1f3f5}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#4430f4}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:#f1f3f5;gap:2px}
+.seg label{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 18px;border-radius:9px;font:600 14px Inter,sans-serif;color:#495057;position:relative}
+.seg input{position:absolute;opacity:0;width:0;height:0}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif}
+textarea{padding:10px 14px;border:1px solid #ced4da;border-radius:12px;font:15px/1.5 Inter,sans-serif;color:#212529;resize:vertical}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;border-radius:12px;font-size:14px;line-height:1.5}
+.alert.err{background:#fff5f5;border:1px solid #ffc9c9;color:#c92a2a}
+.alert.ok{background:#ebfbee;border:1px solid #b2f2bb;color:#2b8a3e}
+.acc{border-radius:12px;background:#f8f9fa;border:1px solid #f1f3f5}
+.acch{display:flex;align-items:center;gap:12px;height:56px;padding:0 20px}
+.qa{list-style:none;margin:0;padding:0 20px 16px;display:flex;flex-direction:column;gap:10px}
+.qa li{background:#fff;border:1px solid #e9ecef;border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;font-size:14px;line-height:1.5}
+.qa li.bad{border-left:4px solid #e03131}.qa li.ok{border-left:4px solid #2f9e44}
+.qh{display:flex;align-items:center;gap:10px}
+.qid{font-weight:700}
+.pts{margin-left:auto;font-weight:600}
+.k{display:inline-block;min-width:58px;font:600 12px Inter,sans-serif;color:#495057}
+.chk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.chk li{display:flex;align-items:center;gap:10px}
+.dot{width:24px;height:24px;border-radius:12px;display:grid;place-items:center;flex:none}
+.dot .ic{width:14px;height:14px;stroke-width:2.2}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 2232px; overflow: hidden; background: #f8f9fa">
+<div style="padding: 48px; display: flex; flex-direction: column; gap: 32px">
+<div>
+  <h1 style="margin-bottom: 6px">Evaluation page – states</h1>
+  <p class="dim">The states of an evaluation that the main board does not show. Same page, shell left out. Sample data from the project Customer Support Associate – Screening.</p>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start">
+<!-- 1 Answers opened -->
+<section>
+  <h3 class="tag">Answers – a section opened</h3>
+  <div class="acc">
+    <div class="acch"><b style="font-weight: 600">A · Written communication</b><span class="dim" style="margin-left: auto">8 / 12 pts</span><svg class="ic" style="color: #495057" viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
+    <ol class="qa">
+      <li class="ok">
+        <div class="qh"><svg class="ic" style="color: #2b8a3e" viewBox="0 0 24 24" role="img" aria-label="Correct"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span class="qid">A1</span><span class="dim" style="font-size: 13px">time on question 0:42</span><span class="pts">2 / 2</span></div>
+        <p>A customer writes that their order arrived damaged for the second time. Which opening line is the best start of the reply?</p>
+        <p><span class="k">Answer</span>I'm sorry this happened again – let's put it right today.</p>
+      </li>
+      <li class="bad">
+        <div class="qh"><svg class="ic" style="color: #c92a2a" viewBox="0 0 24 24" role="img" aria-label="Incorrect"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg><span class="qid">A2</span><span class="bd grp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>Flagged</span><span class="dim" style="font-size: 13px">time on question 1:05</span><span class="pts">0 / 2</span></div>
+        <p>Which sentence is written in plain language?</p>
+        <p><span class="k">Answer</span>Please be advised that your request is being actioned.</p>
+        <p><span class="k">Correct</span>We are working on your request.</p>
+        <p class="dim" style="font-size: 13px">Plain language uses short, everyday words and addresses the reader directly.</p>
+      </li>
+      <li class="bad">
+        <div class="qh"><svg class="ic" style="color: #c92a2a" viewBox="0 0 24 24" role="img" aria-label="Incorrect"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg><span class="qid">A3</span><span class="dim" style="font-size: 13px">time on question 0:18</span><span class="pts">0 / 2</span></div>
+        <p>Choose the subject line that tells the customer what the email is about.</p>
+        <p><span class="k">Answer</span><i class="dim">No answer</i></p>
+        <p><span class="k">Correct</span>Your refund of €42.90 is on its way</p>
+      </li>
+    </ol>
+  </div>
+  <p class="dim" style="font-size: 13px; margin-top: 8px">A4–A6 follow in the same way. Code and figures in a question show under its text.</p>
+</section>
+
+<!-- 2 Retake -->
+<section>
+  <h3 class="tag">Allow retake – confirm, then the notice</h3>
+  <div style="position: relative; height: 330px; border-radius: 16px; overflow: hidden; background: #f8f9fa; border: 1px solid #dee2e6">
+    <div style="padding: 20px 24px; display: flex; align-items: center; gap: 12px; opacity: .9"><span class="av" aria-hidden="true">EM</span><div><b style="font: 700 22px Inter, sans-serif">Elena Marsh</b><p class="dim" style="font-size: 14px">Customer Support Associate – Screening</p></div></div>
+    <div style="position: absolute; inset: 0; background: rgb(33 37 41/.55)"></div>
+    <div role="dialog" aria-label="Allow retake" style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 500px; background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgb(0 0 0/.25)">
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 6px 24px"><h2>Allow retake</h2><button type="button" class="ai" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <p class="dim" style="padding: 4px 24px 20px; line-height: 1.55">Allow Elena Marsh to take Customer Support Associate – Screening again? The earlier attempt is kept and the new one counts as a candidate this month.</p>
+      <div style="display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid #f1f3f5"><button type="button" class="btn sb">Cancel</button><button type="button" class="btn f">Allow retake</button></div>
+    </div>
+  </div>
+  <div role="status" class="alert ok" style="margin-top: 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Elena Marsh can take Customer Support Associate – Screening again.</span></div>
+  <p class="dim" style="font-size: 13px; margin-top: 8px">After the retake is allowed the Allow retake button goes away. It shows only while a retake is possible and the project is active.</p>
+  <div role="alert" class="alert err" style="margin-top: 12px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>A retake is already allowed.</span></div>
+  <p class="dim" style="font-size: 13px; margin-top: 8px">Errors from the server show in a red alert under the header, e.g. the one above or "There is nothing to retake yet."</p>
+</section>
+</div>
+
+<!-- 3 Below thresholds -->
+<section>
+  <h3 class="tag">Below thresholds – a section under its minimum and a section that ran out of time (Hannah Weiss)</h3>
+  <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px">
+    <div class="stat" style="border-radius: 16px; background: linear-gradient(120deg, #7a35f0, #087cfa); color: #fff"><small style="color: #fff">Score</small><b style="font: 700 32px/1.1 Inter, sans-serif">24 <span style="font-size: 18px; font-weight: 500">/ 36</span></b><span role="progressbar" aria-label="Score" aria-valuenow="67" aria-valuemin="0" aria-valuemax="100" style="height: 8px; border-radius: 4px; background: rgb(255 255 255/.3); overflow: hidden"><i style="display: block; width: 67%; height: 100%; border-radius: 4px; background: #fff"></i></span><span style="font-size: 13px; font-weight: 600">67%</span></div>
+    <div class="paper stat"><small>Time spent</small><b style="font: 700 28px/1.2 Inter, sans-serif">18:00</b><span class="dim" style="font-size: 13px">limit 20:00</span></div>
+    <div class="paper stat" style="gap: 8px"><small>Result</small><span><span class="bd red"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>Below thresholds</span></span><span class="dim" style="font-size: 13px">Provisional. Review the answers before deciding.</span></div>
+    <div class="paper stat"><small>Submitted</small><b style="font: 600 18px/1.3 Inter, sans-serif">Dec 15, 2026, 03:17 AM</b><span class="dim" style="font-size: 13px">started Dec 15, 2026, 02:59 AM</span></div>
+  </div>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+    <figure class="paper" style="margin: 0; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+      <figcaption><b style="display: block; font: 600 17px Inter, sans-serif">Points by section</b><span class="dim" style="font-size: 13px">Points out of each section's maximum. The line marks a section's minimum.</span></figcaption>
+      <div class="br"><span>A · Written communication</span><span class="trk"><span class="fill" style="width: 83.3%"></span></span><span><b>10</b> <span class="dim">/ 12</span></span></div>
+      <div class="br"><span>B · Policy and judgement</span><span class="trk"><span class="fill" style="width: 33.3%"></span><span style="position: absolute; left: 50%; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: #212529"></span><span style="position: absolute; left: calc(50% + 6px); top: 50%; transform: translateY(-50%); font: 600 11px Inter, sans-serif; line-height: 1; color: #212529; white-space: nowrap">min 6</span></span><span style="display: inline-flex; align-items: center; gap: 6px"><b>4</b> <span class="dim">/ 12</span><svg class="ic" style="width: 16px; height: 16px; color: #c92a2a" viewBox="0 0 24 24" role="img" aria-label="Below the minimum"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg></span></div>
+      <div class="br"><span>C · Prioritising the queue</span><span class="trk"><span class="fill" style="width: 83.3%"></span></span><span><b>10</b> <span class="dim">/ 12</span></span></div>
+    </figure>
+    <figure class="paper" style="margin: 0; padding: 22px 24px; display: flex; flex-direction: column; gap: 16px">
+      <figcaption><b style="display: block; font: 600 17px Inter, sans-serif">Time used of the limit</b><span class="dim" style="font-size: 13px">The full track is the section's time limit.</span></figcaption>
+      <div class="br"><span>A · Written communication</span><span class="trk"><span class="fill" style="width: 83.3%"></span></span><span>5:00 <span class="dim">of 6:00</span></span></div>
+      <div class="br"><span>B · Policy and judgement</span><span class="trk"><span class="fill" style="width: 87.5%"></span></span><span>7:00 <span class="dim">of 8:00</span></span></div>
+      <div class="br" style="grid-template-columns: 180px 1fr 170px"><span>C · Prioritising the queue</span><span class="trk"><span class="fill" style="width: 100%"></span></span><span style="display: inline-flex; align-items: center; gap: 6px">6:00 <span class="dim">of 6:00</span><span class="bd yel">time out</span></span></div>
+    </figure>
+  </div>
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px; margin-top: 20px">
+    <div>
+      <h2 style="margin-bottom: 12px">Thresholds</h2>
+      <ul class="chk">
+        <li><span class="dot" style="background: #fff5f5; color: #c92a2a"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span>Total 24 points, minimum 25</li>
+        <li><span class="dot" style="background: #fff5f5; color: #c92a2a"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span>Section B · Policy and judgement: 4 points, minimum 6</li>
+      </ul>
+      <p class="dim" style="font-size: 13px; margin-top: 8px">Other checks use the same list: a warning (yellow) for a concentration drop, information (grey) for a required question that was not in the candidate's set.</p>
+    </div>
+    <div>
+      <h2 style="margin-bottom: 12px">Time spent – other lines</h2>
+      <div class="paper stat" style="max-width: 320px"><small>Time spent</small><b style="font: 700 28px/1.2 Inter, sans-serif">25:00</b><span class="dim" style="font-size: 13px">limit 25:00 (+25% extra time) · submitted when time ran out</span></div>
+      <p class="dim" style="font-size: 13px; margin-top: 8px">Extra time shows when the candidate has a time factor above 1; "submitted when time ran out" when the test was submitted automatically.</p>
+    </div>
+  </div>
+</section>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: start">
+<!-- 4 Decision -->
+<section>
+  <h3 class="tag">Your decision – not decided yet, Save without a choice</h3>
+  <form class="paper" style="padding: 24px; display: flex; flex-direction: column; gap: 14px">
+    <div><h2>Your decision</h2><p class="dim" style="margin-top: 4px; font-size: 13px">Not decided yet.</p></div>
+    <div class="seg" role="radiogroup" aria-label="Decision" style="align-self: flex-start">
+      <label><input type="radio" name="d2"><svg class="ic" style="color: #2b8a3e" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>Advance</label>
+      <label><input type="radio" name="d2"><svg class="ic" style="color: #d9480f" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/></svg>Hold</label>
+      <label><input type="radio" name="d2"><svg class="ic" style="color: #c92a2a" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>Reject</label>
+    </div>
+    <label class="lb">Notes for the hiring team<textarea rows="2"></textarea></label>
+    <p role="alert" style="font-size: 13px; color: #c92a2a">Choose Advance, Hold or Reject first.</p>
+    <div style="display: flex; justify-content: flex-end"><button type="submit" class="btn f md"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7"/></svg>Save decision</button></div>
+  </form>
+  <p class="dim" style="font-size: 13px; margin: 8px 0 12px">Clear decision shows only once a decision is saved. After Save or Clear the notice above the page reads:</p>
+  <div role="status" class="alert ok"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Decision saved</span></div>
+  <div role="status" class="alert ok" style="margin-top: 8px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><span>Decision cleared</span></div>
+</section>
+
+<!-- 5 In progress + previous -->
+<section>
+  <h3 class="tag">A retake in progress, with the previous attempt</h3>
+  <div class="paper" style="padding: 24px">
+    <a href="#" style="display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font: 600 14px Inter, sans-serif"><svg class="ic" style="width: 16px; height: 16px" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Customer Support Associate – Screening</a>
+    <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 16px"><span class="av" aria-hidden="true">EM</span><div><b style="font: 700 24px Inter, sans-serif">Elena Marsh</b><p class="dim" style="font-size: 14px">Customer Support Associate – Screening</p></div></div>
+    <p class="dim">This attempt is still in progress.</p>
+    <h2 style="margin: 24px 0 12px">Previous attempts</h2>
+    <ul class="paper" style="list-style: none; margin: 0; padding: 14px 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; box-shadow: none">
+      <li><a href="#">Dec 10, 2026, 07:27 PM · 32 / 36 (89%)</a></li>
+    </ul>
+    <p class="dim" style="font-size: 13px; margin-top: 10px">No Download PDF and no Allow retake while the attempt runs. An earlier attempt that never finished reads "Started Dec 10, 2026, 07:12 PM · in progress", without a link.</p>
+  </div>
+</section>
+</div>
+
+<!-- 6 PDF, loading, error -->
+<section>
+  <h3 class="tag">Download PDF, loading and errors</h3>
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; align-items: start">
+    <div class="paper" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+      <b style="font: 600 16px Inter, sans-serif">While the PDF is made</b>
+      <div style="display: flex; gap: 8px"><button type="button" class="btn f" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></svg>Preparing…</button><button type="button" class="btn ro"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Allow retake</button></div>
+      <p class="dim" style="font-size: 13px">The file downloads as soon as it is ready; the button goes back to Download PDF.</p>
+    </div>
+    <div class="paper" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+      <b style="font: 600 16px Inter, sans-serif">When the PDF fails</b>
+      <div role="alert" class="alert err"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>The PDF couldn't be created. Check your connection and try again.</span></div>
+      <div role="alert" class="alert err"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Vettora was updated since you opened this page. Reload the page, then download the PDF again.</span></div>
+    </div>
+    <div class="paper" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+      <b style="font: 600 16px Inter, sans-serif">Loading, and a result that can't be opened</b>
+      <p>Loading…</p>
+      <div style="border-top: 1px solid #f1f3f5; padding-top: 12px; display: flex; flex-direction: column; gap: 12px">
+        <a href="#" style="display: inline-flex; align-items: center; gap: 6px; font: 600 14px Inter, sans-serif"><svg class="ic" style="width: 16px; height: 16px" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg>Projects</a>
+        <div role="alert" class="alert err"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>Result not found.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2232}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

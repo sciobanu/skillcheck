@@ -46,7 +46,7 @@ a{color:#3624d6;font-weight:600;text-decoration:none}a:hover{text-decoration:und
 .cap{margin:0 0 12px;font:600 14px Inter,sans-serif;color:#495057}
 </style>
 </helmet>
-<div style="width: 1440px; height: 660px; overflow: hidden; display: flex; background: #f8f9fa">
+<div style="width: 1440px; height: 1285px; overflow: hidden; display: flex; background: #f8f9fa">
   <aside class="panel" style="width: 680px; flex: none; padding: 56px 64px; display: flex; flex-direction: column; justify-content: center; gap: 48px">
     <div class="glow" aria-hidden="true" style="left: -160px; top: -200px; width: 640px; height: 640px; background: radial-gradient(circle, rgb(145 57 245 / .42), transparent 65%)"></div>
     <div class="glow" aria-hidden="true" style="right: -200px; top: -160px; width: 560px; height: 560px; background: radial-gradient(circle, rgb(0 220 233 / .2), transparent 65%)"></div>
@@ -64,17 +64,39 @@ a{color:#3624d6;font-weight:600;text-decoration:none}a:hover{text-decoration:und
       <p style="margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: #c5cce6">No card needed. Up to 25 candidates a month while Vettora is in early access, plus other freebies for you along the way.</p>
     </div>
   </aside>
-  <main style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 24px; box-sizing: border-box">
+    <main style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 24px; box-sizing: border-box">
     <span class="mark"><img src="/_blob/3978142e3ea878c98acfeb8cfd77d6f7" alt="Vettora" width="36" height="36" style="display: block">Vettora</span>
-    <div class="paper">
+    <p class="cap" style="width: 440px; margin: 0 0 -12px">Link opened, email verified</p>
+    <div class="paper" style="gap: 16px">
       <div><h1>Verify your email</h1></div>
-      <p class="al green" role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Your email is verified.</span></p>
+      <p role="status" style="margin: 0; font-size: 15px; line-height: 1.55">Your email is verified.</p>
       <a class="btn f" href="#" style="align-self: flex-start">Continue</a>
+    </div>
+    <p class="cap" style="width: 440px; margin: 0 0 -12px">While checking the link</p>
+    <div class="paper" style="gap: 16px">
+      <div><h1>Verify your email</h1></div>
+      <p role="status" style="margin: 0; font-size: 15px; line-height: 1.55">Verifying&#8230;</p>
+    </div>
+    <p class="cap" style="width: 440px; margin: 0 0 -12px">Link opened while signed out</p>
+    <div class="paper" style="gap: 16px">
+      <div><h1>Verify your email</h1></div>
+      <p role="status" style="margin: 0; font-size: 15px; line-height: 1.55">Sign in to the account you created to confirm your email address.</p>
+      <a class="btn f" href="#" style="align-self: flex-start">Sign in</a>
+    </div>
+    <p class="cap" style="width: 440px; margin: 0 0 -12px">Link expired or already used (other errors show the same way)</p>
+    <div class="paper" style="gap: 16px">
+      <div><h1>Verify your email</h1></div>
+      <p class="al red" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>This link has expired or was already used.</span></p>
+    </div>
+    <p class="cap" style="width: 440px; margin: 0 0 -12px">Link without its token</p>
+    <div class="paper" style="gap: 16px">
+      <div><h1>Verify your email</h1></div>
+      <p class="al red" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>This verification link is incomplete.</span></p>
     </div>
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":660}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1285}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body></html>

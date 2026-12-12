@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Candidate test – dialogs, timers, notices – Mantine</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+.dm{color:#495057}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.cap{font:600 12px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;margin:0 0 12px}
+.tag{display:inline-flex;align-items:center;height:22px;margin-bottom:10px;padding:0 10px;border-radius:11px;background:#f1f3f5;color:#495057;font:700 11px Inter,sans-serif;letter-spacing:.04em}
+.stage{position:relative;height:300px;border-radius:16px;overflow:hidden;border:1px solid #dee2e6;background:#f8f9fa}
+.ghost{position:absolute;inset:0;padding:24px 40px;display:flex;flex-direction:column;gap:14px}
+.ghost i{display:block;height:14px;border-radius:7px;background:#e9ecef}
+.scrim{position:absolute;inset:0;background:rgb(33 37 41/.55);display:grid;place-items:center}
+.modal{width:480px;box-sizing:border-box;background:#fff;border-radius:16px;box-shadow:0 20px 50px rgb(0 0 0/.25);padding:24px}
+.modal h2{margin:0 0 12px;font:600 20px/1.3 Inter,sans-serif}
+.modal p{margin:0;font-size:15px;line-height:1.55;color:#495057}
+.foot{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid #f1f3f5}
+.btn{display:inline-flex;align-items:center;height:42px;padding:0 22px;border-radius:21px;font:600 15px Inter,sans-serif;cursor:pointer}
+.btn.f{background:#0b57d0;color:#fff;border:0}.btn.d{background:#fff;color:#212529;border:1px solid #dee2e6}
+.bar{display:flex;align-items:center;gap:12px;padding:12px 20px;background:#fff;border:1px solid #dee2e6;border-radius:16px}
+.tm{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;height:52px;padding:0 16px;border-radius:12px;background:#f1f3f5;box-sizing:border-box}
+.tm small{font-size:12px;font-weight:600;color:#495057}.tm b{font:700 21px/1.15 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.tm.main{background:linear-gradient(120deg,#0b57d0,#7b3fbf);color:#fff}.tm.main small{color:#fff;opacity:.9}
+.tm.low{background:#fff5f5;color:#c92a2a}.tm.low small{color:#c92a2a}
+.toast{display:flex;align-items:center;gap:12px;width:440px;box-sizing:border-box;padding:12px 16px 12px 20px;border-radius:12px;background:#fff;box-shadow:0 12px 32px rgb(0 0 0/.16);font-size:14px;position:relative;overflow:hidden}
+.toast::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#0b57d0}
+.alert{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border-radius:12px;background:#fff9db;border:1px solid #ffec99;color:#212529;font-size:15px;line-height:1.5}
+.alert .ic{color:#8a5a00;margin-top:2px}
+.note{padding:16px 20px;border-radius:16px;background:#fff;border:1px dashed #b9adff;font-size:14px;line-height:1.55;color:#495057}
+.note h3{margin:0 0 8px;font:600 15px Inter,sans-serif;color:#3624d6}
+.note ul{margin:0;padding-left:18px}.note li{margin:4px 0}
+</style>
+</helmet>
+<div style="width: 1440px; box-sizing: border-box; padding: 40px 48px 48px; display: flex; flex-direction: column; gap: 28px">
+  <div>
+    <p class="cap" style="color: #3624d6">Candidate › Test page › states</p>
+    <h1 style="margin: 0 0 8px; font: 700 32px/1.2 Inter, sans-serif; letter-spacing: -0.01em">Test page: confirmations, timers and notices</h1>
+    <p class="dm" style="margin: 0; max-width: 1100px; font-size: 15px; line-height: 1.6">States of the test page that the CandidateTest board does not show. Texts as in <code>TestPage.tsx</code>, <code>useAttempt.ts</code> and <code>ThankYou.tsx</code>.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 32px 40px; align-items: start">
+    <section><span class="tag">A · NEXT SECTION · CONFIRM</span>
+      <div class="stage"><div class="ghost"><i style="width: 40%"></i><i style="width: 80%"></i><i style="width: 70%"></i><i style="width: 85%"></i></div>
+        <div class="scrim"><div class="modal" role="dialog" aria-label="Go to the next section?">
+          <h2>Go to the next section?</h2>
+          <p>1 question in this section is not answered. 1 question is flagged to come back to. You can't come back to this section.</p>
+          <div class="foot"><button type="button" class="btn d">Cancel</button><button type="button" class="btn f">Next section</button></div>
+        </div></div></div>
+    </section>
+
+    <section><span class="tag">B · LAST SECTION · CONFIRM</span>
+      <div class="stage"><div class="ghost"><i style="width: 40%"></i><i style="width: 80%"></i><i style="width: 70%"></i><i style="width: 85%"></i></div>
+        <div class="scrim"><div class="modal" role="dialog" aria-label="Submit your answers?">
+          <h2>Submit your answers?</h2>
+          <p>You can't change your answers after you submit.</p>
+          <div class="foot"><button type="button" class="btn d">Cancel</button><button type="button" class="btn f">Submit</button></div>
+        </div></div></div>
+      <p class="dm" style="margin: 8px 0 0; font-size: 13px">With every question answered and none flagged, only the last sentence remains.</p>
+    </section>
+
+    <section><span class="tag">C · UNDER A MINUTE LEFT</span>
+      <div class="bar">
+        <div style="flex: 1; display: flex; flex-direction: column; line-height: 1.3"><small class="dm" style="font-size: 12px; font-weight: 500">Section 2 of 3</small><b style="font-size: 16px; font-weight: 600">Policy and judgement</b></div>
+        <div class="tm low" role="timer" aria-label="Section time left"><small>Section</small><b>00:48</b></div>
+        <div class="tm main" role="timer" aria-label="Time left"><small>Time left</small><b>06:48</b></div>
+      </div>
+      <p class="dm" style="margin: 8px 0 0; font-size: 13px; line-height: 1.5">A timer turns red and pulses under one minute (no pulse with reduced motion); the Time left chip does the same under one minute in total.</p>
+    </section>
+
+    <section><span class="tag">D · TOASTS</span>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div class="toast" role="status">5 minutes left in total.</div>
+        <div class="toast" role="status">1 minute left in this section.</div>
+        <div class="toast" role="status">1 minute left in total. Unanswered questions score 0.</div>
+        <div class="toast" role="status">Time for that section ended. The next section has started.</div>
+        <div class="toast" role="status">Time is up. Your answers were submitted.</div>
+      </div>
+    </section>
+
+    <section><span class="tag">E · OFFLINE · LATE ANSWERS (TOP OF THE SECTION)</span>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <p class="alert" role="status" style="margin: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"/></svg>You're offline. Your latest answers are not saved yet.</p>
+        <p class="alert" role="status" style="margin: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>1 answer arrived after the time limit and did not count: question 4.</p>
+        <p class="alert" role="status" style="margin: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>2 answers arrived after the time limit and did not count: questions 4, 5.</p>
+      </div>
+    </section>
+
+    <section><span class="tag">F · THANK YOU · TIME RAN OUT</span>
+      <div style="border-radius: 16px; overflow: hidden; border: 1px solid #dee2e6">
+        <div style="position: relative; overflow: hidden; background: linear-gradient(120deg, #0b57d0, #7b3fbf); color: #fff; padding: 28px 32px 32px">
+          <i aria-hidden="true" style="position: absolute; right: -60px; top: -100px; width: 220px; height: 220px; border-radius: 50%; background: rgb(255 255 255 / .12)"></i>
+          <div style="position: relative; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 5px; margin-bottom: 14px; border-radius: 17px; background: rgb(255 255 255 / .16); font-size: 14px; font-weight: 600"><span style="width: 24px; height: 24px; border-radius: 12px; background: #fff; display: grid; place-items: center"><svg viewBox="0 0 24 24" style="width: 14px; height: 14px" aria-hidden="true"><path d="M4 21 12 3l8 18-8-5z" fill="#1f3a5f"/></svg></span>Northwind Hiring</div>
+          <div style="position: relative; font: 700 30px/1.15 Inter, sans-serif; margin-bottom: 10px">Thank you, Aiko!</div>
+          <p style="position: relative; margin: 0; font-size: 15px; line-height: 1.55; opacity: .94">Your answers were submitted when the time ran out. The hiring team will review them and contact you.</p>
+        </div>
+        <div style="padding: 16px; background: #f8f9fa"><p class="alert" role="status" style="margin: 0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>1 answer arrived after the time limit and did not count: question 4.</p></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="note"><h3>Rules</h3><ul>
+    <li>A, B: the confirm closes by itself when time moves the attempt on while it is open.</li>
+    <li>D: one toast at a time, at the bottom of the page; the five texts above are the timer and time-up messages. When moving on or submitting fails, the error text shows in the same toast.</li>
+    <li>E: the late-answer notice lists every refused answer, in section and question order. On the thank-you page (F) it appears when the link is reopened and this device still held answers.</li>
+    <li>Loading: a plain card “Assessment” with “Loading your test…”; an error shows the message in a red alert in that card.</li>
+  </ul></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1421}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

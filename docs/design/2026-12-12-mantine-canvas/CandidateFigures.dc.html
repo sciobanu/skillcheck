@@ -16,22 +16,18 @@ a{color:#0b57d0}a:hover{color:#0842a0}
 .dm{color:#495057}
 .paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04);padding:24px;margin:0;min-width:0}
 .ai{width:40px;height:40px;border:0;border-radius:10px;background:none;color:#495057;display:grid;place-items:center;flex:none;cursor:pointer}
-.tm{display:flex;align-items:center;gap:10px;height:52px;padding:0 16px 0 8px;border-radius:26px;background:#fff;border:1px solid #dee2e6;box-sizing:border-box}
-.tm svg{width:36px;height:36px;transform:rotate(-90deg);flex:none}
-.tm span{display:flex;flex-direction:column;line-height:1.1}
+.tm{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;height:52px;padding:0 16px;border-radius:12px;background:#f1f3f5;box-sizing:border-box}
 .tm small{font-size:12px;font-weight:600;color:#495057}
 .tm b{font:700 21px/1.15 Inter,sans-serif;font-variant-numeric:tabular-nums}
-.tm.main{background:#0b57d0;border-color:#0b57d0;color:#fff}.tm.main small{color:#fff;opacity:.9}
+.tm.main{background:linear-gradient(120deg,#0b57d0,#7b3fbf);color:#fff}.tm.main small{color:#fff;opacity:.9}
 .qc{position:relative;width:38px;height:38px;border-radius:19px;border:1px solid #dee2e6;background:#fff;color:#495057;font:600 14px Inter,sans-serif;cursor:pointer;flex:none}
-.qc.ans{background:#e8f0fe;border-color:#e8f0fe;color:#0842a0}
-.qc.cur{border:2px solid #0b57d0;color:#0842a0}
-.qc .dot{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#fd7e14;border:2px solid #fff}
+.qc.ans{background:#0b57d0;border-color:#0b57d0;color:#fff}
+.qc .dot{position:absolute;top:-2px;right:-2px;width:11px;height:11px;border-radius:50%;background:#8a4fc4;border:2px solid #fff}
 .st{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;font-size:13px;font-weight:600;box-sizing:border-box}
 .lg{float:left;width:100%;padding:0;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px;font:500 17px/1.5 Inter,sans-serif}
 .qn{width:32px;height:32px;border-radius:16px;background:#f1f3f5;color:#495057;display:grid;place-items:center;font-size:14px;font-weight:600;flex:none}
-.qn.on{background:#0b57d0;color:#fff}
 .fl{margin-left:auto;width:40px;height:40px;border:0;border-radius:10px;background:none;color:#495057;display:grid;place-items:center;flex:none;cursor:pointer}
-.fl.on{background:#fff4e6;color:#d9480f}
+.fl.on{background:#f1e3ff;color:#8a4fc4}
 .rq{color:#c92a2a;margin-left:4px}
 .opts{display:flex;flex-direction:column;gap:8px;clear:both}
 .rc{display:flex;align-items:center;gap:14px;min-height:48px;box-sizing:border-box;padding:10px 14px;border:1px solid #dee2e6;border-radius:12px;background:#fff;font-size:15px;line-height:1.45;cursor:pointer}
@@ -41,18 +37,18 @@ kbd{margin-left:auto;min-width:20px;text-align:center;font:700 12px/18px Inter,s
 .btn{display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 26px 0 30px;border:0;border-radius:25px;background:#0b57d0;color:#fff;font:600 16px Inter,sans-serif;cursor:pointer;box-shadow:0 6px 18px -6px rgb(11 87 208/.6)}
 </style>
 </helmet>
-<div style="width: 1440px; min-height: 2060px; display: flex; flex-direction: column">
+<div style="width: 1440px; min-height: 2050px; display: flex; flex-direction: column">
   <header style="position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #dee2e6; box-shadow: 0 1px 3px rgb(0 0 0/.05)">
     <div style="max-width: 760px; margin: 0 auto; padding: 12px 16px 8px; display: flex; align-items: center; gap: 12px">
       <svg viewBox="0 0 140 32" style="height: 26px; width: auto; display: block" role="img" aria-label="Northwind logo"><path d="M4 27 16 4l12 23-12-7z" fill="#1f3a5f"/><path d="M16 4v16" stroke="#fff" stroke-width="2"/><text x="36" y="23" font-family="Inter, sans-serif" font-size="18" font-weight="700" fill="#1f3a5f">Northwind</text></svg>
       <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; padding-left: 4px; border-left: 1px solid #dee2e6; margin-left: 4px; padding-left: 14px"><small class="dm" style="font-size: 12px; font-weight: 500">Section 3 of 3</small><b style="font-size: 16px; font-weight: 600">Prioritising the queue</b></div>
       <button type="button" class="ai" aria-label="Larger text" title="Larger text"><svg class="ic" viewBox="0 0 24 24" style="width: 20px; height: 20px" aria-hidden="true"><path d="M21 14h-5M16 16v-3.5a2.5 2.5 0 0 1 5 0V16M4.5 13h6M3 16l4.5-9 4.5 9"/></svg></button>
-      <div class="tm" role="timer" aria-label="Section time left"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="#e8f0fe" stroke-width="4"/><circle cx="18" cy="18" r="14" fill="none" stroke="#0b57d0" stroke-width="4" stroke-linecap="round" stroke-dasharray="57 88"/></svg><span><small>Section</small><b>05:12</b></span></div>
-      <div class="tm main" role="timer" aria-label="Time left"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="rgb(255 255 255/.3)" stroke-width="4"/><circle cx="18" cy="18" r="14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-dasharray="49 88"/></svg><span><small>Time left</small><b>11:12</b></span></div>
+      <div class="tm" role="timer" aria-label="Section time left"><small>Section</small><b>05:12</b></div>
+      <div class="tm main" role="timer" aria-label="Time left"><small>Time left</small><b>11:12</b></div>
     </div>
     <nav aria-label="Questions in this section" style="max-width: 760px; margin: 0 auto; padding: 4px 16px 12px; display: flex; gap: 8px; flex-wrap: wrap">
       <button type="button" class="qc ans" aria-label="Question 1, answered">1</button>
-      <button type="button" class="qc cur" aria-label="Question 2" aria-current="true">2</button>
+      <button type="button" class="qc" aria-label="Question 2">2</button>
       <button type="button" class="qc" aria-label="Question 3">3</button>
       <button type="button" class="qc" aria-label="Question 4">4</button>
       <button type="button" class="qc" aria-label="Question 5">5</button>
@@ -63,8 +59,8 @@ kbd{margin-left:auto;min-width:20px;text-align:center;font:700 12px/18px Inter,s
 
   <main style="width: 100%; max-width: 760px; box-sizing: border-box; margin: 0 auto; padding: 0 16px; display: flex; flex-direction: column; gap: 16px">
     <div aria-label="Sections" style="display: flex; align-items: center; gap: 8px; margin-top: 28px">
-      <span class="st" style="background: #f1f3f5; color: #495057; text-decoration: line-through">1</span><i aria-hidden="true" style="width: 24px; height: 2px; background: #0b57d0; border-radius: 1px"></i>
-      <span class="st" style="background: #f1f3f5; color: #495057; text-decoration: line-through">2</span><i aria-hidden="true" style="width: 24px; height: 2px; background: #0b57d0; border-radius: 1px"></i>
+      <span class="st" style="background: #f1f3f5; color: #495057; text-decoration: line-through">1</span>
+      <span class="st" style="background: #f1f3f5; color: #495057; text-decoration: line-through">2</span>
       <span class="st" aria-current="step" style="background: #0b57d0; color: #fff">3</span>
     </div>
     <h1 style="margin: 0; font: 700 32px/1.2 Inter, sans-serif; letter-spacing: -0.01em">Prioritising the queue</h1>
@@ -72,8 +68,8 @@ kbd{margin-left:auto;min-width:20px;text-align:center;font:700 12px/18px Inter,s
     <p class="dm" style="margin: 0; font-size: 14px; font-weight: 600">6 questions</p>
 
     <fieldset class="paper">
-      <legend class="lg"><span class="qn on">1</span><span>The chart shows new tickets per day last week. On which day did the queue grow most compared with the day before?<span class="rq" aria-hidden="true">*</span></span><button type="button" class="fl" aria-pressed="false" aria-label="Flag question 1" title="Flag to come back to"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></button></legend>
-      <figure style="clear: both; margin: 0 0 16px; padding: 16px; border: 1px solid #dee2e6; border-radius: 12px; background: #fff; max-width: 640px"><figcaption style="font-size: 14px; font-weight: 600; margin: 0 0 8px">New tickets per day <span class="dm" style="font-weight: 400">(tickets)</span></figcaption><svg viewBox="0 0 600 300" aria-hidden="true" style="display:block;width:100%;height:auto" font-family="Inter,sans-serif"><line x1="48" x2="584" y1="264.0" y2="264.0" stroke="#ced4da" stroke-width="1"/><text x="40" y="268.0" text-anchor="end" fill="#495057" font-size="12">0</text><line x1="48" x2="584" y1="202.0" y2="202.0" stroke="#e9ecef" stroke-width="1" stroke-dasharray="4 4"/><text x="40" y="206.0" text-anchor="end" fill="#495057" font-size="12">20</text><line x1="48" x2="584" y1="140.0" y2="140.0" stroke="#e9ecef" stroke-width="1" stroke-dasharray="4 4"/><text x="40" y="144.0" text-anchor="end" fill="#495057" font-size="12">40</text><line x1="48" x2="584" y1="78.0" y2="78.0" stroke="#e9ecef" stroke-width="1" stroke-dasharray="4 4"/><text x="40" y="82.0" text-anchor="end" fill="#495057" font-size="12">60</text><line x1="48" x2="584" y1="16.0" y2="16.0" stroke="#e9ecef" stroke-width="1" stroke-dasharray="4 4"/><text x="40" y="20.0" text-anchor="end" fill="#495057" font-size="12">80</text><path d="M83.6,264V139.8Q83.6,133.8 89.6,133.8H113.6Q119.6,133.8 119.6,139.8V264Z" fill="#0b57d0"/><text x="101.6" y="125.8" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">42</text><text x="101.6" y="284" text-anchor="middle" fill="#495057" font-size="12">Mon</text><path d="M190.8,264V152.2Q190.8,146.2 196.8,146.2H220.8Q226.8,146.2 226.8,152.2V264Z" fill="#0b57d0"/><text x="208.8" y="138.2" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">38</text><text x="208.8" y="284" text-anchor="middle" fill="#495057" font-size="12">Tue</text><path d="M298.0,264V99.5Q298.0,93.5 304.0,93.5H328.0Q334.0,93.5 334.0,99.5V264Z" fill="#0b57d0"/><text x="316.0" y="85.5" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">55</text><text x="316.0" y="284" text-anchor="middle" fill="#495057" font-size="12">Wed</text><path d="M405.2,264V124.3Q405.2,118.3 411.2,118.3H435.2Q441.2,118.3 441.2,124.3V264Z" fill="#0b57d0"/><text x="423.2" y="110.3" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">47</text><text x="423.2" y="284" text-anchor="middle" fill="#495057" font-size="12">Thu</text><path d="M512.4,264V80.9Q512.4,74.9 518.4,74.9H542.4Q548.4,74.9 548.4,80.9V264Z" fill="#0b57d0"/><text x="530.4" y="66.9" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">61</text><text x="530.4" y="284" text-anchor="middle" fill="#495057" font-size="12">Fri</text></svg></figure>
+      <legend class="lg"><span class="qn">1</span><span>The chart shows new tickets per day last week. On which day did the queue grow most compared with the day before?<span class="rq" aria-hidden="true">*</span></span><button type="button" class="fl" aria-pressed="false" aria-label="Flag question 1" title="Flag to come back to"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></button></legend>
+      <figure style="clear: both; margin: 0 0 16px; padding: 16px; border: 1px solid #dee2e6; border-radius: 12px; background: #fff; max-width: 640px"><figcaption style="font-size: 14px; font-weight: 600; margin: 0 0 8px">New tickets per day <span class="dm" style="font-weight: 400">(tickets)</span></figcaption><svg viewBox="0 0 600 300" aria-hidden="true" style="display:block;width:100%;height:auto" font-family="Inter,sans-serif"><line x1="48" x2="584" y1="264.0" y2="264.0" stroke="#ced4da" stroke-width="1"/><text x="40" y="268.0" text-anchor="end" fill="#495057" font-size="12">0</text><line x1="48" x2="584" y1="202.0" y2="202.0" stroke="#e9ecef" stroke-width="1" stroke-dasharray="4 4"/><text x="40" y="206.0" text-anchor="end" fill="#495057" font-size="12">20</text><line x1="48" x2="584" y1="140.0" y2="140.0" stroke="#e9ecef" stroke-width="1" stroke-dasharray="4 4"/><text x="40" y="144.0" text-anchor="end" fill="#495057" font-size="12">40</text><line x1="48" x2="584" y1="78.0" y2="78.0" stroke="#e9ecef" stroke-width="1" stroke-dasharray="4 4"/><text x="40" y="82.0" text-anchor="end" fill="#495057" font-size="12">60</text><line x1="48" x2="584" y1="16.0" y2="16.0" stroke="#e9ecef" stroke-width="1" stroke-dasharray="4 4"/><text x="40" y="20.0" text-anchor="end" fill="#495057" font-size="12">80</text><path d="M83.6,264V139.8Q83.6,133.8 89.6,133.8H113.6Q119.6,133.8 119.6,139.8V264Z" fill="#257de0"/><text x="101.6" y="125.8" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">42</text><text x="101.6" y="284" text-anchor="middle" fill="#495057" font-size="12">Mon</text><path d="M190.8,264V152.2Q190.8,146.2 196.8,146.2H220.8Q226.8,146.2 226.8,152.2V264Z" fill="#257de0"/><text x="208.8" y="138.2" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">38</text><text x="208.8" y="284" text-anchor="middle" fill="#495057" font-size="12">Tue</text><path d="M298.0,264V99.5Q298.0,93.5 304.0,93.5H328.0Q334.0,93.5 334.0,99.5V264Z" fill="#257de0"/><text x="316.0" y="85.5" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">55</text><text x="316.0" y="284" text-anchor="middle" fill="#495057" font-size="12">Wed</text><path d="M405.2,264V124.3Q405.2,118.3 411.2,118.3H435.2Q441.2,118.3 441.2,124.3V264Z" fill="#257de0"/><text x="423.2" y="110.3" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">47</text><text x="423.2" y="284" text-anchor="middle" fill="#495057" font-size="12">Thu</text><path d="M512.4,264V80.9Q512.4,74.9 518.4,74.9H542.4Q548.4,74.9 548.4,80.9V264Z" fill="#257de0"/><text x="530.4" y="66.9" text-anchor="middle" fill="#212529" font-size="12" font-weight="600">61</text><text x="530.4" y="284" text-anchor="middle" fill="#495057" font-size="12">Fri</text></svg></figure>
       <div class="opts">
         <label class="rc"><input type="radio" name="f1">Tuesday<kbd>1</kbd></label>
         <label class="rc on"><input type="radio" name="f1" checked>Wednesday<kbd>2</kbd></label>
@@ -82,7 +78,7 @@ kbd{margin-left:auto;min-width:20px;text-align:center;font:700 12px/18px Inter,s
       </div>
     </fieldset>
 
-    <fieldset class="paper" style="border-color: #0b57d0; box-shadow: 0 0 0 1px #0b57d0">
+    <fieldset class="paper">
       <legend class="lg"><span class="qn">2</span><span>A caller asks to change the payout account but can't confirm their identity. Where does the flow send this ticket?<span class="rq" aria-hidden="true">*</span></span><button type="button" class="fl" aria-pressed="false" aria-label="Flag question 2" title="Flag to come back to"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></svg></button></legend>
       <figure style="clear: both; margin: 0 0 16px; max-width: 640px"><div style="border: 1px solid #dee2e6; border-radius: 12px; overflow: hidden; background: #fff; padding: 12px"><svg viewBox="0 0 600 260" role="img" aria-label="Ticket routing flow: a new ticket goes to an identity check; yes leads to handle the request, no leads to report to security, a payout change leads to ask a team lead." style="display:block;width:100%;height:auto;background:#fff">
 <defs><marker id="arb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#495057"/></marker></defs>
@@ -106,7 +102,7 @@ kbd{margin-left:auto;min-width:20px;text-align:center;font:700 12px/18px Inter,s
     </fieldset>
 
     <aside style="padding: 16px 20px; border: 1px dashed #b9adff; border-radius: 16px; background: #fff; font-size: 14px; line-height: 1.6; color: #495057">
-      <b style="color: #3624d6; font-weight: 600">How figures are shown</b> · Built. A question can carry a chart (bar, line or pie) that Vettora draws from the numbers in the file, with its title, unit and legend, or an SVG drawing from the file shown as an image, so scripts and links in it never run. The same figure appears in the test, in Preview, under Questions and answers on the Assessment tab and in the PDF report. Charts follow light and dark mode; drawings stay on white.
+      <b style="color: #3624d6; font-weight: 600">How figures are shown</b> · A question can carry a chart (bar, line or pie) that Vettora draws from the numbers in the file, with its title, unit and legend, or an SVG drawing from the file shown as an image, so scripts and links in it never run. The same figure appears in the test, in Preview, under Questions and answers on the Assessment tab and on the evaluation page; the PDF report shows drawings as images and charts as a line of their numbers. Charts follow light and dark mode; drawings stay on white.
     </aside>
 
     <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0 0">
@@ -118,7 +114,7 @@ kbd{margin-left:auto;min-width:20px;text-align:center;font:700 12px/18px Inter,s
   <footer class="dm" style="margin: 40px 0 32px; display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 13px">Powered by <img src="/_blob/3978142e3ea878c98acfeb8cfd77d6f7" alt="" style="width: 18px; height: 18px"><b style="color: #212529">Vettora</b></footer>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2060}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2050}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body>

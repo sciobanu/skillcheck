@@ -41,12 +41,13 @@ textarea::placeholder{color:#868e96}
 .ah .t{flex:1;display:flex;flex-direction:column;gap:2px}.ah .t b{font:600 17px/1.3 Inter,sans-serif}.ah .t small{font-size:13px;color:#495057}
 .ah .chev{transition:none}.ai-.open>.ah .chev{transform:rotate(180deg)}
 .ti{width:36px;height:36px;border-radius:18px;background:#eeebff;color:#3624d6;display:grid;place-items:center;flex:none}
+.sh2{margin:0;display:flex;align-items:center;gap:12px;font:600 20px/1.3 Inter,sans-serif}
 .ap{padding:4px 20px 24px 70px;display:flex;flex-direction:column;gap:16px}
 .sw{width:32px;height:32px;border-radius:16px;border:0;display:grid;place-items:center;color:#fff;cursor:pointer;box-shadow:inset 0 0 0 1px rgb(0 0 0/.1)}
 .b2{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;white-space:nowrap;box-sizing:border-box;cursor:pointer}
 </style>
 </helmet>
-<div style="width: 1440px; min-height: 1920px; display: flex">
+<div style="width: 1440px; min-height: 1640px; display: flex">
     <nav aria-label="Main" class="rail">
     <a href="#" aria-label="Vettora home" style="display: block; margin-bottom: 14px"><img src="/_blob/3978142e3ea878c98acfeb8cfd77d6f7" alt="Vettora" style="width: 36px; height: 36px; display: block"></a>
     <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Projects</a>
@@ -70,69 +71,52 @@ textarea::placeholder{color:#868e96}
       </div>
 
       <div style="max-width: 860px; display: flex; flex-direction: column; gap: 16px">
-      <form style="display: flex; flex-direction: column; gap: 16px">
-        <div class="acc">
-          <section class="ai- open">
-            <button type="button" class="ah" aria-expanded="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/></svg></span><span class="t"><b>Brand</b></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-            <div class="ap">
-              <label class="lb">Organization name<input class="in" value="Northwind Hiring"></label>
+      <form class="paper" style="padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 18px">
+        <h2 class="sh2"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.93 0 1.65-.75 1.65-1.69 0-.44-.18-.84-.44-1.13-.29-.29-.44-.65-.44-1.13a1.64 1.64 0 0 1 1.67-1.67h2c3.05 0 5.56-2.5 5.56-5.55C21.97 6.01 17.46 2 12 2z"/></svg></span>Brand</h2>
+        <label class="lb">Organization name<input class="in" value="Northwind Hiring"></label>
 
-              <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
-                <legend class="lb" style="padding: 0; margin-bottom: 8px">Brand colour</legend>
-                <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
-                  <span class="in" style="width: 200px"><span style="width: 22px; height: 22px; border-radius: 11px; background: #0b57d0; flex: none"></span>#0b57d0</span>
-                  <span style="display: flex; gap: 8px">
-                    <button type="button" class="sw" aria-pressed="true" aria-label="Colour #0b57d0" style="background: #0b57d0"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px; stroke-width: 2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>
-                    <button type="button" class="sw" aria-label="Colour #00897b" style="background: #00897b"></button>
-                    <button type="button" class="sw" aria-label="Colour #2e7d32" style="background: #2e7d32"></button>
-                    <button type="button" class="sw" aria-label="Colour #e65100" style="background: #e65100"></button>
-                    <button type="button" class="sw" aria-label="Colour #d81b60" style="background: #d81b60"></button>
-                    <button type="button" class="sw" aria-label="Colour #6a1b9a" style="background: #6a1b9a"></button>
-                    <button type="button" class="sw" aria-label="Colour #37474f" style="background: #37474f"></button>
-                  </span>
-                </div>
-                <p class="hn">The app builds all its colours from this one, in light and dark mode.</p>
-              </fieldset>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <legend class="lb" style="padding: 0; margin-bottom: 8px">Brand colour</legend>
+          <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+            <span style="display: flex; gap: 8px"><button type="button" class="sw" aria-pressed="false" aria-label="Colour #0b57d0" style="background: #0b57d0"></button><button type="button" class="sw" aria-pressed="false" aria-label="Colour #00897b" style="background: #00897b"></button><button type="button" class="sw" aria-pressed="false" aria-label="Colour #2e7d32" style="background: #2e7d32"></button><button type="button" class="sw" aria-pressed="false" aria-label="Colour #e65100" style="background: #e65100"></button><button type="button" class="sw" aria-pressed="false" aria-label="Colour #d81b60" style="background: #d81b60"></button><button type="button" class="sw" aria-pressed="false" aria-label="Colour #6a1b9a" style="background: #6a1b9a"></button><button type="button" class="sw" aria-pressed="false" aria-label="Colour #37474f" style="background: #37474f"></button></span>
+            <span class="in" role="group" aria-label="Custom colour" style="width: 200px; border: 2px solid #4430f4; padding: 0 13px"><span style="width: 22px; height: 22px; border-radius: 11px; background: #4430f4; flex: none; display: grid; place-items: center; color: #fff"><svg class="ic" viewBox="0 0 24 24" style="width: 12px; height: 12px; stroke-width: 2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>#4430f4</span>
+          </div>
+          <p class="hn">The app builds all its colours from this one, in light and dark mode.</p>
+        </fieldset>
 
-              <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
-                <legend class="lb" style="padding: 0; margin-bottom: 8px">Logo</legend>
-                <div style="display: flex; align-items: center; gap: 12px">
-                  <div style="width: 180px; height: 64px; border: 1px dashed #ced4da; border-radius: 12px; display: grid; place-items: center; font-size: 13px; color: #495057; background: #f8f9fa">No logo</div>
-                  <button type="button" class="b2" style="background: #eeebff; color: #3624d6; padding: 0 20px 0 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Upload logo</button>
-                </div>
-                <p class="hn">PNG, JPEG or WebP, up to 200 KB. Wide logos work best.</p>
-              </fieldset>
+        <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+          <legend class="lb" style="padding: 0; margin-bottom: 8px">Logo</legend>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <div style="width: 180px; height: 64px; border: 1px dashed #ced4da; border-radius: 12px; display: grid; place-items: center; font-size: 13px; color: #495057; background: #f8f9fa">No logo</div>
+            <button type="button" class="b2" style="background: #eeebff; color: #3624d6; padding: 0 20px 0 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>Upload logo</button>
+          </div>
+          <p class="hn">PNG, JPEG or WebP, up to 200 KB. Wide logos work best.</p>
+        </fieldset>
 
-              <div style="display: flex; flex-direction: column; gap: 8px">
-                <span class="lb">Preview</span>
-                <div style="position: relative; overflow: hidden; border-radius: 16px; padding: 24px; background: linear-gradient(120deg, #0b57d0, #7b3fbf); color: #fff">
-                  <i aria-hidden="true" style="position: absolute; right: -60px; top: -90px; width: 200px; height: 200px; border-radius: 50%; background: rgb(255 255 255 / .12)"></i>
-                  <i aria-hidden="true" style="position: absolute; right: 16%; bottom: -110px; width: 180px; height: 180px; border-radius: 50%; background: rgb(255 255 255 / .08)"></i>
-                  <div style="position: relative; display: inline-flex; align-items: center; height: 34px; padding: 0 14px; margin-bottom: 16px; border-radius: 17px; background: rgb(255 255 255 / .16); font-size: 14px; font-weight: 600">Northwind Hiring</div>
-                  <p style="position: relative; margin: 0 0 6px; font: 700 26px/1.15 Inter, sans-serif">Hello, Alex</p>
-                  <p style="position: relative; margin: 0; font-size: 16px; opacity: .94">Your assessments are ready.</p>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section class="ai- open">
-            <button type="button" class="ah" aria-expanded="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 13H8M16 17H8M16 13h-2"/></svg></span><span class="t"><b>Privacy notice</b><small>Candidates must accept this before they start. Leave it empty to use the standard notice.</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-            <div class="ap">
-              <label class="lb">Notice text<textarea rows="5" placeholder="Your answers and the time you spend are recorded, and so is what you do on this page during the assessment: leaving or closing it, copying, pasting, selecting text and pressing a screen capture key. They are shared only with the hiring team for this role, used only to evaluate your application, and kept for the period the company has set, then deleted. You can ask the hiring team for a copy or for deletion at any time." style="padding: 12px 14px; border: 1px solid #ced4da; border-radius: 12px; font: 15px/1.55 Inter, sans-serif; color: #212529; resize: vertical"></textarea></label>
-            </div>
-          </section>
-
-          <section class="ai- open">
-            <button type="button" class="ah" aria-expanded="true"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span><span class="t"><b>Candidate data</b></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-            <div class="ap">
-              <label class="lb">Keep candidate data for
-                <span class="in"><span style="flex: 1">6 months after their last activity</span><svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
-                <span class="hn">Older candidate data is deleted automatically every hour.</span>
-              </label>
-            </div>
-          </section>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <span class="lb">Preview</span>
+          <div role="group" aria-label="Preview" style="position: relative; overflow: hidden; border-radius: 16px; padding: 24px; background: linear-gradient(120deg, #4430f4, #8a3fd1); color: #fff">
+            <i aria-hidden="true" style="position: absolute; right: -60px; top: -90px; width: 200px; height: 200px; border-radius: 50%; background: rgb(255 255 255 / .12)"></i>
+            <i aria-hidden="true" style="position: absolute; right: 16%; bottom: -110px; width: 180px; height: 180px; border-radius: 50%; background: rgb(255 255 255 / .08)"></i>
+            <div style="position: relative; margin-bottom: 16px; font-size: 15px; font-weight: 600">Northwind Hiring</div>
+            <p style="position: relative; margin: 0 0 6px; font: 700 26px/1.15 Inter, sans-serif">Hello, Alex</p>
+            <p style="position: relative; margin: 0; font-size: 16px; opacity: .94">Your assessments are ready.</p>
+          </div>
         </div>
+
+        <div style="border-top: 1px solid #f1f3f5; padding-top: 22px; display: flex; flex-direction: column; gap: 8px">
+          <h2 class="sh2"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 13H8M16 17H8M16 13h-2"/></svg></span>Privacy notice</h2>
+          <p class="hn" style="font-size: 14px">Candidates must accept this before they start. Leave it empty to use the standard notice.</p>
+        </div>
+        <label class="lb">Notice text<textarea rows="5" placeholder="Your answers and the time you spend are recorded, and so is what you do on this page during the assessment: leaving or closing it, copying, pasting, selecting text and pressing a screen capture key. They are shared only with the hiring team for this role, used only to evaluate your application, and kept for the period the company has set, then deleted. You can ask the hiring team for a copy or for deletion at any time." style="padding: 12px 14px; border: 1px solid #ced4da; border-radius: 12px; font: 15px/1.55 Inter, sans-serif; color: #212529; resize: vertical"></textarea></label>
+
+        <div style="border-top: 1px solid #f1f3f5; padding-top: 22px">
+          <h2 class="sh2"><span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></svg></span>Candidate data</h2>
+        </div>
+        <label class="lb">Keep candidate data for
+          <span class="in"><span style="flex: 1">6 months after their last activity</span><svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+          <span class="hn">Older candidate data is deleted automatically every hour.</span>
+        </label>
 
         <div style="display: flex; justify-content: flex-end; gap: 10px">
           <button type="button" disabled class="b2" style="background: #f1f3f5; color: #868e96; cursor: default">Discard changes</button>
@@ -153,17 +137,8 @@ textarea::placeholder{color:#868e96}
       </section>
 
       <div class="acc" style="border-color: #ffa8a8">
-        <section class="ai- open">
-          <button type="button" class="ah" aria-expanded="true"><span class="ti" style="background: #fff5f5; color: #c92a2a"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="t"><b style="color: #c92a2a">Danger area</b><small>Delete the organization</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-          <div class="ap" style="border-top: 1px solid #ffe3e3; padding-top: 18px">
-            <div>
-              <h3 style="margin: 0 0 4px; font: 600 16px/1.3 Inter, sans-serif">Delete organization</h3>
-              <p class="hn" style="font-size: 14px">Deletes all projects, candidates, results and members of Northwind Hiring. This can't be undone.</p>
-            </div>
-            <label class="lb">Type Northwind Hiring to confirm<input class="in" value="" autocomplete="off"></label>
-            <label class="lb">Your password<input class="in" type="password" value="" autocomplete="current-password"></label>
-            <div style="display: flex; justify-content: flex-end"><button type="submit" disabled class="b2" style="background: #e03131; color: #fff; opacity: .45; cursor: default; padding: 0 22px 0 18px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Delete organization</button></div>
-          </div>
+        <section class="ai-">
+          <button type="button" class="ah" aria-expanded="false"><span class="ti" style="background: #fff5f5; color: #c92a2a"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg></span><span class="t"><b style="color: #c92a2a">Danger area</b><small>Delete the organization</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
         </section>
       </div>
       </div>
@@ -171,7 +146,7 @@ textarea::placeholder{color:#868e96}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1920}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body></html>

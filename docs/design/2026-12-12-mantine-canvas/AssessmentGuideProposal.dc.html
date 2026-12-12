@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Vettora – Assessment guide proposal</title><script src="./support.js"></script></head>
+<head><meta charset="utf-8"><title>Vettora – Assessment guide</title><script src="./support.js"></script></head>
 <body>
 <x-dc>
 <helmet>
@@ -29,93 +29,110 @@ a{color:#4430f4;text-decoration:none}
 .bdg{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;font:600 12px Inter,sans-serif;background:#fff;border:1px solid #ced4da;color:#212529}
 .x{color:#c92a2a;text-decoration:line-through}
 .kv{display:flex;flex-direction:column;gap:2px}.kv small{font-size:13px;color:#495057}.kv small:first-child{font-weight:600}.kv b{font:600 17px Inter,sans-serif}
+.pre{margin:16px 0 0;height:200px;overflow:hidden;padding:18px 20px;border-radius:12px;background:#121a33;color:#dfe5ff;font:13px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap}
+code{font:500 12px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.pre{margin:16px 0 0;height:200px;overflow:hidden;padding:18px 20px;border-radius:12px;background:#121a33;color:#dfe5ff;font:13px/1.6 'JetBrains Mono',monospace;white-space:pre-wrap}
+code{font:500 12px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
 </style>
 </helmet>
-<div style="width: 1440px; height: 1450px; box-sizing: border-box; padding: 48px">
-  <p class="cap" style="color: #3624d6">Built 12 Dec 2026 · Project › Assessment tab</p>
+<div style="width: 1440px; height: 2340px; box-sizing: border-box; padding: 48px">
+  <p class="cap" style="color: #3624d6">Built · Project › Assessment tab</p>
   <h1 style="margin: 0 0 10px; font: 700 32px/1.2 Inter, sans-serif">Assessment guide: download, drop into your AI, upload</h1>
-  <p class="dm" style="margin: 0 0 28px; max-width: 1060px; font-size: 15px; line-height: 1.6">A shorter guide in three steps. The prompt is downloaded and attached in the AI chat, so Copy goes. A tip points to ChatGPT for tests with charts or drawings. The uploaded file shows who uploaded it and when.</p>
+  <p class="dm" style="margin: 0 0 28px; max-width: 1060px; font-size: 15px; line-height: 1.6">The guide sits at the top of the Assessment tab (not on archived projects), folded until it is opened; opening it loads the prompt. Three steps: download the prompt, drop it into your AI chat, upload the file it makes in the box below. Once a file is uploaded, step 3 and the assessment card show who uploaded it and when.</p>
 
-  <div style="display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 32px; align-items: start">
-    <section>
-      <p class="cap">Today</p>
-      <div class="paper">
-        <div class="ph"><span class="gi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 15.5A2 2 0 0 0 8.5 14l-6.1-1.6a.5.5 0 0 1 0-1L8.5 9.9A2 2 0 0 0 10 8.5l1.6-6.1a.5.5 0 0 1 1 0L14 8.5A2 2 0 0 0 15.5 10l6.1 1.6a.5.5 0 0 1 0 1L15.5 14a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/></svg></span><span style="flex: 1"><b>How to create an assessment with an AI assistant</b><small>Use our prompt in any AI chat to get a ready-to-upload question file.</small></span><svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
-        <div style="padding: 18px 20px 20px">
-          <ol style="list-style: none; margin: 0 0 14px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 13px; line-height: 1.45">
-            <li style="display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: #f8f9fa"><span class="n g">1</span><span><b style="font-weight: 600">Get the prompt</b><br><span class="dm">Download it, or copy it to the clipboard.</span></span></li>
-            <li style="display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: #f8f9fa"><span class="n g">2</span><span><b style="font-weight: 600">Paste it in an AI chat</b><br><span class="dm">As the first message, or as the system prompt.</span></span></li>
-            <li style="display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: #f8f9fa"><span class="n g">3</span><span><b style="font-weight: 600">Answer its questions</b><br><span class="dm">One at a time: the role, skills, time and scoring.</span></span></li>
-            <li style="display: flex; gap: 10px; padding: 12px; border-radius: 12px; background: #f8f9fa"><span class="n g">4</span><span><b style="font-weight: 600">Upload the file</b><br><span class="dm">Save the JSON it gives you and drop it in the box below.</span></span></li>
-          </ol>
-          <div class="frow" style="flex-direction: column; align-items: stretch; gap: 12px; padding: 14px">
-            <span style="display: flex; align-items: center; gap: 12px"><span class="fi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg></span><span class="mono">vettora-assessment-prompt.md</span></span>
-            <span style="display: flex; gap: 8px"><button type="button" class="btn bd">View</button><button type="button" class="btn bd" style="border-color: #ffc9c9"><span class="x">Copy</span></button><button type="button" class="btn bf">Download</button></span>
-          </div>
-          <p class="dm" style="margin: 12px 0 0; font-size: 13px; line-height: 1.5"><b class="x">Copy</b> goes: pasting a 45 KB prompt into a chat box is clumsy; attaching the file works in every chat.</p>
-        </div>
-      </div>
-    </section>
-
-    <section>
-      <p class="cap">Proposed</p>
-      <div class="paper">
+  <section>
+    <p class="cap">1 · Guide open, prompt shown (View pressed), a file already uploaded</p>
+    <div class="paper">
         <div class="ph"><span class="gi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 15.5A2 2 0 0 0 8.5 14l-6.1-1.6a.5.5 0 0 1 0-1L8.5 9.9A2 2 0 0 0 10 8.5l1.6-6.1a.5.5 0 0 1 1 0L14 8.5A2 2 0 0 0 15.5 10l6.1 1.6a.5.5 0 0 1 0 1L15.5 14a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/></svg></span><span style="flex: 1"><b>Create your assessment with AI</b><small>Three steps, about 10 minutes. Vettora checks the file when you upload it.</small></span><svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
-        <div style="padding: 20px">
+        <div id="aiguide" style="padding: 20px">
           <ol class="st3">
             <li><span class="n">1</span><b class="h">Download the prompt</b><span class="t">It tells the AI how to write a Vettora test.</span>
               <div class="frow"><span class="fi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg></span><span style="min-width: 0"><b class="mono">vettora-assessment-prompt.md</b><span class="dm" style="font-size: 12px">537 lines · 45 KB</span></span></div>
-              <div style="display: flex; gap: 8px"><button type="button" class="btn bf"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download</button><button type="button" class="btn bd"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>View</button></div>
+              <div style="display: flex; gap: 8px"><button type="button" class="btn bf"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download</button><button type="button" class="btn bd" aria-expanded="true" aria-controls="aiprompt"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M9.9 4.2A9 9 0 0 1 12 4c7 0 10 8 10 8a13 13 0 0 1-1.7 2.7M6.6 6.6A13 13 0 0 0 2 12s3 8 10 8a9 9 0 0 0 5.4-1.6M2 2l20 20M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>Hide</button></div>
             </li>
             <li><span class="n">2</span><b class="h">Drop it into your AI chat</b><span class="t">Attach the file to a new chat in your favourite AI and answer its questions: the role, the skills, the time.</span>
-              <span style="display: flex; gap: 6px"><span class="bdg">ChatGPT</span><span class="bdg">Claude</span><span class="bdg">Gemini</span></span>
+              <span style="display: flex; gap: 6px" aria-label="For example"><span class="bdg">ChatGPT</span><span class="bdg">Claude</span><span class="bdg">Gemini</span></span>
               <div style="display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #fff9db; border: 1px solid #ffec99; font-size: 13px; line-height: 1.5"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px; color: #8a5a00; margin-top: 1px" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/></svg><span><b>Tip:</b> ChatGPT handles charts and drawings best in the chat.</span></div>
             </li>
             <li><span class="n">3</span><b class="h">Upload the file it makes</b><span class="t">Download the file the AI gives you and drop it in the box below.</span>
-              <div class="frow"><span class="fi" style="background: #ebfbee; color: #2b8a3e"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4"/></svg></span><span style="min-width: 0"><b class="mono">customer-support.json</b><span class="dm" style="font-size: 12px; line-height: 1.4">Uploaded by Fay Owner at 12 Dec 2026, 09:41</span></span></div>
-              <a href="#" style="display: inline-flex; align-items: center; gap: 6px; font: 600 14px Inter, sans-serif"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>Upload below</a>
+              <div class="frow"><span class="fi" style="background: #ebfbee; color: #2b8a3e"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4"/></svg></span><span style="min-width: 0"><b class="mono">customer-support.json</b><span class="dm" style="font-size: 12px; line-height: 1.4">Uploaded by Maya Lind at 10 Dec 2026, 18:41</span></span></div>
+              <button type="button" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; margin-left: -10px; border: 0; border-radius: 16px; background: none; color: #3624d6; font: 600 14px Inter, sans-serif; cursor: pointer"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>Upload below</button>
+            </li>
+          </ol>
+          <pre id="aiprompt" class="pre" tabindex="0"># Vettora assessment generator
+
+You write a skills test for Vettora as one JSON file. First ask the hiring manager,
+one question at a time: the role, the skills to test, the level, the time limit...
+
+## The file
+- title, description, totalTimeMinutes
+- sections: id, title, timeLimitMinutes, questions[]
+...</pre>
+          <p class="dm" style="margin: 14px 0 0; font-size: 13px">Review every question before you use the test for hiring.</p>
+        </div>
+      </div>
+    <div id="upload-assessment" style="margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 24px; border: 2px dashed #ced4da; border-radius: 16px; background: #fff; text-align: center">
+        <span style="width: 52px; height: 52px; border-radius: 26px; background: #eeebff; color: #3624d6; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 24px; height: 24px" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 12v6M15 15l-3-3-3 3"/></svg></span>
+        <b style="font: 600 17px Inter, sans-serif">Replace the assessment</b>
+        <span class="dm" style="font-size: 14px; max-width: 52ch; line-height: 1.5">Drop a .json file here or choose one: sections with questions, options, correct answers, points and time limits.</span>
+        <button type="button" class="btn bl" style="height: 42px; padding: 0 22px; margin-top: 6px">Choose file</button>
+      </div>
+  </section>
+
+  <section style="margin-top: 32px">
+    <p class="cap">2 · Draft project, before the first upload: no file row in step 3</p>
+    <div class="paper">
+        <div class="ph"><span class="gi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.9 15.5A2 2 0 0 0 8.5 14l-6.1-1.6a.5.5 0 0 1 0-1L8.5 9.9A2 2 0 0 0 10 8.5l1.6-6.1a.5.5 0 0 1 1 0L14 8.5A2 2 0 0 0 15.5 10l6.1 1.6a.5.5 0 0 1 0 1L15.5 14a2 2 0 0 0-1.4 1.4l-1.6 6.1a.5.5 0 0 1-1 0Z"/></svg></span><span style="flex: 1"><b>Create your assessment with AI</b><small>Three steps, about 10 minutes. Vettora checks the file when you upload it.</small></span><svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></div>
+        <div id="aiguide" style="padding: 20px">
+          <ol class="st3">
+            <li><span class="n">1</span><b class="h">Download the prompt</b><span class="t">It tells the AI how to write a Vettora test.</span>
+              <div class="frow"><span class="fi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/></svg></span><span style="min-width: 0"><b class="mono">vettora-assessment-prompt.md</b><span class="dm" style="font-size: 12px">537 lines · 45 KB</span></span></div>
+              <div style="display: flex; gap: 8px"><button type="button" class="btn bf"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download</button><button type="button" class="btn bd" aria-expanded="false" aria-controls="aiprompt"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>View</button></div>
+            </li>
+            <li><span class="n">2</span><b class="h">Drop it into your AI chat</b><span class="t">Attach the file to a new chat in your favourite AI and answer its questions: the role, the skills, the time.</span>
+              <span style="display: flex; gap: 6px" aria-label="For example"><span class="bdg">ChatGPT</span><span class="bdg">Claude</span><span class="bdg">Gemini</span></span>
+              <div style="display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #fff9db; border: 1px solid #ffec99; font-size: 13px; line-height: 1.5"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px; color: #8a5a00; margin-top: 1px" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/></svg><span><b>Tip:</b> ChatGPT handles charts and drawings best in the chat.</span></div>
+            </li>
+            <li><span class="n">3</span><b class="h">Upload the file it makes</b><span class="t">Download the file the AI gives you and drop it in the box below.</span>
+              <button type="button" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; margin-left: -10px; border: 0; border-radius: 16px; background: none; color: #3624d6; font: 600 14px Inter, sans-serif; cursor: pointer"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>Upload below</button>
             </li>
           </ol>
           <p class="dm" style="margin: 14px 0 0; font-size: 13px">Review every question before you use the test for hiring.</p>
         </div>
       </div>
-      <div style="margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 24px; border: 2px dashed #ced4da; border-radius: 16px; background: #fff; text-align: center">
+    <div id="upload-assessment" style="margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 30px 24px; border: 2px dashed #ced4da; border-radius: 16px; background: #fff; text-align: center">
         <span style="width: 52px; height: 52px; border-radius: 26px; background: #eeebff; color: #3624d6; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 24px; height: 24px" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 12v6M15 15l-3-3-3 3"/></svg></span>
         <b style="font: 600 17px Inter, sans-serif">Upload the assessment</b>
-        <span class="dm" style="font-size: 14px">Drop the file from your AI chat here, or choose it.</span>
+        <span class="dm" style="font-size: 14px; max-width: 52ch; line-height: 1.5">Drop a .json file here or choose one: sections with questions, options, correct answers, points and time limits.</span>
         <button type="button" class="btn bl" style="height: 42px; padding: 0 22px; margin-top: 6px">Choose file</button>
       </div>
-    </section>
-  </div>
+  </section>
 
   <section style="margin-top: 32px">
-    <p class="cap">Proposed · the uploaded file, in the assessment card</p>
+    <p class="cap">3 · The uploaded file, in the assessment card</p>
     <div class="paper" style="padding: 24px">
       <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px"><h3 style="margin: 0; font: 600 20px/1.3 Inter, sans-serif">Customer Support Associate – Screening</h3><button type="button" class="btn bd"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download JSON</button></div>
       <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px">
         <div class="kv"><small>Time limit</small><b>20 min</b></div>
         <div class="kv"><small>Questions per candidate</small><b>18</b><small>from 22 in the file</small></div>
         <div class="kv"><small>Points per candidate</small><b>36</b></div>
-        <div class="kv"><small>File</small><b>customer-support.json</b><small style="display: flex; align-items: center; gap: 6px"><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>Uploaded by Fay Owner at 12 Dec 2026, 09:41<span style="display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; background: #4430f4; color: #fff; font: 700 11px Inter, sans-serif">NEW</span></small></div>
+        <div class="kv"><small>File</small><b>customer-support.json</b><small style="display: flex; align-items: center; gap: 6px"><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>Uploaded by Maya Lind at 10 Dec 2026, 18:41</small></div>
       </div>
-      <p class="dm" style="margin: 16px 0 0; font-size: 13px">(sections, thresholds and questions unchanged)</p>
     </div>
   </section>
 
   <div style="margin-top: 28px; padding: 20px 24px; border: 1px dashed #b9adff; border-radius: 16px; background: #fff">
-    <p class="cap" style="color: #3624d6">What changes</p>
+    <p class="cap" style="color: #3624d6">How it works</p>
     <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7">
-      <li>Four steps become three: download the prompt, drop it into your AI chat, upload the file it makes.</li>
-      <li>The prompt row keeps <b>Download</b> (main button) and <b>View</b>; <b>Copy</b> is removed.</li>
-      <li>Step 2 names ChatGPT, Claude and Gemini, with the tip: ChatGPT handles charts and drawings best in the chat.</li>
-      <li>Step 3 points to the drop zone right under the guide and, once a file is uploaded, shows it: “Uploaded by &lt;name&gt; at &lt;date, time&gt;” (no seconds). Before the first upload the file row isn't there.</li>
-      <li>Under the file name: “Uploaded by &lt;name&gt; at &lt;date, time&gt;” (no seconds), the member who uploaded the current file. It replaces the date shown there today.</li>
-      <li>Step cards use the organization's brand colour (Northwind blue here), like the rest of the app.</li>
+      <li>The prompt row shows the file name and, once loaded, its size (“537 lines · 45 KB”); <b>Download</b> saves <code>vettora-assessment-prompt.md</code>, <b>View</b> / <b>Hide</b> shows it in a scrolling block under the steps. If it can't be loaded: “The prompt could not be loaded. Try again.”</li>
+      <li><b>Upload below</b> scrolls to the drop zone and focuses its Choose file button.</li>
+      <li>“Uploaded by &lt;name&gt; at &lt;date, time&gt;” (no seconds); for files from before the name was recorded, “Uploaded at &lt;date, time&gt;”.</li>
+      <li>Step cards use the primary colour, which is the organization's brand colour (violet here).</li>
     </ul>
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1450}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2340}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body></html>

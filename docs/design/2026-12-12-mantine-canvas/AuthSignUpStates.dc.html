@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Create your account (invitation, referral)</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#3624d6;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.paper{width:440px;box-sizing:border-box;background:#fff;border:1px solid #dee2e6;border-radius:16px;padding:32px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04);display:flex;flex-direction:column;gap:18px}
+.paper h1{margin:0;font:700 28px/1.25 Inter,sans-serif}
+.intro{margin:6px 0 0;font-size:15px;line-height:1.55;color:#495057}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;margin:0}
+.in{height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;font:15px Inter,sans-serif;color:#212529;background:#fff;box-sizing:border-box;width:100%}
+.in[readonly]{background:#f8f9fa;color:#495057}
+.pw{display:flex;align-items:center;height:42px;border:1px solid #ced4da;border-radius:12px;background:#fff;box-sizing:border-box;padding:0 4px 0 14px}
+.pw input{flex:1;min-width:0;border:0;outline:0;height:40px;font:15px Inter,sans-serif;color:#212529;background:none;padding:0}
+.eye{width:34px;height:34px;border:0;border-radius:10px;background:none;color:#495057;display:grid;place-items:center;cursor:pointer}
+.hn{font:400 13px/1.5 Inter,sans-serif;color:#495057}
+.err{font:400 13px/1.5 Inter,sans-serif;color:#c92a2a}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 22px;border-radius:21px;font:600 15px Inter,sans-serif;cursor:pointer;box-sizing:border-box;text-decoration:none}
+.btn:hover{text-decoration:none}
+.btn.f{border:0;background:#4430f4;color:#fff}
+.btn.d{border:1px solid #dee2e6;background:#fff;color:#212529}
+.btn.d[disabled]{background:#f1f3f5;color:#495057;border-color:#e9ecef;cursor:default}
+.btn.w{width:100%}
+.lnk{border:0;background:none;padding:0;font:600 14px Inter,sans-serif;color:#3624d6;cursor:pointer}
+.sm{margin:0;font-size:14px;line-height:1.5;color:#495057}
+.al{margin:0;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.5;border:1px solid}
+.al .ic{margin-top:1px}
+.al.green{background:#ebfbee;border-color:#b2f2bb;color:#2b8a3e}
+.al.blue{background:#e7f5ff;border-color:#a5d8ff;color:#1864ab}
+.al.yellow{background:#fff9db;border-color:#ffec99;color:#8a5a00}
+.al.red{background:#fff5f5;border-color:#ffc9c9;color:#c92a2a}
+.cb{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer;font-weight:400}
+.cb input{width:20px;height:20px;margin:0;flex:none;accent-color:#4430f4}
+.mark{display:inline-flex;align-items:center;gap:10px;font:700 22px Inter,sans-serif;color:#212529;letter-spacing:-.01em}
+.panel{position:relative;overflow:hidden;background:#121a33;color:#f5f7ff;box-sizing:border-box}
+.glow{position:absolute;border-radius:50%}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:15px;background:rgb(245 247 255/.08);border:1px solid rgb(245 247 255/.18);font-size:13px;font-weight:600}
+.pill i{width:8px;height:8px;border-radius:4px;background:linear-gradient(135deg,#7a35f0,#087cfa)}
+.ck{display:flex;align-items:center;gap:12px}
+.ck span{width:24px;height:24px;border-radius:12px;background:linear-gradient(135deg,#7a35f0,#087cfa);display:grid;place-items:center;flex:none}
+.cap{margin:0 0 12px;font:600 14px Inter,sans-serif;color:#495057}
+</style>
+</helmet>
+<div style="width: 1600px; height: 972px; overflow: hidden; background: #f8f9fa">
+<div style="display: flex; gap: 48px; align-items: flex-start; padding: 48px">
+  <section style="display: flex; flex-direction: column; width: 440px">
+    <h3 class="cap">Company invitation link (/signup?invite=…)</h3>
+    <div class="paper" style="gap: 16px">
+      <div><h1>Set up Quillfeather Studio</h1><p class="intro">You're invited to create your company's organization on Vettora.</p></div>
+      <p class="al blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Sign up with <b>ana@quillfeather.example</b> and your email is confirmed right away.</span></p>
+      <label class="lb">Company name<input class="in" autocomplete="organization" value="Quillfeather Studio"></label>
+      <label class="lb">Your name<input class="in" autocomplete="name" value="Ana Pop"></label>
+      <label class="lb">Email<input class="in" type="email" autocomplete="email" value="ana@quillfeather.example"></label>
+      <div class="lb"><label for="iv-pw">Password</label><span class="pw"><input id="iv-pw" type="password" autocomplete="new-password" value="quillfeather-26"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="hn">At least 10 characters.</span></div>
+      <div class="lb"><label for="iv-pw2">Repeat password</label><span class="pw"><input id="iv-pw2" type="password" autocomplete="new-password" value="quillfeather-26"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="hn">Type it again so a typo doesn't lock you out.</span></div>
+      <label class="cb"><input type="checkbox"><span>I accept the <a href="#">data-processing agreement</a> on behalf of my company.</span></label>
+      <button class="btn f w" type="submit">Create account</button>
+      <p class="sm">Already have an account? <a href="#">Sign in</a></p>
+    </div>
+  </section>
+  <section style="display: flex; flex-direction: column; width: 440px">
+    <h3 class="cap">Referral link (/signup?ref=…) · passwords differ</h3>
+    <div class="paper" style="gap: 16px">
+      <div><h1>Create your account</h1><p class="intro">Set up an organization for your hiring team.</p></div>
+      <p class="al blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>Invited by <b>Northwind Hiring</b>: when your first candidate submits a test, you both get 10 extra candidates.</span></p>
+      <label class="lb">Company name<input class="in" autocomplete="organization" value="Brightpath Clinics"></label>
+      <label class="lb">Your name<input class="in" autocomplete="name" value="Omar Haddad"></label>
+      <label class="lb">Email<input class="in" type="email" autocomplete="email" value="omar@brightpath.example"></label>
+      <div class="lb"><label for="rf-pw">Password</label><span class="pw"><input id="rf-pw" type="password" autocomplete="new-password" value="brightpath-2026"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="hn">At least 10 characters.</span></div>
+      <div class="lb"><label for="rf-pw2">Repeat password</label><span class="pw" style="border-color: #fa5252"><input id="rf-pw2" type="password" autocomplete="new-password" value="brightpath-206"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="err" role="alert">The passwords don't match.</span></div>
+      <label class="cb"><input type="checkbox"><span>I accept the <a href="#">data-processing agreement</a> on behalf of my company.</span></label>
+      <button class="btn f w" type="submit">Create account</button>
+      <p class="sm">Already have an account? <a href="#">Sign in</a></p>
+    </div>
+  </section>
+  <section style="display: flex; flex-direction: column; width: 440px">
+    <h3 class="cap">Invitation expired or already used</h3>
+    <div class="paper" style="gap: 16px">
+      <div><h1>Create your account</h1><p class="intro">Set up an organization for your hiring team.</p></div>
+      <p class="al red" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>This invitation has expired or was already used. You can still create an account.</span></p>
+      <label class="lb">Company name<input class="in" autocomplete="organization"></label>
+      <label class="lb">Your name<input class="in" autocomplete="name"></label>
+      <label class="lb">Email<input class="in" type="email" autocomplete="email"></label>
+      <div class="lb"><label for="ex-pw">Password</label><span class="pw"><input id="ex-pw" type="password" autocomplete="new-password"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="hn">At least 10 characters.</span></div>
+      <div class="lb"><label for="ex-pw2">Repeat password</label><span class="pw"><input id="ex-pw2" type="password" autocomplete="new-password"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="hn">Type it again so a typo doesn't lock you out.</span></div>
+      <label class="cb"><input type="checkbox"><span>I accept the <a href="#">data-processing agreement</a> on behalf of my company.</span></label>
+      <button class="btn f w" type="submit">Create account</button>
+      <p class="sm">Already have an account? <a href="#">Sign in</a></p>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":972}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

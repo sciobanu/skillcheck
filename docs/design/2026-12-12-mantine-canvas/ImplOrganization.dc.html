@@ -18,7 +18,7 @@ code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;bor
 ul{margin:0;padding-left:20px}
 </style>
 </helmet>
-<div style="width: 1100px; min-height: 5660px; box-sizing: border-box; padding: 56px 64px">
+<div style="width: 1100px; min-height: 5770px; box-sizing: border-box; padding: 56px 64px">
   <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Organization pages – implementation notes</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
   <p style="margin: 0; color: #495057">Dashboard, Members, Invite a member and Settings in Mantine 9. Theme, packages and order of work are in “How to implement the new design system”; this page only adds what is specific to these pages. Paths are under <code>apps/web/src/</code>.</p>
 
@@ -29,12 +29,12 @@ ul{margin:0;padding-left:20px}
     <tbody>
       <tr><td>Layout</td><td><code>AppShell.tsx</code>, own CSS</td><td><code>AppShell</code> with navbar width 88 and header height 64; content in <code>Container size={1180}</code>, padding 24/32/48</td></tr>
       <tr><td>Rail items</td><td>links with icon + label, active pill</td><td><code>UnstyledButton component={NavLink}</code>: icon in a 56×32 pill (active <code>vettora.1</code> bg, <code>vettora.7</code> icon and label), label <code>Text size="xs" fw={600}</code>. Keep <code>aria-current="page"</code></td></tr>
-      <tr><td>Vettora logo</td><td><code>/brand/vettora-icon.svg</code> link to Home</td><td>Same image, 36 px; on the dashboard it is the current page (focus ring in violet)</td></tr>
+      <tr><td>Vettora logo</td><td><code>/brand/vettora-icon.svg</code> link named “Home”</td><td>Same image, 36 px; on the dashboard it is the current page (focus ring in violet)</td></tr>
       <tr><td>Profile button</td><td>pill button + menu</td><td><code>Menu</code> with a <code>Button variant="default" radius="xl"</code> target: <code>Avatar size={30}</code>, name, chevron</td></tr>
       <tr><td>Company logo slot</td><td>company logo or nothing</td><td>Unchanged (logo rule)</td></tr>
     </tbody>
   </table>
-  <p style="margin: 10px 0 0"><b>Colours:</b> today <code>AppShell</code> calls <code>useBrand(current.brandColor)</code>, so the whole workspace takes the company colour (default blue #0b57d0). The boards show the proposal: workspace primary = Vettora violet #4430f4; the company colour (<code>theme/palette.ts</code>) keeps driving the candidate pages and the Settings preview. The app keeps following the device’s light or dark setting (<code>defaultColorScheme="auto"</code>); the boards show light only.</p>
+  <p style="margin: 10px 0 0"><b>Colours:</b> as today, <code>AppShell</code> calls <code>useBrand(current.brandColor)</code>, so every workspace page takes the company’s brand colour. Owner decision: Vettora violet #4430f4 is the default brand (no colour picked) and the example brand on these boards; the Settings preview shows the same brand colour. The app keeps following the device’s light or dark setting (<code>defaultColorScheme="auto"</code>); the boards show light only.</p>
   <p style="margin: 6px 0 0"><b>Tests:</b> <code>web/test/AppShell.test.tsx</code> checks the Home link image <code>src</code> and <code>aria-current</code>; <code>e2e/tests/members.spec.ts</code> checks the link “Home” has <code>aria-current="page"</code>. Both work if the link keeps its accessible name and attribute.</p>
 
   <h2>1. Dashboard (home after sign-in)</h2>
@@ -42,15 +42,15 @@ ul{margin:0;padding-left:20px}
   <table class="m">
     <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
     <tbody>
-      <tr><td>Hero</td><td><code>.dh</code>, gradient with dot pattern, <code>.dh-b</code> buttons</td><td><code>Paper radius="lg"</code> with the Vettora gradient (120deg, #7a35f0 → #087cfa); <code>Title order={1}</code> 32 px; buttons <code>Button variant="white"</code> (Review) and two outline-on-gradient buttons (<code>variant="outline" color="white"</code> with a translucent bg)</td></tr>
-      <tr><td>Usage ring</td><td><code>.dh-ring</code>, hand-made SVG, white on the gradient</td><td><code>RingProgress size={140} thickness={12} roundCaps sections={[{ value: 48, color: 'vettora' }]}</code> with <code>label</code> “12/25 · this month”, inside a white <code>Paper</code> on the hero; credits as <code>Badge color="green" variant="light"</code> with a dot. Keep the <code>role="img"</code> label</td></tr>
+      <tr><td>Hero</td><td><code>.dh</code>, gradient, sparkle icon + long date, <code>.dh-b</code> buttons (Review only when something waits; first run: welcome + 3 steps + New project only)</td><td><code>Paper radius="lg"</code> with the Vettora gradient (120deg, #7a35f0 → #087cfa); <code>Title order={1}</code> 32 px; buttons <code>Button variant="white"</code> (Review) and two outline-on-gradient buttons (<code>variant="outline" color="white"</code> with a translucent bg)</td></tr>
+      <tr><td>Usage ring</td><td><code>.dh-ring</code>, hand-made SVG, white on the gradient</td><td><code>RingProgress size={140} thickness={12} roundCaps sections={[{ value: 48, color: 'vettora' }]}</code> with <code>label</code> “12/25 · this month” (aria label “12 of 25 candidates this month, plus 20 credits”), inside a white <code>Paper</code> on the hero; credits as <code>Badge color="green" variant="light"</code> with a dot (“No extra credits” without). Keep the <code>role="img"</code> label</td></tr>
       <tr><td>Four numbers</td><td><code>.dks</code> / <code>.dk-*</code></td><td><code>SimpleGrid cols={4}</code> of <code>Paper</code>: <code>ThemeIcon variant="light" size={36}</code> (vettora, blue, orange, green), label, <code>Text fz={36} fw={700}</code>, dimmed note</td></tr>
       <tr><td>Waiting for your decision</td><td><code>.dw</code> rows, score bar, outlined Open</td><td><code>Paper</code>; rows <code>Group</code>: <code>Avatar color="vettora"</code>, name + project line, <code>Progress size="sm"</code> (green ≥ 70, orange 50–69, red below, as the board) with the % next to it, <code>Button variant="default" size="xs"</code> “Open”</td></tr>
-      <tr><td>This week</td><td><code>.lw-cols.dwk</code> CSS bars</td><td>Keep the CSS bars (no chart package needed): violet bars, 6 px rounded tops, axis #e9ecef, labels 12 px #495057</td></tr>
+      <tr><td>This week</td><td><code>.lw-cols.dwk</code> CSS bars</td><td>Keep the CSS bars (no chart package needed): the last 7 days ending today (board: F S S M T W T), violet bars, 6 px rounded tops, axis #e9ecef, labels 12 px #495057</td></tr>
       <tr><td>Invitations sent this month</td><td><code>.dfn</code> bars</td><td><code>Progress size="lg"</code> per step: vettora.8, vettora.6, vettora.4, teal</td></tr>
-      <tr><td>Active projects</td><td><code>.dps</code> / <code>.dp</code> cards, status chip</td><td><code>Paper</code> per project; <code>Progress.Root</code> with two <code>Progress.Section</code> (submitted vettora.6, started vettora.3); status <code>Badge</code> (Active green, Ready blue); “All projects” as <code>Anchor</code> with arrow</td></tr>
-      <tr><td>Give 10, get 10</td><td><code>.rf</code>, dark navy block</td><td><code>Paper bg="vettora.0"</code> with a vettora.2 border; tag <code>Badge variant="filled"</code>; link <code>TextInput readOnly</code> + <code>CopyButton</code> → <code>Button</code>; email <code>TextInput</code> + <code>Button variant="default"</code>; three steps with numbered <code>ThemeIcon radius="xl"</code>; credit tiles as <code>Paper</code> with big numbers (credits available highlighted with a vettora border); 20 of 100 as <code>Progress</code>; company status <code>Badge</code> (Earned green, Signed up blue, Invited gray)</td></tr>
-      <tr><td>Recent decisions</td><td><code>.dd</code> feed</td><td><code>Stack</code> of <code>Group</code>: <code>Avatar size={30}</code>, sentence with <code>Anchor</code> to the candidate</td></tr>
+      <tr><td>Active projects</td><td><code>.dps</code> / <code>.dp</code> cards, status chip</td><td><code>SimpleGrid</code> of linked <code>Paper</code> cards (auto-fit, min 230 px: four in a row at 1180), hidden when there are none; <code>Progress.Root</code> with two <code>Progress.Section</code> (submitted vettora.6, started vettora.3); status <code>Badge</code> (Active green, Ready blue); “All projects” as <code>Anchor</code> with arrow</td></tr>
+      <tr><td>Give 10, get 10</td><td><code>.rf</code>, dark navy block</td><td><code>Paper bg="vettora.0"</code> with a vettora.2 border; tag <code>Badge variant="filled"</code>; link <code>TextInput readOnly</code> + <code>CopyButton</code> → <code>Button</code>; email <code>TextInput</code> + <code>Button variant="default"</code>; three steps with numbered <code>ThemeIcon radius="xl"</code>; credit tiles as <code>Paper</code> with big numbers (credits available highlighted with a vettora border); “20 of 100 credits earned from referrals.” as dimmed <code>Text</code> (no bar, as today); rows: status dot + name + <code>Badge</code> (Earned green, Signed up blue, Invited gray) + right-aligned note; status line (“Link copied.”) and error <code>Alert</code> under the email field; joined-through-referral note as a green light <code>Alert</code></td></tr>
+      <tr><td>Recent decisions</td><td><code>.dd</code> feed, full width under the referral block; decisions Advanced / On hold / Rejected</td><td><code>Stack</code> of <code>Group</code>: <code>Avatar size={30}</code>, sentence with <code>Anchor</code> to the candidate</td></tr>
       <tr><td>Empty states, first-run hero</td><td><code>.dc-empty</code>, <code>.dh-steps</code></td><td>Same texts; <code>Text c="dimmed"</code>; first-run steps as numbered <code>ThemeIcon</code>s on the hero</td></tr>
     </tbody>
   </table>
@@ -77,14 +77,14 @@ ul{margin:0;padding-left:20px}
       <tr><td>Role</td><td><code>.role-pill owner/admin/member</code></td><td><code>Badge</code> light: Owner vettora, Admin blue, Member gray. “Email not confirmed” <code>Badge color="yellow"</code> with its title as <code>Tooltip</code></td></tr>
       <tr><td>2FA</td><td><code>.chip ok/warn</code></td><td><code>Badge</code> On green (check icon) / Off yellow (text #8a5a00 for contrast)</td></tr>
       <tr><td>Row actions</td><td><code>MenuButton variant="icon"</code></td><td><code>Menu position="bottom-end" radius="md"</code>; target <code>ActionIcon variant="subtle"</code> with <code>aria-label="Actions for {name}"</code>; items with 16 px icons; <code>Menu.Divider</code> before Remove / Leave; danger items <code>color="red"</code></td></tr>
-      <tr><td>Invitations table</td><td>dashed avatar, Resend button, copy icon, menu</td><td>Same <code>Table</code>; dashed mail avatar (<code>Avatar variant="outline"</code>, dashed border via <code>styles</code>); Resend <code>Button variant="default" size="xs"</code>; copy as <code>CopyButton</code> + <code>ActionIcon</code> + <code>Tooltip</code>; More <code>Menu</code> (Resend, divider, Cancel invitation in red)</td></tr>
+      <tr><td>Invitations table</td><td>dashed avatar, Resend button, copy icon, menu</td><td>Same <code>Table</code>; states drawn: pending (copy + More), expired (red <code>Badge</code> “Expired 3 Dec” with timer icon, Resend, no copy), not sent (yellow “Not sent” instead of the date, Resend + copy); dashed mail avatar (<code>Avatar variant="outline"</code>, dashed border via <code>styles</code>); Resend <code>Button variant="default" size="xs"</code>; copy as <code>CopyButton</code> + <code>ActionIcon</code> + <code>Tooltip</code>; More <code>Menu</code> (Resend only while pending, Cancel invitation in red)</td></tr>
       <tr><td>Confirm and hand-over dialogs</td><td><code>ConfirmDialog</code>, <code>HandOverDialog</code> on <code>ui/Dialog</code></td><td><code>Modal</code> like the block dialog on the Platform board: red <code>ThemeIcon</code> for danger, footer <code>Button variant="default"</code> + <code>Button color="red"</code></td></tr>
       <tr><td>Messages</td><td><code>Toast</code> with optional “Copy link” action</td><td><code>notifications.show</code> (green / blue accent), the action as a <code>Button variant="subtle" size="xs"</code> in the message</td></tr>
       <tr><td>Errors</td><td><code>FormError</code></td><td><code>Alert color="red" variant="light"</code> with icon, same text</td></tr>
     </tbody>
   </table>
   <h3>Behaviour changes / proposals</h3>
-  <ul><li>None – look only. Menu items get icons and a divider before the danger item (look).</li></ul>
+  <ul><li>None – look only. Menu items get icons and a divider before the danger item (look). Row menu as today: Resend invitation (email not confirmed), Make admin / Make member, Make owner (owner only), Remove; your own row: Leave (not for the owner).</li></ul>
   <h3>Tests affected</h3>
   <ul>
     <li><code>web/test/MembersPage.test.tsx</code>: uses <code>.closest("tr")</code> – Mantine <code>Table.Tr</code> is a real <code>tr</code>, keeps working.</li>
@@ -116,25 +116,24 @@ ul{margin:0;padding-left:20px}
   <table class="m">
     <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
     <tbody>
-      <tr><td>Sections</td><td>one <code>form.card</code> with h2s; <code>details.fold</code> for Security and Danger area</td><td><code>Accordion variant="contained" multiple order={2}</code>: Brand, Privacy notice, Candidate data open by default (<code>defaultValue</code>), each control with a <code>ThemeIcon</code> and a description line; Save row under it. Security: its own contained Accordion, closed, with the summary line. Danger area: Accordion with red border, closed by default (drawn open)</td></tr>
+      <tr><td>Sections</td><td>one <code>form.card</code> with h2s; <code>details.fold</code> for Security and Danger area</td><td>As today: one <code>Paper</code> form with <code>Title order={2}</code> headings Brand, Privacy notice, Candidate data (small <code>ThemeIcon</code> beside each, look only) and the Save row at the bottom. Security and Danger area: each a contained <code>Accordion order={2}</code>, closed at first, with the summary line; Danger area with a red border, drawn open on its own board “SettingsDangerArea”</td></tr>
       <tr><td>Read-only notice</td><td><code>.banner</code> “Only admins can change these settings.”</td><td><code>Alert variant="light" color="gray"</code>, same text</td></tr>
       <tr><td>Organization name</td><td><code>.tf input</code></td><td><code>TextInput</code> (disabled for members)</td></tr>
-      <tr><td>Brand colour</td><td>7 swatch buttons + <code>input type="color"</code></td><td><code>ColorInput format="hex" swatches={SWATCHES} swatchesPerRow={7}</code>, with the 7 swatches also shown inline as <code>ColorSwatch</code> buttons (selected one with a check); hint text unchanged</td></tr>
+      <tr><td>Brand colour</td><td>7 swatch buttons + <code>input type="color"</code></td><td>The 7 swatches inline as <code>ColorSwatch</code> buttons (<code>aria-pressed</code>, selected one with a check) + <code>ColorInput format="hex"</code> labelled “Custom colour” in place of <code>input type="color"</code>. Board: the brand is #4430f4, not one of the 7, so no swatch is pressed and the custom field shows it selected. Hint text unchanged</td></tr>
       <tr><td>Logo</td><td><code>.logobox</code>, hidden file input, tonal button, red text Remove</td><td>Preview <code>Paper</code> (dashed when empty) or <code>Image</code>; <code>FileButton accept="image/png,image/jpeg,image/webp"</code> → <code>Button variant="light"</code> Upload / Replace logo; Remove <code>Button variant="subtle" color="red"</code></td></tr>
-      <tr><td>Preview</td><td><code>Hero mini</code> inside <code>brandVars(brandColor)</code></td><td>Unchanged: it shows the <b>company</b> colour (board: #0b57d0 gradient), never violet</td></tr>
+      <tr><td>Preview</td><td><code>Hero mini</code> inside <code>brandVars(brandColor)</code></td><td>Unchanged: it shows the brand colour being edited (board: #4430f4, a violet hero)</td></tr>
       <tr><td>Privacy notice</td><td><code>textarea</code>, default notice as placeholder</td><td><code>Textarea autosize minRows={5} maxLength={3000}</code>; placeholder colour gray.6</td></tr>
       <tr><td>Candidate data</td><td>native <code>select</code>, 1–24 months</td><td><code>Select data={…24 options}</code> with the hint as <code>description</code> below (<code>inputWrapperOrder</code>)</td></tr>
       <tr><td>Discard / Save</td><td>text + filled buttons, “Settings saved.” status</td><td><code>Button variant="default"</code> (disabled without changes) + <code>Button</code> with save icon, <code>loading</code>; saved message via <code>notifications</code></td></tr>
       <tr><td>Security</td><td><code>SecurityCard</code> details: switch, progress, members without 2FA, change dialog</td><td>Accordion item; <code>Switch</code>, <code>Progress</code>, list with <code>Badge</code>; change dialog → <code>Modal</code>; its <code>CodeField</code> becomes a <code>TextInput</code> that keeps the label “Your code, to confirm” (used by <code>e2e/tests/two-factor.spec.ts</code>)</td></tr>
-      <tr><td>Your notifications</td><td><code>label.sw</code> checkbox switch</td><td><code>Paper</code> with <code>Switch labelPosition="left"</code> “Email me when a candidate submits”</td></tr>
+      <tr><td>Your notifications</td><td><code>label.sw</code> checkbox switch</td><td><code>Paper</code> with <code>Switch labelPosition="left"</code> “Email me when a candidate submits” (always shown, for members too)</td></tr>
       <tr><td>Danger area</td><td><code>details.danger-zone</code>, two inputs, red button</td><td>Accordion item in a red-bordered <code>Paper</code>, red <code>ThemeIcon</code>; <code>TextInput</code> + <code>PasswordInput</code>; <code>Button color="red"</code> with trash icon, disabled until the name matches and a password is typed</td></tr>
     </tbody>
   </table>
   <h3>Behaviour changes / proposals</h3>
   <ul>
-    <li>Brand, Privacy notice and Candidate data become accordion items (open by default; a person can fold them). Today they are headings in one card.</li>
     <li>The native colour picker is replaced by <code>ColorInput</code> with the same 7 swatches (typing a hex works too).</li>
-    <li>Danger area is drawn open to show its content; it stays closed at first, as today.</li>
+    <li>Danger area stays closed at first, as today; the open state is on the board “SettingsDangerArea”. Members see the banner “Only admins can change these settings.”, disabled fields, no Save row and no Security; only the owner sees the Danger area.</li>
   </ul>
   <h3>Tests affected</h3>
   <ul>
@@ -147,14 +146,12 @@ ul{margin:0;padding-left:20px}
 
   <h2>5. Open questions for the owner</h2>
   <ul>
-    <li>Workspace colour: today the whole app takes the company brand colour; the boards make the workspace violet and keep the brand colour for candidate pages. If that goes ahead, the Settings hint “The app builds all its colours from this one, in light and dark mode.” is no longer true – change it to name the candidate pages, emails and reports?</li>
     <li>Dashboard referral block: light violet card (shown) or keep the dark navy one?</li>
-    <li>Settings: Brand, Privacy notice and Candidate data as foldable accordion items (shown), or keep them as one always-open card and fold only Security and Danger area?</li>
-    <li>Your notifications is drawn as a plain card, not an accordion item – fold it too for consistency?</li>
+    <li>Dashboard usage ring: in a white card on the hero (shown) or white on the gradient as today?</li>
   </ul>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":5660}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":5770}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body></html>

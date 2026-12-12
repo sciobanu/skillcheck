@@ -18,21 +18,43 @@ body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#2
 .tpl{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #dee2e6;border-radius:12px;background:#fff}
 .tpl b{display:block;font:600 15px/1.4 Inter,sans-serif}
 .tpl small{display:block;font-size:13px;line-height:1.5;color:#495057}
+.cap{display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:13px;background:#212529;color:#fff;font:600 12px Inter,sans-serif;position:absolute;left:24px;top:14px;z-index:2}
 .clamp{display:-webkit-box !important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 </style>
 </helmet>
-<div style="position: relative; width: 640px; height: 920px; overflow: hidden; background: #f8f9fa">
+<div style="display: flex; width: 1920px; height: 920px; overflow: hidden">
+<div style="position: relative; width: 640px; height: 100%; overflow: hidden; background: #f8f9fa; flex: none">
   <div style="position: absolute; inset: 0; background: rgb(33 37 41 / .55)"></div>
-  <form role="dialog" aria-labelledby="dt" style="position: absolute; left: 24px; top: 40px; width: 592px; box-sizing: border-box; border-radius: 16px; background: #fff; box-shadow: 0 20px 50px rgb(0 0 0 / .25)">
-    <div style="display: flex; align-items: center; justify-content: space-between; padding: 22px 24px 0">
-      <h2 id="dt" style="margin: 0; font: 600 20px/1.3 Inter, sans-serif">New project</h2>
-      <button type="button" aria-label="Close" style="width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: #495057; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-    </div>
-
+  <span class="cap">1 · New project, as it opens: templates folded</span>
+  <form role="dialog" aria-label="New project" style="position: absolute; left: 24px; top: 56px; width: 592px; box-sizing: border-box; border-radius: 16px; background: #fff; box-shadow: 0 20px 50px rgb(0 0 0 / .25)">
+    <h2 style="margin: 0; padding: 24px 24px 0; font: 600 20px/1.3 Inter, sans-serif">New project</h2>
     <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 18px">
-      <section aria-labelledby="tpl" style="border: 1px solid #dee2e6; border-radius: 12px; background: #f8f9fa">
-        <h3 id="tpl" style="margin: 0"><button type="button" aria-expanded="true" aria-controls="tpl-list" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; border: 0; background: none; font: 600 15px Inter, sans-serif; color: #212529; cursor: pointer; text-align: left">
-          <span style="width: 28px; height: 28px; border-radius: 14px; background: #eeebff; color: #3624d6; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg></span>
+      <section style="border: 1px solid #dee2e6; border-radius: 12px; background: #f8f9fa">
+        <h3 style="margin: 0"><button type="button" aria-expanded="false" aria-controls="tpl-list" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; border: 0; background: none; font: 600 15px Inter, sans-serif; color: #212529; cursor: pointer; text-align: left">
+          <span style="flex: 1">Start from a template</span>
+          <span style="display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 11px; background: #f1f3f5; color: #495057; font: 600 12px Inter, sans-serif; border: 1px solid #e9ecef">2 templates</span>
+          <svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button></h3>
+      </section>
+      <h3 style="display: flex; align-items: center; gap: 12px; margin: 0; font: 600 14px Inter, sans-serif; color: #495057"><span style="flex: 1; height: 1px; background: #dee2e6"></span>Or start with a blank project<span style="flex: 1; height: 1px; background: #dee2e6"></span></h3>
+      <label class="lb">Name<input class="in fo" value="" placeholder="e.g. Backend developer, spring round"></label>
+      <label class="lb">Description (internal)<input class="in" value=""><span class="hn">Only members of your organization see this, never candidates.</span></label>
+      <label class="lb">Welcome message for candidates<textarea rows="3" class="in" placeholder="Shown on the candidate's assessment card and before they start" style="height: 96px; padding: 10px 14px; resize: vertical; line-height: 1.5"></textarea></label>
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 20px 24px; margin-top: 22px; border-top: 1px solid #f1f3f5">
+      <a href="#" class="btn" style="border: 1px solid #dee2e6; color: #212529; background: #fff">Cancel</a>
+      <a href="#" class="btn" style="background: #4430f4; color: #fff">Create</a>
+    </div>
+  </form>
+</div>
+<div style="position: relative; width: 640px; height: 100%; overflow: hidden; background: #f8f9fa; flex: none">
+  <div style="position: absolute; inset: 0; background: rgb(33 37 41 / .55)"></div>
+  <span class="cap">2 · Start from a template, unfolded</span>
+  <form role="dialog" aria-label="New project" style="position: absolute; left: 24px; top: 56px; width: 592px; box-sizing: border-box; border-radius: 16px; background: #fff; box-shadow: 0 20px 50px rgb(0 0 0 / .25)">
+    <h2 style="margin: 0; padding: 24px 24px 0; font: 600 20px/1.3 Inter, sans-serif">New project</h2>
+    <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 18px">
+      <section style="border: 1px solid #dee2e6; border-radius: 12px; background: #f8f9fa">
+        <h3 style="margin: 0"><button type="button" aria-expanded="true" aria-controls="tpl-list" style="display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 16px; border: 0; background: none; font: 600 15px Inter, sans-serif; color: #212529; cursor: pointer; text-align: left">
           <span style="flex: 1">Start from a template</span>
           <span style="display: inline-flex; align-items: center; height: 22px; padding: 0 10px; border-radius: 11px; background: #f1f3f5; color: #495057; font: 600 12px Inter, sans-serif; border: 1px solid #e9ecef">2 templates</span>
           <svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
@@ -48,22 +70,37 @@ body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#2
           </li>
         </ul>
       </section>
-
-      <div style="display: flex; align-items: center; gap: 12px; font: 600 14px Inter, sans-serif; color: #495057"><span style="flex: 1; height: 1px; background: #dee2e6"></span>Or start with a blank project<span style="flex: 1; height: 1px; background: #dee2e6"></span></div>
-
+      <h3 style="display: flex; align-items: center; gap: 12px; margin: 0; font: 600 14px Inter, sans-serif; color: #495057"><span style="flex: 1; height: 1px; background: #dee2e6"></span>Or start with a blank project<span style="flex: 1; height: 1px; background: #dee2e6"></span></h3>
       <label class="lb">Name<input class="in fo" value="" placeholder="e.g. Backend developer, spring round"></label>
       <label class="lb">Description (internal)<input class="in" value=""><span class="hn">Only members of your organization see this, never candidates.</span></label>
       <label class="lb">Welcome message for candidates<textarea rows="3" class="in" placeholder="Shown on the candidate's assessment card and before they start" style="height: 96px; padding: 10px 14px; resize: vertical; line-height: 1.5"></textarea></label>
     </div>
-
     <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 20px 24px; margin-top: 22px; border-top: 1px solid #f1f3f5">
       <a href="#" class="btn" style="border: 1px solid #dee2e6; color: #212529; background: #fff">Cancel</a>
       <a href="#" class="btn" style="background: #4430f4; color: #fff">Create</a>
     </div>
   </form>
 </div>
+<div style="position: relative; width: 640px; height: 100%; overflow: hidden; background: #f8f9fa; flex: none">
+  <div style="position: absolute; inset: 0; background: rgb(33 37 41 / .55)"></div>
+  <span class="cap">3 · Edit project (header button; not on archived projects)</span>
+  <form role="dialog" aria-label="Edit project" style="position: absolute; left: 24px; top: 56px; width: 592px; box-sizing: border-box; border-radius: 16px; background: #fff; box-shadow: 0 20px 50px rgb(0 0 0 / .25)">
+    <h2 style="margin: 0; padding: 24px 24px 0; font: 600 20px/1.3 Inter, sans-serif">Edit project</h2>
+    <div style="padding: 18px 24px 0; display: flex; flex-direction: column; gap: 18px">
+      <label class="lb">Name<input class="in" value="Customer Support Associate – Screening"></label>
+      <label class="lb">Description (internal)<input class="in" value="First-round screen for the Berlin support team: written communication, policy judgement and queue prioritisation."><span class="hn">Only members of your organization see this, never candidates.</span></label>
+      <label class="lb">Welcome message for candidates<textarea rows="3" class="in" placeholder="Shown on the candidate's assessment card and before they start" style="height: 96px; padding: 10px 14px; resize: vertical; line-height: 1.5">Thanks for applying to Northwind. The test takes about 20 minutes: find a quiet place before you start.</textarea></label>
+      <label class="lb">Links expire after (days)<input class="in" type="number" min="1" max="90" value="14" style="width: 160px"></label>
+    </div>
+    <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 20px 24px; margin-top: 22px; border-top: 1px solid #f1f3f5">
+      <a href="#" class="btn" style="border: 1px solid #dee2e6; color: #212529; background: #fff">Cancel</a>
+      <a href="#" class="btn" style="background: #4430f4; color: #fff">Save</a>
+    </div>
+  </form>
+</div>
+</div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":920}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":920}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body></html>

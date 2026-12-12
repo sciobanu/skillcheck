@@ -46,7 +46,7 @@ a{color:#3624d6;font-weight:600;text-decoration:none}a:hover{text-decoration:und
 .cap{margin:0 0 12px;font:600 14px Inter,sans-serif;color:#495057}
 </style>
 </helmet>
-<div style="width: 1440px; height: 1270px; overflow: hidden; display: flex; background: #f8f9fa">
+<div style="width: 1440px; height: 1484px; overflow: hidden; display: flex; background: #f8f9fa">
   <aside class="panel" style="width: 680px; flex: none; padding: 56px 64px; display: flex; flex-direction: column; justify-content: center; gap: 48px">
     <div class="glow" aria-hidden="true" style="left: -160px; top: -200px; width: 640px; height: 640px; background: radial-gradient(circle, rgb(145 57 245 / .42), transparent 65%)"></div>
     <div class="glow" aria-hidden="true" style="right: -200px; top: -160px; width: 560px; height: 560px; background: radial-gradient(circle, rgb(0 220 233 / .2), transparent 65%)"></div>
@@ -76,7 +76,7 @@ a{color:#3624d6;font-weight:600;text-decoration:none}a:hover{text-decoration:und
     <p class="cap" style="width: 440px; margin: 0 0 -12px">After requesting</p>
     <div class="paper" style="gap: 16px">
       <div><h1>Reset your password</h1><p class="intro">Enter your email and we will send you a link to choose a new password.</p></div>
-      <p class="al green" role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>If that address has an account, a reset link is on its way.</span></p>
+      <p role="status" style="margin: 0; font-size: 15px; line-height: 1.55">If that address has an account, a reset link is on its way.</p>
       <p class="sm"><a href="#">Back to sign in</a></p>
     </div>
     <p class="cap" style="width: 440px; margin: 0 0 -12px">From the emailed link</p>
@@ -86,10 +86,15 @@ a{color:#3624d6;font-weight:600;text-decoration:none}a:hover{text-decoration:und
       <div class="lb"><label for="rc-pw2">Repeat new password</label><span class="pw"><input id="rc-pw2" type="password" autocomplete="new-password"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="hn">Type it again so a typo doesn't lock you out.</span></div>
       <button class="btn f w" type="submit">Set password</button>
     </form>
+    <p class="cap" style="width: 440px; margin: 0 0 -12px">Link without its token</p>
+    <div class="paper" style="gap: 16px">
+      <div><h1>Choose a new password</h1></div>
+      <p class="al red" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span>This reset link is incomplete. <a href="#" style="color: #c92a2a; text-decoration: underline">Request a new one</a>.</span></p>
+    </div>
   </main>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1270}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1484}}'>
 class Component extends DCLogic { renderVals() { return {}; } }
 </script>
 </body></html>
