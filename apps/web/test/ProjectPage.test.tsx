@@ -5,6 +5,10 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { ProjectDetail } from "../src/api";
+import { drawSvg } from "../src/ui/svgDataUrl";
+
+// The test browser can't draw pictures: each test says what drawing gives.
+vi.mock("../src/ui/svgDataUrl", async (load) => ({ ...(await load<object>()), drawSvg: vi.fn() }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -560,4 +564,49 @@ it("the upload dialog shows which step failed and offers another file", async ()
   await userEvent.click(within(failed).getByRole("button", { name: "Choose another file" }));
   expect(click).toHaveBeenCalled();
   expect(screen.queryByRole("dialog", { name: "This file can't be used" })).toBeNull();
+});
+
+/** The fixture with a drawing on both questions of the pool in section A. */
+const drawn = () => {
+  const a = structuredClone(assessment);
+  for (const [i, q] of (a.sections[0]!.questions as Record<string, unknown>[]).entries()) {
+    q.figure = { type: "svg", svg: `<svg viewBox="0 0 100 50"><text x="5" y="30">Drawing ${i + 1}</text></svg>`, alt: `Drawing ${i + 1}.` };
+  }
+  return a;
+};
+
+it("the upload dialog draws every drawing, pool questions included, before saving", async () => {
+  vi.mocked(drawSvg).mockResolvedValue({ dataUrl: "data:image/png;base64,AAAA", width: 1200, height: 600 });
+  const saved = detail({ fileName: "pics.json", assessment: drawn() as unknown as ProjectDetail["assessment"] });
+  const calls = setup(detail({ assessment: null, fileName: null, uploadedAt: null }), { "PUT /api/projects/p1/assessment": () => json(saved) });
+  await screen.findByText("Upload the assessment");
+  await userEvent.upload(fileInput(), jsonFile(JSON.stringify(drawn()), "pics.json"));
+
+  const ready = await screen.findByRole("dialog", { name: "Your assessment is ready" });
+  expect([...ready.querySelectorAll(".uc-step")].map((l) => l.textContent)).toEqual([
+    "Reading the file: done",
+    "Checking questions, answers and points: done",
+    "Drawing the pictures: done",
+    "Saving the assessment: done",
+  ]);
+  expect(vi.mocked(drawSvg).mock.calls.map(([svg]) => svg)).toEqual([
+    expect.stringContaining("Drawing 1"),
+    expect.stringContaining("Drawing 2"),
+  ]);
+  expect(calls.some((c) => c.method === "PUT")).toBe(true);
+});
+
+it("a file with a drawing that can't be drawn is refused as not compatible, and isn't saved", async () => {
+  vi.mocked(drawSvg).mockImplementation(async (svg) => (svg.includes("Drawing 2") ? null : { dataUrl: "data:image/png;base64,AAAA", width: 1, height: 1 }));
+  const calls = setup(detail({ assessment: null, fileName: null, uploadedAt: null }));
+  await screen.findByText("Upload the assessment");
+  await userEvent.upload(fileInput(), jsonFile(JSON.stringify(drawn()), "pics.json"));
+
+  const failed = await screen.findByRole("dialog", { name: "This file can't be used" });
+  expect(failed.querySelector(".uc-step.fail")).toHaveTextContent("Drawing the pictures: failed");
+  const alert = within(failed).getByRole("alert");
+  expect(alert).toHaveTextContent("This test is not compatible with Vettora: some drawings can't be shown on this platform.");
+  expect(within(alert).getByText("1 problem to fix")).toBeVisible();
+  expect(within(alert).getByText("Question A2: the drawing can't be shown.")).toBeVisible();
+  expect(calls.some((c) => c.method === "PUT")).toBe(false);
 });

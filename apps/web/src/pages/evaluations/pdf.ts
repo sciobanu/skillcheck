@@ -7,7 +7,7 @@ import type { Decision, EvaluationDetail } from "../../api";
 import { DEFAULT_BRAND, palette } from "../../theme/palette";
 import { dur } from "../take/format";
 import { slug } from "../projects/download";
-import { svgDataUrl, viewBoxSize } from "../../ui/svgDataUrl";
+import { drawSvg } from "../../ui/svgDataUrl";
 import { marksKey, pct as share, timelineData } from "./Charts";
 import { DECISION_LABEL, RESULT_LABEL, activityText, anyActivity, dt, eventLines, extraTime, percent, type Result } from "./labels";
 
@@ -743,42 +743,10 @@ export async function loadDrawings(d: EvaluationDetail): Promise<Map<string, Pdf
   await Promise.all(
     qs.map(async (q) => {
       if (q.figure?.type !== "svg") return;
-      const png = await svgToPng(q.figure.svg);
+      const png = await drawSvg(q.figure.svg);
       if (png) out.set(q.id, png);
     }),
   );
   return out;
 }
 
-/** Draws an SVG on a white canvas 1200 px wide (sharp in print) and returns it as a PNG, or null on failure. */
-async function svgToPng(svg: string): Promise<PdfImage | null> {
-  try {
-    const img = new Image();
-    img.src = svgDataUrl(svg);
-    await img.decode();
-    const size = viewBoxSize(svg) ?? { width: img.naturalWidth, height: img.naturalHeight };
-    if (!size.width || !size.height) return null;
-    // 1200 px wide, at most 3600 px high (a very tall drawing is narrower), never 0: a browser can't draw a canvas
-    // beyond its limits and returns an empty picture, which would stop the whole report.
-    let width = 1200;
-    let height = Math.round((width * size.height) / size.width);
-    if (height > 3600) {
-      width = Math.round((3600 * size.width) / size.height);
-      height = 3600;
-    }
-    width = Math.max(1, width);
-    height = Math.max(1, height);
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
-    ctx.fillStyle = "#fff";
-    ctx.fillRect(0, 0, width, height);
-    ctx.drawImage(img, 0, 0, width, height);
-    const dataUrl = canvas.toDataURL("image/png");
-    return dataUrl.startsWith("data:image/png;base64,") && dataUrl.length > 100 ? { dataUrl, width, height } : null;
-  } catch {
-    return null;
-  }
-}

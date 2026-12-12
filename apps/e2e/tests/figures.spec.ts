@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
@@ -40,6 +41,19 @@ test("an assessment with a chart and a drawing uploads, and the preview shows bo
   await expect(failed.getByText(/problems to fix/)).toBeVisible();
   await page.screenshot({ path: "test-results/upload-failed.png" });
   await failed.getByRole("button", { name: "Close" }).click();
+
+  // A drawing that passes the format check but that the browser can't draw (a tag left open): refused, not saved.
+  const file = JSON.parse(readFileSync(FILE, "utf8")) as { sections: { questions: { id: string; figure?: { type: string; svg: string } }[] }[] };
+  const q = file.sections.flatMap((s) => s.questions).find((x) => x.figure?.type === "svg")!;
+  q.figure!.svg = q.figure!.svg.replace("</svg>", "<g></svg>");
+  await page.locator('input[type="file"]').setInputFiles({ name: "open-tag.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(file)) });
+  const refused = page.getByRole("dialog", { name: "This file can't be used" });
+  await expect(refused.getByText("This test is not compatible with Vettora: some drawings can't be shown on this platform.")).toBeVisible();
+  await expect(refused.getByText(`Question ${q.id}: the drawing can't be shown.`)).toBeVisible();
+  await expect(refused.locator(".uc-step.fail")).toHaveText("Drawing the pictures: failed");
+  await page.screenshot({ path: "test-results/upload-not-compatible.png" });
+  await refused.getByRole("button", { name: "Close" }).click();
+  await expect(page.getByText("Upload the assessment")).toBeVisible(); // nothing was saved
 
   // Slow the save down so the progress can be seen.
   await page.route("**/api/projects/*/assessment", async (route) => {

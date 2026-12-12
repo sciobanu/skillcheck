@@ -1,6 +1,7 @@
-import { assessmentSummary, validateAssessment } from "@skillcheck/engine";
+import { assessmentSummary, validateAssessment, type AssessmentFile } from "@skillcheck/engine";
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type DragEvent } from "react";
+import { drawSvg } from "../../ui/svgDataUrl";
 import { Link } from "react-router-dom";
 import { ApiError, uploadAssessment, type ProjectDetail } from "../../api";
 import { Dialog } from "../../ui/Dialog";
@@ -50,24 +51,34 @@ export function ProblemList({ errors }: { errors: string[] }) {
   );
 }
 
-type Problem = { errors: string[] } | { message: string };
-type Step = "read" | "check" | "save";
-const STEPS: { id: Step; label: string }[] = [
-  { id: "read", label: "Reading the file" },
-  { id: "check", label: "Checking questions, answers and points" },
-  { id: "save", label: "Saving the assessment" },
-];
+type Problem = { message?: string; errors?: string[] };
+type Step = "read" | "check" | "draw" | "save";
+const LABELS: Record<Step, string> = {
+  read: "Reading the file",
+  check: "Checking questions, answers and points",
+  draw: "Drawing the pictures",
+  save: "Saving the assessment",
+};
+/** The drawing being tried: its picture once drawn, its place in the list and its question. */
+type Drawing = { at: number; of: number; question: string; src: string | null };
 type Run =
-  | { fileName: string; state: "working"; step: Step }
-  | { fileName: string; state: "ok"; saved: ProjectDetail }
-  | { fileName: string; state: "fail"; step: Step; problem: Problem };
+  | { fileName: string; steps: Step[]; state: "working"; step: Step; drawing?: Drawing }
+  | { fileName: string; steps: Step[]; state: "ok"; saved: ProjectDetail }
+  | { fileName: string; steps: Step[]; state: "fail"; step: Step; problem: Problem };
 
-/** The three steps, each done, running, failed or still to come. */
+/** Every SVG drawing in the file, pools included, with its question id. */
+const drawingsOf = (a: AssessmentFile) =>
+  a.sections.flatMap((s) => s.questions.flatMap((q) => (q.figure?.type === "svg" ? [{ question: q.id, svg: q.figure.svg }] : [])));
+
+const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+
+/** The steps, each done, running, failed or still to come. */
 function StepList({ run }: { run: Run }) {
-  const at = run.state === "ok" ? STEPS.length : STEPS.findIndex((s) => s.id === run.step);
+  const at = run.state === "ok" ? run.steps.length : run.steps.indexOf(run.step);
   return (
     <ol className="uc-steps">
-      {STEPS.map((s, i) => {
+      {run.steps.map((id, i) => {
+        const s = { id, label: LABELS[id] };
         const st = i < at ? "done" : i > at ? "todo" : run.state === "fail" ? "fail" : "now";
         return (
           <li key={s.id} className={`uc-step ${st}`}>
@@ -110,6 +121,12 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
         <div role="status" aria-live="polite">
           <StepList run={run} />
         </div>
+        {run.drawing && (
+          <figure className="uc-draw">
+            <div className="uc-draw-pic">{run.drawing.src && <img src={run.drawing.src} alt="" />}</div>
+            <figcaption className="small muted">{`Drawing ${run.drawing.at} of ${run.drawing.of} · Question ${run.drawing.question}`}</figcaption>
+          </figure>
+        )}
       </Dialog>
     );
   }
@@ -158,13 +175,12 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
       <p className="uc-file muted">{run.fileName}</p>
       <StepList run={run} />
       <div className="uc-problems" role="alert">
-        {"errors" in p ? (
+        {p.message && <p>{p.message}</p>}
+        {p.errors && (
           <>
             <b>{plural(p.errors.length, "problem")} to fix</b>
             <Problems errors={p.errors} />
           </>
-        ) : (
-          <p>{p.message}</p>
         )}
       </div>
       <p className="small muted">Fix the file, or ask the AI assistant to fix these problems, then upload it again.</p>
@@ -199,8 +215,9 @@ export function UploadZone({
     if (input.current) input.current.value = "";
     if (!file) return;
     const fileName = file.name;
-    const fail = (step: Step, problem: Problem) => setRun({ fileName, state: "fail", step, problem });
-    setRun({ fileName, state: "working", step: "read" });
+    let steps: Step[] = ["read", "check", "save"];
+    const fail = (step: Step, problem: Problem) => setRun({ fileName, steps, state: "fail", step, problem });
+    setRun({ fileName, steps, state: "working", step: "read" });
     const [, text] = await Promise.all([pause(STEP_MS), file.size > MAX_BYTES ? null : readText(file).catch(() => null)]);
     if (file.size > MAX_BYTES) return fail("read", { message: "This file is too large. The limit is 200 KB." });
     if (text === null) return fail("read", { message: "This file could not be read. Try again." });
@@ -211,15 +228,37 @@ export function UploadZone({
       return fail("read", { message: `This file is not valid JSON. ${e instanceof Error ? e.message : ""}`.trim() });
     }
 
-    setRun({ fileName, state: "working", step: "check" });
+    setRun({ fileName, steps, state: "working", step: "check" });
     await pause(STEP_MS);
     const result = validateAssessment(parsed);
     if (!result.ok) return fail("check", { errors: result.errors });
 
-    setRun({ fileName, state: "working", step: "save" });
+    // Every drawing is drawn here, one after the other, as the browser would show it: a file with a drawing
+    // that can't be drawn is refused, since candidates and the PDF report couldn't show it either.
+    const drawings = drawingsOf(parsed as AssessmentFile);
+    if (drawings.length) {
+      steps = ["read", "check", "draw", "save"];
+      const broken: string[] = [];
+      for (const [i, d] of drawings.entries()) {
+        const drawing = { at: i + 1, of: drawings.length, question: d.question };
+        setRun({ fileName, steps, state: "working", step: "draw", drawing: { ...drawing, src: null } });
+        const png = await drawSvg(d.svg);
+        if (!png) broken.push(`Question ${d.question}: the drawing can't be shown.`);
+        else setRun({ fileName, steps, state: "working", step: "draw", drawing: { ...drawing, src: png.dataUrl } });
+        await nextFrame();
+      }
+      if (broken.length) {
+        return fail("draw", {
+          message: "This test is not compatible with Vettora: some drawings can't be shown on this platform.",
+          errors: broken,
+        });
+      }
+    }
+
+    setRun({ fileName, steps, state: "working", step: "save" });
     try {
       const [saved] = await Promise.all([upload.mutateAsync({ fileName, assessment: parsed }), pause(STEP_MS)]);
-      setRun({ fileName, state: "ok", saved });
+      setRun({ fileName, steps, state: "ok", saved });
       const n = saved.assessment ? assessmentSummary(saved.assessment).questionCount : 0;
       onUploaded(saved, `Uploaded “${saved.assessment?.title ?? ""}”: ${plural(n, "question")}`);
     } catch (e) {
