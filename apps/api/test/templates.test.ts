@@ -84,6 +84,7 @@ describe("templates", () => {
       status: "ready",
       fileName: "customer-support.json",
       uploadedAt: t.clock.now,
+      uploadedBy: "Ana",
       assessment: original,
     });
     expect((await call("GET", `/api/projects/${p.id}`, cookie)).json().assessment).toEqual(original);

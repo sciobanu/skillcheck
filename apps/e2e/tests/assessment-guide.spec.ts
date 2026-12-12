@@ -18,8 +18,7 @@ async function verificationLink(request: APIRequestContext, to: string): Promise
   return /https?:\/\/\S+/.exec(text)![0];
 }
 
-test("the Assessment tab guides the owner to an AI-made file: view, copy and download the prompt", async ({ page, context, request }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("the Assessment tab guides the owner to an AI-made file: view and download the prompt, then upload", async ({ page, request }) => {
 
   await page.goto("/signup");
   await page.getByLabel("Company name").fill("Guide Hiring");
@@ -43,17 +42,22 @@ test("the Assessment tab guides the owner to an AI-made file: view, copy and dow
 
   await page.getByRole("tab", { name: "Assessment" }).click();
 
-  const guide = page.getByRole("button", { name: /How to create an assessment with an AI assistant/ });
+  const guide = page.getByRole("button", { name: /Create your assessment with AI/ });
   await expect(guide).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByText("Get the prompt", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Download the prompt", { exact: true })).toHaveCount(0);
 
   await guide.click();
   await expect(guide).toHaveAttribute("aria-expanded", "true");
-  for (const step of ["Get the prompt", "Paste it in an AI chat", "Answer its questions", "Upload the file"]) {
+  for (const step of ["Download the prompt", "Drop it into your AI chat", "Upload the file it makes"]) {
     await expect(page.getByText(step, { exact: true })).toBeVisible();
   }
   await expect(page.getByText(/\d+ lines · \d+ KB/)).toBeVisible();
-  await expect(page.getByText("If the assistant can run code, it checks the file with the checker included in the prompt. Vettora checks it again when you upload it. Review the questions before you use them for hiring.")).toBeVisible();
+  await expect(page.getByText("ChatGPT handles charts and drawings best in the chat.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copy", exact: true })).toHaveCount(0);
+  // The template's file, with who made the project from it and when (no seconds), in step 3 and in the assessment card.
+  await expect(page.getByText(/^Uploaded by Gus Owner at .*\d{1,2}:\d{2}( [AP]M)?$/)).toHaveCount(2);
+  await expect(page.locator("#aiguide").getByText("customer-support.json")).toBeVisible();
+  await page.locator("#aiguide").screenshot({ path: "test-results/assessment-guide.png" });
 
   const preview = page.locator("#aiguide pre");
   const view = page.getByRole("button", { name: "View", exact: true });
@@ -63,11 +67,11 @@ test("the Assessment tab guides the owner to an AI-made file: view, copy and dow
   await page.getByRole("button", { name: "Hide", exact: true }).click();
   await expect(preview).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Copy", exact: true }).click();
-  await expect(page.getByText("Prompt copied. Paste it as the first message in your AI chat.")).toBeVisible();
-  expect((await page.evaluate(() => navigator.clipboard.readText())).startsWith("# Role")).toBe(true);
-
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download", exact: true }).click();
   expect((await download).suggestedFilename()).toBe("vettora-assessment-prompt.md");
+
+  // "Upload below" brings the drop zone into view and focuses its button.
+  await page.getByRole("button", { name: "Upload below" }).click();
+  await expect(page.locator("#upload-assessment button")).toBeFocused();
 });

@@ -63,7 +63,7 @@ export function registerProjectRoutes(app: FastifyInstance): void {
     { ...member, schema: { body: z.object({ name: nameField, description: description.optional(), welcome: welcome.optional() }) } },
     async (req, reply) => {
       const project = await inWorkspace(req.workspaceId, (tx) =>
-        createProject(tx, req.workspaceId!, app.now(), req.body),
+        createProject(tx, req.workspaceId!, app.now(), req.body, req.user!.id),
       );
       await recordEvent(app.db, req.log, {
         kind: "project.created",
@@ -83,7 +83,7 @@ export function registerProjectRoutes(app: FastifyInstance): void {
     { ...member, schema: { body: z.object({ templateId: z.string() }) } },
     async (req, reply) => {
       const project = await inWorkspace(req.workspaceId, (tx) =>
-        createFromTemplate(tx, req.workspaceId!, app.now(), req.body.templateId),
+        createFromTemplate(tx, req.workspaceId!, app.now(), req.body.templateId, req.user!.id),
       );
       await recordEvent(app.db, req.log, {
         kind: "project.created",
@@ -171,7 +171,7 @@ export function registerProjectRoutes(app: FastifyInstance): void {
     },
     async (req) => {
       const out = await inWorkspace(req.workspaceId, (tx) =>
-        uploadAssessment(tx, req.params.projectId, app.now(), req.body.fileName, req.body.assessment),
+        uploadAssessment(tx, req.params.projectId, app.now(), req.body.fileName, req.body.assessment, req.user!.id),
       );
       await recordEvent(app.db, req.log, {
         kind: "project.assessment_uploaded",
@@ -189,7 +189,7 @@ export function registerProjectRoutes(app: FastifyInstance): void {
     { ...member, schema: { params: questionParams, body: questionEdit } },
     async (req) =>
       inWorkspace(req.workspaceId, (tx) =>
-        editQuestion(tx, req.params.projectId, req.params.questionId, app.now(), req.body),
+        editQuestion(tx, req.params.projectId, req.params.questionId, app.now(), req.body, req.user!.id),
       ),
   );
 }

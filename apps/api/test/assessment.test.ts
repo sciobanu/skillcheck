@@ -69,6 +69,8 @@ describe("assessment upload and question edit", () => {
     expect(body.assessment).toEqual(support);
     expect(body.fileName).toBe("support.json");
     expect(body.uploadedAt).toBe(t.clock.now);
+    expect(body.uploadedBy).toBe("Ana");
+    expect((await call("GET", `/api/projects/${id}`, cookie)).json().uploadedBy).toBe("Ana");
     const list = (await call("GET", "/api/projects", cookie)).json();
     expect(list[0].assessment.title).toBe(support.title);
   });

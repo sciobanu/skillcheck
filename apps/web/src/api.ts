@@ -215,6 +215,8 @@ export type ProjectDetail = {
   createdAt: number;
   fileName: string | null;
   uploadedAt: number | null;
+  /** The name of the member who uploaded (or last edited) the file; null for files from before it was recorded. */
+  uploadedBy: string | null;
   assessment: AssessmentFile | null;
 };
 export type TemplateSummary = { id: string; description: string } & AssessmentSummary;

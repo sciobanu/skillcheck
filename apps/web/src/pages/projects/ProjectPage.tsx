@@ -166,7 +166,7 @@ export function ProjectPage() {
           <ProjectCandidates projectId={p.id} projectName={p.name} canInvite={p.status === "active" && !!file} />
         ) : (
           <>
-            {!archived && <AssessmentGuide />}
+            {!archived && <AssessmentGuide project={p} />}
             {file && <AssessmentView project={file} onEdit={archived ? undefined : setQuestion} />}
             {!archived && (
               <UploadZone

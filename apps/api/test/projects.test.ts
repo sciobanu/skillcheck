@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { projects } from "../src/db/schema.js";
+import { projects, users } from "../src/db/schema.js";
 import { testApp } from "./helpers/app.js";
 
 type T = Awaited<ReturnType<typeof testApp>>;
@@ -70,6 +70,7 @@ describe("projects", () => {
       createdAt: t.clock.now,
       fileName: null,
       uploadedAt: null,
+      uploadedBy: null,
       assessment: null,
       linkDays: 14,
     });
@@ -118,9 +119,10 @@ describe("projects", () => {
     const { cookie } = await signup("p4@example.com");
     const p = (await create(cookie, { name: "Original", description: "D", welcome: "W" })).json();
     const uploadedAt = new Date(t.clock.now - 5000);
+    const [ana] = await t.adminDb.select({ id: users.id }).from(users).where(eq(users.email, "p4@example.com"));
     await t.adminDb
       .update(projects)
-      .set({ assessment: example, fileName: "example.json", uploadedAt, status: "archived", archived: true })
+      .set({ assessment: example, fileName: "example.json", uploadedAt, uploadedBy: ana!.id, status: "archived", archived: true })
       .where(eq(projects.id, p.id));
     t.clock.now += 1000;
 
@@ -135,6 +137,7 @@ describe("projects", () => {
       status: "ready",
       fileName: "example.json",
       uploadedAt: uploadedAt.getTime(),
+      uploadedBy: "Ana",
       createdAt: t.clock.now,
     });
     expect(copy.assessment).toEqual(example);

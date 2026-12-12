@@ -288,6 +288,7 @@ export function UploadZone({
         />
       )}
       <div
+        id="upload-assessment"
         className={`drop${over ? " over" : ""}`}
         onDragOver={(e) => {
           e.preventDefault();

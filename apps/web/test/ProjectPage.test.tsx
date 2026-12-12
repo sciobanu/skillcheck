@@ -68,6 +68,7 @@ const detail = (over: Partial<ProjectDetail> = {}): ProjectDetail => ({
   createdAt: 1,
   fileName: "java.json",
   uploadedAt: Date.UTC(2026, 11, 9, 10, 0),
+  uploadedBy: "Fay Owner",
   assessment: assessment as ProjectDetail["assessment"],
   ...over,
 });
@@ -513,6 +514,38 @@ it("member sees Duplicate only", async () => {
   await userEvent.click(await screen.findByRole("button", { name: OPEN }));
   expect(menuNames()).toEqual(["Duplicate"]);
   expect(screen.queryByRole("button", { name: "Resume" })).toBeNull();
+});
+
+it("the AI guide has three steps, no Copy, the ChatGPT tip, and shows who uploaded the file and when", async () => {
+  setup(detail());
+  await userEvent.click(await screen.findByRole("button", { name: /Create your assessment with AI/ }));
+  const guide = document.getElementById("aiguide")!;
+  expect([...guide.querySelectorAll(".ag-step > b")].map((b) => b.textContent)).toEqual([
+    "Download the prompt",
+    "Drop it into your AI chat",
+    "Upload the file it makes",
+  ]);
+  expect(within(guide).getByRole("button", { name: "Download" })).toBeVisible();
+  expect(within(guide).getByRole("button", { name: "View" })).toBeVisible();
+  expect(within(guide).queryByRole("button", { name: "Copy" })).toBeNull();
+  expect(within(within(guide).getByRole("list", { name: "For example" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual([
+    "ChatGPT",
+    "Claude",
+    "Gemini",
+  ]);
+  expect(guide).toHaveTextContent("Tip: ChatGPT handles charts and drawings best in the chat.");
+  // Step 3 and the assessment card: the uploader and the time, without seconds.
+  const line = /^Uploaded by Fay Owner at \D*\d{1,2}\D+2026\D+\d{1,2}:\d{2}( [AP]M)?$/;
+  expect(within(guide).getByText("java.json")).toBeVisible();
+  expect(within(guide).getByText(line)).toBeVisible();
+  expect(screen.getAllByText(line)).toHaveLength(2);
+});
+
+it("files from before the uploader was recorded show only when they were uploaded", async () => {
+  setup(detail({ uploadedBy: null }));
+  await screen.findByRole("heading", { name: "Java basics" });
+  expect(screen.getByText(/^Uploaded at .*2026/)).toBeVisible();
+  expect(screen.queryByText(/Uploaded by/)).toBeNull();
 });
 
 it("the edit dialog no longer holds archive, delete or duplicate", async () => {

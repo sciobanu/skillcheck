@@ -193,6 +193,8 @@ export const projects = pgTable(
     assessment: jsonb("assessment"),
     fileName: text("file_name"),
     uploadedAt: timestamp("uploaded_at", { withTimezone: true }),
+    /** Who uploaded (or last edited) the assessment file; emptied if that user's row is ever removed. */
+    uploadedBy: uuid("uploaded_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     /** draft, ready, active, suspended, archived or deleted; see projects/states.ts. */
     status: text("status").notNull().default("draft"),

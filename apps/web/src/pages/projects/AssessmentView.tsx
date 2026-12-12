@@ -6,10 +6,12 @@ import { Figure } from "../../ui/Figure";
 
 type WithFile = ProjectDetail & { assessment: NonNullable<ProjectDetail["assessment"]> };
 
-const when = (t: number | null) =>
-  t === null
-    ? "—"
-    : new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const when = (t: number) =>
+  new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+/** "Uploaded by Ana at 12 Dec 2026, 09:41" (no seconds); without the name for files from before it was recorded. */
+export const uploadedLine = (p: Pick<ProjectDetail, "uploadedAt" | "uploadedBy">): string =>
+  p.uploadedAt === null ? "" : p.uploadedBy ? `Uploaded by ${p.uploadedBy} at ${when(p.uploadedAt)}` : `Uploaded at ${when(p.uploadedAt)}`;
 
 function thresholds(file: WithFile["assessment"]): string[] {
   const h = file.hrOnly;
@@ -52,7 +54,13 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit?
             {summary.pooled && <span className="muted">from {summary.fileQuestionCount} in the file</span>}
           </div>
           <div><small>Points per candidate</small><b>{summary.points}</b></div>
-          <div><small>File</small><b>{project.fileName ?? "—"}</b><span className="muted">{when(project.uploadedAt)}</span></div>
+          <div>
+            <small>File</small>
+            <b>{project.fileName ?? "—"}</b>
+            {project.uploadedAt !== null && (
+              <span className="muted uploaded-by"><Icon name="person" size={15} />{uploadedLine(project)}</span>
+            )}
+          </div>
         </div>
         <table className="dt stack">
           <thead>

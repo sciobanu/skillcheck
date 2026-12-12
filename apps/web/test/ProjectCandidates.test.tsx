@@ -33,6 +33,7 @@ const project = (over: Partial<ProjectDetail> = {}): ProjectDetail =>
     createdAt: 1,
     fileName: "java.json",
     uploadedAt: 1,
+    uploadedBy: null,
     assessment: {
       title: "Java basics",
       description: "",

@@ -59,6 +59,7 @@ const detail = (id: string, name: string): ProjectDetail => ({
   createdAt: 1,
   fileName: null,
   uploadedAt: null,
+  uploadedBy: null,
   assessment: null,
 });
 

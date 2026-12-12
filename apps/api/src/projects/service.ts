@@ -9,7 +9,7 @@ import {
 import { and, count, desc, eq } from "drizzle-orm";
 import { onResume } from "../candidates/invitations.js";
 import type { Tx } from "../db/client.js";
-import { invitations, memberships, projects } from "../db/schema.js";
+import { invitations, memberships, projects, users } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 import { NOT_ADMIN, roleOf } from "../http/session.js";
 import { markMilestone } from "../usage/milestones.js";
@@ -43,6 +43,8 @@ export type ProjectDetail = {
   createdAt: number;
   fileName: string | null;
   uploadedAt: number | null;
+  /** The name of the member who uploaded (or last edited) the file. */
+  uploadedBy: string | null;
   assessment: AssessmentFile | null;
   linkDays: number;
 };
@@ -64,7 +66,7 @@ const archivedFor = (status: ProjectStatus) => status === "suspended" || status 
 const withFile = (row: Row, now: number) =>
   row.status === "draft" ? { status: "ready", statusChangedAt: new Date(now) } : {};
 
-export function toDetail(row: Row): ProjectDetail {
+export function toDetail(row: Row, uploadedBy: string | null = null): ProjectDetail {
   return {
     id: row.id,
     name: row.name,
@@ -77,9 +79,17 @@ export function toDetail(row: Row): ProjectDetail {
     createdAt: row.createdAt.getTime(),
     fileName: row.fileName,
     uploadedAt: ms(row.uploadedAt),
+    uploadedBy,
     assessment: (row.assessment as AssessmentFile | null) ?? null,
     linkDays: row.linkDays,
   };
+}
+
+/** The project as the API returns it, with the uploader's name (a deleted user shows as "Deleted user"). */
+async function detail(tx: Tx, row: Row): Promise<ProjectDetail> {
+  if (!row.uploadedBy) return toDetail(row);
+  const [user] = await tx.select({ name: users.name }).from(users).where(eq(users.id, row.uploadedBy));
+  return toDetail(row, user?.name ?? null);
 }
 
 function toSummary(row: Row, candidateCount: number): ProjectSummary {
@@ -119,7 +129,7 @@ async function findEditable(tx: Tx, id: string, lock = false): Promise<Row> {
 }
 
 export async function getProject(tx: Tx, id: string): Promise<ProjectDetail> {
-  return toDetail(await findRow(tx, id));
+  return detail(tx, await findRow(tx, id));
 }
 
 /** Every project of the workspace, deleted ones included (the list offers their restore). */
@@ -138,6 +148,7 @@ export async function createProject(
   workspaceId: string,
   now: number,
   input: { name: string; description?: string; welcome?: string; file?: { assessment: AssessmentFile; fileName: string } },
+  userId: string,
 ): Promise<ProjectDetail> {
   const [row] = await tx
     .insert(projects)
@@ -149,10 +160,10 @@ export async function createProject(
       createdAt: new Date(now),
       status: input.file ? "ready" : "draft",
       statusChangedAt: new Date(now),
-      ...(input.file && { assessment: input.file.assessment, fileName: input.file.fileName, uploadedAt: new Date(now) }),
+      ...(input.file && { assessment: input.file.assessment, fileName: input.file.fileName, uploadedAt: new Date(now), uploadedBy: userId }),
     })
     .returning();
-  return toDetail(row!);
+  return detail(tx, row!);
 }
 
 export async function createFromTemplate(
@@ -160,13 +171,14 @@ export async function createFromTemplate(
   workspaceId: string,
   now: number,
   templateId: string,
+  userId: string,
 ): Promise<ProjectDetail> {
   const template = TEMPLATES.find((t) => t.id === templateId);
   if (!template) throw new HttpError(404, "Template not found.");
   const project = await createProject(tx, workspaceId, now, {
     name: Array.from(template.file.title).slice(0, MAX_NAME).join("").trimEnd(),
     file: { assessment: structuredClone(template.file), fileName: `${template.id}.json` },
-  });
+  }, userId);
   await markMilestone(tx, workspaceId, "first_assessment", now);
   return project;
 }
@@ -179,9 +191,9 @@ export async function updateProject(
   // Locked, so an edit can't land after a concurrent archive.
   const current = await findEditable(tx, id, true);
   const set = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-  if (Object.keys(set).length === 0) return toDetail(current);
+  if (Object.keys(set).length === 0) return detail(tx, current);
   const [row] = await tx.update(projects).set(set).where(eq(projects.id, id)).returning();
-  return toDetail(row!);
+  return detail(tx, row!);
 }
 
 export async function duplicateProject(tx: Tx, id: string, now: number): Promise<ProjectDetail> {
@@ -207,10 +219,11 @@ export async function duplicateProject(tx: Tx, id: string, now: number): Promise
       assessment: src.assessment,
       fileName: src.fileName,
       uploadedAt: src.uploadedAt,
+      uploadedBy: src.uploadedBy,
       createdAt: new Date(now),
     })
     .returning();
-  return toDetail(row!);
+  return detail(tx, row!);
 }
 
 /**
@@ -259,7 +272,7 @@ export async function changeStatus(
     })
     .where(eq(projects.id, id))
     .returning();
-  return toDetail(row!);
+  return detail(tx, row!);
 }
 
 export type QuestionEdit = {
@@ -280,17 +293,18 @@ export async function uploadAssessment(
   now: number,
   fileName: string,
   assessment: unknown,
+  userId: string,
 ): Promise<ProjectDetail> {
   const current = await findEditable(tx, id, true);
   const result = validateAssessment(assessment);
   if (!result.ok) throw unusable(result.errors);
   const [row] = await tx
     .update(projects)
-    .set({ assessment: result.file, fileName, uploadedAt: new Date(now), ...withFile(current, now) })
+    .set({ assessment: result.file, fileName, uploadedAt: new Date(now), uploadedBy: userId, ...withFile(current, now) })
     .where(eq(projects.id, id))
     .returning();
   await markMilestone(tx, current.workspaceId, "first_assessment", now);
-  return toDetail(row!);
+  return detail(tx, row!);
 }
 
 export async function editQuestion(
@@ -299,6 +313,7 @@ export async function editQuestion(
   questionId: string,
   now: number,
   edit: QuestionEdit,
+  userId: string,
 ): Promise<ProjectDetail> {
   const current = await findEditable(tx, id, true);
   if (!current.assessment) throw new HttpError(409, "Upload the assessment first.");
@@ -325,8 +340,8 @@ export async function editQuestion(
   if (!result.ok) throw unusable(result.errors);
   const [row] = await tx
     .update(projects)
-    .set({ assessment: result.file, uploadedAt: new Date(now), ...withFile(current, now) })
+    .set({ assessment: result.file, uploadedAt: new Date(now), uploadedBy: userId, ...withFile(current, now) })
     .where(eq(projects.id, id))
     .returning();
-  return toDetail(row!);
+  return detail(tx, row!);
 }

@@ -44,6 +44,7 @@ const detail = (): ProjectDetail => ({
   createdAt: 1,
   fileName: "java.json",
   uploadedAt: 1,
+  uploadedBy: null,
   assessment: assessment as ProjectDetail["assessment"],
 });
 
