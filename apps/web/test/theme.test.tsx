@@ -42,6 +42,19 @@ describe("Mantine theme", () => {
     expect(contrast((vars.dark as Record<string, string>)[key] ?? c[0], darkLightBg(c)), "dark").toBeGreaterThanOrEqual(4.5);
   });
 
+  // Input.css: the input is white (light) or dark.6 (dark); its error text and the text typed into an invalid input use
+  // --mantine-color-error, its placeholder --mantine-color-placeholder. Error text under a field sits on a card or the page.
+  const app = schemeVars(theme);
+  const fields = { light: ["var(--mantine-color-white)", "#f8f9fa"], dark: ["var(--mantine-color-dark-6)", "var(--mantine-color-dark-7)"] } as const;
+  it.each(["light", "dark"] as const)("error text reads on fields, cards and the page in %s", (scheme) => {
+    for (const bg of fields[scheme])
+      expect(contrast(resolveColor("var(--mantine-color-error)", app, scheme), resolveColor(bg, app, scheme)), bg).toBeGreaterThanOrEqual(4.5);
+  });
+  it.each(["light", "dark"] as const)("placeholder text reads on the input in %s", (scheme) => {
+    const input = resolveColor(fields[scheme][0], app, scheme);
+    expect(contrast(resolveColor("var(--mantine-color-placeholder)", app, scheme), input)).toBeGreaterThanOrEqual(4.5);
+  });
+
   // Filled primary parts (Button, ActionIcon, Badge, ThemeIcon) and the white button's text, for pale, mid and dark
   // company colours, in the theme BrandScope builds.
   describe.each(["#ffd43b", "#4430f4", "#1a1b1e"])("brand %s", (brand) => {

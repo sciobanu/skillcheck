@@ -124,6 +124,11 @@ export const cssVariablesResolver: CSSVariablesResolver = (t) => {
     // Outline text in light is the primary shade, under 4.5 on the page for most colours (dark uses shade 0, which reads).
     light[`--mantine-color-${name}-outline`] = readableOn(c[shade.light]!, "#f8f9fa", "#000000");
   }
+  // Error text (under a field, typed into an invalid one) and placeholders: 4.5:1 on the input, a card and the page.
+  light["--mantine-color-error"] = "var(--mantine-color-red-9)";
+  dark["--mantine-color-error"] = "var(--mantine-color-red-4)";
+  light["--mantine-color-placeholder"] = readableOn(t.colors.gray[6]!, "#ffffff", "#000000");
+  dark["--mantine-color-placeholder"] = readableOn(t.colors.dark[2]!, t.colors.dark[6]!, "#ffffff");
   // Text on the filled primary colour of each scheme.
   const primary = t.colors[t.primaryColor]!;
   light["--mantine-primary-color-contrast"] = onFilled(primary[getPrimaryShade(t, "light")]!);
