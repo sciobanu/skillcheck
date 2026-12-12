@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Anchor, Button, Text } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getMe, signIn } from "../api";
@@ -31,11 +32,11 @@ export function SignIn() {
         <FormError message={m.error?.message} />
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <Field label="Password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button className="btn filled wide" type="submit" disabled={m.isPending}>Sign in</button>
+        <Button type="submit" fullWidth size="md" radius="xl" loading={m.isPending}>Sign in</Button>
       </form>
-      <p className="small" style={{ marginTop: 16 }}>
-        <Link to="/reset">Forgot your password?</Link> · <Link to="/signup">Create an account</Link>
-      </p>
+      <Text size="sm" mt="md">
+        <Anchor component={Link} to="/reset" fw={600}>Forgot your password?</Anchor> · <Anchor component={Link} to="/signup" fw={600}>Create an account</Anchor>
+      </Text>
     </AuthCard>
   );
 }

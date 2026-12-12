@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Alert, Anchor, Button, Checkbox, Text } from "@mantine/core";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { getCompanyInvitePreview, getReferrer, signUp } from "../api";
+import { Icon } from "../ui/Icon";
 import { AuthCard, Field, FormError, NewPassword } from "./AuthCard";
 
 export function SignUp() {
@@ -57,17 +59,19 @@ export function SignUp() {
       intro={invited ? "You're invited to create your company's organization on Vettora." : "Set up an organization for your hiring team."}
     >
       {invited && (
-        <p className="invite-note">
+        <Alert color="blue" variant="light" role="status" mb="md" icon={<Icon name="info" size={18} />}>
           Sign up with <b>{invited.email}</b> and your email is confirmed right away.
-        </p>
+        </Alert>
       )}
       {referrer && !invited && (
-        <p className="invite-note">
+        <Alert color="blue" variant="light" role="status" mb="md" icon={<Icon name="info" size={18} />}>
           Invited by <b>{referrer.companyName}</b>: when your first candidate submits a test, you both get 10 extra candidates.
-        </p>
+        </Alert>
       )}
       {preview.isError && (
-        <p className="alert" role="alert">This invitation has expired or was already used. You can still create an account.</p>
+        <Alert color="red" variant="light" role="alert" mb="md" icon={<Icon name="error" size={18} />}>
+          This invitation has expired or was already used. You can still create an account.
+        </Alert>
       )}
       <form onSubmit={submit}>
         <FormError message={m.error?.message} />
@@ -75,21 +79,25 @@ export function SignUp() {
         <Field label="Your name" autoComplete="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <NewPassword value={password} onChange={setPassword} />
-        <label className="consent small" style={{ margin: "12px 0 16px" }}>
-          <input type="checkbox" required />
-          <span>
-            I accept the{" "}
-            <a href="/legal/dpa" target="_blank" rel="noopener">
-              data-processing agreement
-            </a>{" "}
-            on behalf of my company.
-          </span>
-        </label>
-        <button className="btn filled wide" type="submit" disabled={m.isPending}>Create account</button>
+        <Checkbox
+          required
+          size="sm"
+          mb="md"
+          label={
+            <>
+              I accept the{" "}
+              <Anchor href="/legal/dpa" target="_blank" rel="noopener" inherit>
+                data-processing agreement
+              </Anchor>{" "}
+              on behalf of my company.
+            </>
+          }
+        />
+        <Button type="submit" fullWidth size="md" radius="xl" loading={m.isPending}>Create account</Button>
       </form>
-      <p className="small" style={{ marginTop: 16 }}>
-        Already have an account? <Link to="/signin">Sign in</Link>
-      </p>
+      <Text size="sm" ta="center" mt="md">
+        Already have an account? <Anchor component={Link} to="/signin" fw={600}>Sign in</Anchor>
+      </Text>
     </AuthCard>
   );
 }

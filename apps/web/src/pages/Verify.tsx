@@ -1,6 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Alert, Button, Text } from "@mantine/core";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { ApiError, verifyEmail } from "../api";
+import { Icon } from "../ui/Icon";
 import { AuthCard } from "./AuthCard";
 
 export function Verify() {
@@ -23,21 +25,21 @@ export function Verify() {
   return (
     <AuthCard title="Verify your email">
       {!token ? (
-        <p className="alert" role="alert">This verification link is incomplete.</p>
+        <Alert color="red" variant="light" role="alert" icon={<Icon name="error" size={18} />}>This verification link is incomplete.</Alert>
       ) : q.isError && q.error instanceof ApiError && q.error.status === 401 ? (
         <>
-          <p role="status">Sign in to the account you created to confirm your email address.</p>
-          <Link className="btn filled" to={`/signin?next=${encodeURIComponent(here.pathname + here.search)}`}>Sign in</Link>
+          <Text role="status" mb="md">Sign in to the account you created to confirm your email address.</Text>
+          <Button component={Link} radius="xl" to={`/signin?next=${encodeURIComponent(here.pathname + here.search)}`}>Sign in</Button>
         </>
       ) : q.isError ? (
-        <p className="alert" role="alert">{q.error.message}</p>
+        <Alert color="red" variant="light" role="alert" icon={<Icon name="error" size={18} />}>{q.error.message}</Alert>
       ) : q.isSuccess ? (
         <>
-          <p role="status">Your email is verified.</p>
-          <Link className="btn filled" to="/app">Continue</Link>
+          <Text role="status" mb="md">Your email is verified.</Text>
+          <Button component={Link} radius="xl" to="/app">Continue</Button>
         </>
       ) : (
-        <p role="status">Verifying…</p>
+        <Text role="status">Verifying…</Text>
       )}
     </AuthCard>
   );

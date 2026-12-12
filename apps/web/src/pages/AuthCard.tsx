@@ -1,20 +1,18 @@
-import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
-import { PoweredBy } from "../ui/PoweredBy";
+import { Alert, Badge, Box, List, Paper, Text, TextInput, ThemeIcon, Title, type TextInputProps } from "@mantine/core";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Icon } from "../ui/Icon";
 import { AI_TITLE, CONSENT_TITLE, HERO_FINE, HERO_HEADLINE, HERO_HEADLINE_GRADIENT, HERO_LEAD, HERO_PILL, KEEPS_TIME_TITLE, SAVED_TITLE } from "../brand/copy";
+import "./auth.css";
 
 const CHECKS = [AI_TITLE, KEEPS_TIME_TITLE, SAVED_TITLE, CONSENT_TITLE];
 
 /**
- * Two-panel auth layout: the brand panel on the left, the form card on the right. Below 900 px the panel shrinks
- * to a slim header with the mark. `brand={false}` keeps the plain centred card (candidate-facing pages): its header
- * is the company's logo and name (nothing until the company is known), and Vettora shows only in the footer.
+ * Two-panel auth layout: the dark brand panel on the left, the Vettora mark above the form card on the right.
+ * Below 900 px the panel is hidden and the mark becomes a slim dark header.
  */
 export function AuthCard({
   title,
   intro,
-  brand = true,
-  company,
-  logoUrl,
   badge,
   children,
 }: {
@@ -22,77 +20,65 @@ export function AuthCard({
   /** Shown above the title, e.g. an icon tile. */
   badge?: ReactNode;
   intro?: string;
-  brand?: boolean;
-  /** The company a candidate page belongs to (with `brand={false}` only). */
-  company?: string;
-  logoUrl?: string | null;
   children: ReactNode;
 }) {
-  const card = (
-    <div className="lcard">
-      {!brand && company && (
-        <div className="brandmark">
-          {logoUrl && <img src={logoUrl} alt="" />}
-          <span>{company}</span>
-        </div>
-      )}
-      {badge}
-      <h1>{title}</h1>
-      {intro && <p className="muted">{intro}</p>}
-      {children}
-    </div>
-  );
-  if (!brand)
-    return (
-      <main className="login">
-        {card}
-        <PoweredBy />
-      </main>
-    );
   return (
-    <div className="auth2">
-      <aside className="auth2-brand">
-        <div className="auth2-glow" aria-hidden="true" />
-        <div className="auth2-mark">
+    <div className="auth">
+      <aside className="auth-brand">
+        <div className="auth-glow" aria-hidden="true" />
+        <div className="auth-copy">
+          <Badge className="auth-pill" variant="outline" radius="xl" size="lg" leftSection={<span className="auth-dot" aria-hidden="true" />}>
+            {HERO_PILL}
+          </Badge>
+          <Title order={2} className="auth-headline">
+            {HERO_HEADLINE} <span>{HERO_HEADLINE_GRADIENT}</span>
+          </Title>
+          <Text size="lg" className="auth-lead">
+            {HERO_LEAD}
+          </Text>
+          <List
+            spacing="sm"
+            center
+            c="inherit"
+            icon={
+              <ThemeIcon size={24} radius="xl" variant="gradient" gradient={{ from: "#7a35f0", to: "#087cfa", deg: 135 }}>
+                <Icon name="check" size={14} />
+              </ThemeIcon>
+            }
+          >
+            {CHECKS.map((c) => (
+              <List.Item key={c}>{c}</List.Item>
+            ))}
+          </List>
+        </div>
+        <Text size="sm" className="auth-fine">
+          {HERO_FINE}
+        </Text>
+      </aside>
+      <main className="auth-main">
+        <div className="auth-mark">
           <img src="/brand/vettora-icon.svg" alt="Vettora" />
           <span>Vettora</span>
         </div>
-        <div className="auth2-copy">
-          <p className="auth2-pill">
-            <span aria-hidden="true" />
-            {HERO_PILL}
-          </p>
-          <p className="auth2-headline">
-            {HERO_HEADLINE} <span>{HERO_HEADLINE_GRADIENT}</span>
-          </p>
-          <p className="auth2-lead">{HERO_LEAD}</p>
-          <ul className="auth2-checks">
-            {CHECKS.map((c) => (
-              <li key={c}>
-                <span aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </span>
-                {c}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <p className="auth2-fine">{HERO_FINE}</p>
-      </aside>
-      <main className="auth2-main">{card}</main>
+        <Paper className="auth-card" withBorder radius="lg" shadow="xs" p={32}>
+          {badge}
+          <Title order={1} fz={28}>
+            {title}
+          </Title>
+          {intro && (
+            <Text c="dimmed" mt={6}>
+              {intro}
+            </Text>
+          )}
+          <Box mt={24}>{children}</Box>
+        </Paper>
+      </main>
     </div>
   );
 }
 
-export function Field({ label, ...input }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <label className="tf">
-      <span>{label}</span>
-      <input {...input} />
-    </label>
-  );
+export function Field({ label, ...input }: { label: string } & Omit<TextInputProps, "label"> & { type?: string; maxLength?: number; autoComplete?: string }) {
+  return <TextInput mb="md" withAsterisk={false} {...input} label={label} variant={input.readOnly ? "filled" : "default"} />;
 }
 
 export const PASSWORDS_DIFFER = "The passwords don't match.";
@@ -120,27 +106,44 @@ export function NewPassword({
   const shown = differ && again !== "";
   return (
     <>
-      <div className="tf">
-        <label htmlFor={`${id}-pw`}>{label}</label>
-        <input id={`${id}-pw`} type="password" autoComplete="new-password" required minLength={10} maxLength={200} aria-describedby={`${id}-hint`} value={value} onChange={(e) => onChange(e.target.value)} />
-        <small id={`${id}-hint`} className="tf-hint">{hint}</small>
-      </div>
-      <div className="tf">
-        <label htmlFor={`${id}-again`}>Repeat {label.toLowerCase()}</label>
-        <input id={`${id}-again`} ref={repeat} type="password" autoComplete="new-password" required maxLength={200} aria-invalid={shown} aria-describedby={`${id}-again-hint`} value={again} onChange={(e) => setAgain(e.target.value)} />
-        <small id={`${id}-again-hint`} className={shown ? "tf-hint tf-error" : "tf-hint"} role={shown ? "alert" : undefined}>
-          {shown ? PASSWORDS_DIFFER : "Type it again so a typo doesn't lock you out."}
-        </small>
-      </div>
+      <TextInput
+        id={`${id}-pw`}
+        type="password"
+        label={label}
+        description={hint}
+        autoComplete="new-password"
+        required
+        withAsterisk={false}
+        minLength={10}
+        maxLength={200}
+        mb="md"
+        value={value}
+        onChange={(e) => onChange(e.currentTarget.value)}
+      />
+      <TextInput
+        id={`${id}-again`}
+        ref={repeat}
+        type="password"
+        label={`Repeat ${label.toLowerCase()}`}
+        description={shown ? undefined : "Type it again so a typo doesn't lock you out."}
+        error={shown ? <span role="alert">{PASSWORDS_DIFFER}</span> : undefined}
+        autoComplete="new-password"
+        required
+        withAsterisk={false}
+        maxLength={200}
+        mb="md"
+        value={again}
+        onChange={(e) => setAgain(e.currentTarget.value)}
+      />
     </>
   );
 }
 
 export function FormError({ message }: { message?: string | undefined }) {
   return message ? (
-    <p className="alert" role="alert">
+    <Alert color="red" variant="light" role="alert" mb="md" icon={<Icon name="error" size={18} />}>
       {message}
-    </p>
+    </Alert>
   ) : null;
 }
 

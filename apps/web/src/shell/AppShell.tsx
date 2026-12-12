@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Alert, AppShell as AppShellFrame, Box, Button, Center, Container, Group, Image, Loader, Paper, Text, Title, UnstyledButton, VisuallyHidden } from "@mantine/core";
+import { Alert, Anchor, AppShell as AppShellFrame, Box, Button, Center, Container, Divider, Group, Image, Loader, Paper, Stack, Text, ThemeIcon, Title, UnstyledButton, VisuallyHidden } from "@mantine/core";
 import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { acceptDpa, ApiError, eraseCandidateInBlocked, resendVerification, signOut, switchWorkspace, TWO_FACTOR_EVENT, type TwoFactorEventDetail } from "../api";
@@ -50,42 +50,47 @@ function ConfirmEmail({ email, onSignOut, signingOut }: { email: string; onSignO
     <AuthCard
       title="Check your inbox"
       badge={
-        <span className="confirm-badge" aria-hidden="true">
+        <ThemeIcon size={56} radius="lg" mb={20} variant="gradient" gradient={{ from: "#7a35f0", to: "#087cfa", deg: 135 }} aria-hidden="true">
           <Icon name="mail" size={28} />
-        </span>
+        </ThemeIcon>
       }
     >
-      <div className="confirm">
-        <div className="confirm-text">
-          <p>We sent a confirmation link to</p>
-          <p className="confirm-email">{email}</p>
-          <p>Go to your inbox and click the confirmation link to start using Vettora. The link works for 48 hours.</p>
-        </div>
+      <Stack gap="lg">
+        <Stack gap="xs">
+          <Text c="dimmed">We sent a confirmation link to</Text>
+          <Text fw={600} style={{ overflowWrap: "anywhere" }}>{email}</Text>
+          <Text c="dimmed">Go to your inbox and click the confirmation link to start using Vettora. The link works for 48 hours.</Text>
+        </Stack>
         {note && (
-          <p className={`confirm-note ${note.tone}`} role={note.tone === "warn" ? "alert" : "status"}>
-            <Icon name={note.tone === "ok" ? "check" : note.tone === "info" ? "info" : "error"} size={18} />
-            <span>{note.text}</span>
-          </p>
+          <Alert
+            color={note.tone === "ok" ? "green" : note.tone === "info" ? "blue" : "yellow"}
+            variant="light"
+            role={note.tone === "warn" ? "alert" : "status"}
+            icon={<Icon name={note.tone === "ok" ? "check" : note.tone === "info" ? "info" : "error"} size={18} />}
+          >
+            {note.text}
+          </Alert>
         )}
-        <div className="confirm-actions">
-          <button className="btn filled wide" type="button" disabled={check.isPending} onClick={() => check.mutate()}>
+        <Stack gap="sm">
+          <Button fullWidth size="md" radius="xl" loading={check.isPending} onClick={() => check.mutate()}>
             I've confirmed my email
-          </button>
-          <button className="btn outlined wide" type="button" disabled={resend.isPending || wait > 0} onClick={() => resend.mutate()}>
+          </Button>
+          <Button variant="default" fullWidth size="md" radius="xl" loading={resend.isPending} disabled={wait > 0} onClick={() => resend.mutate()}>
             {wait > 0 ? `Send a new link (${clock})` : "Send a new link"}
-          </button>
-        </div>
-        <div className="confirm-help">
-          <p>Nothing arrived? Look in your spam or promotions folder. The email comes from Vettora.</p>
-          <p>
+          </Button>
+        </Stack>
+        <Divider />
+        <Stack gap="xs">
+          <Text size="xs" c="dimmed">Nothing arrived? Look in your spam or promotions folder. The email comes from Vettora.</Text>
+          <Text size="xs" c="dimmed">
             Wrong address?{" "}
-            <button className="linkish" type="button" disabled={signingOut} onClick={onSignOut}>
+            <Anchor component="button" type="button" size="xs" fw={600} disabled={signingOut} onClick={onSignOut}>
               Sign out
-            </button>{" "}
+            </Anchor>{" "}
             and sign up again with the right one.
-          </p>
-        </div>
-      </div>
+          </Text>
+        </Stack>
+      </Stack>
     </AuthCard>
   );
 }

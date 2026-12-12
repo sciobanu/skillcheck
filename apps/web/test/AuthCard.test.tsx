@@ -14,12 +14,3 @@ it("renders the Vettora mark and the brand panel copy beside the form", () => {
   expect(screen.getByText("for the people you hire.")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Sign in" })).toBeInTheDocument();
 });
-
-it("keeps the plain card without the brand panel when brand is off", () => {
-  renderWithTheme(
-    <AuthCard title="Assessment" brand={false}>
-      <p>form</p>
-    </AuthCard>,
-  );
-  expect(screen.queryByText("for the people you hire.")).toBeNull();
-});

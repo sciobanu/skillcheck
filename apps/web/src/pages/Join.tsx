@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Button, Center, Loader, Text, VisuallyHidden } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { acceptInvite, ApiError, getJoinPreview } from "../api";
@@ -55,48 +56,51 @@ export function Join() {
 
   const p = preview.data;
   const invited = p && (
-    <p>
+    <Text mb="sm">
       {p.inviter ? `${p.inviter} invited you` : "You are invited"} to join <b>{p.organization}</b> as {p.role === "admin" ? "an admin" : "a member"}.
-    </p>
+    </Text>
   );
   const signIn = (
-    <Link className="btn filled" to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`}>Sign in</Link>
+    <Button component={Link} radius="xl" to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`}>Sign in</Button>
   );
 
   return (
     <AuthCard title="Join your team">
       {!token ? (
-        <p className="alert" role="alert">This invitation link is incomplete.</p>
+        <FormError message="This invitation link is incomplete." />
       ) : preview.error ? (
         <>
-          <p className="alert" role="alert">{preview.error.message}</p>
+          <FormError message={preview.error.message} />
           {preview.error instanceof ApiError && preview.error.status === 410 && signIn}
         </>
       ) : !p ? (
-        <p role="status">Loading…</p>
+        <Center mih={120} role="status">
+          <Loader />
+          <VisuallyHidden>Loading…</VisuallyHidden>
+        </Center>
       ) : needsAccount ? (
         <form onSubmit={submit}>
           {invited}
-          <p className="muted">Create your account to accept the invitation.</p>
+          <Text c="dimmed" mb="md">Create your account to accept the invitation.</Text>
           <FormError message={create.error?.message} />
           <Field label="Email" type="email" readOnly value={p.email} />
           <Field label="Your name" autoComplete="name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
           <NewPassword hint="At least 10 characters. We'll email a link to confirm your address." value={password} onChange={setPassword} />
-          <button className="btn filled wide" type="submit" disabled={create.isPending}>Join</button>
+          <Button type="submit" fullWidth size="md" radius="xl" loading={create.isPending}>Join</Button>
         </form>
       ) : needsSignIn ? (
         <>
           {invited}
           <Field label="Email" type="email" readOnly value={p.email} />
-          <p className="alert" role="alert">{err.message}</p>
+          <FormError message={err.message} />
           {signIn}
         </>
       ) : err ? (
-        <p className="alert" role="alert">{err.message}</p>
+        <FormError message={err.message} />
       ) : (
         <>
           {invited}
-          <p role="status">Joining…</p>
+          <Text role="status">Joining…</Text>
         </>
       )}
     </AuthCard>

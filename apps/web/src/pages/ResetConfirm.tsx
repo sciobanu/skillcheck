@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Alert, Anchor, Button } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { confirmPasswordReset } from "../api";
+import { Icon } from "../ui/Icon";
 import { AuthCard, FormError, NewPassword } from "./AuthCard";
 
 export function ResetConfirm() {
@@ -27,12 +29,14 @@ export function ResetConfirm() {
   return (
     <AuthCard title="Choose a new password">
       {!token ? (
-        <p className="alert" role="alert">This reset link is incomplete. <Link to="/reset">Request a new one</Link>.</p>
+        <Alert color="red" variant="light" role="alert" icon={<Icon name="error" size={18} />}>
+          This reset link is incomplete. <Anchor component={Link} to="/reset" fw={600} inherit>Request a new one</Anchor>.
+        </Alert>
       ) : (
         <form onSubmit={submit}>
           <FormError message={m.error?.message} />
           <NewPassword label="New password" value={password} onChange={setPassword} />
-          <button className="btn filled wide" type="submit" disabled={m.isPending}>Set password</button>
+          <Button type="submit" fullWidth size="md" radius="xl" loading={m.isPending}>Set password</Button>
         </form>
       )}
     </AuthCard>

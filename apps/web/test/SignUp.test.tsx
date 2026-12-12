@@ -98,7 +98,9 @@ function openInvite(preview: Response) {
 it("an invitation link fills in the company and email and is sent with the sign-up", async () => {
   const fetchMock = openInvite(json({ email: "jordan@brightwave.example", contactName: "Jordan", companyName: "Brightwave Retail" }));
   expect(await screen.findByRole("heading", { name: "Set up Brightwave Retail" })).toBeVisible();
-  expect(screen.getByText((_, el) => el?.className === "invite-note" && el.textContent === "Sign up with jordan@brightwave.example and your email is confirmed right away.")).toBeVisible();
+  // The address is bold inside the sentence, so the note is read by its role and full text.
+  expect(screen.getByRole("status")).toHaveTextContent("Sign up with jordan@brightwave.example and your email is confirmed right away.");
+  expect(screen.getByRole("status")).toBeVisible();
   expect(screen.getByLabelText("Company name")).toHaveValue("Brightwave Retail");
   expect(screen.getByLabelText("Email")).toHaveValue("jordan@brightwave.example");
   expect(fetchMock.mock.calls[0]![0]).toBe("/api/company-invite/preview?token=tok_123");

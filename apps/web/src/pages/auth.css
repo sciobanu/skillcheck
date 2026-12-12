@@ -1,0 +1,147 @@
+/* Two-panel auth pages: the dark brand panel (website hero) on the left, the form card on the right.
+   Below 900 px the panel is gone and the Vettora mark becomes a slim dark header above the card. */
+.auth {
+  min-height: 100vh;
+  display: flex;
+  background: var(--mantine-color-body);
+}
+
+.auth-brand {
+  flex: 1 1 55%;
+  min-width: 0;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: #121a33;
+  color: #f5f7ff;
+  padding: 48px 64px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+}
+
+.auth-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 45% at 18% 12%, rgb(145 57 245 / 0.42), transparent 70%),
+    radial-gradient(38% 40% at 90% 8%, rgb(0 220 233 / 0.22), transparent 70%),
+    radial-gradient(50% 45% at 30% 100%, rgb(8 124 250 / 0.3), transparent 70%);
+}
+
+.auth-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 520px;
+  margin: auto 0;
+}
+
+.auth-pill {
+  align-self: flex-start;
+  color: #f5f7ff;
+  border-color: rgb(245 247 255 / 0.16);
+  background: rgb(245 247 255 / 0.07);
+  text-transform: none;
+  font-weight: 500;
+}
+
+.auth-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #7a35f0, #087cfa);
+}
+
+.auth-headline {
+  color: #f5f7ff;
+  font-size: clamp(34px, 4vw, 46px);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.auth-headline span {
+  display: block;
+  padding-bottom: 0.06em;
+  background: linear-gradient(95deg, #c9adff, #86b4ff 52%, #5fe9f3);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.auth-lead,
+.auth-fine {
+  color: #b9c2e0;
+}
+
+.auth-main {
+  flex: 1 1 45%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+}
+
+.auth-mark {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 440px);
+  margin-bottom: 24px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mantine-color-text);
+}
+
+.auth-mark img {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.auth-card {
+  width: min(100%, 440px);
+}
+
+@media (max-width: 899px) {
+  .auth {
+    display: block;
+  }
+
+  .auth-brand {
+    display: none;
+  }
+
+  .auth-main {
+    display: block;
+    padding: 0 0 32px;
+  }
+
+  .auth-mark {
+    width: auto;
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    font-size: 20px;
+    color: #fff;
+    background:
+      radial-gradient(60% 140% at 10% 0%, rgb(145 57 245 / 0.42), transparent 70%),
+      #121a33;
+  }
+
+  .auth-mark img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .auth-card {
+    margin: 0 auto;
+    width: calc(100% - 32px);
+    max-width: 440px;
+  }
+}
