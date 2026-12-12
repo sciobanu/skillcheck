@@ -12,12 +12,14 @@ canvas "Vettora – new design system (Mantine)" (Claude Design).
 | # | Stage | What happens | Status |
 |---|---|---|---|
 | 1 | Design check + calendar designs | Six helpers compare every board with the current code and correct it; the calendar is fully drawn; the canvas is assembled, published and copied into the repo | **Done** – 68 boards (10 new state boards + calendar), published and in the repo |
-| 2 | Implementation plan | Fable rewrites the plan from the spec, the per-page notes and the owner's answers | **Running** |
-| 3 | Build on a new branch | Branch `r1-p31-mantine`; one helper builds each step, a reviewer checks it before the next | Waiting on 2 |
+| 2 | Implementation plan | Fable rewrites the plan from the spec, the per-page notes and the owner's answers | **Done** – 27 tasks (0–26) in `2026-12-12-mantine-migration.md` |
+| 3 | Build on a new branch | Branch `r1-p31-mantine`; one helper builds each step, a reviewer checks it before the next | **Running** |
 | 4 | Independent review | A fresh reviewer reads the whole branch; Fable confirms or rejects each finding; confirmed ones are fixed | Waiting on 3 |
 | 5 | Ship | Type check, all tests, end-to-end tests, build; leak scan; commit, push, deploy, health check | Waiting on 4 |
 
-## Build steps (stage 3, draft)
+## Build steps (stage 3)
+
+The authoritative task list is in `2026-12-12-mantine-migration.md` (Tasks 0–26); the table below was the draft.
 
 | Step | Scope | Main tests touched | Status |
 |---|---|---|---|
