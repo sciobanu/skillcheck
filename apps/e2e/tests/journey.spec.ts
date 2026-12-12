@@ -177,6 +177,10 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await expect(activity.getByText("Selected text · section A")).toBeVisible();
     await expect(activity.getByText("Copy, paste or select")).toBeVisible();
     await activity.screenshot({ path: "test-results/activity-select.png" });
+    // Colours written with light-dark() survive the production build (the chart card has its border and fill).
+    const chart = page.getByRole("figure", { name: /^Points by section/ });
+    expect(await chart.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("solid");
+    expect(await chart.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
     // The radio itself is hidden under its segment; a person clicks the label.
     await page.getByRole("radiogroup", { name: "Decision" }).locator("label", { hasText: "Advance" }).click();
     await expect(page.getByRole("radio", { name: "Advance" })).toBeChecked();
