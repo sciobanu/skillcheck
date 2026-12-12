@@ -1,3 +1,4 @@
+import { Alert, Box } from "@mantine/core";
 import { PoweredBy } from "../../ui/PoweredBy";
 import { Hero } from "./Hero";
 import { useStoredAnswers, type AttemptDriver } from "./useAttempt";
@@ -30,11 +31,11 @@ export function ThankYou({
         </p>
       </Hero>
       {late && (
-        <main className="page narrow">
-          <p className="banner" role="status">
+        <Box component="main" maw={760} mx="auto" px={16} pt={24}>
+          <Alert color="yellow" role="status">
             {late}
-          </p>
-        </main>
+          </Alert>
+        </Box>
       )}
       <PoweredBy />
     </>

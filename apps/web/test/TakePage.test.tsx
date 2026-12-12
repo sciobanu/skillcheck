@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
@@ -131,9 +131,9 @@ it("leaves out the extra-time and section-time rules when they do not apply", as
 it("the practice question gives feedback", async () => {
   open(json(available()));
   await screen.findByText("Practice: which of these is a day of the week?");
-  await userEvent.click(screen.getByLabelText("January"));
+  await userEvent.click(screen.getByRole("radio", { name: "January" }));
   expect(screen.getByRole("status")).toHaveTextContent("Not quite: the answer is Monday.");
-  await userEvent.click(screen.getByLabelText("Monday"));
+  await userEvent.click(screen.getByRole("radio", { name: "Monday" }));
   expect(screen.getByRole("status")).toHaveTextContent("Correct.");
 });
 
@@ -145,7 +145,7 @@ it("inputs and the consent box have labels", async () => {
     screen.getByLabelText("I have read the privacy notice and I agree to take this assessment under these conditions."),
   ).not.toBeChecked();
   await userEvent.click(screen.getByText("Read the privacy notice"));
-  expect(screen.getByText("We keep your answers.")).toBeVisible();
+  await waitFor(() => expect(screen.getByText("We keep your answers.")).toBeVisible());
 });
 
 it("begin needs the consent box", async () => {
@@ -253,42 +253,42 @@ it("the thank-you screen says when the time ran out", async () => {
 it("the intro shows the workspace logo and colour", async () => {
   open(json(available({ brandColor: "#2e7d32", logoUrl: "/api/logos/w1/0123456789abcdef" })));
   await screen.findByRole("heading", { name: "Backend screening" });
-  expect(document.querySelector(".hero .brandmark img")).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
+  expect(screen.getByTestId("company-mark").querySelector("img")).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
   expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette("#2e7d32").pr.join(",")})`);
 });
 
 it("an empty brand colour means the default brand", async () => {
   open(json(available({ brandColor: "" })));
   await screen.findByRole("heading", { name: "Backend screening" });
-  expect(document.querySelector(".hero .brandmark img")).toBeNull();
+  expect(screen.getByTestId("company-mark").querySelector("img")).toBeNull();
   expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette(DEFAULT_BRAND).pr.join(",")})`);
 });
 
 it("the link state pages show the company's logo and name, and Vettora only in the footer", async () => {
   open(json({ ...view("paused"), logoUrl: "/api/logos/w1/0123456789abcdef" }));
   await screen.findByText("Acme has paused this assessment for now. Your link stays valid, so try again later.");
-  const mark = document.querySelector(".lcard .brandmark")!;
+  const mark = within(screen.getByTestId("state-card")).getByTestId("company-mark");
   expect(mark.querySelector("img")).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
   expect(mark).toHaveTextContent("Acme");
-  expect(document.querySelector(".lcard img[src='/brand/vettora-icon.svg']")).toBeNull();
-  expect(document.querySelector("footer.powered")).toHaveTextContent(/Powered by\s*Vettora/);
+  expect(screen.getByTestId("state-card").querySelector("img[src='/brand/vettora-icon.svg']")).toBeNull();
+  expect(screen.getByTestId("powered-by")).toHaveTextContent(/Powered by\s*Vettora/);
 });
 
 it("without a company logo the slot keeps only the company name", async () => {
   open(json(view("expired")));
   await screen.findByText("This link has expired. Ask Acme for a new one.");
-  const mark = document.querySelector(".lcard .brandmark")!;
+  const mark = within(screen.getByTestId("state-card")).getByTestId("company-mark");
   expect(mark.querySelector("img")).toBeNull();
   expect(mark).toHaveTextContent("Acme");
-  expect(document.querySelector("footer.powered")).toBeVisible();
+  expect(screen.getByTestId("powered-by")).toBeVisible();
 });
 
 it("before the company is known the card has no logo at all", async () => {
   open(json({ error: "This link isn't valid." }, 404));
   await screen.findByText("This link isn't valid.");
-  expect(document.querySelector(".lcard .brandmark")).toBeNull();
-  expect(document.querySelector(".lcard img")).toBeNull();
-  expect(document.querySelector("footer.powered")).toBeVisible();
+  expect(within(screen.getByTestId("state-card")).queryByTestId("company-mark")).toBeNull();
+  expect(screen.getByTestId("state-card").querySelector("img")).toBeNull();
+  expect(screen.getByTestId("powered-by")).toBeVisible();
 });
 
 const STARTED = 1_000_000;

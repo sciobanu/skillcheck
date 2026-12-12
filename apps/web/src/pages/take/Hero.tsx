@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "./take.css";
 
 /**
  * The gradient header of the candidate pages, headed by the company's logo (when it has one) and name.
@@ -18,7 +19,7 @@ export function Hero({
   return (
     <section className={mini ? "hero mini" : "hero"}>
       <div className="hero-in">
-        <div className="brandmark">
+        <div className="hero-mark" data-testid="company-mark">
           {logoUrl && <img src={logoUrl} alt="" />}
           <span>{company}</span>
         </div>

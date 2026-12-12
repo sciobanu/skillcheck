@@ -1,10 +1,12 @@
+import { Alert, Box, Center, Group, Loader, Paper, Text, Title, VisuallyHidden } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { getTake } from "../api";
 import { BrandScope } from "../theme/BrandScope";
-import { AuthCard, FormError } from "./AuthCard";
+import { PoweredBy } from "../ui/PoweredBy";
 import { Intro } from "./take/Intro";
+import "./take/take.css";
 import { ThankYou } from "./take/ThankYou";
 import { forgetStored, hasStored, refused, sendStored, serverDriver } from "./take/useAttempt";
 
@@ -51,16 +53,21 @@ function TakeBody() {
 
   if (take.isError) {
     return (
-      <AuthCard brand={false} title="Assessment">
-        <FormError message={take.error.message} />
-      </AuthCard>
+      <StateCard title="Assessment">
+        <Alert color="red" role="alert">
+          {take.error.message}
+        </Alert>
+      </StateCard>
     );
   }
   if (!take.data || (available && earlier)) {
     return (
-      <AuthCard brand={false} title="Assessment">
-        <p role="status">Loading…</p>
-      </AuthCard>
+      <StateCard title="Assessment">
+        <Center role="status">
+          <Loader />
+          <VisuallyHidden>Loading…</VisuallyHidden>
+        </Center>
+      </StateCard>
     );
   }
   const view = take.data;
@@ -90,8 +97,44 @@ function TakeBody() {
     unavailable: UNAVAILABLE,
   }[state];
   return (
-    <AuthCard brand={false} title={projectName} company={workspaceName} logoUrl={view.logoUrl}>
-      <p>{text}</p>
-    </AuthCard>
+    <StateCard title={projectName} company={workspaceName} logoUrl={view.logoUrl}>
+      <Text fz={16}>{text}</Text>
+    </StateCard>
+  );
+}
+
+/**
+ * A link state without the test (paused, expired, …), the error and the loading card: a card on the brand gradient
+ * headed by the company's logo and name (nothing until the company is known); Vettora shows only in the footer.
+ */
+function StateCard({
+  title,
+  company,
+  logoUrl,
+  children,
+}: {
+  title: string;
+  company?: string;
+  logoUrl?: string | null;
+  children: ReactNode;
+}) {
+  return (
+    <Box component="main" className="take-states">
+      <Paper data-testid="state-card" radius="lg" p={36} w={420} maw="100%" shadow="xl">
+        {company && (
+          <Group data-testid="company-mark" className="take-states-mark" gap={10} mb={24} wrap="nowrap">
+            {logoUrl && <img src={logoUrl} alt="" />}
+            <Text fz={15} fw={600} truncate>
+              {company}
+            </Text>
+          </Group>
+        )}
+        <Title order={1} fz={28} lh={1.25} mb={12}>
+          {title}
+        </Title>
+        {children}
+      </Paper>
+      <PoweredBy onGradient />
+    </Box>
   );
 }

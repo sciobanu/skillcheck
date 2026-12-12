@@ -1,14 +1,14 @@
+import { Accordion, Alert, Badge, Box, Button, Checkbox, Group, List, Paper, Radio, Stack, Table, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { dayOf, isDateField } from "@skillcheck/engine";
 import { ApiError, beginAttempt, type TakeView } from "../../api";
-import { FormError } from "../AuthCard";
 import { Hero } from "./Hero";
 import { minutes, plural } from "./format";
 import { markStarted } from "./activity";
 import { forgetStored } from "./useAttempt";
-import { Icon } from "../../ui/Icon";
+import { Icon, type IconName } from "../../ui/Icon";
 import { PoweredBy } from "../../ui/PoweredBy";
 import { Waiting } from "./Waiting";
 
@@ -66,138 +66,206 @@ export function Intro({ token, take, preview }: Props) {
       <Hero company={workspaceName} logoUrl={logoUrl}>
         <h1>{intro.title}</h1>
         {intro.description && <p className="pre">{intro.description}</p>}
-        <div className="facts">
-          <span><Icon name="timer" />{allowed}</span>
-          <span><Icon name="format_list_numbered" />{plural(total, "question")}</span>
-          <span><Icon name="view_agenda" />{plural(intro.sections.length, "section")}</span>
-        </div>
+        <Group gap={8} mt={20}>
+          <Fact icon="timer">{allowed}</Fact>
+          <Fact icon="format_list_numbered">{plural(total, "question")}</Fact>
+          <Fact icon="view_agenda">{plural(intro.sections.length, "section")}</Fact>
+        </Group>
       </Hero>
-      <main className="page narrow overlap">
+      <Stack component="main" className="take-main" maw={760} mx="auto" px={16} pb={48} gap={20}>
         {welcome && (
-          <div className="card">
-            <div className="welcome">{welcome}</div>
-          </div>
+          <Paper p={20}>
+            <div className="take-welcome">{welcome}</div>
+          </Paper>
         )}
-        <div className="card">
-          <h2>Before you start</h2>
-          <ul className="rules">
-            <li>
-              <Icon name="timer" />
-              <span>
-                You have <b>{allowed}</b>
-                {` in total${extra > 0 ? `, including ${extra}% extra time` : ""}. The timer starts when you press Begin and keeps running if you close this page.`}
-              </span>
-            </li>
+        <Paper p={28}>
+          <Title order={2} mb={18}>
+            Before you start
+          </Title>
+          <List spacing={14} listStyleType="none" classNames={{ itemWrapper: "take-rule", itemIcon: "take-rule-icon" }}>
+            <Rule icon="timer">
+              You have <b>{allowed}</b>
+              {` in total${extra > 0 ? `, including ${extra}% extra time` : ""}. The timer starts when you press Begin and keeps running if you close this page.`}
+            </Rule>
             {intro.sections.some((s) => s.timeLimitMinutes) && (
-              <li>
-                <Icon name="hourglass_bottom" />
-                <span>Each section has its own time. When it runs out, the next section starts on its own. You'll get a warning shortly before.</span>
-              </li>
+              <Rule icon="hourglass_bottom">
+                Each section has its own time. When it runs out, the next section starts on its own. You'll get a warning shortly before.
+              </Rule>
             )}
-            <li>
-              <Icon name="block" />
-              <span>You can't go back to a section after you leave it. Within a section, use the numbers at the top to jump between questions and the flag to mark one to come back to.</span>
-            </li>
-            <li>
-              <Icon name="visibility" />
-              <span>Stay on this page while you work: leaving it, copying and pasting are recorded and shared with the hiring team.</span>
-            </li>
-            <li>
-              <Icon name="keyboard" />
-              <span>Tip: after clicking a question, press 1–9 to choose an option. The text-size button makes the text larger.</span>
-            </li>
-            <li>
-              <Icon name="send" />
-              <span>When the total time runs out, your answers are submitted automatically.</span>
-            </li>
-            <li>
-              <Icon name="wifi_off" />
-              <span>If your connection drops, keep going: your answers are kept on this device and sent when you're back online. Answers that reach us more than a minute after a time limit can't count.</span>
-            </li>
-          </ul>
-          <table className="dt">
-            <thead>
-              <tr>
-                <th>Section</th>
-                <th className="n">Questions</th>
-                <th className="n">Time</th>
-              </tr>
-            </thead>
-            <tbody>
+            <Rule icon="block">
+              You can't go back to a section after you leave it. Within a section, use the numbers at the top to jump between questions and the flag to mark one to come back to.
+            </Rule>
+            <Rule icon="visibility">
+              Stay on this page while you work: leaving it, copying and pasting are recorded and shared with the hiring team.
+            </Rule>
+            <Rule icon="keyboard">
+              Tip: after clicking a question, press 1–9 to choose an option. The text-size button makes the text larger.
+            </Rule>
+            <Rule icon="send">When the total time runs out, your answers are submitted automatically.</Rule>
+            <Rule icon="wifi_off">
+              If your connection drops, keep going: your answers are kept on this device and sent when you're back online. Answers that reach us more than a minute after a time limit can't count.
+            </Rule>
+          </List>
+          <Table mt={24} highlightOnHover={false} className="take-sections">
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th w="60%">Section</Table.Th>
+                <Table.Th w="20%" ta="right">
+                  Questions
+                </Table.Th>
+                <Table.Th w="20%" ta="right">
+                  Time
+                </Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {intro.sections.map((s, i) => (
-                <tr key={i}>
-                  <td>{s.title}</td>
-                  <td className="n">{s.questionCount}</td>
-                  <td className="n">{s.timeLimitMinutes ? minutes(s.timeLimitMinutes, timeFactor) : "—"}</td>
-                </tr>
+                <Table.Tr key={i}>
+                  <Table.Td>{s.title}</Table.Td>
+                  <Table.Td ta="right">{s.questionCount}</Table.Td>
+                  <Table.Td ta="right" style={{ whiteSpace: "nowrap" }}>
+                    {s.timeLimitMinutes ? minutes(s.timeLimitMinutes, timeFactor) : "—"}
+                  </Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table.Tbody>
+          </Table>
+        </Paper>
 
         {take.state === "waiting" ? (
           <Waiting token={token} opensAt={take.opensAt} serverNow={take.now} />
         ) : (
           <>
-        <fieldset className="card q practice">
-          <legend>
-            <span className="qn"><Icon name="school" /></span>
-            <span className="pre">{PRACTICE.title}</span>
-          </legend>
-          <p className="ohint">Not timed and not scored: just try how answering works.</p>
-          {PRACTICE.options.map((o) => (
-            <label key={o} className="opt">
-              <input type="radio" name="practice" value={o} checked={practice === o} onChange={() => setPractice(o)} />
-              <span>{o}</span>
-            </label>
-          ))}
-          <p
-            role="status"
-            className={`pfb${practice === null ? "" : practice === PRACTICE.correct ? " ok" : " bad"}`}
-          >
-            {practice === null ? "" : practice === PRACTICE.correct ? "Correct." : `Not quite: the answer is ${PRACTICE.correct}.`}
-          </p>
-        </fieldset>
+            <Paper p={28}>
+              <Radio.Group
+                value={practice}
+                onChange={setPractice}
+                label={
+                  <Group component="span" gap={12} wrap="nowrap" fz={17} fw={600}>
+                    <ThemeIcon variant="light" radius="xl" size={36} aria-hidden>
+                      <Icon name="school" size={20} />
+                    </ThemeIcon>
+                    <span className="pre">{PRACTICE.title}</span>
+                  </Group>
+                }
+                description="Not timed and not scored: just try how answering works."
+                styles={{ description: { fontSize: 14, margin: "8px 0 12px" } }}
+              >
+                <div className="take-answers">
+                  {PRACTICE.options.map((o) => (
+                    <Radio.Card key={o} value={o} p="14px 16px">
+                      <Group gap={12} wrap="nowrap">
+                        <Radio.Indicator />
+                        <Text fz={15}>{o}</Text>
+                      </Group>
+                    </Radio.Card>
+                  ))}
+                </div>
+              </Radio.Group>
+              <div role="status">
+                {practice !== null &&
+                  (practice === PRACTICE.correct ? (
+                    <Alert color="green" mt={12} role="presentation" icon={<Icon name="check" size={18} />}>
+                      Correct.
+                    </Alert>
+                  ) : (
+                    <Alert color="red" mt={12} role="presentation" icon={<Icon name="cancel" size={18} />}>
+                      {`Not quite: the answer is ${PRACTICE.correct}.`}
+                    </Alert>
+                  ))}
+              </div>
+            </Paper>
 
-        <form className="card" onSubmit={submit}>
-          <h2 style={{ marginBottom: 14 }}>Your details</h2>
-          {intro.candidateFields.map((f, i) =>
-            // Date fields aren't asked: the day the candidate begins is recorded instead.
-            isDateField(f.title) ? null : (
-              <label key={i} className="tf">
-                <span>
-                  {f.title}
-                  {f.required && <span className="req" aria-hidden="true">{" *"}</span>}
-                </span>
-                <input
-                  value={values[i] ?? ""}
-                  aria-required={f.required ? true : undefined}
-                  maxLength={200}
-                  onChange={(e) => setValues(values.map((v, j) => (j === i ? e.target.value : v)))}
+            <Paper component="form" p={28} onSubmit={submit}>
+              <Stack gap={18}>
+                <Title order={2}>Your details</Title>
+                {intro.candidateFields.map((f, i) =>
+                  // Date fields aren't asked: the day the candidate begins is recorded instead.
+                  isDateField(f.title) ? null : (
+                    <TextInput
+                      key={i}
+                      label={f.title}
+                      withAsterisk={f.required}
+                      aria-required={f.required ? true : undefined}
+                      maxLength={200}
+                      value={values[i] ?? ""}
+                      onChange={(e) => {
+                        const v = e.currentTarget.value;
+                        setValues((all) => all.map((x, j) => (j === i ? v : x)));
+                      }}
+                    />
+                  ),
+                )}
+                <Accordion variant="contained">
+                  <Accordion.Item value="privacy">
+                    <Accordion.Control>Read the privacy notice</Accordion.Control>
+                    <Accordion.Panel>
+                      <Text size="sm" c="dimmed" className="pre">
+                        {privacyNotice}
+                      </Text>
+                    </Accordion.Panel>
+                  </Accordion.Item>
+                </Accordion>
+                <Checkbox
+                  checked={consent}
+                  onChange={(e) => setConsent(e.currentTarget.checked)}
+                  label="I have read the privacy notice and I agree to take this assessment under these conditions."
+                  styles={{ label: { fontSize: 15 } }}
                 />
-              </label>
-            ),
-          )}
-          <details style={{ margin: "4px 0 10px" }}>
-            <summary className="link" style={{ display: "inline" }}>Read the privacy notice</summary>
-            <p className="pre small muted" style={{ marginTop: 8 }}>{privacyNotice}</p>
-          </details>
-          <label className="consent">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-            <span>I have read the privacy notice and I agree to take this assessment under these conditions.</span>
-          </label>
-          <FormError message={consentError || begin.error?.message} />
-          <div className="row end">
-            <button className="btn filled" type="submit" disabled={begin.isPending}>
-              Begin assessment
-              <Icon name="play_arrow" className="trail" />
-            </button>
-          </div>
-        </form>
+                {(consentError || begin.error?.message) && (
+                  <Alert color="red" role="alert">
+                    {consentError || begin.error?.message}
+                  </Alert>
+                )}
+                <Group justify="flex-end">
+                  <Button type="submit" size="lg" rightSection={<Icon name="play_arrow" size={20} />} loading={begin.isPending}>
+                    Begin assessment
+                  </Button>
+                </Group>
+              </Stack>
+            </Paper>
           </>
         )}
-      </main>
+      </Stack>
       <PoweredBy />
     </>
+  );
+}
+
+/** A fact under the hero title: a white pill with a brand-coloured icon. */
+function Fact({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <Badge
+      variant="white"
+      color="dark"
+      size="lg"
+      tt="none"
+      fw={600}
+      leftSection={
+        <Box component="span" display="flex" c="var(--mantine-primary-color-filled)">
+          <Icon name={icon} size={15} />
+        </Box>
+      }
+    >
+      {children}
+    </Badge>
+  );
+}
+
+/** One "Before you start" rule with its icon. */
+function Rule({ icon, children }: { icon: IconName; children: ReactNode }) {
+  return (
+    <List.Item
+      fz={15}
+      icon={
+        <ThemeIcon variant="light" radius="xl" size={36} aria-hidden>
+          <Icon name={icon} size={18} />
+        </ThemeIcon>
+      }
+    >
+      <Box component="span" display="block" pt={7}>
+        {children}
+      </Box>
+    </List.Item>
   );
 }

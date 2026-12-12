@@ -5,16 +5,16 @@ import { Hero } from "../src/pages/take/Hero";
 import { PoweredBy } from "../src/ui/PoweredBy";
 
 it("renders no logo element when logoUrl is null", () => {
-  const { container } = renderWithTheme(<Hero company="Acme" logoUrl={null}><h1>Hi</h1></Hero>);
-  const slot = container.querySelector(".brandmark")!;
+  renderWithTheme(<Hero company="Acme" logoUrl={null}><h1>Hi</h1></Hero>);
+  const slot = screen.getByTestId("company-mark");
   expect(slot.querySelector("img")).toBeNull();
   expect(slot.querySelector("svg")).toBeNull();
   expect(slot).toHaveTextContent("Acme");
 });
 
 it("renders the company logo when logoUrl is set", () => {
-  const { container } = renderWithTheme(<Hero company="Acme" logoUrl="/api/logos/w1/abc"><h1>Hi</h1></Hero>);
-  expect(container.querySelector(".brandmark img")).toHaveAttribute("src", "/api/logos/w1/abc");
+  renderWithTheme(<Hero company="Acme" logoUrl="/api/logos/w1/abc"><h1>Hi</h1></Hero>);
+  expect(screen.getByTestId("company-mark").querySelector("img")).toHaveAttribute("src", "/api/logos/w1/abc");
 });
 
 it("PoweredBy links to vettora.app with the mark", () => {
