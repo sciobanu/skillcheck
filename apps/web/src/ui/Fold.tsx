@@ -30,7 +30,7 @@ export function Fold({
   return (
     <Accordion variant="contained" radius="lg" order={order} defaultValue={defaultOpen ? "fold" : null} keepMounted>
       <Accordion.Item value="fold" style={danger ? { borderColor: "var(--mantine-color-red-6)" } : undefined}>
-        <Accordion.Control icon={icon} aria-describedby={describedBy} aria-controls={id}>
+        <Accordion.Control icon={icon} aria-describedby={describedBy} {...(id ? { "aria-controls": id } : {})}>
           <Group gap="sm" wrap="nowrap">
             <Text fw={600} component="span">
               {title}

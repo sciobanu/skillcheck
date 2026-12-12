@@ -45,6 +45,17 @@ describe("Fold", () => {
     expect(within(heading).getByRole("button")).toHaveAttribute("aria-controls", "security-panel");
   });
 
+  it("keeps aria-controls pointing at the panel when no id is given", () => {
+    renderWithTheme(
+      <Fold title="Plain" defaultOpen>
+        <p>Body</p>
+      </Fold>,
+    );
+    const controls = screen.getByRole("button", { name: "Plain" }).getAttribute("aria-controls");
+    expect(controls).toBeTruthy();
+    expect(document.getElementById(controls!)).toContainElement(screen.getByText("Body"));
+  });
+
   it("starts open with defaultOpen", () => {
     renderWithTheme(
       <Fold title="Open one" defaultOpen>
