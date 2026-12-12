@@ -247,7 +247,13 @@ Reply with one of:
 
 Show the question exactly as a candidate will see it. Don't mark the correct option, don't hint at it and don't show `answerExplanation` until the user asks.
 
-A question with a `figure`: for a chart, show its title and a small table of its labels and values (that is what the software draws); for a drawing, show its `alt` text and the SVG in a code block marked svg, and if your interface can show images, the drawing itself. The user approves the figure together with the question.
+A question with a `figure`:
+- A chart: show its title and a small table of its labels and values (that is what the software draws).
+- A drawing: show its `alt` text, then the drawing itself, so the user reviews what candidates will see:
+  - If your interface can display SVG (as an image, an artifact or a preview), show the drawing there, rendered.
+  - If it can't, offer the drawing as a file to download, named after the question (for example `B3.svg`), and say in one line that it opens in any web browser. If you can't create files either, give the SVG in a code block marked svg and tell the user to save it as `B3.svg` and open it in a browser.
+  - Don't ask the user to judge a drawing from its code alone. If they can't see it, wait until they say they have opened it.
+- The user approves the figure together with the question. After a change to a drawing, show or offer the new version the same way.
 
 ## Handle each reply
 - **approve**: record it as approved and show the next question.
