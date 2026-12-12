@@ -1,3 +1,4 @@
+import { Button, Group, Stack, Text, TextInput } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { eraseCandidate } from "../../api";
@@ -26,19 +27,27 @@ export function EraseDialog({
   return (
     <Dialog open title="Delete everything about an email address" onClose={onClose}>
       <form onSubmit={submit}>
-        <p className="muted">
-          Deletes the candidate with this email address, with their invitations, answers and decisions. This can't be undone.
-          Copies in backups are gone within 30 days.
-        </p>
-        <label className="tf">
-          <span>Email address</span>
-          <input type="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <FormError message={erase.error?.message} />
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled danger" type="submit" disabled={erase.isPending}>Delete everything</button>
-        </div>
+        <Stack gap="md">
+          <Text c="dimmed">
+            Deletes the candidate with this email address, with their invitations, answers and decisions. This can't be undone.
+            Copies in backups are gone within 30 days.
+          </Text>
+          <TextInput
+            label="Email address"
+            data-autofocus
+            type="email"
+            required
+            withAsterisk={false}
+            maxLength={254}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <FormError message={erase.error?.message} />
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={onClose}>Cancel</Button>
+            <Button color="red" type="submit" loading={erase.isPending}>Delete everything</Button>
+          </Group>
+        </Stack>
       </form>
     </Dialog>
   );

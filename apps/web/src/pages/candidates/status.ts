@@ -1,3 +1,4 @@
+import type { MantineColor } from "@mantine/core";
 import type { CandidateView, InvitationView } from "../../api";
 
 export type CandidateStatus =
@@ -34,6 +35,19 @@ export const STATUS_LABEL: Record<CandidateStatus, string> = {
   hold: "On hold",
   reject: "Rejected",
   not_invited: "Not invited",
+};
+
+/** Badge colour per status (light variant, always shown with the label). */
+export const STATUS_COLOR: Record<CandidateStatus, MantineColor> = {
+  in_progress: "blue",
+  to_review: "grape",
+  expired: "red",
+  waiting: "yellow",
+  invited: "blue",
+  advance: "green",
+  hold: "orange",
+  reject: "red",
+  not_invited: "gray",
 };
 
 export function invitationStatus(i: InvitationView): Exclude<CandidateStatus, "not_invited"> {

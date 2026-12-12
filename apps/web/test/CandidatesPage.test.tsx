@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
-import { renderWithTheme } from "./render";
+import { chooseOption, renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -148,11 +148,13 @@ it("lists candidates with their invitations and the usage line", async () => {
   expect(within(row).getByText("AP")).toBeVisible();
   expect(within(row).getByText("ana@example.test")).toBeVisible();
   expect(within(row).getByText("+25%")).toBeVisible();
-  expect(within(row).getByText("Expired")).toHaveClass("st", "s-exp");
+  expect(within(row).getByTestId("status")).toHaveAttribute("data-status", "expired");
+  expect(within(row).getByTestId("status")).toHaveTextContent("Expired");
   expect(within(row).getByText("Backend round")).toBeVisible();
   expect(within(row).getByText("Sales round · Not sent")).toBeVisible();
   expect(within(row).getByText("Old round · Expired")).toBeVisible();
-  expect(within(rowOf("Bob Ionescu")).getByText("Not invited")).toHaveClass("st", "s-not");
+  expect(within(rowOf("Bob Ionescu")).getByTestId("status")).toHaveAttribute("data-status", "not_invited");
+  expect(within(rowOf("Bob Ionescu")).getByTestId("status")).toHaveTextContent("Not invited");
   expect(within(rowOf("Bob Ionescu")).getByText("—")).toBeVisible();
   expect(screen.queryByText(/free limit/)).toBeNull();
 });
@@ -462,7 +464,7 @@ it("new candidate creates and invites the ticked projects", async () => {
   expect(within(dialog).getByText("An accommodation, for example for dyslexia.")).toBeVisible();
   await userEvent.type(within(dialog).getByLabelText("Full name"), "  Cora Dima ");
   await userEvent.type(within(dialog).getByLabelText("Email"), "cora@example.test");
-  await userEvent.selectOptions(within(dialog).getByLabelText("Extra time"), "+50%");
+  await chooseOption(userEvent.setup(), within(dialog).getByRole("combobox", { name: "Extra time" }), "+50%");
   await userEvent.click(within(dialog).getByRole("checkbox", { name: "Sales round" }));
   await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
 
@@ -654,7 +656,8 @@ it("shows in progress and submitted with the score", async () => {
   expect(await screen.findByText("Backend round · In progress")).toBeVisible();
   expect(screen.getByText("Sales round · Submitted · 14/20 · 2 attempts")).toBeVisible();
   expect(screen.getByText("Old round · last score 9/20")).toBeVisible();
-  expect(screen.getByText("In progress")).toHaveClass("st", "s-prog");
+  expect(within(rowOf("Dan Radu")).getByTestId("status")).toHaveAttribute("data-status", "in_progress");
+  expect(within(rowOf("Dan Radu")).getByTestId("status")).toHaveTextContent("In progress");
 });
 
 it("allow retake asks in the app dialog, calls the API and shows the status", async () => {
@@ -717,8 +720,9 @@ it("shows the status with the score for to review", async () => {
   });
   setup({ candidates: [fay] });
   const row = (await screen.findByText("Fay Marin")).closest("tr")!;
-  expect(within(row).getByText("To review · 7/10")).toHaveAttribute("title", "Backend round: To review · 7/10");
-  expect(within(row).getByText("To review · 7/10")).toHaveClass("st", "s-rev");
+  expect(within(row).getByTestId("status")).toHaveAttribute("title", "Backend round: To review · 7/10");
+  expect(within(row).getByTestId("status")).toHaveAttribute("data-status", "to_review");
+  expect(within(row).getByTestId("status")).toHaveTextContent("To review · 7/10");
 });
 
 it("delete by email asks and confirms", async () => {
@@ -749,5 +753,6 @@ it("extra time is written without a space", async () => {
   setup({ candidates: [] });
   await userEvent.click(await screen.findByRole("button", { name: "New candidate" }));
   const dialog = await screen.findByRole("dialog", { name: "New candidate" });
-  expect(within(dialog).getByRole("option", { name: "+25%" })).toBeVisible();
+  await userEvent.click(within(dialog).getByRole("combobox", { name: "Extra time" }));
+  expect(await screen.findByRole("option", { name: "+25%" })).toBeVisible();
 });

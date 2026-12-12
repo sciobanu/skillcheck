@@ -1,3 +1,4 @@
+import { Button, Checkbox, Group, Select, Stack, TextInput } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import {
@@ -73,49 +74,39 @@ export function CandidateDialog({
     save.mutate(options);
   };
 
-  const toggle = (id: string) =>
-    setTicked((t) => {
-      const next = new Set(t);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-
   return (
     <Dialog open title={candidate ? "Edit candidate" : "New candidate"} onClose={onClose}>
       <form onSubmit={submit} noValidate>
-        <label className="tf">
-          <span>Full name</span>
-          <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-        </label>
-        <label className="tf">
-          <span>Email</span>
-          <input type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <label className="tf">
-          <span>Extra time</span>
-          <select value={extraTime} onChange={(e) => setExtraTime(Number(e.target.value) as ExtraTime)}>
-            {EXTRA_TIME.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
-        </label>
-        <p className="hint">An accommodation, for example for dyslexia.</p>
-        <fieldset className="tf">
-          <legend>Invite to projects</legend>
-          {projects.map((p) => (
-            <label key={p.id} className="row">
-              <input type="checkbox" checked={ticked.has(p.id)} onChange={() => toggle(p.id)} />
-              {p.name}
-            </label>
-          ))}
-        </fieldset>
-        <p className="hint">Unticking a project cancels that invitation; its link stops working.</p>
-        {inviting && <StartOptions form={start} onChange={setStart} withCalendarInvite />}
-        <FormError message={error} />
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled" type="submit" disabled={save.isPending}>{candidate ? "Save" : "Create"}</button>
-        </div>
+        <Stack gap="md">
+          <TextInput label="Full name" data-autofocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
+          <TextInput label="Email" type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} />
+          <Select
+            label="Extra time"
+            description="An accommodation, for example for dyslexia."
+            data={EXTRA_TIME.map((o) => ({ value: String(o.value), label: o.label }))}
+            value={String(extraTime)}
+            allowDeselect={false}
+            onChange={(v) => v !== null && setExtraTime(Number(v) as ExtraTime)}
+          />
+          <Checkbox.Group
+            label="Invite to projects"
+            description="Unticking a project cancels that invitation; its link stops working."
+            value={[...ticked]}
+            onChange={(v) => setTicked(new Set(v))}
+          >
+            <Stack gap="xs" mt="xs">
+              {projects.map((p) => (
+                <Checkbox key={p.id} value={p.id} label={p.name} />
+              ))}
+            </Stack>
+          </Checkbox.Group>
+          {inviting && <StartOptions form={start} onChange={setStart} withCalendarInvite />}
+          <FormError message={error} />
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" onClick={onClose}>Cancel</Button>
+            <Button type="submit" loading={save.isPending}>{candidate ? "Save" : "Create"}</Button>
+          </Group>
+        </Stack>
       </form>
     </Dialog>
   );

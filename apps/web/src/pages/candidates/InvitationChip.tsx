@@ -1,3 +1,4 @@
+import { Badge } from "@mantine/core";
 import type { InvitationView } from "../../api";
 import { Icon } from "../../ui/Icon";
 
@@ -24,11 +25,16 @@ export function InvitationChip({ invitation }: { invitation: InvitationView }) {
             : "";
   const lastScore = (state === "invited" || state === "not_sent" || state === "expired") && attempts > 0 && total ? `last score ${total}` : "";
   return (
-    <span className={`proj${state === "not_sent" || state === "expired" ? " warn" : ""}`}>
-      <Icon name="folder" />
+    <Badge
+      variant="light"
+      color={state === "not_sent" || state === "expired" ? "yellow" : "gray"}
+      leftSection={<Icon name="folder" size={14} />}
+      size="md"
+      fw={400}
+    >
       {invitation.projectName}
       {stateLabel && <> · {stateLabel}</>}
       {lastScore && <> · {lastScore}</>}
-    </span>
+    </Badge>
   );
 }

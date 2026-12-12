@@ -1,3 +1,4 @@
+import { ActionIcon, Alert, Avatar, Box, Button, Group, Paper, Progress, ScrollArea, Table, Text, TextInput, Title, Tooltip } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -17,29 +18,20 @@ import {
 import { useMe } from "../../shell/useMe";
 import { CandidateDialog } from "./CandidateDialog";
 import { InvitationChip } from "./InvitationChip";
-import { candidateStatus, STATUS_LABEL, type CandidateStatus } from "./status";
+import { candidateStatus, STATUS_COLOR, STATUS_LABEL, type CandidateStatus } from "./status";
 import { downloadCandidatesCsv } from "./csv";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { EraseDialog } from "./EraseDialog";
 import { writeClipboardText } from "../../ui/clipboard";
+import { EmptyState } from "../../ui/EmptyState";
 import { Icon } from "../../ui/Icon";
+import { StateError, StateLoading } from "../../ui/StateCard";
+import { StatusBadge } from "../../ui/StatusBadge";
 import { Toast, type ToastMessage } from "../../ui/Toast";
 import { initials, MenuButton, type MenuItem } from "../../ui/MenuButton";
 import { dmy } from "../members/dates";
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
-
-const PILL: Record<CandidateStatus, string> = {
-  not_invited: "s-not",
-  invited: "s-inv",
-  in_progress: "s-prog",
-  expired: "s-exp",
-  waiting: "s-wait",
-  to_review: "s-rev",
-  advance: "s-adv",
-  hold: "s-hold",
-  reject: "s-rej",
-};
 
 /** The filter's choices, in the order a candidate moves through them. */
 const FILTER_ORDER: CandidateStatus[] = ["not_invited", "invited", "waiting", "in_progress", "expired", "to_review", "advance", "hold", "reject"];
@@ -55,27 +47,25 @@ function UsageMeter({ usage }: { usage: Usage }) {
   const [y, m] = usage.month.split("-").map(Number) as [number, number];
   const pct = usage.cap ? Math.min(100, (usage.started / usage.cap) * 100) : 0;
   return (
-    <div className="usage">
-      <span>
+    <Group gap="sm" ml="auto" wrap="nowrap">
+      <Text size="sm" c="dimmed">
         {usage.started} of {usage.cap} candidates started in {monthName(y, m - 1)}
         {usage.creditsUsed > 0 && ` + ${usage.creditsUsed} with credits`}
         {usage.credits > 0 && ` · ${usage.credits} ${usage.credits === 1 ? "credit" : "credits"} left`}
-      </span>
-      <span className="ubar" aria-hidden="true">
-        <i style={{ width: `${pct}%` }} />
-      </span>
-    </div>
+      </Text>
+      <Progress value={pct} size="sm" w={120} aria-hidden="true" />
+    </Group>
   );
 }
 
 function LimitNotice({ usage }: { usage: Usage }) {
   const [y, m] = usage.month.split("-").map(Number) as [number, number];
   return (
-    <p className="alert" role="alert">
+    <Alert color="yellow" variant="light" role="note" mb="md" icon={<Icon name="error" size={18} />}>
       This month's free limit of {usage.cap} candidates is reached{usage.creditsUsed > 0 && " and your credits are used up"}. Invited
       candidates can't start until 1 {monthName(y, m)};
       anyone who already started can finish.
-    </p>
+    </Alert>
   );
 }
 
@@ -256,16 +246,11 @@ export function CandidatesPage() {
     if (links.length === 0) return null;
     if (links.length === 1)
       return (
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label="Copy invitation link"
-          title="Copy invitation link"
-          disabled={busy}
-          onClick={() => copyLink(links[0]!)}
-        >
-          <Icon name="link" />
-        </button>
+        <Tooltip label="Copy invitation link">
+          <ActionIcon variant="subtle" size="lg" radius="xl" aria-label="Copy invitation link" disabled={busy} onClick={() => copyLink(links[0]!)}>
+            <Icon name="link" />
+          </ActionIcon>
+        </Tooltip>
       );
     return (
       <MenuButton
@@ -281,18 +266,18 @@ export function CandidatesPage() {
 
   return (
     <>
-      <div className="ph">
+      <Group justify="space-between" align="flex-end" mb="lg">
         <div>
-          <h1>Candidates</h1>
-          <p className="muted">Add the people you want to assess and invite them to projects. Each invitation emails a personal link.</p>
+          <Title order={1}>Candidates</Title>
+          <Text c="dimmed">Add the people you want to assess and invite them to projects. Each invitation emails a personal link.</Text>
         </div>
-        <div className="row">
-          <button className="btn outlined" type="button" disabled={shown.length === 0} onClick={() => downloadCandidatesCsv(shown)}>
-            <Icon name="download" />Download CSV
-          </button>
-          <button className="btn filled" type="button" onClick={() => setDialog({})}>
-            <Icon name="user_plus" />New candidate
-          </button>
+        <Group gap="xs">
+          <Button variant="default" leftSection={<Icon name="download" />} disabled={shown.length === 0} onClick={() => downloadCandidatesCsv(shown)}>
+            Download CSV
+          </Button>
+          <Button leftSection={<Icon name="user_plus" />} onClick={() => setDialog({})}>
+            New candidate
+          </Button>
           <MenuButton
             variant="icon"
             icon="more_vert"
@@ -301,90 +286,92 @@ export function CandidatesPage() {
             align="end"
             items={[{ label: "Delete by email…", icon: "eraser", danger: true, onSelect: () => setErasing(true) }]}
           />
-        </div>
-      </div>
-      <div className="filters cbar">
-        <label className="search">
-          <Icon name="search" />
-          <input
-            type="search"
-            aria-label="Search candidates"
-            placeholder="Search by name or email"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
+        </Group>
+      </Group>
+      <Group gap="sm" mb="md">
+        <TextInput
+          type="search"
+          aria-label="Search candidates"
+          placeholder="Search by name or email"
+          leftSection={<Icon name="search" size={18} />}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
         <MenuButton icon="filter" label={`Status: ${statusFilter ? STATUS_LABEL[statusFilter] : "All"}`} items={filterItems} />
         {usage.data && <UsageMeter usage={usage.data} />}
-      </div>
+      </Group>
       {usage.data?.reached && <LimitNotice usage={usage.data} />}
       <Toast message={message} />
-      {actionError && <p className="alert" role="alert">{actionError}</p>}
-      {candidates.isError && <p className="alert" role="alert">{candidates.error.message}</p>}
+      {actionError && <Box mb="md"><StateError message={actionError} /></Box>}
+      {candidates.isError && <Box mb="md"><StateError message={candidates.error.message} /></Box>}
       {candidates.isPending ? (
-        <p role="status">Loading…</p>
+        <StateLoading text="Loading…" />
       ) : all.length === 0 ? (
-        !candidates.isError && (
-          <div className="empty">
-            <Icon name="group" />
-            <p className="muted">No candidates yet. Add one, then invite them to a project.</p>
-          </div>
-        )
+        !candidates.isError && <EmptyState icon={<Icon name="group" />} title="No candidates yet. Add one, then invite them to a project." />
       ) : (
-        <div className="ctable">
-          <table>
-            <thead>
-              <tr>
-                <th>Candidate</th>
-                <th>Status</th>
-                <th>Project</th>
-                <th>Extra time</th>
-                <th className="ra-h">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {shown.map((c) => {
-                const st = candidateStatus(c);
-                return (
-                  <tr key={c.id}>
-                    <td>
-                      <div className="who">
-                        <span className="av s" aria-hidden="true">{initials(c.name)}</span>
-                        <span>
-                          <b>{c.name}</b>
-                          <span className="muted">{c.email}</span>
-                        </span>
-                      </div>
-                    </td>
-                    <td>
-                      <span data-testid="status" className={`st ${PILL[st.status]}`} title={st.title}>{st.label}</span>
-                    </td>
-                    <td>
-                      {c.invitations.length ? (
-                        <span className="chips">
-                          {c.invitations.map((i) => (
-                            <InvitationChip key={i.id} invitation={i} />
-                          ))}
-                        </span>
-                      ) : (
-                        <button className="btn outlined invite" type="button" onClick={() => setDialog({ candidate: c })}>
-                          <Icon name="send" />Invite
-                        </button>
-                      )}
-                    </td>
-                    <td>{c.extraTime ? `+${c.extraTime}%` : <span className="muted">—</span>}</td>
-                    <td>
-                      <div className="ra">
-                        {copyButton(c)}
-                        <MenuButton variant="icon" icon="more_vert" label={`Actions for ${c.name}`} ariaLabel={`Actions for ${c.name}`} align="end" items={rowItems(c)} />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Paper style={{ overflow: "hidden" }} mb="md">
+          <ScrollArea type="auto">
+            <Table highlightOnHover={false} miw={900} aria-label="Candidates">
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Candidate</Table.Th>
+                  <Table.Th>Status</Table.Th>
+                  <Table.Th>Project</Table.Th>
+                  <Table.Th>Extra time</Table.Th>
+                  <Table.Th ta="right">Actions</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {shown.map((c) => {
+                  const st = candidateStatus(c);
+                  return (
+                    <Table.Tr key={c.id}>
+                      <Table.Td>
+                        <Group gap="sm" wrap="nowrap">
+                          <Avatar size="md" aria-hidden>{initials(c.name)}</Avatar>
+                          <div>
+                            <Text fw={500}>{c.name}</Text>
+                            <Text size="xs" c="dimmed">{c.email}</Text>
+                          </div>
+                        </Group>
+                      </Table.Td>
+                      <Table.Td>
+                        <StatusBadge
+                          status={st.status}
+                          color={STATUS_COLOR[st.status]}
+                          title={st.title}
+                          icon={st.status === "waiting" ? <Icon name="pause_circle" size={14} /> : undefined}
+                        >
+                          {st.label}
+                        </StatusBadge>
+                      </Table.Td>
+                      <Table.Td>
+                        {c.invitations.length ? (
+                          <Group gap={6}>
+                            {c.invitations.map((i) => (
+                              <InvitationChip key={i.id} invitation={i} />
+                            ))}
+                          </Group>
+                        ) : (
+                          <Button size="xs" variant="default" leftSection={<Icon name="send" size={14} />} onClick={() => setDialog({ candidate: c })}>
+                            Invite
+                          </Button>
+                        )}
+                      </Table.Td>
+                      <Table.Td>{c.extraTime ? `+${c.extraTime}%` : <Text span c="dimmed">—</Text>}</Table.Td>
+                      <Table.Td>
+                        <Group gap={4} wrap="nowrap" justify="flex-end">
+                          {copyButton(c)}
+                          <MenuButton variant="icon" icon="more_vert" label={`Actions for ${c.name}`} ariaLabel={`Actions for ${c.name}`} align="end" items={rowItems(c)} />
+                        </Group>
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
+        </Paper>
       )}
       {erasing && (
         <EraseDialog
