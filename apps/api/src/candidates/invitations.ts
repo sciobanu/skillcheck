@@ -4,6 +4,9 @@ import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { attempts, candidates, invitations, memberships, projects, users, workspaces } from "../db/schema.js";
+import { senderAddress } from "../email/graph-mailer.js";
+import { invitationIcs } from "../email/ics.js";
+import type { Mail } from "../email/mailer.js";
 import { candidateInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { markMilestone } from "../usage/milestones.js";
@@ -19,8 +22,11 @@ export const MIN_LEAD_MS = 5 * 60 * 1000;
 /** The furthest a link's expiry can be set. */
 const MAX_EXPIRY_MS = 365 * DAY_MS;
 
-/** When the candidate may begin: at once, at a set time, or when a member presses Start. */
-export type StartChoice = { mode: "now" } | { mode: "at"; at: number } | { mode: "manual" };
+/**
+ * When the candidate may begin: at once, at a set time, or when a member presses Start. A set time can come with a
+ * calendar invite in the email; the choice is not stored, so a resend has none.
+ */
+export type StartChoice = { mode: "now" } | { mode: "at"; at: number; calendarInvite?: boolean } | { mode: "manual" };
 export type InviteOptions = { start?: StartChoice; expiresAt?: number; coordinatorId?: string | null };
 
 const noInvitation = () => new HttpError(404, "Invitation not found.");
@@ -28,7 +34,9 @@ const noCandidate = () => new HttpError(404, "Candidate not found.");
 const noProject = () => new HttpError(404, "Project not found.");
 
 /** The mail's content and the row to report, gathered inside the transaction that did the database work. */
-type Prepared = { view: InvitationView; to: string; mail: ReturnType<typeof candidateInvite> };
+type Prepared = { view: InvitationView; to: string; mail: ReturnType<typeof candidateInvite> & Pick<Mail, "calendar"> };
+/** The calendar event's length. */
+const EVENT_MINUTES = 60;
 
 /** Spec 5.1: nothing is sent to candidates before the signed-in person's own email is confirmed. */
 async function requireVerifiedEmail(app: FastifyInstance, userId: string): Promise<void> {
@@ -140,21 +148,40 @@ function prepare(
   names: { workspace: string; logoPath: string | null; candidate: string; email: string; project: string },
   view: InvitationView,
   linkVersion: number,
+  calendarInvite = false,
 ): Prepared {
   const link = linkUrl(app.config.appUrl, signLink(app.config.keySecret, workspaceId, view.id, linkVersion));
+  const calendar =
+    calendarInvite && view.opensAt !== null
+      ? {
+          ics: invitationIcs({
+            uid: `invitation-${view.id}@${new URL(app.config.appUrl).hostname}`,
+            start: view.opensAt,
+            minutes: EVENT_MINUTES,
+            summary: names.project,
+            description: `${names.workspace} assessment on Vettora. Open your personal link from the invitation email.`,
+            organizer: senderAddress(app.config.mailFrom),
+            attendee: names.email,
+            now: app.now(),
+          }),
+        }
+      : undefined;
   return {
     view,
     to: names.email,
-    mail: candidateInvite(
-      names.workspace,
-      names.candidate,
-      names.project,
-      link,
-      view.expiresAt,
-      names.logoPath ? app.config.appUrl + names.logoPath : null,
-      view.state === "waiting" ? null : view.opensAt ?? undefined,
-      app.now(),
-    ),
+    mail: {
+      ...candidateInvite(
+        names.workspace,
+        names.candidate,
+        names.project,
+        link,
+        view.expiresAt,
+        names.logoPath ? app.config.appUrl + names.logoPath : null,
+        view.state === "waiting" ? null : view.opensAt ?? undefined,
+        app.now(),
+      ),
+      ...(calendar === undefined ? {} : { calendar }),
+    },
   };
 }
 
@@ -212,6 +239,7 @@ export async function invite(
       },
       await viewOf(tx, id, now),
       0,
+      options.start?.mode === "at" && options.start.calendarInvite === true,
     );
   });
   return deliver(app, workspaceId, prepared);

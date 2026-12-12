@@ -48,6 +48,18 @@ export class GraphMailer implements Mailer {
       body: m.html === undefined ? { contentType: "Text", content: m.text } : { contentType: "HTML", content: m.html },
       from: { emailAddress: { address: this.sender } },
       toRecipients: [{ emailAddress: { address: m.to } }],
+      ...(m.calendar === undefined
+        ? {}
+        : {
+            attachments: [
+              {
+                "@odata.type": "#microsoft.graph.fileAttachment",
+                name: "invite.ics",
+                contentType: "text/calendar; charset=utf-8; method=REQUEST",
+                contentBytes: Buffer.from(m.calendar.ics, "utf8").toString("base64"),
+              },
+            ],
+          }),
     };
     const body = JSON.stringify({ message, saveToSentItems: false });
     let { res, token } = await this.post(body);

@@ -5,6 +5,8 @@ export interface Mail {
   subject: string;
   text: string;
   html?: string;
+  /** An iCalendar meeting request (METHOD:REQUEST) sent with the mail. */
+  calendar?: { ics: string };
 }
 
 export interface Mailer {
@@ -28,7 +30,12 @@ export class SmtpMailer implements Mailer {
 
   async send(m: Mail): Promise<void> {
     try {
-      await this.transport.sendMail({ from: this.from, ...m });
+      const { calendar, ...rest } = m;
+      await this.transport.sendMail({
+        from: this.from,
+        ...rest,
+        ...(calendar === undefined ? {} : { icalEvent: { method: "REQUEST", content: calendar.ics } }),
+      });
     } catch (err) {
       throw new MailError(err);
     }

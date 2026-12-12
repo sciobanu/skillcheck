@@ -141,4 +141,55 @@ describe("invitation start: manual, set time, expiry and coordinator", () => {
     expect(t.mailer.sent.at(-1)!.text).not.toContain("It opens on");
     expect((await call("POST", `/api/invitations/${res.json().id}/start`, s.cookie)).statusCode).toBe(409);
   });
+
+  it("a set time can come with a calendar invite: one hour from the start, named after the project", async () => {
+    const s = await setup();
+    const at = Date.UTC(2027, 0, 20, 8, 30);
+    const res = await invite(s, { start: { mode: "at", at, calendarInvite: true } });
+    expect(res.statusCode).toBe(201);
+    const mail = t.mailer.sent.at(-1)!;
+    const ics = mail.calendar!.ics;
+    expect(ics).toContain("METHOD:REQUEST\r\n");
+    expect(ics).toContain(`UID:invitation-${res.json().id}@localhost\r\n`);
+    expect(ics).toContain("DTSTART:20270120T083000Z\r\n");
+    expect(ics).toContain("DTEND:20270120T093000Z\r\n");
+    expect(ics).toContain("SUMMARY:Backend screening\r\n");
+    expect(ics.replace(/\r\n /g, "")).toContain(
+      "DESCRIPTION:Acme Hiring assessment on Vettora. Open your personal link from the invitation email.\r\n",
+    );
+    expect(ics).toContain("ORGANIZER:mailto:no-reply@example.com\r\n");
+    expect(ics.replace(/\r\n /g, "")).toContain(`ATTENDEE;RSVP=FALSE:mailto:${mail.to}\r\n`);
+    // The personal link stays in the email only.
+    expect(ics).not.toContain("/a/");
+    expect(mail.text).toContain("/a/");
+  });
+
+  it("no calendar invite unless asked for with a set time; resend and a changed start send none", async () => {
+    const s = await setup();
+    const at = t.clock.now + 2 * DAY;
+    expect((await invite(s, { start: { mode: "at", at, calendarInvite: false } })).statusCode).toBe(201);
+    expect(t.mailer.sent.at(-1)!.calendar).toBeUndefined();
+
+    const other = await setup();
+    const res = await invite(other, { start: { mode: "at", at } });
+    expect(res.statusCode).toBe(201);
+    expect(t.mailer.sent.at(-1)!.calendar).toBeUndefined();
+
+    const third = await setup();
+    expect((await invite(third, { start: { mode: "manual", calendarInvite: true } })).statusCode).toBe(400);
+    expect((await invite(third, { start: { mode: "now", calendarInvite: true } })).statusCode).toBe(400);
+
+    const sent = t.mailer.sent.length;
+    const id = res.json().id as string;
+    const moved = await call("PUT", `/api/invitations/${id}/start`, other.cookie, { mode: "at", at: at + DAY });
+    expect(moved.statusCode).toBe(200);
+    expect(t.mailer.sent.length).toBe(sent);
+
+    const fourth = await setup();
+    const withEvent = await invite(fourth, { start: { mode: "at", at, calendarInvite: true } });
+    expect(t.mailer.sent.at(-1)!.calendar).toBeDefined();
+    expect((await call("POST", `/api/invitations/${withEvent.json().id}/resend`, fourth.cookie)).statusCode).toBe(200);
+    expect(t.mailer.sent.at(-1)!.text).toContain("/a/");
+    expect(t.mailer.sent.at(-1)!.calendar).toBeUndefined();
+  });
 });

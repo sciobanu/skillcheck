@@ -85,6 +85,28 @@ describe("GraphMailer", () => {
     expect(sendCalls()[0]![0]).toBe(SEND_URL);
   });
 
+  it("attaches a calendar invite as invite.ics", async () => {
+    respond();
+    const ics = "BEGIN:VCALENDAR\r\nSUMMARY:Backend – ȘȚ\r\nEND:VCALENDAR\r\n";
+    await new GraphMailer(credentials, FROM).send({ ...mail, calendar: { ics } });
+    const { message } = JSON.parse(String(sendCalls()[0]![1].body));
+    expect(message.attachments).toHaveLength(1);
+    const [file] = message.attachments;
+    expect(file).toEqual({
+      "@odata.type": "#microsoft.graph.fileAttachment",
+      name: "invite.ics",
+      contentType: "text/calendar; charset=utf-8; method=REQUEST",
+      contentBytes: expect.any(String),
+    });
+    expect(Buffer.from(file.contentBytes, "base64").toString("utf8")).toBe(ics);
+  });
+
+  it("has no attachments without a calendar invite", async () => {
+    respond();
+    await new GraphMailer(credentials, FROM).send(mail);
+    expect(JSON.parse(String(sendCalls()[0]![1].body)).message).not.toHaveProperty("attachments");
+  });
+
   it("reuses the token until a minute before it expires", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-12-10T10:00:00Z"));
@@ -288,6 +310,26 @@ describe("senderAddress", () => {
   it("takes a bare address", () => expect(senderAddress(" hello@example.test ")).toBe("hello@example.test"));
   it("takes a quoted display name", () =>
     expect(senderAddress('"Vettora, Team" <hello@example.test>')).toBe("hello@example.test"));
+});
+
+describe("SmtpMailer", () => {
+  /** The options the mailer hands to nodemailer, without a server. */
+  async function sentOptions(m: Parameters<SmtpMailer["send"]>[0]) {
+    const mailer = new SmtpMailer("smtp://localhost:1025", FROM);
+    const transport = (mailer as unknown as { transport: { sendMail: (o: object) => Promise<unknown> } }).transport;
+    const sendMail = vi.spyOn(transport, "sendMail").mockResolvedValue({});
+    await mailer.send(m);
+    return sendMail.mock.calls[0]![0] as Record<string, unknown>;
+  }
+
+  it("sends a calendar invite as a REQUEST event", async () => {
+    const options = await sentOptions({ ...mail, calendar: { ics: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n" } });
+    expect(options).toEqual({ from: FROM, ...mail, icalEvent: { method: "REQUEST", content: "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n" } });
+  });
+
+  it("sends no event without one", async () => {
+    expect(await sentOptions(mail)).toEqual({ from: FROM, ...mail });
+  });
 });
 
 describe("createMailer", () => {

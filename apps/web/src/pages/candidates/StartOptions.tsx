@@ -1,4 +1,4 @@
-import { Avatar, Badge, Box, Group, Radio, Select, Stack, Text } from "@mantine/core";
+import { Avatar, Badge, Box, Checkbox, Group, Radio, Select, Stack, Text } from "@mantine/core";
 import { DatePickerInput, DateTimePicker } from "@mantine/dates";
 import "@mantine/dates/styles.layer.css";
 import { useQuery } from "@tanstack/react-query";
@@ -15,7 +15,16 @@ const MIN_LEAD_MS = 5 * 60 * 1000;
 const DEFAULT_DAYS = 14;
 
 export type StartMode = StartChoice["mode"];
-export type StartForm = { mode: StartMode; date: string; time: string; expiry: string; expiryTouched: boolean; coordinatorId: string };
+export type StartForm = {
+  mode: StartMode;
+  date: string;
+  time: string;
+  expiry: string;
+  expiryTouched: boolean;
+  coordinatorId: string;
+  /** Attach a calendar invite to the email; asked only for a set time. */
+  calendarInvite: boolean;
+};
 
 const pad = (n: number) => String(n).padStart(2, "0");
 /** yyyy-mm-dd in the user's own time zone. */
@@ -31,7 +40,7 @@ export const zoneName = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 export function initialStart(coordinatorId = ""): StartForm {
   const now = Date.now();
-  return { mode: "manual", date: localDate(now + DAY_MS), time: "09:00", expiry: localDate(now + DEFAULT_DAYS * DAY_MS), expiryTouched: false, coordinatorId };
+  return { mode: "manual", date: localDate(now + DAY_MS), time: "09:00", expiry: localDate(now + DEFAULT_DAYS * DAY_MS), expiryTouched: false, coordinatorId, calendarInvite: true };
 }
 
 /** The expiry shown while the user hasn't picked one: 14 days from today, or from the start for a set time. */
@@ -41,18 +50,24 @@ function shownExpiry(f: StartForm): string {
   return localDate(from + DEFAULT_DAYS * DAY_MS);
 }
 
-/** The start choice alone, checked; for changing the start of an invitation that hasn't opened. */
-export function startChoiceOf(f: Pick<StartForm, "mode" | "date" | "time">): StartChoice | string {
+/**
+ * The start choice, checked; alone for changing the start of an invitation that hasn't opened, with the calendar
+ * invite for a new invitation (sent only with a set time).
+ */
+export function startChoiceOf(
+  f: Pick<StartForm, "mode" | "date" | "time">,
+  extra: { calendarInvite?: boolean } = {},
+): StartChoice | string {
   if (f.mode !== "at") return { mode: f.mode };
   if (!f.date || !f.time) return "Pick the date and time it opens.";
   const t = at(f.date, f.time);
   if (!Number.isFinite(t) || t < Date.now() + MIN_LEAD_MS) return "Pick a start time at least 5 minutes from now.";
-  return { mode: "at", at: t };
+  return extra.calendarInvite === undefined ? { mode: "at", at: t } : { mode: "at", at: t, calendarInvite: extra.calendarInvite };
 }
 
 /** The invite options the form gives, or the problem to show. An expiry left as shown is the server's default. */
 export function inviteOptionsOf(f: StartForm): InviteOptions | string {
-  const start = startChoiceOf(f);
+  const start = startChoiceOf(f, { calendarInvite: f.calendarInvite });
   if (typeof start === "string") return start;
   const options: InviteOptions = { start, coordinatorId: f.coordinatorId || null };
   if (f.expiryTouched) {
@@ -69,8 +84,16 @@ const ROLE: Record<string, string> = { owner: "Owner", admin: "Admin", member: "
 /** The pickers hand back "YYYY-MM-DD HH:mm:ss"; the form keeps the date and the time apart. */
 const pickerValue = (f: Pick<StartForm, "date" | "time">) => (f.date ? `${f.date} ${f.time || "00:00"}:00` : null);
 
-/** The three ways to start, with the date and time picker for a set time. */
-export function StartChoiceFields({ form, onChange }: { form: Pick<StartForm, "mode" | "date" | "time">; onChange: (f: Partial<StartForm>) => void }) {
+/** The three ways to start, with the date and time picker for a set time, and for a new invitation its calendar invite. */
+export function StartChoiceFields({
+  form,
+  onChange,
+  withCalendarInvite = false,
+}: {
+  form: Pick<StartForm, "mode" | "date" | "time"> & Partial<Pick<StartForm, "calendarInvite">>;
+  onChange: (f: Partial<StartForm>) => void;
+  withCalendarInvite?: boolean;
+}) {
   const option = (mode: StartMode, title: string, hint: string, badge?: string) => (
     <Radio.Card
       value={mode}
@@ -110,6 +133,14 @@ export function StartChoiceFields({ form, onChange }: { form: Pick<StartForm, "m
               <Box mt={2} style={{ display: "flex" }}><Icon name="public" size={16} /></Box>
               <Text size="sm">Your time ({zoneName()}). Candidates see it in their own time.</Text>
             </Group>
+            {withCalendarInvite && (
+              <Checkbox
+                label="Attach calendar invite to email"
+                checked={form.calendarInvite ?? false}
+                onChange={(e) => onChange({ calendarInvite: e.currentTarget.checked })}
+                mt="sm"
+              />
+            )}
           </Box>
         )}
         {option("manual", "Manual start", "It stays closed until someone on the team presses Start in the candidate list.", "Default")}
@@ -119,7 +150,15 @@ export function StartChoiceFields({ form, onChange }: { form: Pick<StartForm, "m
 }
 
 /** Coordinator, start and link expiry, as both invite dialogs ask them. */
-export function StartOptions({ form, onChange }: { form: StartForm; onChange: (f: StartForm) => void }) {
+export function StartOptions({
+  form,
+  onChange,
+  withCalendarInvite = false,
+}: {
+  form: StartForm;
+  onChange: (f: StartForm) => void;
+  withCalendarInvite?: boolean;
+}) {
   const me = useMe().data;
   const members = useQuery({ queryKey: ["members", me?.currentWorkspaceId], queryFn: getMembers });
   const set = (p: Partial<StartForm>) => onChange({ ...form, ...p });
@@ -168,7 +207,7 @@ export function StartOptions({ form, onChange }: { form: StartForm; onChange: (f
           );
         }}
       />
-      <StartChoiceFields form={form} onChange={set} />
+      <StartChoiceFields form={form} onChange={set} withCalendarInvite={withCalendarInvite} />
       <DatePickerInput
         label="Link expires on"
         description="By default 14 days from today for a manual start, or 14 days after the start for a set time. You can pick another date."

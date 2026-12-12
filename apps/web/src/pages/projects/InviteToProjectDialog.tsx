@@ -43,12 +43,14 @@ export function InviteToProjectDialog({
   const [error, setError] = useState<string>();
   const [start, setStart] = useStartForm();
   const newId = useId();
-  // The new-candidate field an error is about. The section may still be unfolding, so the field takes the focus
-  // from its ref as soon as it is in the page.
-  const missing = useRef<"name" | "email">(undefined);
+  // The new-candidate field a failed submit is about, once per submit (a new object each time, so the same mistake
+  // again focuses again). The section may still be unfolding, so the field takes the focus from its ref as soon as
+  // it is in the page; then the request is done with, and later renders leave the focus alone.
+  const [missing, setMissing] = useState<{ field: "name" | "email" }>();
+  const focused = useRef<object>(undefined);
   const focusWhenShown = (field: "name" | "email") => (el: HTMLInputElement | null) => {
-    if (!el || missing.current !== field) return;
-    missing.current = undefined;
+    if (!el || missing?.field !== field || focused.current === missing) return;
+    focused.current = missing;
     el.focus();
   };
 
@@ -84,7 +86,7 @@ export function InviteToProjectDialog({
     // A field the error is about may be folded away: open the section and go to it.
     const ask = (field: "name" | "email", text: string) => {
       setAdding(true);
-      missing.current = field;
+      setMissing({ field });
       setError(text);
     };
     if (withNew && !name.trim()) return ask("name", "Enter the new candidate's name.");
@@ -166,7 +168,7 @@ export function InviteToProjectDialog({
             mb="md"
           />
         </Collapse>
-        <StartOptions form={start} onChange={setStart} />
+        <StartOptions form={start} onChange={setStart} withCalendarInvite />
         <FormError message={error} />
         <Group justify="flex-end" gap="xs" mt="lg">
           <Button variant="default" onClick={onClose}>Cancel</Button>

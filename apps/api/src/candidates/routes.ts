@@ -33,9 +33,15 @@ const startChoice = z.discriminatedUnion("mode", [
   z.object({ mode: z.literal("at"), at: z.number().int() }),
   z.object({ mode: z.literal("manual") }),
 ]);
+// A calendar invite goes only with a set start; asked for with any other start, it is refused.
+const inviteStart = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("now") }).strict(),
+  z.object({ mode: z.literal("at"), at: z.number().int(), calendarInvite: z.boolean().optional() }),
+  z.object({ mode: z.literal("manual") }).strict(),
+]);
 const inviteBody = z.object({
   projectId: z.string(),
-  start: startChoice.optional(),
+  start: inviteStart.optional(),
   expiresAt: z.number().int().optional(),
   coordinatorId: z.string().nullable().optional(),
 });

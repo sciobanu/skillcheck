@@ -110,7 +110,7 @@ export function CandidateDialog({
           ))}
         </fieldset>
         <p className="hint">Unticking a project cancels that invitation; its link stops working.</p>
-        {inviting && <StartOptions form={start} onChange={setStart} />}
+        {inviting && <StartOptions form={start} onChange={setStart} withCalendarInvite />}
         <FormError message={error} />
         <div className="dlg-act">
           <button className="btn text" type="button" onClick={onClose}>Cancel</button>

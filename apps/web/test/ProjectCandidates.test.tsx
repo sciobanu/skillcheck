@@ -324,6 +324,30 @@ it("a new candidate's missing field opens the folded section and takes the focus
   expect(calls).toEqual([]);
 });
 
+it("the same failed submit again moves the focus once more, and later typing keeps it where it is", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  await user.click(within(dialog).getByRole("button", { name: "Add a new candidate" }));
+  const email = await within(dialog).findByLabelText("Email");
+  await user.type(email, "noor@example.com");
+  const invite = within(dialog).getByRole("button", { name: "Invite 1" });
+  await user.click(invite);
+  const name = within(dialog).getByLabelText("Full name");
+  await waitFor(() => expect(name).toHaveFocus());
+  // The same mistake again: the name field takes the focus again.
+  await user.click(invite);
+  expect(within(dialog).getByText("Enter the new candidate's name.")).toBeVisible();
+  await waitFor(() => expect(name).toHaveFocus());
+  // Typing somewhere else afterwards leaves the focus there.
+  await user.click(email);
+  await user.type(email, "x");
+  expect(email).toHaveFocus();
+  expect(email).toHaveValue("noor@example.comx");
+});
+
 it("a refused invitation takes back the candidate the dialog just added, so trying again works", async () => {
   const user = userEvent.setup();
   const calls = setup(project(), {
@@ -485,6 +509,43 @@ it("a set time is one date-and-time field, tomorrow 09:00 at first, and the zone
   expect(start.at).toBeGreaterThan(Date.now());
 });
 
+it("a set time offers a calendar invite, ticked at first, and the invite says whether it is wanted", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), { "POST /api/candidates/c5/invitations": () => json(inv({ id: "i6" })) });
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  const box = () => within(dialog).queryByRole("checkbox", { name: "Attach calendar invite to email" });
+  expect(within(dialog).getByRole("radio", { name: /^Manual start/ })).toBeChecked();
+  expect(box()).toBeNull();
+  await user.click(within(dialog).getByRole("radio", { name: /^Anytime/ }));
+  expect(box()).toBeNull();
+  await user.click(within(dialog).getByRole("radio", { name: /^At a set time/ }));
+  await waitFor(() => expect(box()).toBeVisible());
+  expect(box()).toBeChecked();
+  await chooseOption(user, within(dialog).getByRole("combobox", { name: "Your candidates" }), /Lea Brandt/);
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
+  await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toHaveLength(1));
+  const sent = (calls[0]!.body as { start: { mode: string; calendarInvite?: boolean } }).start;
+  expect([sent.mode, sent.calendarInvite]).toEqual(["at", true]);
+});
+
+it("an unticked calendar invite is sent as not wanted", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), { "POST /api/candidates/c5/invitations": () => json(inv({ id: "i6" })) });
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  await user.click(within(dialog).getByRole("radio", { name: /^At a set time/ }));
+  await user.click(await within(dialog).findByRole("checkbox", { name: "Attach calendar invite to email" }));
+  expect(within(dialog).getByRole("checkbox", { name: "Attach calendar invite to email" })).not.toBeChecked();
+  await chooseOption(user, within(dialog).getByRole("combobox", { name: "Your candidates" }), /Lea Brandt/);
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
+  await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toHaveLength(1));
+  const sent = (calls[0]!.body as { start: { mode: string; calendarInvite?: boolean } }).start;
+  expect([sent.mode, sent.calendarInvite]).toEqual(["at", false]);
+});
+
 it("the coordinator is one searchable field that finds people by name or email, with no separate find box", async () => {
   const user = userEvent.setup();
   setup();
@@ -565,6 +626,8 @@ it("changing the start of a scheduled candidate opens the same options", async (
     expect(within(dialog).getByRole("radio", { name: /^At a set time/ })).toBeChecked();
     expect(within(dialog).getByLabelText("Date and time")).toBeVisible();
     expect(within(dialog).getByRole("radio", { name: /^Anytime/ })).toBeInTheDocument();
+    // No new email goes out on a change, so no calendar invite either.
+    expect(within(dialog).queryByRole("checkbox", { name: "Attach calendar invite to email" })).toBeNull();
   } finally {
     CANDIDATES.splice(-1);
   }
@@ -579,6 +642,14 @@ it("a set start must be 5 minutes ahead, also across midnight, and the link can'
     expect(startChoiceOf({ mode: "at", date: "2026-10-25", time: "00:04" })).toEqual({ mode: "at", at: new Date(2026, 9, 25, 0, 4).getTime() });
     expect(startChoiceOf({ mode: "at", date: "", time: "" })).toBe("Pick the date and time it opens.");
     expect(startChoiceOf({ mode: "now", date: "", time: "" })).toEqual({ mode: "now" });
+    // The calendar invite goes only with a set time, and only when asked about.
+    expect(startChoiceOf({ mode: "at", date: "2026-10-25", time: "00:04" }, { calendarInvite: false })).toEqual({
+      mode: "at",
+      at: new Date(2026, 9, 25, 0, 4).getTime(),
+      calendarInvite: false,
+    });
+    expect(startChoiceOf({ mode: "now", date: "", time: "" }, { calendarInvite: true })).toEqual({ mode: "now" });
+    expect(startChoiceOf({ mode: "manual", date: "", time: "" }, { calendarInvite: true })).toEqual({ mode: "manual" });
     expect(inviteOptionsOf({ ...initialStart("u1"), mode: "at", date: "2026-10-26", time: "09:00", expiry: "2026-10-25", expiryTouched: true })).toBe(
       "The link can't expire before the assessment opens.",
     );

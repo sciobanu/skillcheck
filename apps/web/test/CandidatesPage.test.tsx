@@ -473,6 +473,32 @@ it("new candidate creates and invites the ticked projects", async () => {
   ]);
 });
 
+it("a new candidate invited at a set time can get a calendar invite", async () => {
+  const calls = setup({
+    candidates: [],
+    projects: [project({ id: "p2", name: "Sales round" })],
+    respond: (c) =>
+      c.url === "/api/candidates"
+        ? json(candidate({ id: "c9", name: "Cora Dima", email: "cora@example.test" }), 201)
+        : c.url === "/api/candidates/c9/invitations"
+          ? json(invitation({ id: "i9", projectId: "p2", projectName: "Sales round" }), 201)
+          : undefined,
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "New candidate" }));
+  const dialog = await screen.findByRole("dialog", { name: "New candidate" });
+  await userEvent.type(within(dialog).getByLabelText("Full name"), "Cora Dima");
+  await userEvent.type(within(dialog).getByLabelText("Email"), "cora@example.test");
+  await userEvent.click(within(dialog).getByRole("checkbox", { name: "Sales round" }));
+  expect(within(dialog).queryByRole("checkbox", { name: "Attach calendar invite to email" })).toBeNull();
+  await userEvent.click(within(dialog).getByRole("radio", { name: /^At a set time/ }));
+  expect(await within(dialog).findByRole("checkbox", { name: "Attach calendar invite to email" })).toBeChecked();
+  await userEvent.click(within(dialog).getByRole("button", { name: "Create" }));
+
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  const start = (calls[1]!.body as { start: { mode: string; calendarInvite?: boolean } }).start;
+  expect([start.mode, start.calendarInvite]).toEqual(["at", true]);
+});
+
 it("editing unticks a project and cancels that invitation", async () => {
   const calls = setup({
     candidates: [candidate({ ...ana, invitations: [ana.invitations[0]!, ana.invitations[1]!] })],

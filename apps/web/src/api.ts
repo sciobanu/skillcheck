@@ -370,8 +370,8 @@ export const eraseCandidate = (email: string) => request<{ ok: true }>("POST", "
 /** The same, for the owner of a blocked company. */
 export const eraseCandidateInBlocked = (workspaceId: string, email: string) =>
   request<{ ok: true }>("POST", `/api/workspaces/${encodeURIComponent(workspaceId)}/erase-candidate`, { email });
-/** When the candidate may begin: at once, at a set time, or when a member presses Start. */
-export type StartChoice = { mode: "now" } | { mode: "at"; at: number } | { mode: "manual" };
+/** When the candidate may begin: at once, at a set time (an invitation can attach a calendar invite), or when a member presses Start. */
+export type StartChoice = { mode: "now" } | { mode: "at"; at: number; calendarInvite?: boolean } | { mode: "manual" };
 export type InviteOptions = { start?: StartChoice; expiresAt?: number; coordinatorId?: string | null };
 export const inviteCandidate = (candidateId: string, projectId: string, options: InviteOptions = {}) =>
   request<InvitationView>("POST", `/api/candidates/${encodeURIComponent(candidateId)}/invitations`, { projectId, ...options });
