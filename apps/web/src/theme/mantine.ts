@@ -29,11 +29,14 @@ const variantColorResolver: VariantColorsResolver = (input) => {
   return out;
 };
 
-/** Theme vars for a Checkbox/Radio tick on the primary colour: unless it has its own colour, tick colour or variant. */
+/**
+ * Theme vars for a Checkbox/Radio tick on the primary colour: unless it has its own colour, tick colour or variant.
+ * `selector` is where the component reads its vars: `root` for Checkbox and Radio, `indicator` for their Indicator.
+ */
 const tickOnPrimary =
-  (key: "--checkbox-icon-color" | "--radio-icon-color") =>
+  (key: "--checkbox-icon-color" | "--radio-icon-color", selector: "root" | "indicator" = "root") =>
   (_t: unknown, p: { color?: string; iconColor?: string; variant?: string }) =>
-    p.color || p.iconColor || (p.variant && p.variant !== "filled") ? { root: {} } : { root: { [key]: "var(--mantine-primary-color-contrast)" } };
+    p.color || p.iconColor || (p.variant && p.variant !== "filled") ? { [selector]: {} } : { [selector]: { [key]: "var(--mantine-primary-color-contrast)" } };
 
 export const theme: MantineThemeOverride = {
   primaryColor: "brand",
@@ -81,9 +84,9 @@ export const theme: MantineThemeOverride = {
     },
     // The tick of a checked Checkbox or Radio sits on the filled primary colour too.
     Checkbox: { vars: tickOnPrimary("--checkbox-icon-color") },
-    CheckboxIndicator: { vars: tickOnPrimary("--checkbox-icon-color") },
+    CheckboxIndicator: { vars: tickOnPrimary("--checkbox-icon-color", "indicator") },
     Radio: { vars: tickOnPrimary("--radio-icon-color") },
-    RadioIndicator: { vars: tickOnPrimary("--radio-icon-color") },
+    RadioIndicator: { vars: tickOnPrimary("--radio-icon-color", "indicator") },
   },
 };
 

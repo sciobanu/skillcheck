@@ -1,9 +1,10 @@
-import { Badge, DEFAULT_THEME, mergeMantineTheme, mergeThemeOverrides } from "@mantine/core";
-import { screen } from "@testing-library/react";
+import { Badge, Checkbox, DEFAULT_THEME, MantineProvider, Radio, mergeMantineTheme, mergeThemeOverrides } from "@mantine/core";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { contrast } from "../src/theme/contrast";
 import { cssVariablesResolver, darkLightBg, theme, vettora } from "../src/theme/mantine";
 import { brandTuple, readableShade } from "../src/theme/palette";
+import { resolveColor, schemeVars } from "./cssVars";
 import { renderWithTheme } from "./render";
 
 describe("Mantine theme", () => {
@@ -45,10 +46,8 @@ describe("Mantine theme", () => {
   // company colours, in the theme BrandScope builds.
   describe.each(["#ffd43b", "#4430f4", "#1a1b1e"])("brand %s", (brand) => {
     const t = brandTuple(brand);
-    const scoped = mergeMantineTheme(
-      DEFAULT_THEME,
-      mergeThemeOverrides(theme, { colors: { brand: t }, primaryShade: { light: readableShade(t) as 6 | 7 | 8 | 9, dark: 4 } }),
-    );
+    const scopedOverride = mergeThemeOverrides(theme, { colors: { brand: t }, primaryShade: { light: readableShade(t) as 6 | 7 | 8 | 9, dark: 4 } });
+    const scoped = mergeMantineTheme(DEFAULT_THEME, scopedOverride);
     const v = cssVariablesResolver(scoped) as { light: Record<string, string>; dark: Record<string, string> };
     const shade = { light: t[readableShade(t)]!, dark: t[4]! };
     it.each(["light", "dark"] as const)("filled text reads on the filled colour in %s", (scheme) => {
@@ -58,21 +57,36 @@ describe("Mantine theme", () => {
       expect(contrast(v[scheme]["--brand-on-white"]!, "#ffffff")).toBeGreaterThanOrEqual(4.5);
     });
     // Checkbox and Radio work out their tick colour themselves (from the light shade), not through the variant resolver.
+    // Each component reads its vars from its own selector: Checkbox and Radio from `root`, the indicators from `indicator`.
     const iconVars = [
-      ["Checkbox", "--checkbox-icon-color"],
-      ["CheckboxIndicator", "--checkbox-icon-color"],
-      ["Radio", "--radio-icon-color"],
-      ["RadioIndicator", "--radio-icon-color"],
+      ["Checkbox", "root", "--checkbox-icon-color"],
+      ["CheckboxIndicator", "indicator", "--checkbox-icon-color"],
+      ["Radio", "root", "--radio-icon-color"],
+      ["RadioIndicator", "indicator", "--radio-icon-color"],
     ] as const;
-    const resolveVar = (value: string | undefined, scheme: "light" | "dark") =>
-      value === "var(--mantine-primary-color-contrast)" ? v[scheme]["--mantine-primary-color-contrast"]! : String(value);
-    it.each(iconVars.flatMap(([c, key]) => (["light", "dark"] as const).map((s) => [c, key, s] as const)))(
-      "%s tick reads on the filled colour in %s",
-      (component, key, scheme) => {
-        const vars = (scoped.components[component]!.vars as (t: unknown, p: object) => { root: Record<string, string> })(scoped, {});
-        expect(contrast(resolveVar(vars.root[key], scheme), shade[scheme])).toBeGreaterThanOrEqual(4.5);
+    const all = schemeVars(scopedOverride);
+    it.each(iconVars.flatMap(([c, sel, key]) => (["light", "dark"] as const).map((s) => [c, sel, key, s] as const)))(
+      "%s tick (%s, %s) reads on the filled colour in %s",
+      (component, selector, key, scheme) => {
+        const vars = (scoped.components[component]!.vars as (t: unknown, p: object) => Record<string, Record<string, string>>)(scoped, {});
+        expect(contrast(resolveColor(String(vars[selector]?.[key]), all, scheme), shade[scheme])).toBeGreaterThanOrEqual(4.5);
       },
     );
+    // What the rendered indicators carry, resolved per scheme (the candidate's practice question uses Radio.Indicator).
+    it.each(["light", "dark"] as const)("a checked Radio.Indicator and Checkbox.Indicator show a readable tick in %s", (scheme) => {
+      render(
+        <MantineProvider theme={scopedOverride} env="test">
+          <Radio.Indicator checked data-testid="radio" />
+          <Checkbox.Indicator checked data-testid="checkbox" />
+        </MantineProvider>,
+      );
+      for (const name of ["radio", "checkbox"]) {
+        const style = screen.getByTestId(name).style;
+        expect(style.getPropertyValue(`--${name}-icon-color`), name).toBe("var(--mantine-primary-color-contrast)");
+        const bg = resolveColor(style.getPropertyValue(`--${name}-color`) || "var(--mantine-primary-color-filled)", all, scheme);
+        expect(contrast(resolveColor(style.getPropertyValue(`--${name}-icon-color`), all, scheme), bg), name).toBeGreaterThanOrEqual(4.5);
+      }
+    });
     it("a Checkbox with its own colour or the light variant keeps Mantine's tick colour", () => {
       const vars = scoped.components.Checkbox!.vars as (t: unknown, p: object) => { root: Record<string, string> };
       expect(vars(scoped, { color: "red" }).root["--checkbox-icon-color"]).toBeUndefined();
