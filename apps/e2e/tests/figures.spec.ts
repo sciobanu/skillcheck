@@ -30,8 +30,32 @@ test("an assessment with a chart and a drawing uploads, and the preview shows bo
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByRole("dialog").getByLabel("Name").fill("Dispatcher graphics");
   await page.getByRole("dialog").getByRole("button", { name: "Create" }).click();
+  // A file that breaks a rule: the dialog says which step failed and why.
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "broken.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({ title: "Broken", totalTimeMinutes: 0, sections: [], extra: true })),
+  });
+  const failed = page.getByRole("dialog", { name: "This file can't be used" });
+  await expect(failed.getByText(/problems to fix/)).toBeVisible();
+  await page.screenshot({ path: "test-results/upload-failed.png" });
+  await failed.getByRole("button", { name: "Close" }).click();
+
+  // Slow the save down so the progress can be seen.
+  await page.route("**/api/projects/*/assessment", async (route) => {
+    await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
   await page.locator('input[type="file"]').setInputFiles(FILE);
-  await expect(page.getByText(/Uploaded “NEMT Dispatcher - Graphics Test”: 3 questions/)).toBeVisible();
+  const checking = page.getByRole("dialog", { name: "Checking your file" });
+  await expect(checking.getByText("Saving the assessment: in progress")).toBeAttached();
+  await page.screenshot({ path: "test-results/upload-checking.png" });
+  const ready = page.getByRole("dialog", { name: "Your assessment is ready" });
+  await expect(ready.getByText("2 visual questions")).toBeVisible();
+  await page.screenshot({ path: "test-results/upload-ready.png" });
+  await expect(page.getByText(/Uploaded “NEMT Dispatcher - Graphics Test”: 3 questions/)).toBeAttached();
+  await ready.getByRole("button", { name: "Later" }).click();
+  await page.unroute("**/api/projects/*/assessment");
 
   await page.getByRole("tab", { name: "Assessment" }).click();
   await page.locator("summary", { hasText: "Questions and answers" }).click();

@@ -516,3 +516,48 @@ it("the edit dialog no longer holds archive, delete or duplicate", async () => {
   const dialog = await screen.findByRole("dialog", { name: "Edit project" });
   for (const name of ["Delete", "Archive", "Duplicate"]) expect(within(dialog).queryByRole("button", { name })).toBeNull();
 });
+
+it("the upload dialog shows the steps while checking, then the summary of the saved file", async () => {
+  const saved = detail({ fileName: "new.json", assessment: { ...assessment, title: "New title" } as ProjectDetail["assessment"] });
+  setup(detail({ assessment: null, fileName: null, uploadedAt: null }), { "PUT /api/projects/p1/assessment": () => json(saved) });
+  await screen.findByText("Upload the assessment");
+
+  await userEvent.upload(fileInput(), jsonFile(JSON.stringify({ ...assessment, title: "New title" }), "new.json"));
+  const checking = await screen.findByRole("dialog", { name: "Checking your file" });
+  expect(within(checking).getByText("new.json")).toBeVisible();
+  expect(within(checking).getByRole("status")).toHaveTextContent("Reading the file: in progress");
+
+  const ready = await screen.findByRole("dialog", { name: "Your assessment is ready" });
+  expect(within(ready).getByText("New title")).toBeVisible();
+  expect(within(ready).getAllByRole("listitem").map((l) => l.textContent)).toEqual([
+    "2 sections",
+    "2 questions per candidate",
+    "4 points",
+    "8 min",
+    "Reading the file: done",
+    "Checking questions, answers and points: done",
+    "Saving the assessment: done",
+  ]);
+  expect(within(ready).getByText("Review it as a candidate before you share it.")).toBeVisible();
+  // The first file doesn't move the page to Evaluations (that would close the dialog).
+  expect(screen.getByRole("tab", { name: "Assessment" })).toHaveAttribute("aria-selected", "true");
+  expect(within(ready).getByRole("link", { name: "Preview test" })).toHaveAttribute("href", "/app/projects/p1/preview");
+  await userEvent.click(within(ready).getByRole("button", { name: "Later" }));
+  expect(screen.queryByRole("dialog", { name: "Your assessment is ready" })).toBeNull();
+});
+
+it("the upload dialog shows which step failed and offers another file", async () => {
+  setup(detail());
+  await screen.findByRole("heading", { name: "Java basics" });
+  await userEvent.upload(fileInput(), jsonFile(JSON.stringify({ ...assessment, extra: 1 }), "bad.json"));
+  const failed = await screen.findByRole("dialog", { name: "This file can't be used" });
+  expect(failed.querySelector(".uc-step.fail")).toHaveTextContent("Checking questions, answers and points: failed");
+  expect(failed.querySelector(".uc-step.done")).toHaveTextContent("Reading the file: done");
+  expect(within(within(failed).getByRole("alert")).getByText("1 problem to fix")).toBeVisible();
+  expect(within(failed).getByText('Unknown top-level key "extra".')).toBeVisible();
+
+  const click = vi.spyOn(fileInput(), "click").mockImplementation(() => undefined);
+  await userEvent.click(within(failed).getByRole("button", { name: "Choose another file" }));
+  expect(click).toHaveBeenCalled();
+  expect(screen.queryByRole("dialog", { name: "This file can't be used" })).toBeNull();
+});

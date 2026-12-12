@@ -1,6 +1,6 @@
 import type { Question } from "@skillcheck/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { changeProjectStatus, duplicateProject, getProject, type ProjectAction, type ProjectDetail } from "../../api";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
@@ -27,6 +27,7 @@ export function ProjectPage() {
   const [editing, setEditing] = useState(false);
   const [question, setQuestion] = useState<Question>();
   const [params, setParams] = useSearchParams();
+  const firstTab = useRef<"evaluations" | "assessment">(undefined);
 
   const saved = (p: ProjectDetail, text: string) => {
     qc.setQueryData(["project", p.id], p);
@@ -95,7 +96,9 @@ export function ProjectPage() {
   const editQuestion = question && file && file.assessment.sections.some((s) => s.questions.some((q) => q.id === question.id)) ? question : undefined;
   const section = editQuestion && file?.assessment.sections.find((s) => s.questions.some((q) => q.id === editQuestion.id));
   const asked = params.get("tab");
-  const tab = asked === "evaluations" || asked === "candidates" || asked === "assessment" ? asked : file ? "evaluations" : "assessment";
+  // The default tab is set when the page opens, so a file uploaded here doesn't switch it (and close the upload dialog).
+  firstTab.current ??= file ? "evaluations" : "assessment";
+  const tab = asked === "evaluations" || asked === "candidates" || asked === "assessment" ? asked : firstTab.current;
   const tabs = [
     ["evaluations", "Evaluations"],
     ["candidates", "Candidates"],
