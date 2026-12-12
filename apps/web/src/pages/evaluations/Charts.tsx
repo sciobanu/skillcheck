@@ -97,7 +97,7 @@ export type Timeline = {
   away: Period[];
   closed: Period[];
   /** Copy and paste moments. */
-  marks: { t: number; k: "copy" | "paste" | "capture" }[];
+  marks: { t: number; k: "copy" | "paste" | "capture" | "select" }[];
   total: number;
   ticks: number[];
 };
@@ -122,7 +122,7 @@ export function timelineData(e: Pick<EvaluationDetail, "drawn" | "clock" | "even
 
   const log = activityLog(e.events, end);
   const rel = (p: Period): Period => ({ from: p.from - startedAt, to: p.to - startedAt });
-  const marks = log.lines.flatMap((l) => (l.k === "copy" || l.k === "paste" || l.k === "capture" ? [{ t: l.t - startedAt, k: l.k }] : []));
+  const marks = log.lines.flatMap((l) => (l.k === "copy" || l.k === "paste" || l.k === "capture" || l.k === "select" ? [{ t: l.t - startedAt, k: l.k }] : []));
 
   const ticks: number[] = [];
   for (let t = 0; t <= total; t += 5 * MINUTE) ticks.push(t);
@@ -245,8 +245,12 @@ export function AttemptTimeline({ e }: { e: Graded }) {
 }
 
 /** What a mark on the timeline stands for. */
-export const MARK_TEXT = { copy: "Copied text", paste: "Pasted text", capture: "Screen capture key" } as const;
+export const MARK_TEXT = { copy: "Copied text", paste: "Pasted text", capture: "Screen capture key", select: "Selected text" } as const;
 
 /** The legend entry for the marks shown. */
-export const marksKey = (marks: { k: keyof typeof MARK_TEXT }[]): string =>
-  marks.some((m) => m.k === "capture") ? "Copy, paste or screen capture" : "Copied or pasted text";
+export const marksKey = (marks: { k: keyof typeof MARK_TEXT }[]): string => {
+  const extra = [marks.some((m) => m.k === "select") ? "select" : "", marks.some((m) => m.k === "capture") ? "screen capture" : ""].filter(Boolean);
+  if (!extra.length) return "Copied or pasted text";
+  const all = ["Copy", "paste", ...extra];
+  return `${all.slice(0, -1).join(", ")} or ${all.at(-1)}`;
+};

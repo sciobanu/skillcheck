@@ -17,6 +17,9 @@ export const forgetPageLoad = () => {
 };
 const BATCH = 50;
 const SEND_EVERY_MS = 3000;
+/** A selection is recorded from this many characters, once it has stopped changing for SELECT_SETTLE_MS. */
+export const SELECT_MIN = 20;
+export const SELECT_SETTLE_MS = 500;
 
 /**
  * Records leaving and returning to the page, copy and paste, the way the prototype's `logEv` does:
@@ -83,6 +86,22 @@ export function useActivity(
       capturedAt = now;
       log("capture");
     };
+    // Selecting text: recorded once the selection has stopped changing for half a second, when it holds 20 characters or
+    // more and isn't the text just recorded (short selections happen while reading and clicking).
+    let selectTimer: ReturnType<typeof setTimeout> | undefined;
+    let selected = "";
+    const onSelection = () => {
+      clearTimeout(selectTimer);
+      selectTimer = setTimeout(() => {
+        const text = (document.getSelection()?.toString() ?? "").trim();
+        if (text.length < SELECT_MIN || text === selected) {
+          if (!text) selected = "";
+          return;
+        }
+        selected = text;
+        log("select");
+      }, SELECT_SETTLE_MS);
+    };
     const onHide = (e: PageTransitionEvent) => {
       if (!e.persisted) log("close");
       void flush(true);
@@ -98,6 +117,7 @@ export function useActivity(
     window.addEventListener("focus", onFocus);
     document.addEventListener("copy", onCopy);
     document.addEventListener("paste", onPaste);
+    document.addEventListener("selectionchange", onSelection);
     window.addEventListener("keydown", onKey);
     window.addEventListener("keyup", onKey);
     window.addEventListener("pagehide", onHide);
@@ -108,6 +128,8 @@ export function useActivity(
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("copy", onCopy);
       document.removeEventListener("paste", onPaste);
+      document.removeEventListener("selectionchange", onSelection);
+      clearTimeout(selectTimer);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("keyup", onKey);
       window.removeEventListener("pagehide", onHide);

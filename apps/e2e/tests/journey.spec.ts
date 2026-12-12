@@ -105,6 +105,13 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     for (let i = 1; i <= count; i++) {
       const last = i === count;
       await expect(bea.getByText(`Section ${i} of ${count}`)).toBeVisible();
+      if (i === 1) {
+        // Selecting a question's text with the mouse (a triple click) is recorded as "select".
+        const selected = bea.waitForRequest((r) => r.url().endsWith("/events") && (r.postData() ?? "").includes('"select"'));
+        await bea.locator("#q-0 legend .pre").click({ clickCount: 3 });
+        expect((await bea.evaluate(() => document.getSelection()?.toString().trim() ?? "")).length).toBeGreaterThanOrEqual(20);
+        await selected;
+      }
       await bea.locator("#q-0 input").first().check();
       await expect(bea.getByRole("button", { name: "Question 1, answered" })).toBeVisible();
       await bea.getByRole("button", { name: last ? "Submit assessment" : "Next section" }).click();
@@ -140,6 +147,10 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     const activity = page.locator(".card").filter({ has: page.getByRole("heading", { name: "Activity during the assessment" }) });
     await expect(activity.getByText("Closed or reloaded the page")).toBeVisible();
     await expect(activity.getByText("Opened the test again")).toBeVisible();
+    await expect(activity.getByText(/selected text 1 time\.$/)).toBeVisible();
+    await expect(activity.getByText("Selected text · section A")).toBeVisible();
+    await expect(activity.getByText("Copy, paste or select")).toBeVisible();
+    await activity.screenshot({ path: "test-results/activity-select.png" });
     // The radio itself is hidden under its segment; a person clicks the label.
     await page.getByRole("radiogroup", { name: "Decision" }).locator("label", { hasText: "Advance" }).click();
     await expect(page.getByRole("radio", { name: "Advance" })).toBeChecked();

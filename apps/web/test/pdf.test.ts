@@ -299,6 +299,17 @@ it("the pdf marks a screen capture key as capture, in the summary, on the timeli
     expect(pdf).toContain(s);
 });
 
+it("the pdf marks selected text as select, in the summary, on the timeline and in the list", () => {
+  const pdf = source(detail({ events: [{ t: start + 30_000, k: "select", s: 0 }, { t: start + 45_000, k: "capture", s: 0 }] }));
+  for (const s of [
+    "selected text 1 time",
+    "(select)",
+    "(Copy, paste, select or screen capture)",
+    "(Selected text)",
+  ])
+    expect(pdf).toContain(s);
+});
+
 it("a picture the PDF can't take is left out, and the report is still made with its description", () => {
   const d = detail();
   d.drawn.sections[0]!.questions[0]!.figure = { type: "svg", svg: '<svg viewBox="0 0 1 100000"></svg>', alt: "A very tall drawing." };

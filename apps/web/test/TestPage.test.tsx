@@ -446,3 +446,26 @@ it("records a screen capture key: Print Screen once per press, and the snipping 
   const sent = s.calls.filter((c) => c.url.endsWith("/events")).flatMap((c) => c.body.events);
   expect(sent.map((e: { k: string }) => e.k)).toEqual(["reopen", "capture", "capture", "capture"]);
 });
+
+it("records select once a selection of 20 characters or more stops changing, once per text", async () => {
+  const s = open(attempt());
+  await screen.findByText("Section 1 of 2");
+  let text = "";
+  vi.spyOn(document, "getSelection").mockImplementation(() => ({ toString: () => text }) as Selection);
+  const select = async (t: string, wait = 600) => {
+    text = t;
+    act(() => void document.dispatchEvent(new Event("selectionchange")));
+    await act(() => vi.advanceTimersByTimeAsync(wait));
+  };
+  await select("Which is a prime?"); // 17 characters: reading, not recorded
+  // A selection being dragged out changes many times: one select when it settles.
+  await select("Pick the even", 100);
+  await select("Pick the even numbers.", 100);
+  await select("Pick the even numbers. const x = 2;");
+  await select("Pick the even numbers. const x = 2;"); // the same text again: not counted twice
+  await select("");
+  await select("Is this the third? Yes or No, which one");
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  const sent = s.calls.filter((c) => c.url.endsWith("/events")).flatMap((c) => c.body.events);
+  expect(sent.map((e: { k: string }) => e.k)).toEqual(["reopen", "select", "select"]);
+});

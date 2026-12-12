@@ -128,7 +128,7 @@ describe("evaluations", () => {
       timeSpentMs: 10_000 + 2 * MIN,
       autoSubmitted: false,
       timeFactor: 1,
-      activity: { leaves: 1, awayMs: 3_000, copies: 0, pastes: 1, captures: 1, closes: 0, closedMs: 0 },
+      activity: { leaves: 1, awayMs: 3_000, copies: 0, pastes: 1, captures: 1, selects: 0, closes: 0, closedMs: 0 },
       fields: FIELDS,
     });
     const empty = {
