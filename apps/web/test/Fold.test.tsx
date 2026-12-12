@@ -1,0 +1,72 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { Fold } from "../src/ui/Fold";
+import { renderWithTheme } from "./render";
+
+describe("Fold", () => {
+  it("is a heading whose name is the title, with the summary as its description", async () => {
+    const user = userEvent.setup();
+    renderWithTheme(
+      <Fold title="Danger area" summary="2 open · 1 joined">
+        <p>Body text</p>
+      </Fold>,
+    );
+    const heading = screen.getByRole("heading", { level: 2, name: "Danger area" });
+    const button = within(heading).getByRole("button");
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    expect(button).toHaveAccessibleDescription("2 open · 1 joined");
+    expect(screen.getByText("Body text")).toBeInTheDocument();
+    expect(screen.getByText("Body text")).not.toBeVisible();
+
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    await waitFor(() => expect(screen.getByText("Body text")).toBeVisible());
+  });
+
+  it("keeps the name to the title when a right slot is given", () => {
+    renderWithTheme(
+      <Fold title="Questions" summary="3 items" right={<span>5 pts</span>}>
+        <p>Body</p>
+      </Fold>,
+    );
+    const button = screen.getByRole("heading", { level: 2, name: "Questions" });
+    expect(within(button).getByRole("button")).toHaveAccessibleDescription("3 items 5 pts");
+  });
+
+  it("uses the given heading level and puts id on the panel", () => {
+    renderWithTheme(
+      <Fold title="Security" order={3} id="security-panel">
+        <p>Body</p>
+      </Fold>,
+    );
+    const heading = screen.getByRole("heading", { level: 3, name: "Security" });
+    expect(document.getElementById("security-panel")).toContainElement(screen.getByText("Body"));
+    expect(within(heading).getByRole("button")).toHaveAttribute("aria-controls", "security-panel");
+  });
+
+  it("starts open with defaultOpen", () => {
+    renderWithTheme(
+      <Fold title="Open one" defaultOpen>
+        <p>Body</p>
+      </Fold>,
+    );
+    expect(screen.getByRole("button", { name: "Open one" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Body")).toBeVisible();
+  });
+
+  it("keeps state typed into the body across close and open", async () => {
+    const user = userEvent.setup();
+    renderWithTheme(
+      <Fold title="Form" defaultOpen>
+        <input aria-label="Note" />
+      </Fold>,
+    );
+    await user.type(screen.getByLabelText("Note"), "kept");
+    const button = screen.getByRole("button", { name: "Form" });
+    await user.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await user.click(button);
+    expect(screen.getByLabelText("Note")).toHaveValue("kept");
+  });
+});

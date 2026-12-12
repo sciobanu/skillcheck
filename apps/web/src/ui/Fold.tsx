@@ -1,0 +1,54 @@
+import { Accordion, Group, Text } from "@mantine/core";
+import { useId, type ReactNode } from "react";
+
+/** One contained, collapsible section. The heading's name is `title`; `summary` and `right` only describe it. */
+export function Fold({
+  title,
+  summary,
+  order = 2,
+  defaultOpen = false,
+  icon,
+  danger,
+  right,
+  id,
+  children,
+}: {
+  title: string;
+  summary?: ReactNode;
+  order?: 2 | 3;
+  defaultOpen?: boolean;
+  icon?: ReactNode;
+  danger?: boolean;
+  right?: ReactNode;
+  id?: string;
+  children: ReactNode;
+}) {
+  const uid = useId();
+  const summaryId = `${uid}-summary`;
+  const rightId = `${uid}-right`;
+  const describedBy = [summary != null && summaryId, right != null && rightId].filter(Boolean).join(" ") || undefined;
+  return (
+    <Accordion variant="contained" radius="lg" order={order} defaultValue={defaultOpen ? "fold" : null} keepMounted>
+      <Accordion.Item value="fold" style={danger ? { borderColor: "var(--mantine-color-red-6)" } : undefined}>
+        <Accordion.Control icon={icon} aria-describedby={describedBy} aria-controls={id}>
+          <Group gap="sm" wrap="nowrap">
+            <Text fw={600} component="span">
+              {title}
+            </Text>
+            {summary != null && (
+              <Text c="dimmed" size="sm" component="span" id={summaryId} aria-hidden>
+                {summary}
+              </Text>
+            )}
+            {right != null && (
+              <span id={rightId} aria-hidden style={{ marginInlineStart: "auto" }}>
+                {right}
+              </span>
+            )}
+          </Group>
+        </Accordion.Control>
+        <Accordion.Panel id={id}>{children}</Accordion.Panel>
+      </Accordion.Item>
+    </Accordion>
+  );
+}
