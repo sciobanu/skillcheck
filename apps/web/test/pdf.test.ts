@@ -273,3 +273,17 @@ it("prints a figure as text: the drawing's description, or the chart's numbers",
     }),
   ).toBe("Chart: Trips per day. Booked: Mon 42 trips, Tue 38 trips. Completed: Mon 40 trips, Tue 37 trips.");
 });
+
+it("puts a drawing in the report as a picture, with its description under it", () => {
+  const d = detail();
+  d.drawn.sections[0]!.questions[0]!.figure = { type: "svg", svg: '<svg viewBox="0 0 400 200"></svg>', alt: "A map with three stops." };
+  const png =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
+  const withPic = buildEvaluationPdf(jspdf, d, brand, null, now, new Map([["A1", { dataUrl: png, width: 1200, height: 600 }]])).output();
+  expect(withPic).toContain("/Subtype /Image");
+  expect(withPic).toContain("(Figure: A map with three stops.)");
+  // Without the picture (it could not be drawn) the description still shows.
+  const without = source(d);
+  expect(without).not.toContain("/Subtype /Image");
+  expect(without).toContain("(Figure: A map with three stops.)");
+});

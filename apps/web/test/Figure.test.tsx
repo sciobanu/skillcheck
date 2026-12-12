@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { Figure, ticks } from "../src/ui/Figure";
+import { viewBoxSize } from "../src/ui/svgDataUrl";
 
 it("shows a drawing as an image with its alt text, never as inline SVG", () => {
   const { container } = render(
@@ -65,4 +66,11 @@ it("puts axis ticks on a 1, 2 or 5 step through zero", () => {
   expect(ticks(-3, 7)).toEqual([-4, -2, 0, 2, 4, 6, 8]);
   expect(ticks(0, 0)).toEqual([0, 1]);
   expect(ticks(0.2, 0.9)).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
+});
+
+it("reads a drawing's size from its viewBox", () => {
+  expect(viewBoxSize('<svg viewBox="0 0 400 220">')).toEqual({ width: 400, height: 220 });
+  expect(viewBoxSize("<svg viewBox='-10,-5, 300.5 150'>")).toEqual({ width: 300.5, height: 150 });
+  expect(viewBoxSize("<svg width='10'>")).toBeNull();
+  expect(viewBoxSize('<svg viewBox="0 0 0 10">')).toBeNull();
 });

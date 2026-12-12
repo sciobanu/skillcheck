@@ -1,4 +1,5 @@
 import type { ChartFigure, Figure as FigureData, SvgFigure } from "@skillcheck/engine";
+import { svgDataUrl } from "./svgDataUrl";
 
 /** A question's figure: a drawing from the file, or a chart drawn from its numbers. */
 export function Figure({ figure }: { figure: FigureData }) {
@@ -7,11 +8,9 @@ export function Figure({ figure }: { figure: FigureData }) {
 
 /** The file's SVG, shown as an image: scripts and links in an image never run or load. */
 function Drawing({ figure }: { figure: SvgFigure }) {
-  const svg = figure.svg.trim();
-  const withNs = /^<svg[^>]*\sxmlns=/.test(svg) ? svg : svg.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
   return (
     <figure className="fig">
-      <img className="fig-svg" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(withNs)}`} alt={figure.alt} />
+      <img className="fig-svg" src={svgDataUrl(figure.svg)} alt={figure.alt} />
     </figure>
   );
 }

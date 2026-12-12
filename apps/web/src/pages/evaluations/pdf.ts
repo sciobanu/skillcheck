@@ -7,8 +7,12 @@ import type { Decision, EvaluationDetail } from "../../api";
 import { DEFAULT_BRAND, palette } from "../../theme/palette";
 import { dur } from "../take/format";
 import { slug } from "../projects/download";
+import { svgDataUrl, viewBoxSize } from "../../ui/svgDataUrl";
 import { pct as share, timelineData } from "./Charts";
 import { DECISION_LABEL, RESULT_LABEL, activityText, anyActivity, dt, eventLines, extraTime, percent, type Result } from "./labels";
+
+/** A picture ready for the PDF: a PNG data URL and its size in pixels. */
+export type PdfImage = { dataUrl: string; width: number; height: number };
 
 export type PdfBrand = { name: string; color: string; logo: { dataUrl: string; width: number; height: number } | null };
 type Rgb = [number, number, number];
@@ -43,6 +47,7 @@ export function buildEvaluationPdf(
   brand: PdfBrand,
   fonts: [regular: string, bold: string, mono: string] | null,
   now: number,
+  drawings: Map<string, PdfImage> = new Map(),
 ): jsPDF {
   const g = d.grade;
   if (!g) throw new Error("The attempt is still in progress.");
@@ -598,6 +603,10 @@ export function buildEvaluationPdf(
       const tl = q ? lines(q.title, 9.5, "normal", w) : [];
       const cl = q?.code ? codeLines(q.code, w - 5) : [];
       const fl = q?.figure ? lines(figureText(q.figure), 8.5, "normal", w) : [];
+      // A drawing as a picture, at most the text width and 90 mm high, keeping its proportions.
+      const pic = drawings.get(r.id);
+      const picW = pic ? Math.min(w, (90 * pic.width) / pic.height) : 0;
+      const picH = pic ? (picW * pic.height) / pic.width : 0;
       const al = lines(`Answer: ${r.given.length ? r.given.join("; ") : "no answer"}`, 9, "normal", w);
       const kl = r.correct || !q ? [] : lines(`Correct: ${q.correctAnswers.join("; ")}`, 9, "normal", w);
       const el = q?.answerExplanation ? lines(q.answerExplanation, 8, "normal", w) : [];
@@ -610,6 +619,7 @@ export function buildEvaluationPdf(
         tl.length * lh(9.5) +
         (cl.length ? cl.length * lh(8.5) + 4 : 0) +
         fl.length * lh(8.5) +
+        (pic ? picH + 3 : 0) +
         al.length * lh(9) +
         kl.length * lh(9) +
         el.length * lh(8) +
@@ -634,6 +644,13 @@ export function buildEvaluationPdf(
       y += 5;
       put(tl, 9.5, "normal", C.ink, M + 5);
       if (cl.length) codeBlock(cl, M + 5, w);
+      if (pic) {
+        doc.addImage(pic.dataUrl, "PNG", M + 5, y + 1, picW, picH);
+        doc.setDrawColor(...C.line);
+        doc.setLineWidth(0.2);
+        doc.rect(M + 5, y + 1, picW, picH);
+        y += picH + 3;
+      }
       put(fl, 8.5, "normal", C.mut, M + 5);
       put(al, 9, "normal", r.correct ? C.ok : C.fail, M + 5);
       put(kl, 9, "normal", C.ok, M + 5);
@@ -702,8 +719,8 @@ export const loadJsPdf = (): Promise<typeof import("jspdf")> => import("jspdf");
 
 /** Builds the report with jsPDF and saves `{candidate}-{project}-evaluation.pdf`. */
 export async function downloadEvaluationPdf(jspdf: typeof import("jspdf"), d: EvaluationDetail, brand: PdfBrand): Promise<void> {
-  const fonts = await loadFonts();
-  const doc = buildEvaluationPdf(jspdf, d, brand, fonts, Date.now());
+  const [fonts, drawings] = await Promise.all([loadFonts(), loadDrawings(d)]);
+  const doc = buildEvaluationPdf(jspdf, d, brand, fonts, Date.now(), drawings);
   doc.save(`${slug(d.candidate.name) || "candidate"}-${slug(d.project.name)}-evaluation.pdf`);
 }
 
@@ -713,4 +730,42 @@ export function figureText(f: Figure): string {
   const unit = f.unit ? ` ${f.unit}` : "";
   const rows = f.series.map((s) => `${s.name}: ${f.labels.map((l, i) => `${l} ${s.values[i]}${unit}`).join(", ")}`);
   return `Chart: ${f.title}. ${rows.join(". ")}.`;
+}
+
+/** Every SVG drawing in the attempt as a PNG on white, by question id. A drawing that can't be drawn is left out. */
+export async function loadDrawings(d: EvaluationDetail): Promise<Map<string, PdfImage>> {
+  const out = new Map<string, PdfImage>();
+  const qs = d.drawn.sections.flatMap((s) => s.questions);
+  await Promise.all(
+    qs.map(async (q) => {
+      if (q.figure?.type !== "svg") return;
+      const png = await svgToPng(q.figure.svg);
+      if (png) out.set(q.id, png);
+    }),
+  );
+  return out;
+}
+
+/** Draws an SVG on a white canvas 1200 px wide (sharp in print) and returns it as a PNG, or null on failure. */
+async function svgToPng(svg: string): Promise<PdfImage | null> {
+  try {
+    const img = new Image();
+    img.src = svgDataUrl(svg);
+    await img.decode();
+    const size = viewBoxSize(svg) ?? { width: img.naturalWidth, height: img.naturalHeight };
+    if (!size.width || !size.height) return null;
+    const width = 1200;
+    const height = Math.round((width * size.height) / size.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+    return { dataUrl: canvas.toDataURL("image/png"), width, height };
+  } catch {
+    return null;
+  }
 }
