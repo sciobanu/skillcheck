@@ -45,6 +45,7 @@ export function SecurityCard({ workspace }: { workspace: string }) {
             </Box>
             <Switch
               aria-label="Require two-step verification"
+              style={{ flex: "none" }}
               checked={p.required}
               onChange={() => setDialog(me.twoFactor.on ? "change" : "own")}
             />

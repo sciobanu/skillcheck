@@ -118,6 +118,17 @@ test("owner, admin and member see different things on the members page and in se
     await page.goto("/app/settings");
     await expect(page.getByRole("heading", { name: "Danger area" })).toBeVisible();
   });
+
+  await test.step("on a 320 px phone the settings headings and switches don't overlap", async () => {
+    await page.setViewportSize({ width: 320, height: 740 });
+    await page.getByRole("button", { name: "Security" }).click();
+    // Squeezed below its content, an element's text or track spills over its neighbours.
+    const spills = (l: ReturnType<Page["getByText"]>) => l.evaluate((e) => e.scrollWidth > e.clientWidth + 1);
+    expect(await spills(page.getByRole("button", { name: "Security" }).getByText("Security", { exact: true }))).toBe(false);
+    expect(await spills(page.getByRole("heading", { name: "Your notifications" }))).toBe(false);
+    expect(await spills(page.locator("label").filter({ has: page.getByRole("switch", { name: "Require two-step verification" }) }))).toBe(false);
+    expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBeLessThanOrEqual(320);
+  });
 });
 
 test("invitations: dialog, list, not sent, expired, cancel and the join page", async ({ page, browser, request }) => {

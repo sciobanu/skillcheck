@@ -34,7 +34,8 @@ export function Fold({
     <Accordion variant="contained" radius="lg" order={order} defaultValue={defaultOpen ? "fold" : null} keepMounted onChange={(v) => onToggle?.(v === "fold")}>
       <Accordion.Item value="fold" style={danger ? { borderColor: "light-dark(var(--mantine-color-red-3), var(--mantine-color-red-8))" } : undefined}>
         <Accordion.Control icon={icon} aria-describedby={describedBy} {...(id ? { "aria-controls": id } : {})}>
-          <Group gap="sm" wrap="nowrap">
+          {/* On a phone the summary goes under the title rather than squeezing it. */}
+          <Group gap="sm" style={{ rowGap: 2 }}>
             <Text fw={600} component="span" c={danger ? "light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4))" : undefined}>
               {title}
             </Text>

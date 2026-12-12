@@ -345,7 +345,7 @@ function Settings({ workspaceId }: { workspaceId: string | null | undefined }) {
         {canManage && <SecurityCard workspace={s.name} />}
 
         <Paper p="lg">
-          <Group justify="space-between" wrap="nowrap">
+          <Group justify="space-between">
             <SectionTitle icon="bell">Your notifications</SectionTitle>
             <Switch
               labelPosition="left"
