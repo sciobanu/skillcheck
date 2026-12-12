@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northwind Hiring – Customer Support Associate assessment</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8fafd;font-family:Roboto,system-ui,sans-serif;color:#1f1f1f}
+a{color:#0b57d0}a:hover{color:#0842a0}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.card{background:#fff;border:1px solid #c4c7c5;border-radius:16px;padding:24px}
+.rl{display:flex;gap:12px;align-items:flex-start;line-height:1.5}.rl .ic{width:22px;height:22px;color:#0b57d0}
+.opt{display:flex;align-items:center;gap:14px;min-height:48px;padding:6px 12px;border-radius:12px;font-size:15px;cursor:pointer}
+.opt input{width:20px;height:20px;margin:0;accent-color:#0b57d0}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;margin-top:20px}
+.t th{font:500 12px Roboto,sans-serif;color:#444746;padding:10px 12px;text-align:left;border-bottom:1px solid #c4c7c5}
+.t td{padding:10px 12px;font-size:14px;border-bottom:1px solid #e9eef6}
+.t tbody tr:last-child td{border-bottom:0}
+.mu{color:#444746}
+</style>
+</helmet>
+<div style="min-height: 2020px; display: flex; flex-direction: column">
+  <section style="position: relative; overflow: hidden; background: linear-gradient(120deg, #0b57d0, #7b3fbf); color: #fff; padding: 56px 5vw 112px">
+    <i aria-hidden="true" style="position: absolute; right: -90px; top: -150px; width: 340px; height: 340px; border-radius: 50%; background: rgb(255 255 255 / .12)"></i>
+    <i aria-hidden="true" style="position: absolute; right: 16%; bottom: -110px; width: 180px; height: 180px; border-radius: 50%; background: rgb(255 255 255 / .08)"></i>
+    <i aria-hidden="true" style="position: absolute; left: 62%; top: 22%; width: 90px; height: 90px; border-radius: 50%; background: rgb(255 255 255 / .1)"></i>
+    <div style="position: relative; max-width: 760px; margin: 0 auto">
+      <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 18px; font-weight: 500"><sc-if value="{{ hasLogo }}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; padding: 6px 10px; border-radius: 10px; background: #fff"><svg viewBox="0 0 140 32" style="height: 32px; width: auto; display: block" role="img" aria-label="Northwind logo"><path d="M4 27 16 4l12 23-12-7z" fill="#1f3a5f"/><path d="M16 4v16" stroke="#fff" stroke-width="2"/><text x="36" y="23" font-family="Roboto, sans-serif" font-size="19" font-weight="700" fill="#1f3a5f">Northwind</text></svg></span></sc-if>Northwind Hiring</div>
+      <h1 style="margin: 0 0 12px; font: 400 44px/1.1 Roboto, sans-serif">Customer Support Associate – Screening</h1>
+      <p style="margin: 0; max-width: 60ch; font-size: 17px; line-height: 1.55; opacity: .92">This assessment covers written communication, applying a support policy, and prioritising a ticket queue. It takes 20 minutes, in three timed sections. Work alone, without outside help or AI tools. When a section’s time runs out, the next section starts, and you cannot return to a finished section.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 16px; font-size: 14px">
+        <span style="display: inline-flex; align-items: center; gap: 6px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg>20 minutes</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 12h11M10 18h11M10 6h11M4 10h2M4 6h1v4M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>18 questions</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="7" x="3" y="3" rx="1"/><rect width="18" height="7" x="3" y="14" rx="1"/></svg>3 sections</span>
+      </div>
+    </div>
+  </section>
+
+  <main style="position: relative; width: 100%; max-width: 760px; box-sizing: border-box; margin: -64px auto 0; padding: 0 16px; display: flex; flex-direction: column; gap: 16px">
+    <div class="card" style="font-size: 16px; line-height: 1.6">Hello Aiko, thank you for applying to the Customer Support Associate role in Rotterdam. This short test shows us how you write to customers and handle everyday tickets. Take it in a quiet place; there are no trick questions.</div>
+
+    <div class="card">
+      <h2 style="margin: 0 0 14px; font: 400 22px/1.3 Roboto, sans-serif">Before you start</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+        <li class="rl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2h4M12 14l3-3"/><circle cx="12" cy="14" r="8"/></svg><span>You have <b>20 minutes</b> in total. The timer starts when you press Begin and keeps running if you close this page.</span></li>
+        <li class="rl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/></svg><span>Each section has its own time. When it runs out, the next section starts on its own. You'll get a warning shortly before.</span></li>
+        <li class="rl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/></svg><span>You can't go back to a section after you leave it. Within a section, use the numbers at the top to jump between questions and the flag to mark one to come back to.</span></li>
+        <li class="rl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><span>Stay on this page while you work: leaving it, copying and pasting are recorded and shared with the hiring team.</span></li>
+        <li class="rl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg><span>Tip: after clicking a question, press 1–9 to choose an option. The text-size button makes the text larger.</span></li>
+        <li class="rl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg><span>When the total time runs out, your answers are submitted automatically.</span></li>
+        <li class="rl"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5c4.01-.36 8.14.9 11.34 3.76M16.85 11.25a10 10 0 0 1 2.22 1.68M5 13a10 10 0 0 1 5.24-2.76M2 2l20 20"/></svg><span>If your connection drops, keep going: your answers are kept on this device and sent when you're back online. Answers that reach us more than a minute after a time limit can't count.</span></li>
+      </ul>
+      <table class="t">
+        <thead><tr><th scope="col" style="width: 60%">Section</th><th scope="col" style="width: 20%; text-align: right">Questions</th><th scope="col" style="width: 20%; text-align: right">Time</th></tr></thead>
+        <tbody>
+          <tr><td>Written communication</td><td style="text-align: right">6</td><td style="text-align: right">6 minutes</td></tr>
+          <tr><td>Policy and judgement</td><td style="text-align: right">6</td><td style="text-align: right">8 minutes</td></tr>
+          <tr><td>Prioritising the queue</td><td style="text-align: right">6</td><td style="text-align: right">6 minutes</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <fieldset class="card" style="margin: 0; display: flex; flex-direction: column; gap: 2px">
+      <legend style="float: left; width: 100%; padding: 0; margin-bottom: 6px; display: flex; align-items: flex-start; gap: 12px; font-size: 17px; line-height: 1.5"><span style="width: 32px; height: 32px; border-radius: 16px; background: #d3e3fd; color: #041e49; display: grid; place-items: center; flex: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></span>Practice: which of these is a day of the week?</legend>
+      <p class="mu" style="margin: 0 0 6px 44px; font-size: 13px">Not timed and not scored: just try how answering works.</p>
+      <label class="opt"><input type="radio" name="p">January</label>
+      <label class="opt"><input type="radio" name="p">Monday</label>
+      <label class="opt"><input type="radio" name="p">Winter</label>
+      <label class="opt"><input type="radio" name="p">Midnight</label>
+      <p role="status" style="margin: 6px 0 0 12px; min-height: 20px; font-size: 14px"></p>
+    </fieldset>
+
+    <form class="card" style="display: flex; flex-direction: column; gap: 14px">
+      <h2 style="margin: 0; font: 400 22px/1.3 Roboto, sans-serif">Your details</h2>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500" class="mu">Candidate name *<input value="Aiko Tanaka" style="height: 48px; padding: 0 14px; border: 1px solid #747775; border-radius: 8px; font: 16px Roboto, sans-serif; color: #1f1f1f"></label>
+      <details>
+        <summary style="display: inline; color: #0b57d0; font-size: 14px; font-weight: 500; text-decoration: underline; cursor: pointer">Read the privacy notice</summary>
+        <p class="mu" style="margin: 8px 0 0; font-size: 13px; line-height: 1.55">Your answers and the time you spend are recorded, and so is what you do on this page during the assessment: leaving or closing it, copying, pasting, selecting text and pressing a screen capture key. They are shared only with the hiring team for this role, used only to evaluate your application, and deleted when the hiring process ends. You can ask the hiring team for a copy or for deletion at any time.</p>
+      </details>
+      <label style="display: flex; gap: 12px; align-items: flex-start; font-size: 15px; line-height: 1.5; cursor: pointer"><input type="checkbox" checked style="width: 20px; height: 20px; margin: 2px 0 0; accent-color: #0b57d0; flex: none">I have read the privacy notice and I agree to take this assessment under these conditions.</label>
+      <div style="display: flex; justify-content: flex-end"><a href="#" style="display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px 0 28px; border-radius: 24px; background: #0b57d0; color: #fff; font: 500 15px Roboto, sans-serif; text-decoration: none">Begin assessment<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l14 9-14 9z"/></svg></a></div>
+    </form>
+  </main>
+
+  <footer style="margin-top: auto; padding: 48px 16px 32px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px 20px; font-size: 13px" class="mu">
+    <span style="display: inline-flex; align-items: center; gap: 8px">Powered by <img src="/_blob/3978142e3ea878c98acfeb8cfd77d6f7" alt="" style="width: 18px; height: 18px"><b style="font-weight: 700; color: #1f1f1f">Vettora</b></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"hasLogo":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":2020}}'>
+class Component extends DCLogic {
+  renderVals() { return { hasLogo: this.props.hasLogo ?? false, noLogo: !(this.props.hasLogo ?? false) }; }
+}
+</script>
+</body>
+</html>

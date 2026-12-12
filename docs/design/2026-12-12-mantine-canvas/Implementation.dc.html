@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How to implement the new design system</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}a:hover{color:#3624d6}
+h2{margin:36px 0 10px;font:700 22px/1.3 Inter,sans-serif}
+p,li{font-size:15px;line-height:1.6}
+code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.m{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin-top:8px}
+.m th{text-align:left;font-weight:600;color:#495057;background:#f1f3f5;padding:8px 12px}
+.m td{padding:8px 12px;border-bottom:1px solid #e9ecef;vertical-align:top}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgb(0 0 0/.08)}
+</style>
+</helmet>
+<div style="width: 1100px; min-height: 2760px; box-sizing: border-box; padding: 56px 64px">
+  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Migration overview</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
+  <p style="margin: 0; color: #495057">Mantine (MIT), rolled out page by page. The brief for the whole build; the Components board shows the theme, each canvas page shows its target look and notes.</p>
+
+  <h2>1. Packages</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li><code>@mantine/core</code>, <code>@mantine/hooks</code> (all MIT). <code>@mantine/dates</code> + <code>dayjs</code> (date and time pickers), <code>@mantine/notifications</code> (replaces our Toast), <code>@mantine/dropzone</code> (assessment upload), <code>@mantine/schedule</code> (month calendar of candidate events).</li>
+    <li><b>Mantine 9</b> (9.9.1 today, MIT) needs <b>React 19.2</b>. Step 0 of the migration upgrades React 18.3 → 19.2 on its own (react-router 7, TanStack Query 5, Testing Library 16 already support it). Mantine 8.3 would run on React 18 but is the outgoing line and has no <code>@mantine/schedule</code>.</li>
+    <li>Build: <code>postcss-preset-mantine</code> and <code>postcss-simple-vars</code> in <code>apps/web/postcss.config.cjs</code>; import <code>@mantine/core/styles.css</code> once in <code>main.tsx</code>.</li>
+    <li>Keep Lucide icons (Mantine takes any icon component). Self-host Inter with <code>@fontsource-variable/inter</code>, like Roboto today (no font host sees a candidate’s address).</li>
+  </ul>
+
+  <h2>2. Theme (one file: <code>apps/web/src/theme/mantine.ts</code>)</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li><b>Default brand</b> <code>vettora</code> (proposal), 10 shades, <b>primaryShade</b> 6: <span class="sw" style="background:#f5f3ff"></span>0 #f5f3ff · <span class="sw" style="background:#eeebff"></span>1 #eeebff · 2 #d9d3ff · 3 #b9adff · 4 #9585fb · 5 #6f5cf7 · <span class="sw" style="background:#4430f4"></span>6 #4430f4 · <span class="sw" style="background:#3624d6"></span>7 #3624d6 · 8 #2b1cae · 9 #21168a.</li>
+    <li><b>Rounder controls:</b> <code>radius</code> xs 4, sm 8, md 12, lg 16, xl 32; <code>defaultRadius: 'md'</code>. Buttons and badges <code>radius="xl"</code> (pill); cards, modals and menus <code>lg</code>; inputs <code>md</code>.</li>
+    <li><b>Type:</b> Inter; headings 600–700, h1 42/1.15, h2 22/1.3; body 15–16 px.</li>
+    <li><b>Contrast:</b> Mantine’s default dimmed text (gray.6 #868e96) fails 4.5:1 on white. Set dimmed to gray.7 <b>#495057</b>.</li>
+    <li><b>Surfaces:</b> page #f8f9fa, cards white with border #dee2e6 and shadow xs; dividers #f1f3f5.</li>
+    <li><b>Component defaults</b> in <code>theme.components</code>: Button size md radius xl; TextInput, Select, PasswordInput, DateTimePicker size md; Paper withBorder radius lg p xl; Modal centered radius lg; Badge variant light radius xl; Table verticalSpacing sm highlightOnHover.</li>
+    <li><b>Status colours</b> (Badge, light variant): Not started gray · Scheduled / Waiting for start yellow · In progress blue · Submitted grape · Expired red · Advance green · Hold orange · Reject red. Each badge keeps its icon or text, never colour alone.</li>
+    <li><b>Company brand colour</b> stays as today: it is the primary colour of the whole app (workspace and candidate pages) – hero, buttons, focus, selected answers. <code>theme/palette.ts</code> turns the brand into a 10-shade Mantine tuple; <code>BrandScope</code> (a nested <code>MantineProvider</code>) sets it where <code>useBrand</code> runs today: the app shell and the candidate routes. Workspace boards here use Vettora violet as the example brand. Proposal: Vettora violet becomes the default brand (no colour picked, sign-in, platform) instead of today’s blue.</li>
+    <li><b>Colour scheme:</b> the app follows the device’s light or dark setting today. Keep it: <code>defaultColorScheme="auto"</code>, dark shades checked for contrast like the light ones.</li>
+  </ul>
+
+  <h2>3. Order of work (each step is tested, deployed and usable on its own)</h2>
+  <ol start="0" style="margin: 0; padding-left: 22px">
+    <li><b>React 19.2</b> upgrade, no visual change.</li>
+    <li><b>Foundation:</b> packages, <code>theme/mantine.ts</code>, <code>MantineProvider</code> (<code>defaultColorScheme="auto"</code>), Inter, Mantine CSS in <code>@layer mantine</code> and <code>tokens.css</code> wrapped in <code>@layer legacy</code> (declared first, so Mantine wins), test helpers (<code>matchMedia</code>, <code>ResizeObserver</code> stubs, <code>renderWithTheme</code>).</li>
+    <li><b>Shared parts:</b> <code>ui/Dialog</code> → Modal, <code>ConfirmDialog</code> → Modal + two Buttons, <code>MenuButton</code> → Menu, <code>Toast</code> → notifications (same <code>toast()</code> call), folds → Accordion.</li>
+    <li><b>Candidate pages</b> with the company-brand provider: invitation, waiting, test, submitting, thank-you, link states, legal, preview. Measure the candidate bundle (budget +60 kB gzip).</li>
+    <li><b>Sign-in &amp; account</b>, then two-factor.</li>
+    <li><b>Projects:</b> list, new project, project page and tabs, states, assessment upload (Dropzone), upload check, AI guide.</li>
+    <li><b>Candidates &amp; invitations:</b> Candidates page, project Candidates tab, invite dialogs, start later, change start. Then 6b: calendar invite (.ics) – a feature, own release.</li>
+    <li><b>Evaluations:</b> list, detail, charts, timeline, decision.</li>
+    <li><b>Organization:</b> dashboard, members, invite member, settings.</li>
+    <li><b>Platform admin:</b> platform, users, dialogs.</li>
+    <li><b>Clean-up:</b> delete <code>tokens.css</code> rules no page uses and the legacy layer; optional email restyle.</li>
+  </ol>
+  <p style="margin: 10px 0 0; color: #495057">Not part of the look change (separate proposals, owner decides): the month calendar on the Candidates tab, the “current question” outline in the test navigator.</p>
+
+  <h2>4. Where the per-page notes are</h2>
+  <p style="margin: 0 0 8px">Each canvas page has its own “How to implement” board next to its designs: source files, part-by-part mapping (today → Mantine), behaviour changes and the tests to update.</p>
+  <table class="m">
+    <thead><tr><th style="width: 30%">Canvas page</th><th style="width: 30%">Notes board</th><th>Rollout step</th></tr></thead>
+    <tbody>
+      <tr><td>Foundation</td><td>this board + Components</td><td>0 React 19.2 · 1 foundation · 2 shared parts</td></tr>
+      <tr><td>Candidate experience</td><td><code>ImplCandidate</code></td><td>3</td></tr>
+      <tr><td>Sign-in &amp; account</td><td><code>ImplAuth</code>, <code>ImplTwoFactor</code></td><td>4</td></tr>
+      <tr><td>Projects</td><td><code>ImplProjects</code></td><td>5</td></tr>
+      <tr><td>Candidates &amp; invitations</td><td><code>ImplCandidates</code></td><td>6 (calendar invite: 6b, a feature)</td></tr>
+      <tr><td>Evaluations</td><td><code>ImplEvaluations</code></td><td>7</td></tr>
+      <tr><td>Organization</td><td><code>ImplOrganization</code></td><td>8</td></tr>
+      <tr><td>Platform admin</td><td><code>ImplPlatform</code></td><td>9 · 10 clean-up</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0; color: #495057">The executable plan and the design spec are in the repository: <code>docs/superpowers/specs/2026-12-12-mantine-design-system-design.md</code> and <code>docs/superpowers/plans/2026-12-12-mantine-migration.md</code>.</p>
+
+  <h2>6. Rules that stay</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li>The Vettora logo on every page; on candidate pages only in the “Powered by” footer. The company logo slot shows only the company’s own logo or stays empty.</li>
+    <li>All texts stay as they are; this change is the look only, apart from the invite-dialog proposals listed under open questions.</li>
+    <li>Real labels on every control, 4.5:1 text contrast, 44 px touch targets, works at phone width.</li>
+    <li>Tests find things by role and label, so most keep working; update only those that check classes or exact markup. End-to-end tests must stay green at every step.</li>
+    <li>Dark mode stays automatic, as today; every migrated page is checked in both schemes.</li>
+  </ul>
+
+  <h2>7. Open questions for the owner</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li>Font: Inter (shown) or keep Roboto?</li>
+    <li>Pill buttons (shown) or rounded rectangles (radius md)?</li>
+    <li>Practice answers in two columns (shown) or one?</li>
+    <li>Invite dialog: pick existing candidates from a search with pills (shown) instead of the checkbox list, and keep the new-candidate fields folded until “Add a new candidate”?</li>
+    <li>Invite button with the count (“Invite 2”), or plain “Invite” as today?</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":2760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

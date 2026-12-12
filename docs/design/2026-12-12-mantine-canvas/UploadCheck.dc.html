@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Checking an uploaded assessment</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dm{color:#495057}
+.cap{margin:0 0 8px;font:600 13px Inter,sans-serif;color:#3624d6;letter-spacing:.04em;text-transform:uppercase}
+.stage{position:relative;border-radius:16px;background:#7d8186;display:flex;align-items:center;justify-content:center;padding:56px 24px 40px}
+.tag{position:absolute;left:16px;top:16px;display:inline-flex;align-items:center;height:26px;padding:0 12px;border-radius:13px;background:#212529;color:#fff;font:600 12px Inter,sans-serif}
+.uc{width:480px;box-sizing:border-box;border-radius:16px;background:#fff;box-shadow:0 20px 50px rgb(0 0 0/.25);padding:28px 24px 22px;text-align:center}
+.hero{width:64px;height:64px;border-radius:32px;margin:0 auto 14px;display:grid;place-items:center;position:relative}
+.hero .ic{width:28px;height:28px}
+.h-work{background:#eeebff;color:#3624d6}
+.h-ok{background:#ebfbee;color:#2b8a3e}.h-fail{background:#fff5f5;color:#c92a2a}
+.ring{position:absolute;inset:-5px;border-radius:50%;border:3px solid #d9d3ff;border-top-color:#4430f4}
+.uc h2{margin:0;font:600 20px/1.3 Inter,sans-serif}
+.file{margin:4px 0 16px;font-size:13px;color:#495057}
+.steps{list-style:none;margin:0 0 14px;padding:12px 16px;border-radius:12px;background:#f8f9fa;text-align:left;display:flex;flex-direction:column;gap:10px}
+.st{display:flex;align-items:center;gap:10px;font-size:14px}
+.st .mk{width:20px;height:20px;border-radius:10px;display:grid;place-items:center;flex:none;box-sizing:border-box}
+.st .mk .ic{width:12px;height:12px;stroke-width:2.6}
+.done .mk{background:#2f9e44;color:#fff}
+.now{font-weight:600}.now .mk{border:2.5px solid #d9d3ff;border-top-color:#4430f4}
+.fail{font-weight:600;color:#c92a2a}.fail .mk{background:#e03131;color:#fff}
+.todo{color:#495057}.todo .mk{border:1.5px solid #ced4da}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.bd{background:#fff;border:1px solid #dee2e6;color:#212529}.bf{background:#4430f4;color:#fff}
+.act{display:flex;justify-content:flex-end;gap:10px;margin:18px -24px 0;padding:18px 24px 0;border-top:1px solid #f1f3f5}
+.al{display:flex;gap:12px;padding:12px 16px;border-radius:12px;text-align:left;font-size:14px;line-height:1.5}
+.al>.ic{margin-top:1px}
+.a-red{background:#fff5f5;border:1px solid #ffc9c9;color:#212529}.a-red>.ic{color:#c92a2a}
+.a-blue{background:#e7f5ff;border:1px solid #a5d8ff;color:#212529}.a-blue>.ic{color:#1864ab}
+.al b.t{display:block;font-weight:600;color:#c92a2a;margin-bottom:2px}
+.al ul{margin:4px 0 0;padding-left:18px}
+.bdg{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;background:#f1f3f5;color:#495057}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1860px; box-sizing: border-box; padding: 48px">
+  <p class="cap">Built · Project › Assessment tab › upload</p>
+  <h1 style="margin: 0 0 10px; font: 700 32px/1.2 Inter, sans-serif">Checking an uploaded assessment</h1>
+  <p class="dm" style="margin: 0 0 28px; max-width: 1060px; font-size: 15px; line-height: 1.6">Dropping a file on the Assessment tab opens this dialog. It reads the file, checks the questions, answers and points, draws every picture in the file one by one (shown as it goes), then saves. A drawing that can't be shown stops the upload: the test is not compatible with Vettora.</p>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px">
+    <div class="stage"><span class="tag">1 · Checking, checking the visuals</span>
+      <div class="uc" role="dialog" aria-label="Checking your file">
+        <div class="hero h-work"><span class="ring" aria-hidden="true"></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 12v6M15 15l-3-3-3 3"/></svg></div>
+        <h2>Checking your file</h2><p class="file">customer-support.json</p>
+        <ol class="steps">
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Reading the file</li>
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Checking questions, answers and points</li>
+          <li class="st now"><span class="mk" aria-hidden="true"></span>Checking the visuals</li>
+          <li class="st todo"><span class="mk" aria-hidden="true"></span>Saving the assessment</li>
+        </ol>
+        <figure style="margin: 0">
+          <div style="border: 1px solid #dee2e6; border-radius: 12px; padding: 10px; background: #fff"><svg viewBox="0 0 600 260" style="width: 100%; display: block" role="img" aria-label="">
+<defs><marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#868e96"/></marker></defs>
+<g font-family="Inter,sans-serif" font-size="14" text-anchor="middle">
+<rect x="20" y="105" width="120" height="50" rx="12" fill="#e7f5ff" stroke="#74c0fc"/><text x="80" y="135" fill="#1864ab">New ticket</text>
+<path d="M140 130h50" stroke="#868e96" stroke-width="2" marker-end="url(#ara)"/>
+<path d="M260 80 330 130 260 180 190 130Z" fill="#fff9db" stroke="#fcc419"/><text x="260" y="126" fill="#5c3c00">Identity</text><text x="260" y="143" fill="#5c3c00">confirmed?</text>
+<path d="M330 130h60" stroke="#868e96" stroke-width="2" marker-end="url(#ara)"/><text x="360" y="120" font-size="12" fill="#495057">Yes</text>
+<rect x="392" y="105" width="170" height="50" rx="12" fill="#ebfbee" stroke="#69db7c"/><text x="477" y="135" fill="#2b8a3e">Handle the request</text>
+<path d="M260 180v40h132" stroke="#868e96" stroke-width="2" fill="none" marker-end="url(#ara)"/><text x="282" y="205" font-size="12" fill="#495057">No</text>
+<rect x="394" y="198" width="168" height="44" rx="12" fill="#fff5f5" stroke="#ff8787"/><text x="478" y="225" fill="#c92a2a">Report to security</text>
+<path d="M260 80V36h132" stroke="#868e96" stroke-width="2" fill="none" marker-end="url(#ara)"/><text x="300" y="28" font-size="12" fill="#495057">Payout change</text>
+<rect x="394" y="14" width="168" height="44" rx="12" fill="#f8f0fc" stroke="#da77f2"/><text x="478" y="41" fill="#862e9c">Ask a team lead</text>
+</g></svg></div>
+          <figcaption style="display: flex; align-items: center; gap: 12px; margin-top: 10px; font-size: 13px" class="dm"><span style="flex: 1; height: 6px; border-radius: 3px; background: #f1f3f5; overflow: hidden" role="progressbar" aria-label="Drawings checked" aria-valuenow="2" aria-valuemin="0" aria-valuemax="3"><span style="display: block; width: 66%; height: 100%; border-radius: 3px; background: #4430f4"></span></span>Drawing 2 of 3 · Question B4</figcaption>
+        </figure>
+      </div>
+    </div>
+
+    <div class="stage"><span class="tag">2 · Ready, with the review tip</span>
+      <div class="uc" role="dialog" aria-label="Your assessment is ready">
+        <div class="hero h-ok"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <h2>Your assessment is ready</h2><p class="file">customer-support.json</p>
+        <div style="border: 1px solid #dee2e6; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px">
+          <b style="display: block; font: 600 15px Inter, sans-serif; margin-bottom: 10px">Customer Support Associate – Screening</b>
+          <ul aria-label="Summary" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px"><li class="bdg">3 sections</li><li class="bdg">18 questions per candidate</li><li class="bdg">36 points</li><li class="bdg">20 min</li><li class="bdg">3 visual questions</li></ul>
+        </div>
+        <ol class="steps">
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Reading the file</li>
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Checking questions, answers and points</li>
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Checking the visuals</li>
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Saving the assessment</li>
+        </ol>
+        <div class="al a-blue"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><p style="margin: 0"><b>Review it as a candidate before you share it.</b> Take the test in Preview and check every question, its answers and any chart or drawing. The file was checked for format, not for content.</p></div>
+        <div class="act"><button type="button" class="btn bd">Later</button><button type="button" class="btn bf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>Preview test</button></div>
+      </div>
+    </div>
+
+    <div class="stage"><span class="tag">3 · Failed: problems to fix</span>
+      <div class="uc" role="dialog" aria-label="This file can't be used">
+        <div class="hero h-fail"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></div>
+        <h2>This file can't be used</h2><p class="file">customer-support.json</p>
+        <ol class="steps">
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Reading the file</li>
+          <li class="st fail"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span>Checking questions, answers and points</li>
+          <li class="st todo"><span class="mk" aria-hidden="true"></span>Saving the assessment</li>
+        </ol>
+        <div class="al a-red" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><div><b class="t">3 problems to fix</b><ul><li>Question A3: the correct answer is not one of its options.</li><li>Section B: the points add up to 10, but the section says 12.</li><li>Question C2: it has no text.</li></ul></div></div>
+        <p class="dm" style="margin: 12px 0 0; font-size: 13px; line-height: 1.5">Fix the file, or ask the AI assistant to fix these problems, then upload it again.</p>
+        <div class="act"><button type="button" class="btn bd">Close</button><button type="button" class="btn bf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 12v6M15 15l-3-3-3 3"/></svg>Choose another file</button></div>
+      </div>
+    </div>
+
+    <div class="stage"><span class="tag">4 · Not compatible: a drawing can't be shown</span>
+      <div class="uc" role="dialog" aria-label="This file can't be used">
+        <div class="hero h-fail"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></div>
+        <h2>This file can't be used</h2><p class="file">customer-support.json</p>
+        <ol class="steps">
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Reading the file</li>
+          <li class="st done"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Checking questions, answers and points</li>
+          <li class="st fail"><span class="mk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span>Checking the visuals</li>
+          <li class="st todo"><span class="mk" aria-hidden="true"></span>Saving the assessment</li>
+        </ol>
+        <div class="al a-red" role="alert"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><div><p style="margin: 0 0 8px">This test is not compatible with Vettora: some drawings can't be shown on this platform.</p><b class="t">1 problem to fix</b><ul><li>Question A2: the drawing can't be shown.</li></ul></div></div>
+        <p class="dm" style="margin: 12px 0 0; font-size: 13px; line-height: 1.5">Fix the file, or ask the AI assistant to fix these problems, then upload it again.</p>
+        <div class="act"><button type="button" class="btn bd">Close</button><button type="button" class="btn bf"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M12 12v6M15 15l-3-3-3 3"/></svg>Choose another file</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top: 24px; padding: 20px 24px; border: 1px dashed #b9adff; border-radius: 16px; background: #fff">
+    <p class="cap" style="margin-bottom: 10px">Rules</p>
+    <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7">
+      <li>“Checking the visuals” appears only when the file has drawings; charts are drawn from their numbers and need no check.</li>
+      <li>The checking dialog can't be closed while it runs. Ready offers Later or Preview test; a failure offers Close or Choose another file.</li>
+      <li>Up to ten problems are listed, then “…and N more.” Files over 200 KB or not valid JSON fail at “Reading the file”.</li>
+    </ul>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1860}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

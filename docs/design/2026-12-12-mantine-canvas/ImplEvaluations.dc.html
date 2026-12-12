@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Evaluations – how to implement</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}a:hover{color:#3624d6}
+h2{margin:40px 0 10px;font:700 22px/1.3 Inter,sans-serif}
+h3{margin:22px 0 6px;font:600 16px/1.4 Inter,sans-serif}
+p,li{font-size:15px;line-height:1.6}
+code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.m{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin-top:8px}
+.m th{text-align:left;font-weight:600;color:#495057;background:#f1f3f5;padding:8px 12px}
+.m td{padding:8px 12px;border-bottom:1px solid #e9ecef;vertical-align:top;line-height:1.5}
+.bd{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+</style>
+</helmet>
+<div style="width: 1100px; height: 2605px; overflow: hidden; box-sizing: border-box; padding: 56px 64px">
+  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Evaluations – how to implement</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
+  <p style="margin: 0; color: #495057">Mantine notes for the boards Evaluation and EvaluationTimeline. Paths are under <code>apps/web/src/</code> unless they start with <code>apps/</code>.</p>
+
+  <h2>0. Shared decisions</h2>
+  <ul style="margin: 0; padding-left: 20px"><li>Mantine <b>9.9.1</b> (needs React 19.2: React goes 18.3 → 19.2 as step 0). Packages: <code>@mantine/core</code>, <code>@mantine/hooks</code>, <code>@mantine/dates</code> + <code>dayjs</code>, <code>@mantine/notifications</code>, <code>@mantine/schedule</code>; font <code>@fontsource-variable/inter</code>.</li><li>Workspace primary is Vettora violet <b>#4430f4</b> (a proposal: today the workspace uses blue #0b57d0 through <code>--pr</code> in <code>theme/tokens.css</code>). Candidate-facing pages keep the company brand colour (<code>theme/palette.ts</code>, <code>useBrand</code>).</li><li>The app follows the system light/dark setting today (<code>color-scheme: light dark</code> and <code>light-dark()</code> in <code>tokens.css</code>); the migration keeps that with <code>MantineProvider defaultColorScheme="auto"</code>. The boards show light mode only.</li><li>App shell (rail, top bar) is shared with every workspace page: <code>shell/AppShell.tsx</code> → <code>AppShell</code> with <code>navbar</code> width 88 (rail of <code>UnstyledButton</code> items) and <code>header</code> height 64.</li></ul>
+  <ul style="margin: 0; padding-left: 20px"><li>Decision colours: Advance green · Hold orange · Reject red (text and icon, never colour alone).</li></ul>
+
+  <h2>1. Evaluation page (board Evaluation)</h2>
+  <p><b>Source:</b> <code>pages/evaluations/EvaluationPage.tsx</code> (route <code>evaluations/:attemptId</code> in <code>App.tsx</code>), <code>pages/evaluations/Charts.tsx</code> (<code>ResultCharts</code>, <code>AttemptTimeline</code>), <code>labels.ts</code>, <code>pdf.ts</code> (Download PDF), <code>EvaluationsTab.tsx</code> (<code>ResultChip</code>), <code>ui/ConfirmDialog.tsx</code>, <code>ui/Figure.tsx</code>; styles in <code>theme/tokens.css</code>.</p>
+  <table class="m"><thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead><tbody><tr><td>Back link, header</td><td><code>.back</code>, <code>.who big</code></td><td><code>Anchor</code> with arrow; <code>Avatar size=56 color="grape"</code> + <code>Title order=1</code> + dimmed project name</td></tr><tr><td>Download PDF, Allow retake</td><td><code>.btn filled</code>, outlined red</td><td><code>Button</code> filled with file icon; <code>Button variant="outline" color="red"</code>; retake confirm = <code>Modal</code></td></tr><tr><td>Score tile</td><td><code>.stat hero-s</code>, brand gradient</td><td><code>Paper</code> with the Vettora gradient (120deg #7a35f0 → #087cfa), white <code>Progress</code></td></tr><tr><td>Time spent, Result, Submitted</td><td><code>.stat</code></td><td><code>Paper withBorder</code> tiles in <code>SimpleGrid cols=4</code>; Result = <code>Badge color="green" variant="light"</code> with check</td></tr><tr><td>Points by section, Time used</td><td><code>.ch-*</code> bars (<code>--pr</code>)</td><td>Keep our bars (data, min line, labels), restyled: track #f1f3f5, fill primary, radius 5, 10 px high; inside <code>Paper</code>. <code>@mantine/charts</code> not needed</td></tr><tr><td>Your decision</td><td><code>.seg</code> radiogroup</td><td><code>SegmentedControl</code> (<code>aria-label="Decision"</code>), white indicator; label content coloured per option (Advance green, Hold orange, Reject red) with thumb/pause icons</td></tr><tr><td>Notes, Clear / Save</td><td><code>.tf</code> textarea, text + filled</td><td><code>Textarea autosize minRows=2</code>; Clear <code>variant="subtle"</code>, Save filled with save icon</td></tr><tr><td>Candidate name</td><td><code>.kv card</code></td><td><code>Paper</code> with label + value</td></tr><tr><td>Thresholds</td><td>list with check icons</td><td><code>List</code> with <code>ThemeIcon variant="light" color="green" radius="xl"</code></td></tr><tr><td>Activity during the assessment</td><td><code>.card</code>, <code>AttemptTimeline</code>, <code>.evlist</code></td><td><code>Paper</code>; timeline as section 2; event list as a two-column grid; notice as <code>Alert variant="light" color="gray"</code> with info icon</td></tr><tr><td>Sections</td><td><code>.tablewrap</code> table</td><td><code>Paper</code> + <code>Table</code>, numbers right-aligned</td></tr><tr><td>Answers</td><td><code>details</code> cards</td><td><code>Accordion variant="contained" radius="md"</code>, points right of the title</td></tr></tbody></table>
+  <h3>Behaviour changes / proposals</h3>
+  <p>None – look only. Decision stays a single choice with the same three labels.</p>
+  <h3>Tests affected</h3>
+  <ul style="margin: 0; padding-left: 20px"><li><code>apps/web/test/EvaluationPage.test.tsx</code>: relies on classes and markup – <code>.stat</code> / <code>.stat small</code> (tiles), <code>summary *</code> + <code>closest("details")</code> (answers), <code>closest(".card")</code>, <code>.evlist li</code>, <code>.evlist .ev-inc</code>, <code>.tl-names li</code>. Accordion does not render <code>details</code>: rewrite those to role <code>button</code> / region, or keep <code>className</code> hooks on the new parts.</li><li><code>apps/web/test/EvaluationCharts.test.tsx</code>: <code>.ch-fill</code> <code>style.width</code>, <code>.tl-seg</code> <code>style.left/width</code>, <code>.tl-closed</code> – keep these class names and inline percentages.</li><li><code>apps/web/test/EvaluationsTab.test.tsx</code> (project Evaluations tab, uses <code>.stat</code>, <code>.chip[title^=left]</code>) if <code>ResultChip</code> becomes a Badge.</li><li><code>apps/web/test/pdf.test.ts</code>: unaffected (PDF unchanged).</li><li><code>apps/e2e/tests/journey.spec.ts</code>: <code>.card</code> filtered by heading “Activity during the assessment”; <code>radiogroup</code> “Decision” → <code>label</code> “Advance” click, <code>radio</code> “Advance” checked (SegmentedControl renders radio inputs with labels – keeps working); label “Notes for the hiring team”; button “Save decision”. Keep <code>className="card"</code> on the activity Paper.</li></ul>
+
+  <h2>2. Attempt timeline (board EvaluationTimeline)</h2>
+  <p><b>Source:</b> <code>pages/evaluations/Charts.tsx</code> (<code>AttemptTimeline</code>: <code>.tl</code>, <code>.tl-seg</code>, <code>.tl-away</code>, <code>.tl-closed</code>, <code>.tl-clip</code>, <code>.tl-legend</code>, <code>.tl-names</code>), event lines from <code>labels.ts</code> (<code>eventLines</code>), tokens <code>--tl-sec</code>, <code>--tl-away</code>, <code>--tl-clip</code> in <code>theme/tokens.css</code>; PDF in <code>pages/evaluations/pdf.ts</code>.</p>
+  <table class="m"><thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead><tbody><tr><td>Card</td><td><code>.card</code></td><td><code>Paper</code>, title <code>Title order=2</code>, summary with eye-off icon</td></tr><tr><td>Bar, away, closed, clips</td><td>own markup, fixed colours</td><td>Unchanged markup and colours (#81c995, #c5221f, stripes); clip tags become small pills (#343a40), axis labels 12 px #495057</td></tr><tr><td>Keys, section names</td><td><code>.tl-legend</code>, <code>.tl-names</code></td><td>Same; letter tiles radius 6</td></tr><tr><td>Event list</td><td><code>.evlist</code></td><td>Same grid, tabular numbers; incident lines stay red and bold</td></tr><tr><td>PDF</td><td><code>pdf.ts</code> (jsPDF)</td><td>Unchanged</td></tr></tbody></table>
+  <h3>Behaviour changes / proposals</h3>
+  <p>None – look only. The timeline keeps its fixed colours in light mode; the dark values in <code>tokens.css</code> (<code>light-dark()</code>) move to Mantine CSS variables per colour scheme.</p>
+  <h3>Tests affected</h3>
+  <ul style="margin: 0; padding-left: 20px"><li><code>apps/web/test/EvaluationCharts.test.tsx</code>, <code>EvaluationPage.test.tsx</code> (see section 1), <code>apps/e2e/tests/journey.spec.ts</code> (activity texts).</li><li><code>apps/web/test/pdf.test.ts</code>: unaffected.</li></ul>
+
+  <h2>Open questions</h2>
+  <ul style="margin: 0; padding-left: 20px"><li>Decision control: <code>SegmentedControl</code> with coloured labels (shown) or three separate light buttons (green / orange / red)?</li><li>Timeline colours: keep the fixed #81c995 / #c5221f (shown, as built) or switch to Mantine green.3 / red.9 tokens?</li></ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":2605}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

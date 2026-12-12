@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Invite a member – Mantine</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#212529}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;margin:0}
+.in{height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;font:15px Inter,sans-serif;color:#212529;box-sizing:border-box;background:#fff;width:100%}
+.rc{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid #dee2e6;border-radius:12px;background:#fff;cursor:pointer}
+.rc.on{border:2px solid #4430f4;background:#f5f3ff;padding:13px 15px}
+.rd{width:20px;height:20px;border-radius:50%;border:1.5px solid #adb5bd;box-sizing:border-box;flex:none;margin-top:1px;background:#fff}
+.rc.on .rd{border:6px solid #4430f4}
+.rc b{display:block;font-weight:600;font-size:15px}.rc small{display:block;font-size:13px;line-height:1.5;color:#495057;margin-top:2px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px;border-radius:21px;font:600 14px Inter,sans-serif;border:0;box-sizing:border-box;text-decoration:none}
+</style>
+</helmet>
+<div style="width: 560px; height: 590px; box-sizing: border-box; padding: 24px; background: rgb(33 37 41 / .55); display: flex; align-items: center; justify-content: center">
+  <form role="dialog" aria-labelledby="dt" style="width: 100%; box-sizing: border-box; background: #fff; border-radius: 16px; box-shadow: 0 20px 50px rgb(0 0 0 / .25)">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 0">
+      <div>
+        <h2 id="dt" style="margin: 0; font: 600 20px/1.3 Inter, sans-serif">Invite a member</h2>
+        <p style="margin: 4px 0 0; font-size: 14px; color: #495057">They get an email with a link to join Northwind Hiring.</p>
+      </div>
+      <button type="button" aria-label="Close" style="width: 36px; height: 36px; border: 0; border-radius: 10px; background: none; color: #495057; display: grid; place-items: center; flex: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+
+    <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 18px">
+      <label class="lb">Email <input class="in" type="email" autocomplete="off"></label>
+
+      <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+        <legend class="lb" style="padding: 0; margin-bottom: 8px">Role</legend>
+        <label class="rc on"><span class="rd"></span><span><b>Member</b><small>Creates projects, invites candidates and reviews their results.</small></span></label>
+        <label class="rc"><span class="rd"></span><span><b>Admin</b><small>Everything a member can do, plus inviting and removing members and changing the organization settings.</small></span></label>
+      </fieldset>
+
+      <p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: #495057"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>The link works for 7 days, until 17 Dec 2026.</p>
+    </div>
+
+    <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 20px 24px; margin-top: 20px; border-top: 1px solid #f1f3f5">
+      <a href="#" class="btn" style="border: 1px solid #dee2e6; color: #212529; background: #fff">Cancel</a>
+      <a href="#" class="btn" style="padding: 0 24px 0 20px; background: #4430f4; color: #fff"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Send invitation</a>
+    </div>
+  </form>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":560,"height":590}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

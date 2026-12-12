@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Projects – how to implement</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}a:hover{color:#3624d6}
+h2{margin:36px 0 10px;font:700 22px/1.3 Inter,sans-serif}
+h3{margin:18px 0 6px;font:600 16px/1.4 Inter,sans-serif}
+p,li{font-size:15px;line-height:1.6}
+code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.m{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin-top:8px}
+.m th{text-align:left;font-weight:600;color:#495057;background:#f1f3f5;padding:8px 12px}
+.m td{padding:8px 12px;border-bottom:1px solid #e9ecef;vertical-align:top}
+.dm{color:#495057}
+</style>
+</helmet>
+<div style="width: 1100px; min-height: 5140px; box-sizing: border-box; padding: 56px 64px">
+  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Projects – how to implement</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
+  <p class="dm" style="margin: 0">Boards: Projects, New project, Project page, Header per state, Project states, Assessment tab, Upload check, Assessment guide. Source: <code>apps/web/src/pages/projects/</code> (and <code>pages/evaluations/EvaluationsTab.tsx</code> for the Evaluations tab). Web tests live in <code>apps/web/test/</code>, e2e in <code>apps/e2e/tests/</code>.</p>
+
+  <h2>0. Shared to all project pages</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li><b>Version:</b> Mantine 9 (9.9.1), which needs React 19.2: React goes from 18.3 to 19.2 as step 0. Packages: <code>@mantine/core</code>, <code>hooks</code>, <code>dates</code> (+ <code>dayjs</code>), <code>notifications</code>, <code>dropzone</code> (assessment upload), <code>schedule</code>. Font <code>@fontsource-variable/inter</code>.</li>
+    <li><b>Colour scheme:</b> the app follows the system light/dark setting today (<code>tokens.css</code>: <code>color-scheme: light dark</code> + <code>light-dark()</code>). Keep that with <code>MantineProvider defaultColorScheme="auto"</code>. The boards show light mode only.</li>
+    <li><b>Primary colour:</b> the boards show Vettora violet #4430f4 as the workspace primary. This is a proposal: the workspace uses blue #0b57d0 today. <code>PreviewPage.tsx</code> (candidate preview) keeps the company brand colour as its primary via <code>theme/palette.ts</code> <code>useBrand</code>, like the candidate pages.</li>
+    <li><b>State badge:</b> one component <code>ProjectStateBadge</code> replaces <code>STATE_CHIP</code> in <code>states.ts</code> (<code>"st ps-…"</code> classes): <code>Badge radius="xl" variant="light"</code>, Draft gray · Ready blue · Active green · Suspended yellow (text #8a5a00) · Deleted red · Archived <code>variant="outline" color="gray"</code> (so it differs from Draft). Text is always shown. The lifecycle diagram uses the same badges with an icon.</li>
+    <li><b>Shell:</b> rail and top bar come from <code>shell/AppShell.tsx</code> (covered by the shell brief); the boards only reuse it.</li>
+  </ul>
+
+  <h2>1. Projects list (board Projects)</h2>
+  <p style="margin: 0"><code>ProjectsPage.tsx</code>, <code>AllProjects.tsx</code>, <code>states.ts</code>; <code>ui/MenuButton.tsx</code>, <code>ui/ConfirmDialog.tsx</code>, <code>ui/Toast.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Title row, New project</td><td><code>.ph</code>, <code>button.fab</code></td><td><code>Group justify="space-between"</code>; <code>Title order={1}</code> + <code>Text c="dimmed"</code>; <code>Button leftSection={&lt;Plus/&gt;}</code></td></tr>
+      <tr><td>Active cards</td><td><code>button.card.pcard</code>, <code>.grid.act-g</code></td><td><code>SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }}</code> of <code>Paper component="button"</code>; hover: border violet.3, shadow, translateY(-2px) via CSS module; <code>ThemeIcon variant="light" size="lg" radius="md"</code>; facts row above a <code>Divider</code></td></tr>
+      <tr><td>All projects panel</td><td><code>details.card.allp</code></td><td><code>Accordion variant="contained" defaultValue="all"</code> with one item, or <code>Paper</code> + <code>Collapse</code>. Must stay open by default.</td></tr>
+      <tr><td>Search, state filter</td><td><code>label.search</code>, <code>button.fc[aria-pressed]</code></td><td><code>TextInput leftSection={&lt;Search/&gt;}</code>; <code>Chip.Group</code> (single) with the count in each label, or <code>Button variant="light|default" size="xs" radius="xl"</code> keeping <code>aria-pressed</code></td></tr>
+      <tr><td>Table</td><td><code>table.ctable.allp-table</code></td><td><code>Table highlightOnHover verticalSpacing="sm"</code>, tinted <code>Table.Thead</code>; name as <code>Anchor component={Link}</code></td></tr>
+      <tr><td>Row actions</td><td><code>button.tb.pri</code> + data-tip, <code>MenuButton</code></td><td><code>Tooltip label="Activate|Resume|Reactivate|Restore"</code> on <code>ActionIcon variant="subtle"</code>; <code>Menu position="bottom-end"</code> with <code>Menu.Item</code>, <code>Menu.Divider</code>, Delete <code>color="red"</code></td></tr>
+      <tr><td>Pager</td><td><code>nav.pager</code>, <code>.pager-b &gt; .pg</code></td><td><code>Select</code> (10/25/50, <code>w={80}</code>) + <code>Pagination total={pages} radius="md"</code></td></tr>
+      <tr><td>Delete / state confirm</td><td><code>ConfirmDialog</code></td><td><code>Modal</code> with two Buttons (shared part, see main brief)</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none – look only. Proposal: the hover lift on cards.</p>
+  <p style="margin: 4px 0 0"><b>Tests:</b> <code>web/test/ProjectsPage.test.tsx</code>, <code>web/test/AllProjects.test.tsx</code> (uses <code>closest("details")</code> and <code>.pager-b &gt; .pg</code>: rewrite with roles, e.g. <code>getByRole("navigation", {name: "Pages of projects"})</code>, if the markup changes), <code>e2e/tests/project-states.spec.ts</code> (row state via <code>.st</code>: give the badge a stable <code>data-state</code> or query by text).</p>
+
+  <h2>2. New project dialog (board NewProjectDialog)</h2>
+  <p style="margin: 0"><code>ProjectDialog.tsx</code> (also Edit project); <code>ui/Dialog.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Dialog</td><td><code>Dialog</code></td><td><code>Modal size="lg" radius="lg" centered</code>, title + close, footer with divider</td></tr>
+      <tr><td>Start from a template</td><td><code>button.tpl-toggle</code> + <code>ul.tpl-list</code>, closed by default</td><td><code>Accordion variant="contained"</code> (one item, closed by default); count as <code>Badge color="gray"</code>; rows as bordered <code>Paper</code> with <code>Text lineClamp={2}</code>; <code>Button variant="light" size="sm"</code> “Use”, keeps its <code>aria-label</code></td></tr>
+      <tr><td>Divider</td><td><code>h3.tpl-or</code></td><td><code>Divider label="Or start with a blank project" labelPosition="center"</code> (keep a heading if tests or screen readers need it)</td></tr>
+      <tr><td>Fields</td><td><code>.tf</code></td><td><code>TextInput</code>, <code>TextInput description=…</code>, <code>Textarea autosize minRows={3}</code>; link days field (edit) <code>NumberInput</code></td></tr>
+      <tr><td>Buttons</td><td>text Cancel, filled Create/Save</td><td>Cancel <code>variant="default"</code>, Create <code>Button type="submit"</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none. The board shows the template list open so it can be reviewed; the app keeps it closed by default.</p>
+  <p style="margin: 4px 0 0"><b>Tests:</b> <code>web/test/ProjectsPage.test.tsx</code> (templates, create), <code>e2e/tests/journey.spec.ts</code>. Role and label queries only.</p>
+
+  <h2>3. Project page, Evaluations tab (board ProjectPage)</h2>
+  <p style="margin: 0"><code>ProjectPage.tsx</code>, <code>states.ts</code>, <code>pages/evaluations/EvaluationsTab.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Back link</td><td><code>Link.back</code></td><td><code>Anchor component={Link}</code> with arrow icon</td></tr>
+      <tr><td>Header</td><td><code>.ph</code>, <code>.ph-t</code>, <code>.row</code></td><td><code>Group</code>: <code>Title order={1}</code> + <code>ProjectStateBadge</code>; actions right: Preview <code>variant="default"</code>, Edit <code>variant="light"</code>, main action filled, <code>Menu</code> on an <code>ActionIcon</code></td></tr>
+      <tr><td>Tabs</td><td><code>div.tabs[role=tablist]</code>, <code>.tab.on</code>, search param</td><td><code>Tabs value={tab} onChange=…</code> (default variant = underline), <code>Tabs.Tab leftSection</code> icons; keep the URL search param</td></tr>
+      <tr><td>Stat tiles</td><td><code>.stat</code></td><td><code>SimpleGrid cols={5}</code> of <code>Paper</code>, label <code>Text size="sm" fw={600}</code>, value <code>Text fz={28} fw={700}</code></td></tr>
+      <tr><td>Filters</td><td>search + 3 selects</td><td><code>TextInput</code> + three <code>Select</code> (“Any status / result / decision”)</td></tr>
+      <tr><td>Evaluations table</td><td><code>table</code>, <code>.chip</code></td><td><code>Table</code> in <code>Paper</code>; statuses and results as <code>Badge</code> with icon (Submitted grape, Meets green, Below red, Advance green, Hold orange, Reject red, activity yellow, Not started gray); Download CSV <code>Button variant="subtle"</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> proposal: icons on the three project tabs.</p>
+  <p style="margin: 4px 0 0"><b>Tests:</b> <code>web/test/ProjectPage.test.tsx</code> (<code>a.back</code>, <code>.notice</code>, <code>p.notice[role=status]</code>: keep a status region or switch to <code>getByRole("status")</code>), <code>web/test/EvaluationsTab.test.tsx</code> (<code>.stat</code> tiles and <code>.chip[title^=left]</code>: keep the classes or the <code>title</code>, or query by role), <code>e2e/tests/journey.spec.ts</code> (<code>.st</code>, <code>.card</code> filter).</p>
+
+  <h2>4. Header per state (board ProjectStateHeaders)</h2>
+  <p style="margin: 0"><code>ProjectPage.tsx</code> + <code>states.ts</code> (<code>mainAction</code>, <code>MENU_ACTIONS</code>, <code>stateBanner</code>, <code>DELETE_ACTIVE_HINT</code>); <code>ui/MenuButton.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Main action</td><td><code>btn filled</code></td><td><code>Button leftSection={&lt;Play/&gt;}</code>: Activate, Resume, Reactivate</td></tr>
+      <tr><td>State banner</td><td><code>p.pbanner.ps-…</code></td><td><code>Alert variant="light" radius="md"</code>: Draft gray, Ready blue, Suspended yellow, Archived gray; icon per state</td></tr>
+      <tr><td>⋮ menu</td><td><code>MenuButton</code> items</td><td><code>Menu</code>: Suspend, Archive, Duplicate, <code>Menu.Divider</code>, Delete <code>disabled</code> with the hint as a second line (<code>Menu.Item</code> children), red when enabled</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none. The header actions sit to the right of the title in every state (the old Active board had them under the description).</p>
+  <p style="margin: 4px 0 0"><b>Tests:</b> <code>web/test/ProjectPage.test.tsx</code> (banner: <code>banner.closest("p")</code> without a role; Mantine <code>Alert</code> renders a <code>div role="alert"</code>, so pass <code>role={undefined}</code>/use <code>Paper</code> or update the test), <code>web/test/MenuButton.test.tsx</code> (goes with the shared Menu step), <code>e2e/tests/project-states.spec.ts</code> (<code>.ph .st</code>).</p>
+
+  <h2>5. Project states (board ProjectStates)</h2>
+  <p style="margin: 0">Reference board for <code>states.ts</code> (labels, allowed actions, banners). No page of its own; it fixes the badge colours used in sections 1, 3 and 4. <b>Behaviour:</b> none. <b>Tests:</b> <code>e2e/tests/project-states.spec.ts</code>.</p>
+
+  <h2>6. Assessment tab (board ProjectAssessment)</h2>
+  <p style="margin: 0"><code>ProjectPage.tsx</code> (tab panel), <code>AssessmentGuide.tsx</code>, <code>AssessmentView.tsx</code>, <code>QuestionDialog.tsx</code>, <code>UploadZone.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>AI guide panel</td><td><code>section.card</code>, closed by default, <code>#aiguide</code></td><td><code>Accordion variant="contained"</code> (closed by default), gradient <code>ThemeIcon</code>; keep the id <code>aiguide</code> on the panel and <code>aiprompt</code> on the prompt</td></tr>
+      <tr><td>Assessment card</td><td><code>.card</code>, <code>.chips</code>, <code>.kv</code>, <code>table.dt.stack</code></td><td><code>Paper</code>; flags as <code>Badge color="gray"</code> with icons; facts <code>SimpleGrid cols={4}</code>; sections <code>Table</code> with numeric columns right-aligned; Download JSON <code>variant="default" size="sm"</code></td></tr>
+      <tr><td>Thresholds</td><td><code>ul.checks</code></td><td><code>List</code> with <code>ThemeIcon variant="light" color="blue" radius="xl"</code></td></tr>
+      <tr><td>Questions and answers</td><td><code>details.card</code></td><td><code>Accordion variant="contained"</code>; Edit opens <code>QuestionDialog</code> → <code>Modal</code></td></tr>
+      <tr><td>Replace the assessment</td><td><code>div.drop</code> + hidden <code>input[type=file]</code></td><td><code>Dropzone</code> from <code>@mantine/dropzone</code> (<code>accept={["application/json"]}</code>, <code>maxSize</code> 200 KB, <code>multiple={false}</code>), with the same texts and a <code>Button variant="light"</code> “Choose file” that calls <code>openRef</code>; keep the wrapper id <code>upload-assessment</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none. The board follows its source and shows the guide closed; the guide inside is the three-step one from section 8 (already built).</p>
+  <p style="margin: 4px 0 0"><b>Tests:</b> <code>web/test/ProjectPage.test.tsx</code> (<code>input[type=file]</code>: Dropzone still renders one; <code>.ag-step &gt; b</code> for the guide; question items via <code>closest("li")</code>), <code>e2e/tests/assessment-guide.spec.ts</code> (<code>#aiguide</code>, <code>#aiguide pre</code>, <code>#upload-assessment button</code> focused).</p>
+
+  <h2>7. Upload check (board UploadCheck)</h2>
+  <p style="margin: 0"><code>UploadZone.tsx</code> (checking, ready and failed dialogs, <code>uc-*</code> classes), <code>ui/Dialog.tsx</code>, <code>ui/Figure.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Dialog</td><td><code>Dialog className="uc"</code> + <code>lead</code> hero</td><td><code>Modal centered radius="lg" withCloseButton={false}</code>; while checking <code>closeOnEscape={false} closeOnClickOutside={false}</code></td></tr>
+      <tr><td>Hero</td><td><code>.uc-hero</code> + <code>.uc-spin</code></td><td><code>ThemeIcon size={64} radius="xl" variant="light"</code> (violet/green/red); ring <code>Loader</code> around it while checking</td></tr>
+      <tr><td>Steps</td><td><code>ol.uc-steps</code>, <code>li.uc-step done|now|fail|todo</code> + visually-hidden state</td><td>Vertical list on <code>gray.0</code>: done green check <code>ThemeIcon</code>, now <code>Loader size="xs"</code>, fail red x, todo grey ring. Keep the hidden “: done / : failed” text</td></tr>
+      <tr><td>Drawing preview</td><td><code>figure.uc-draw</code></td><td>Bordered <code>Paper</code> with the image; caption with <code>Progress value={at/of}</code> (proposal)</td></tr>
+      <tr><td>Ready summary, tip</td><td><code>.uc-card</code>, <code>ul.uc-facts</code>, <code>.uc-tip</code></td><td><code>Paper withBorder</code> + gray <code>Badge</code>s; tip <code>Alert color="blue"</code> with eye icon</td></tr>
+      <tr><td>Problems</td><td><code>.uc-problems[role=alert]</code></td><td><code>Alert color="red" title="N problems to fix"</code> with <code>List</code>; “…and N more.” kept</td></tr>
+      <tr><td>Buttons</td><td>text + filled</td><td>Later / Close <code>variant="default"</code>; Preview test / Choose another file filled with icon</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> proposal: a Progress bar for “Drawing n of m”. Everything else look only.</p>
+  <p style="margin: 4px 0 0"><b>Tests:</b> <code>web/test/ProjectPage.test.tsx</code> (<code>.uc-step</code>, <code>.uc-step.fail</code>, <code>.uc-step.done</code>, <code>closest("figure")</code> + <code>img</code>), <code>e2e/tests/figures.spec.ts</code> (<code>.uc-step.fail</code>). Keep the <code>uc-step</code> state classes on the list items, or move these tests to <code>getAllByRole("listitem")</code> + text.</p>
+
+  <h2>8. Assessment guide (board AssessmentGuideProposal)</h2>
+  <p style="margin: 0"><code>AssessmentGuide.tsx</code> (already the three-step version), <code>AssessmentView.tsx</code> (<code>uploadedLine</code>).</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Steps</td><td><code>ol.ag-steps</code>, <code>li.ag-step</code>, <code>.ag-n</code></td><td><code>SimpleGrid cols={3}</code> of <code>Paper bg="violet.0"</code> with a filled number <code>ThemeIcon radius="xl"</code></td></tr>
+      <tr><td>Prompt file row</td><td><code>.ag-file</code>, filled Download, outlined View</td><td>Bordered <code>Paper</code> row, mono file name with <code>truncate</code>; <code>Button</code> Download + <code>variant="default"</code> View (<code>aria-controls="aiprompt"</code>)</td></tr>
+      <tr><td>AI names, tip</td><td><code>ul.ag-ais</code>, <code>p.ag-tip</code></td><td><code>Badge variant="outline" color="gray"</code>; tip <code>Alert color="yellow"</code> with bulb icon</td></tr>
+      <tr><td>Upload below</td><td><code>button.ag-down</code></td><td><code>Button variant="subtle" leftSection={&lt;ArrowDown/&gt;}</code>, focuses the Dropzone button</td></tr>
+      <tr><td>Uploaded by</td><td><code>.uploaded-by</code></td><td><code>Text size="sm" c="dimmed"</code> with person icon; NEW <code>Badge</code> only on the board</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none (built). <b>Tests:</b> <code>web/test/ProjectPage.test.tsx</code> (<code>.ag-step &gt; b</code> titles), <code>e2e/tests/assessment-guide.spec.ts</code>.</p>
+
+  <h2>Open questions for the owner</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li>Archived badge as a grey outline (shown), so it differs from Draft, or another colour?</li>
+    <li>Icons on the Evaluations / Candidates / Assessment tabs (shown), or text only as today?</li>
+    <li>The guide board’s last note says step cards use the organization’s brand colour (“Northwind blue”). With the violet workspace primary, should the step cards be violet (shown) or stay on the brand colour?</li>
+    <li>Upload check: add the Progress bar for “Drawing n of m” (shown)?</li>
+    <li>Project header: actions to the right of the title in every state (shown), or under the description when the description is long, as the old Active board had them?</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":5140}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

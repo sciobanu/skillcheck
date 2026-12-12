@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Home dashboard – Mantine</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rail{width:88px;flex:none;box-sizing:border-box;background:#fff;border-right:1px solid #e9ecef;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 0}
+.ri{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,sans-serif;color:#495057;text-decoration:none}
+.ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+.ri.on{color:#3624d6}.ri.on>span{background:#eeebff}
+.ri .ic{width:22px;height:22px}
+.top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 32px}
+.pb{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 12px 0 5px;border:1px solid #dee2e6;border-radius:20px;background:#fff;font:600 14px Inter,sans-serif;color:#212529}
+.av{width:36px;height:36px;border-radius:18px;background:#eeebff;color:#3624d6;display:grid;place-items:center;font:600 13px Inter,sans-serif;flex:none}
+.av.s{width:30px;height:30px;font-size:12px}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px 0 18px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.f{background:#4430f4;color:#fff}
+.bdg{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.b-vi{background:#eeebff;color:#3624d6}.b-bl{background:#e7f5ff;color:#1864ab}.b-gr{background:#f1f3f5;color:#495057}.b-gn{background:#ebfbee;color:#2b8a3e}.b-ye{background:#fff9db;color:#8a5a00}
+.tb{width:100%;border-collapse:collapse}
+.tb th{font:600 13px Inter,sans-serif;color:#495057;padding:11px 16px;text-align:left;background:#f8f9fa;border-bottom:1px solid #dee2e6}
+.tb td{padding:12px 16px;font-size:14px;border-bottom:1px solid #f1f3f5;vertical-align:middle}
+.tb tr:last-child td{border-bottom:0}
+.dm{color:#495057}
+.ai{width:36px;height:36px;border:0;border-radius:10px;background:none;color:#495057;display:inline-grid;place-items:center;cursor:pointer}
+
+.hb{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px 0 18px;border-radius:21px;font:600 14px Inter,sans-serif;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.hb.w{background:#fff;color:#3624d6}.hb.g{background:rgb(255 255 255 / .16);color:#fff;border:1px solid rgb(255 255 255 / .45)}
+.kpi{padding:20px;display:flex;flex-direction:column;gap:8px}
+.kt{display:flex;align-items:center;gap:10px;font-size:14px;color:#495057;font-weight:500}
+.th{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+.kn{font:700 36px/1.1 Inter,sans-serif;letter-spacing:-.02em}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.sh h2{margin:0;font:600 18px/1.3 Inter,sans-serif}
+.lk{display:inline-flex;align-items:center;gap:6px;font:600 14px Inter,sans-serif;color:#3624d6;text-decoration:none}
+.wl{display:grid;grid-template-columns:36px 1fr 190px auto;align-items:center;gap:14px;padding:11px 0;border-top:1px solid #f1f3f5}.wl:first-child{border-top:0}
+.wl b{font-weight:600}.wl small{display:block;font-size:13px;color:#495057}
+.pg{flex:1;height:8px;border-radius:4px;background:#f1f3f5;overflow:hidden;display:flex}.pg i{display:block;height:100%;border-radius:4px}
+.bo{display:inline-flex;align-items:center;height:34px;padding:0 16px;border-radius:17px;border:1px solid #dee2e6;background:#fff;font:600 13px Inter,sans-serif;color:#212529;text-decoration:none}
+.fn{display:grid;grid-template-columns:84px 1fr 32px;align-items:center;gap:12px;margin:10px 0;font-size:14px}
+.pc{padding:18px 20px;display:flex;flex-direction:column;gap:12px}.pc .pg{flex:none}
+.bdg{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.cr{padding:16px;border-radius:12px;background:#fff;border:1px solid #dee2e6}.cr b{display:block;font:700 30px/1.1 Inter,sans-serif}.cr small{font-size:13px;color:#495057}
+.rf li{display:grid;grid-template-columns:1fr auto 170px;gap:12px;align-items:center;padding:10px 2px;border-top:1px solid #e9e5ff;font-size:14px}
+.stp{flex:1;display:flex;gap:10px;align-items:flex-start;font-size:13.5px;color:#495057;line-height:1.4}.stp i{flex:none;width:26px;height:26px;border-radius:13px;background:#4430f4;color:#fff;display:grid;place-items:center;font:600 12px Inter,sans-serif;font-style:normal}
+.feed li{display:flex;gap:12px;font-size:14px;line-height:1.45}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 2510px; display: flex">
+    <nav aria-label="Main" class="rail">
+    <a href="#" aria-label="Vettora home" aria-current="page" style="display: block; margin-bottom: 14px; border-radius: 10px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #4430f4"><img src="/_blob/3978142e3ea878c98acfeb8cfd77d6f7" alt="Vettora" style="width: 36px; height: 36px; display: block"></a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Projects</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Candidates</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4"/><circle cx="18" cy="17" r="3"/><path d="M18 12v2M18 20v2M13 17h2M21 17h2"/></svg></span>Members</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span>Platform</a>
+  </nav>
+
+  <div style="flex: 1; min-width: 0">
+    <header class="top">
+      <span style="display: inline-flex; align-items: center; height: 40px" title="Northwind Hiring"><svg viewBox="0 0 140 32" style="height: 30px; width: auto; display: block" role="img" aria-label="Northwind Hiring"><path d="M4 27 16 4l12 23-12-7z" fill="#1f3a5f"/><path d="M16 4v16" stroke="#fff" stroke-width="2"/><text x="36" y="23" font-family="Inter, sans-serif" font-size="19" font-weight="700" fill="#1f3a5f">Northwind</text></svg></span>
+      <button type="button" class="pb"><span class="av s">ML</span>Maya Lind<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </header>
+
+
+    <main style="max-width: 1180px; margin: 0 auto; padding: 24px 32px 48px">
+      <section aria-labelledby="hi" style="position: relative; overflow: hidden; border-radius: 16px; padding: 36px 40px; color: #fff; background: linear-gradient(120deg, #7a35f0, #087cfa); display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center">
+        <i aria-hidden="true" style="position: absolute; right: -90px; top: -150px; width: 340px; height: 340px; border-radius: 50%; background: rgb(255 255 255 / .12)"></i>
+        <div style="position: relative">
+          <span style="display: inline-flex; align-items: center; gap: 6px; font: 600 14px Inter, sans-serif; opacity: .92"><svg class="ic" viewBox="0 0 24 24" style="width: 15px; height: 15px" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Thursday, 10 December</span>
+          <h1 id="hi" style="margin: 10px 0 8px; font: 700 32px/1.2 Inter, sans-serif; letter-spacing: -.01em">Good afternoon, Maya</h1>
+          <p style="margin: 0; font-size: 17px; line-height: 1.5; opacity: .95"><b>3 candidates submitted</b> today and <b>5 are waiting for your decision.</b></p>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px">
+            <a href="#" class="hb w"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Review 5 candidates</a>
+            <a href="#" class="hb g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Invite candidates</a>
+            <a href="#" class="hb g"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New project</a>
+          </div>
+        </div>
+        <div role="img" aria-label="12 of 25 candidates used this month, plus 20 credits" style="position: relative; width: 200px; padding: 18px 0 16px; border-radius: 16px; background: #fff; color: #212529; box-shadow: 0 12px 32px rgb(0 0 0 / .16); display: flex; flex-direction: column; align-items: center; gap: 10px">
+          <div style="position: relative; width: 140px; height: 140px">
+            <svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="58" fill="none" stroke="#eeebff" stroke-width="12"/><circle cx="70" cy="70" r="58" fill="none" stroke="#4430f4" stroke-width="12" stroke-linecap="round" stroke-dasharray="174.9 364.4" transform="rotate(-90 70 70)"/></svg>
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+              <div style="font: 700 32px/1 Inter, sans-serif">12<span style="font-size: 17px; color: #495057; font-weight: 600">/25</span></div>
+              <div style="font-size: 12px; color: #495057; margin-top: 4px">this month</div>
+            </div>
+          </div>
+          <span class="bdg" style="background: #ebfbee; color: #2b8a3e; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 4px; background: #2f9e44"></span>+20 credits</span>
+        </div>
+      </section>
+
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin: 24px 0">
+        <div class="paper kpi"><span class="kt"><span class="th" style="background: #eeebff; color: #3624d6"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Active projects</span><span class="kn">4</span><span class="dm" style="font-size: 13px">+1 this month</span></div>
+        <div class="paper kpi"><span class="kt"><span class="th" style="background: #e7f5ff; color: #1864ab"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span>Candidates in progress</span><span class="kn">7</span><span class="dm" style="font-size: 13px">3 started today</span></div>
+        <div class="paper kpi"><span class="kt"><span class="th" style="background: #fff4e6; color: #d9480f"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Waiting for your decision</span><span class="kn">5</span><span class="dm" style="font-size: 13px">Oldest 2 days ago</span></div>
+        <div class="paper kpi"><span class="kt"><span class="th" style="background: #ebfbee; color: #2b8a3e"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg></span>Average score this month</span><span class="kn">72%</span><span class="dm" style="font-size: 13px">+4 pts vs last month</span></div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px">
+        <section class="paper" aria-labelledby="wait-h" style="padding: 22px 24px">
+          <div class="sh"><h2 id="wait-h">Waiting for your decision</h2><a href="#" class="lk">All candidates <svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a></div>
+          <ul style="list-style: none; margin: 0; padding: 0">
+            <li class="wl"><span class="av">LO</span><span><b>Lena Ortiz</b><small>Senior Data Engineer · Today, 09:41 AM</small></span><span style="display: flex; align-items: center; gap: 10px"><span class="pg"><i style="width: 88%; background: #2f9e44"></i></span><b style="width: 40px; text-align: right">88%</b></span><a href="#" class="bo">Open</a></li>
+            <li class="wl"><span class="av">SO</span><span><b>Samuel Okafor</b><small>Warehouse Supervisor · Today, 08:15 AM</small></span><span style="display: flex; align-items: center; gap: 10px"><span class="pg"><i style="width: 74%; background: #2f9e44"></i></span><b style="width: 40px; text-align: right">74%</b></span><a href="#" class="bo">Open</a></li>
+            <li class="wl"><span class="av">PN</span><span><b>Priya Nair</b><small>Senior Data Engineer · Yesterday</small></span><span style="display: flex; align-items: center; gap: 10px"><span class="pg"><i style="width: 69%; background: #f08c00"></i></span><b style="width: 40px; text-align: right">69%</b></span><a href="#" class="bo">Open</a></li>
+            <li class="wl"><span class="av">TR</span><span><b>Tomás Rivera</b><small>Customer Success Lead · Yesterday</small></span><span style="display: flex; align-items: center; gap: 10px"><span class="pg"><i style="width: 57%; background: #f08c00"></i></span><b style="width: 40px; text-align: right">57%</b></span><a href="#" class="bo">Open</a></li>
+            <li class="wl"><span class="av">HW</span><span><b>Hannah Weiss</b><small>Warehouse Supervisor · Dec 8</small></span><span style="display: flex; align-items: center; gap: 10px"><span class="pg"><i style="width: 43%; background: #e03131"></i></span><b style="width: 40px; text-align: right">43%</b></span><a href="#" class="bo">Open</a></li>
+          </ul>
+        </section>
+        <section class="paper" aria-labelledby="wk-h" style="padding: 22px 24px">
+          <div class="sh"><h2 id="wk-h">This week</h2><span class="dm" style="font-size: 13px">27 submissions in 7 days</span></div>
+          <div role="img" aria-label="Submissions this week: 3, 6, 4, 8, 5, 1, 0" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; height: 120px; align-items: end; border-bottom: 1px solid #e9ecef; padding: 0 4px">
+            <span style="display: flex; justify-content: center"><i style="width: 22px; height: 33px; border-radius: 6px 6px 0 0; background: #4430f4"></i></span>
+            <span style="display: flex; justify-content: center"><i style="width: 22px; height: 66px; border-radius: 6px 6px 0 0; background: #4430f4"></i></span>
+            <span style="display: flex; justify-content: center"><i style="width: 22px; height: 44px; border-radius: 6px 6px 0 0; background: #4430f4"></i></span>
+            <span style="display: flex; justify-content: center"><i style="width: 22px; height: 88px; border-radius: 6px 6px 0 0; background: #4430f4"></i></span>
+            <span style="display: flex; justify-content: center"><i style="width: 22px; height: 55px; border-radius: 6px 6px 0 0; background: #4430f4"></i></span>
+            <span style="display: flex; justify-content: center"><i style="width: 22px; height: 11px; border-radius: 6px 6px 0 0; background: #4430f4"></i></span>
+            <span style="display: flex; justify-content: center"><i style="width: 22px; height: 3px; border-radius: 2px 2px 0 0; background: #b9adff"></i></span>
+          </div>
+          <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding: 6px 4px 0; font-size: 12px; color: #495057; text-align: center"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <h3 style="margin: 24px 0 4px; font: 600 14px Inter, sans-serif">Invitations sent this month</h3>
+          <div class="fn"><span class="dm">Invited</span><span class="pg" style="height: 12px; border-radius: 6px"><i style="width: 100%; background: #2b1cae"></i></span><b style="text-align: right">46</b></div>
+          <div class="fn"><span class="dm">Started</span><span class="pg" style="height: 12px; border-radius: 6px"><i style="width: 67%; background: #4430f4"></i></span><b style="text-align: right">31</b></div>
+          <div class="fn"><span class="dm">Submitted</span><span class="pg" style="height: 12px; border-radius: 6px"><i style="width: 52%; background: #9585fb"></i></span><b style="text-align: right">24</b></div>
+          <div class="fn"><span class="dm">Decided</span><span class="pg" style="height: 12px; border-radius: 6px"><i style="width: 41%; background: #0c8599"></i></span><b style="text-align: right">19</b></div>
+        </section>
+      </div>
+
+      <section aria-labelledby="ap-h" style="margin: 28px 0">
+        <div class="sh"><h2 id="ap-h">Active projects</h2><a href="#" class="lk">All projects <svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a></div>
+        <div style="display: grid; gap: 12px">
+          <div class="paper pc"><div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 17px; font-weight: 600">Senior Data Engineer</b><span class="bdg" style="background: #ebfbee; color: #2b8a3e">Active</span></div><div class="pg" style="height: 10px; border-radius: 5px; gap: 2px"><i style="width: 61%; background: #4430f4; border-radius: 0"></i><i style="width: 17%; background: #b9adff; border-radius: 0"></i></div><div class="dm" style="font-size: 13px; display: grid; gap: 2px"><span><b style="color: #212529">11</b> submitted · 14 started · 18 invited</span><span>Active since Nov 30</span></div></div>
+          <div class="paper pc"><div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 17px; font-weight: 600">Warehouse Supervisor</b><span class="bdg" style="background: #ebfbee; color: #2b8a3e">Active</span></div><div class="pg" style="height: 10px; border-radius: 5px; gap: 2px"><i style="width: 50%; background: #4430f4; border-radius: 0"></i><i style="width: 17%; background: #b9adff; border-radius: 0"></i></div><div class="dm" style="font-size: 13px; display: grid; gap: 2px"><span><b style="color: #212529">6</b> submitted · 8 started · 12 invited</span><span>Active since Dec 2</span></div></div>
+          <div class="paper pc"><div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 17px; font-weight: 600">Customer Success Lead</b><span class="bdg" style="background: #ebfbee; color: #2b8a3e">Active</span></div><div class="pg" style="height: 10px; border-radius: 5px; gap: 2px"><i style="width: 50%; background: #4430f4; border-radius: 0"></i><i style="width: 10%; background: #b9adff; border-radius: 0"></i></div><div class="dm" style="font-size: 13px; display: grid; gap: 2px"><span><b style="color: #212529">5</b> submitted · 6 started · 10 invited</span><span>Active since Dec 7</span></div></div>
+          <div class="paper pc"><div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 17px; font-weight: 600">Junior Accountant</b><span class="bdg" style="background: #e7f5ff; color: #1864ab">Ready</span></div><div class="pg" style="height: 10px; border-radius: 5px"></div><div class="dm" style="font-size: 13px; display: grid; gap: 2px"><span><b style="color: #212529">0</b> submitted · 0 started · 0 invited</span><span>Ready since Dec 9</span></div></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="ref-h" style="border-radius: 16px; padding: 32px 36px; background: #f5f3ff; border: 1px solid #d9d3ff; display: grid; grid-template-columns: 1.1fr 1fr; gap: 36px">
+        <div>
+          <span class="bdg" style="background: #4430f4; color: #fff; height: 26px; padding: 0 12px; gap: 6px"><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>Give 10, get 10</span>
+          <h2 id="ref-h" style="margin: 12px 0 8px; font: 700 26px/1.25 Inter, sans-serif">Know a team that hires? Invite them to Vettora.</h2>
+          <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #495057">When a company you invite has its first candidate assessed, you <b style="color: #212529">both get 10 credits</b>: 10 extra candidates, used automatically once your monthly limit runs out. Credits never expire.</p>
+          <div style="display: flex; gap: 8px; margin-top: 20px"><span class="in" style="flex: 1; display: flex; align-items: center; height: 42px; padding: 0 14px; border: 1px solid #ced4da; border-radius: 12px; background: #fff; font: 14px ui-monospace, Menlo, monospace" aria-label="Your referral link">vettora.app/signup?ref=7f3k2qx9</span><button type="button" class="hb" style="border: 0; background: #4430f4; color: #fff; padding: 0 18px 0 14px"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>Copy link</button></div>
+          <div style="display: flex; gap: 8px; margin-top: 10px"><span style="flex: 1; display: flex; align-items: center; height: 42px; padding: 0 14px; border: 1px solid #ced4da; border-radius: 12px; background: #fff; font-size: 15px; color: #868e96">colleague@company.com</span><button type="button" class="hb" style="border: 1px solid #dee2e6; background: #fff; color: #212529; padding: 0 18px 0 14px"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 5L2 7"/></svg>Send invite</button></div>
+          <div style="display: flex; gap: 10px; margin-top: 22px"><div class="stp"><i>1</i>Share your link or send an invite</div><div class="stp"><i>2</i>They create their organization</div><div class="stp"><i>3</i>First candidate assessed: +10 each</div></div>
+        </div>
+        <div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px">
+            <div class="cr" style="border: 2px solid #4430f4"><b style="color: #3624d6">20</b><small>credits available</small></div>
+            <div class="cr"><b>2</b><small>companies joined</small></div>
+            <div class="cr"><b>4</b><small>invited</small></div>
+          </div>
+          <p style="margin: 14px 0 6px; font-size: 14px; color: #495057">20 of 100 credits earned from referrals.</p>
+          <div class="pg" style="height: 8px; background: #e9e5ff"><i style="width: 20%; background: #4430f4"></i></div>
+          <ul class="rf" aria-label="Companies you invited" style="list-style: none; margin: 14px 0 0; padding: 0">
+            <li><b style="font-weight: 600">Linden Dental Group</b><span class="bdg" style="background: #ebfbee; color: #2b8a3e">Earned</span><span class="dm" style="text-align: right">+10 credits</span></li>
+            <li><b style="font-weight: 600">Copperleaf Hotels</b><span class="bdg" style="background: #ebfbee; color: #2b8a3e">Earned</span><span class="dm" style="text-align: right">+10 credits</span></li>
+            <li><b style="font-weight: 600">Sandstone Clinics</b><span class="bdg" style="background: #e7f5ff; color: #1864ab">Signed up</span><span class="dm" style="text-align: right">First assessment pending</span></li>
+            <li><b style="font-weight: 600">Willow Creek Bakery</b><span class="bdg" style="background: #f1f3f5; color: #495057">Invited</span><span class="dm" style="text-align: right">Dec 9</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 28px">
+        <section class="paper" aria-labelledby="team-h" style="padding: 22px 24px">
+          <div class="sh"><h2 id="team-h">Recent decisions</h2></div>
+          <ul class="feed" style="list-style: none; margin: 0; padding: 0; display: grid; gap: 16px">
+            <li><span class="av s">IC</span><span><b>Ines Costa</b> marked <a href="#">Lena Ortiz</a> as <b>Shortlisted</b><small class="dm" style="display: block; font-size: 13px">Senior Data Engineer · Today, 09:58 AM</small></span></li>
+            <li><span class="av s">ML</span><span><b>Maya Lind</b> marked <a href="#">Omar Haddad</a> as <b>Rejected</b><small class="dm" style="display: block; font-size: 13px">Warehouse Supervisor · Yesterday</small></span></li>
+            <li><span class="av s">DO</span><span><b>Daniel Okoro</b> marked <a href="#">Julia Berg</a> as <b>Advanced</b><small class="dm" style="display: block; font-size: 13px">Customer Success Lead · Dec 8</small></span></li>
+            <li><span class="av s">ML</span><span><b>Maya Lind</b> marked <a href="#">Kofi Mensah</a> as <b>On hold</b><small class="dm" style="display: block; font-size: 13px">Senior Data Engineer · Dec 7</small></span></li>
+          </ul>
+        </section>
+        <section aria-label="Notes" style="background: #fff; border: 1px dashed #b9adff; border-radius: 16px; padding: 20px 24px; font-size: 14px; line-height: 1.6">
+          <b style="font-size: 15px; color: #3624d6">How the dashboard works</b>
+          <ul style="margin: 8px 0 0; padding-left: 20px">
+            <li>It is the first page after sign-in. Clicking the <b>Vettora logo</b> in the rail always comes back here.</li>
+            <li>Numbers are for the current company only; members see the same page, but the review list only shows projects they can open.</li>
+            <li><b>Credits</b>: 10 per company you invite, earned when that company assesses its first candidate (both sides get 10). A credit is one extra candidate, used only after the monthly 25. Credits never expire; a company can earn at most 100 from referrals.</li>
+            <li>The referral link is per company. Invites by email use the company-invitation email, signed by the person who sends it.</li>
+            <li>Before the first project, the hero says “Welcome to Vettora, Maya” and shows the three steps to get started instead of the numbers.</li>
+            <li>Empty states: “Nothing to review. New submissions show up here.”, “No invitations sent yet this month.”, “Companies you invite show up here.”, “Decisions your team makes on results show up here.”</li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2510}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

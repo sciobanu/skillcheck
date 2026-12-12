@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Implementation notes – Platform admin</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}a:hover{color:#3624d6}
+h2{margin:36px 0 10px;font:700 22px/1.3 Inter,sans-serif}
+h3{margin:18px 0 6px;font:600 16px/1.3 Inter,sans-serif}
+p,li{font-size:15px;line-height:1.6}
+code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.m{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin-top:8px}
+.m th{text-align:left;font-weight:600;color:#495057;background:#f1f3f5;padding:8px 12px}
+.m td{padding:8px 12px;border-bottom:1px solid #e9ecef;vertical-align:top}
+ul{margin:0;padding-left:20px}
+</style>
+</helmet>
+<div style="width: 1100px; min-height: 3960px; box-sizing: border-box; padding: 56px 64px">
+  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Platform admin – implementation notes</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
+  <p style="margin: 0; color: #495057">Platform page, All users, the block and delete dialogs, and the company-invitation email, in Mantine 9. Theme, packages and order of work are in “How to implement the new design system”; the app shell is described in “Organization pages – implementation notes”. Web paths are under <code>apps/web/src/</code>.</p>
+
+  <h2>1. Platform page</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/platform/PlatformPage.tsx</code> (title, Companies, block dialog), <code>pages/platform/LastWeek.tsx</code>, <code>pages/platform/Activity.tsx</code>, <code>pages/platform/CompanyInvites.tsx</code> (with <code>InviteCompanyDialog</code>), <code>pages/platform/AllUsers.tsx</code>, <code>pages/platform/Section.tsx</code> (the folding sections), <code>pages/platform/PlatformUnlock.tsx</code> (code screen, not drawn here; restyle like the two-factor sign-in board).</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Title row</td><td><code>.ph</code></td><td><code>Title order={1}</code> 28 px + dimmed description; status and errors as <code>Alert</code> / <code>notifications</code></td></tr>
+      <tr><td>Last week</td><td><code>.lws</code> / <code>.lw</code> tiles with CSS bars, <code>title</code> per bar</td><td><code>Paper</code> + <code>SimpleGrid cols={3}</code> of bordered tiles (radius md): label, <code>Text fz={32} fw={700}</code>, trend in green with an up arrow; bars stay CSS (violet, rounded tops, axis #e9ecef); the day tooltip becomes <code>Tooltip</code> on each bar. Keep the figure <code>aria-label</code> sentence</td></tr>
+      <tr><td>Folding sections</td><td><code>Section.tsx</code>: own disclosure, closed at first, summary in <code>aria-describedby</code>, body stays mounted</td><td><code>Accordion variant="contained" multiple order={2} chevronPosition="right"</code> with value per section, <code>defaultValue={[]}</code> (all closed, as today); <code>Accordion.Control</code> gets the title and the summary (dimmed, 14 px) and keeps <code>aria-describedby</code> for the summary. Mantine keeps panel content mounted, so search and page survive closing</td></tr>
+      <tr><td>Activity filters</td><td><code>.fcs</code> group of buttons with <code>aria-pressed</code></td><td>Keep buttons with <code>aria-pressed</code> in a <code>Group role="group" aria-label="Activity type"</code>, styled as pills (<code>Button variant="subtle"</code>, pressed one <code>variant="light"</code>). <code>Chip</code> would change the roles the tests use</td></tr>
+      <tr><td>Search</td><td>rounded grey search field</td><td><code>TextInput</code> with a search <code>leftSection</code>, radius md, white</td></tr>
+      <tr><td>Activity table</td><td><code>.t</code>, type chips, pager</td><td><code>Table</code> in a bordered box (radius md); person = <code>Avatar size={30}</code> + name + email; type <code>Badge</code>: Account gray, Project blue, Candidates grape, Evaluation green, Members orange, Platform red; pager “1–10 of 214” with two <code>ActionIcon</code>s</td></tr>
+      <tr><td>Company invitations</td><td>table, Invite a company button, Resend / Cancel text buttons</td><td>Same pattern: <code>Button</code> “Invite a company”, <code>Table</code>, status <code>Badge</code> (Joined green, Invited blue, Not sent yellow), Resend / Cancel <code>Button variant="subtle" size="xs"</code>; <code>InviteCompanyDialog</code> and its confirm → <code>Modal</code></td></tr>
+      <tr><td>Companies table</td><td><code>table.pc-table</code>, status chips, icon buttons with CSS tooltips</td><td><code>Table className="pc-table"</code> (a test finds the table by this class); status <code>Badge</code> Active green / Blocked red / Deleted gray; actions <code>ActionIcon variant="subtle"</code> with <code>Tooltip</code>: Reset usage red, Block red (Lucide <code>Lock</code>), Unblock green (<code>LockKeyholeOpen</code>). Reset keeps its <code>window.confirm</code> today</td></tr>
+      <tr><td>Block company dialog</td><td><code>Dialog</code> “Block {name}?”, text, Cancel + red Block</td><td>See section 3</td></tr>
+    </tbody>
+  </table>
+  <h3>Behaviour changes / proposals</h3>
+  <ul>
+    <li>None – look only. The board draws Activity and Companies open to show their tables; all sections still start closed.</li>
+  </ul>
+  <h3>Tests affected</h3>
+  <ul>
+    <li><code>web/test/PlatformPage.test.tsx</code> (the whole Platform page, incl. All users):
+      <ul>
+        <li>line 527 “the sections below the charts start closed …”: section buttons by name (“Companies”, “Activity” …) with <code>aria-expanded</code> and <code>toHaveAccessibleDescription</code> of the summary – the Accordion control must keep the title as its name and the summary as its description (not part of the name).</li>
+        <li>line 317 / 332: <code>getByRole("group", { name: "Activity type" })</code> and pressed buttons – keep buttons with <code>aria-pressed</code>.</li>
+        <li>line 642: finds the companies table by <code>className === "pc-table"</code> and the icons by <code>svg.lucide-lock</code> / <code>svg.lucide-lock-keyhole-open</code> – keep the class on <code>Table</code> and the Lucide icons.</li>
+        <li>lines 356–370: reset uses <code>window.confirm</code> (mocked) – unchanged.</li>
+        <li>Rows via <code>.closest("tr")</code> keep working with <code>Table.Tr</code>.</li>
+      </ul>
+    </li>
+    <li>No e2e test opens the Platform page.</li>
+  </ul>
+
+  <h2>2. All users</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/platform/AllUsers.tsx</code> (section, filters, table, block / reset 2FA dialogs, <code>DeleteUserDialog</code>), paging via <code>pageWindow</code> from <code>pages/projects/AllProjects.tsx</code>, <code>initials</code> / <code>when</code> from <code>pages/platform/Activity.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Header</td><td>title + description (board: a “Download CSV” button)</td><td><code>Title order={2}</code> + dimmed text; “Download CSV” as <code>Button variant="default"</code> with download icon – <b>not built today</b> (no CSV in <code>AllUsers.tsx</code>), only if the owner wants it</td></tr>
+      <tr><td>Search + status filter</td><td>search field, pressed buttons with counts</td><td><code>TextInput</code> with search icon; filter buttons as in Activity (pills with <code>aria-pressed</code>)</td></tr>
+      <tr><td>Table</td><td><code>.t</code>, <code>.co</code> company tags, status chips</td><td><code>Table</code>; user = <code>Avatar</code> (red light for blocked, grape for platform admin) + name + email; companies as small gray pills “Company · Role”; status <code>Badge</code>: Active green, Blocked red, Email not verified yellow, Platform admin vettora</td></tr>
+      <tr><td>Actions</td><td><code>.tb</code> icon buttons with CSS tooltip</td><td><code>ActionIcon variant="subtle"</code> + <code>Tooltip</code>: Block (red lock), Unblock (green open lock), Reset 2FA (shield, only with 2FA on), Delete user (red trash); “No actions on yourself” as dimmed text</td></tr>
+      <tr><td>Paging</td><td><code>.fc</code> page buttons from <code>pageWindow</code></td><td><code>Pagination total={11} radius="md"</code> (active filled violet), “1–20 of 214” on the left</td></tr>
+      <tr><td>Rules note</td><td>board annotation</td><td>Not in the app (notes card on the board only)</td></tr>
+      <tr><td>Reset 2FA dialog</td><td><code>Dialog</code> “Reset {name}'s 2FA?”</td><td><code>Modal</code> as in section 3, neutral (violet) confirm button</td></tr>
+    </tbody>
+  </table>
+  <h3>Behaviour changes / proposals</h3>
+  <ul><li>Look only, apart from the “Download CSV” button, which is on the old board but not in the app.</li></ul>
+  <h3>Tests affected</h3>
+  <ul>
+    <li><code>web/test/PlatformPage.test.tsx</code> lines 548–626 (“all users: …”): buttons by name (“Block user”, “Delete user”, …), dialog texts, typed email – by role and text; keep the <code>aria-label</code>s on the <code>ActionIcon</code>s. Mantine <code>Pagination</code> buttons are named by number; check the paging assertions in line 548 against the new markup.</li>
+  </ul>
+
+  <h2>3. Block company and Delete user dialogs</h2>
+  <p style="margin: 0"><b>Source:</b> block dialog in <code>pages/platform/PlatformPage.tsx</code> (also the user block dialog in <code>AllUsers.tsx</code>), <code>DeleteUserDialog</code> in <code>pages/platform/AllUsers.tsx</code>, base <code>ui/Dialog.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Dialog frame</td><td><code>ui/Dialog</code>, title, <code>.dlg-act</code></td><td><code>Modal centered radius="lg" size={512}</code>; title with a red <code>ThemeIcon variant="light" radius="xl"</code> (lock / trash); close button; footer with divider</td></tr>
+      <tr><td>Block text and buttons</td><td>paragraph, Cancel text, <code>.btn.filled.danger</code> Block</td><td><code>Text</code>; Cancel <code>variant="default"</code>; <code>Button color="red"</code> with lock icon, <code>loading</code> while blocking</td></tr>
+      <tr><td>Delete: companies</td><td>bullet list “Company (Role)”</td><td>Gray pills with a building icon, one per company</td></tr>
+      <tr><td>Delete: consequence</td><td>muted paragraph</td><td><code>Alert color="red" variant="light"</code> with warning icon, same text</td></tr>
+      <tr><td>Delete: confirm field</td><td>input “Type the email to confirm”</td><td><code>TextInput</code>; Delete user <code>Button color="red"</code> with trash icon, disabled until the email matches</td></tr>
+    </tbody>
+  </table>
+  <h3>Behaviour changes / proposals</h3>
+  <ul><li>None – look only (icons on the title and buttons, consequence in an Alert).</li></ul>
+  <h3>Tests affected</h3>
+  <ul><li><code>web/test/PlatformPage.test.tsx</code> lines 410 (“block asks for confirmation in a dialog”), 574, 592, 615: dialog by role, texts and button names – unaffected if names stay “Block”, “Cancel”, “Delete user”. Give the Modal close button the label “Close”.</li></ul>
+
+  <h2>4. Company invitation email</h2>
+  <p style="margin: 0"><b>Source:</b> <code>apps/api/src/email/templates.ts</code> – <code>companyInvite</code> (this email) and <code>referralInvite</code> share the layout function <code>inviteHtml</code>; sent from <code>apps/api/src/platform/company-invites.ts</code> and <code>apps/api/src/referrals/service.ts</code>. The other emails use <code>build()</code> and are not part of this board.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>New (email-safe, inline styles)</th></tr></thead>
+    <tbody>
+      <tr><td>Page and card</td><td>bg #eef0f6, card radius 16</td><td>bg #f1f3f5, card radius 16 with 1px #dee2e6 border</td></tr>
+      <tr><td>Header band</td><td>gradient #7a35f0 → #087cfa, fallback #5a5af5</td><td>Unchanged (Vettora gradient, solid fallback kept); kicker “Early access invitation” in sentence case (no uppercase / letter-spacing)</td></tr>
+      <tr><td>Text colours</td><td>#121a33, #444b60, #5d6478, #6b7286</td><td>#212529 for text, #495057 for all secondary text (footer included)</td></tr>
+      <tr><td>Button</td><td>gradient pill, bold</td><td>Solid <code>background-color:#4430f4</code> pill, weight 600 – renders the same in clients that drop gradients (Outlook)</td></tr>
+      <tr><td>Benefits box</td><td>#f6f3ff, radius 14, white check circle</td><td>#f5f3ff with 1px #d9d3ff border, radius 12; check circle white with #d9d3ff border, check in #4430f4</td></tr>
+      <tr><td>Step numbers</td><td>dark #121a33 squares</td><td>circles #eeebff with #3624d6 numbers</td></tr>
+      <tr><td>Fallback link</td><td>#0b57d0, Roboto Mono</td><td>#4430f4, monospace stack</td></tr>
+      <tr><td>Font</td><td>Roboto, Helvetica, Arial</td><td>Inter, Helvetica, Arial (most clients fall back to Helvetica/Arial: fine)</td></tr>
+    </tbody>
+  </table>
+  <h3>Behaviour changes / proposals</h3>
+  <ul><li>None – colours, button and radius only; texts, plain-text part and subject unchanged. The referral email gets the same look because it shares <code>inviteHtml</code>.</li></ul>
+  <h3>Tests affected</h3>
+  <ul><li>No test in <code>apps/api/test</code> checks the HTML of these emails (only referral and build counters). No web or e2e test.</li></ul>
+
+  <h2>5. Open questions for the owner</h2>
+  <ul>
+    <li>All users: build the “Download CSV” button shown on the board (it is not in the app), or drop it from the board?</li>
+    <li>Company invitation email: solid violet button (shown, safer in Outlook) or keep the gradient button?</li>
+    <li>The old All users board is a stand-alone card, but in the app it is a folding section of the Platform page. Keep it as a section (as built), or give platform admins a separate Users page in the rail?</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":3960}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

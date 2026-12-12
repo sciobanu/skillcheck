@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invite candidates – Mantine</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;margin:0}
+.in{height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;font:15px Inter,sans-serif;color:#212529;display:flex;align-items:center;gap:10px;box-sizing:border-box;background:#fff}
+.hn{font:400 13px/1.5 Inter,sans-serif;color:#495057}
+.rc{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border:1px solid #dee2e6;border-radius:12px;background:#fff}
+.rc.on{border:2px solid #4430f4;background:#f5f3ff;padding:13px 15px}
+.rd{width:20px;height:20px;border-radius:50%;border:1.5px solid #adb5bd;box-sizing:border-box;flex:none;margin-top:1px;display:grid;place-items:center;background:#fff}
+.rc.on .rd{border:6px solid #4430f4}
+.rc b{display:block;font-weight:600;font-size:15px}.rc small{display:block;font-size:13px;line-height:1.5;color:#495057;margin-top:2px}
+.pl{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 6px 0 12px;border-radius:14px;background:#f1f3f5;font-size:13px;font-weight:600}
+.av{width:26px;height:26px;border-radius:13px;background:#eeebff;color:#3624d6;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.bdg{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:10px;font:700 10.5px Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.sg{display:flex;padding:4px;border-radius:12px;background:#f1f3f5}.sg span{flex:1;text-align:center;padding:7px 0;border-radius:9px;font-size:14px;font-weight:600;color:#495057}.sg span.on{background:#fff;color:#212529;box-shadow:0 1px 3px rgb(0 0 0/.1)}
+.cg{display:grid;grid-template-columns:repeat(7,36px);gap:2px;justify-content:center}
+.cg span{height:36px;display:grid;place-items:center;border-radius:10px;font-size:14px}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 980px; overflow: hidden">
+  <div aria-hidden="true" style="position: absolute; inset: 0; padding: 32px 120px; font-family: Inter, sans-serif">
+    <div style="font-size: 30px; font-weight: 600; margin-bottom: 6px">Customer Support Associate – Screening</div>
+    <div style="display: flex; gap: 28px; border-bottom: 1px solid #dee2e6; margin: 18px 0 24px; font-size: 14px; font-weight: 600"><span style="padding: 12px 0">Evaluations</span><span style="padding: 12px 0; border-bottom: 3px solid #4430f4; color: #4430f4">Candidates</span><span style="padding: 12px 0">Assessment</span></div>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px"><span style="font-size: 22px">Candidates</span><span style="height: 40px; padding: 0 20px; border-radius: 21px; background: #4430f4; color: #fff; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600">Invite candidates</span></div>
+    <div style="background: #fff; border: 1px solid #dee2e6; border-radius: 16px"><div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #e9ecef"><span style="width: 34px; height: 34px; border-radius: 17px; background: #e7e5ff"></span><span style="flex: 1"><b style="display: block; font-weight: 600">Kofi Mensah</b><small style="color: #495057">kofi.mensah@example.test</small></span><span style="padding: 3px 10px; border-radius: 12px; background: #f1f3f5; font-size: 12px">Not started</span></div><div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #e9ecef"><span style="width: 34px; height: 34px; border-radius: 17px; background: #e7e5ff"></span><span style="flex: 1"><b style="display: block; font-weight: 600">Tomas Berg</b><small style="color: #495057">tomas.berg@example.test</small></span><span style="padding: 3px 10px; border-radius: 12px; background: #f1f3f5; font-size: 12px">In progress</span></div><div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #e9ecef"><span style="width: 34px; height: 34px; border-radius: 17px; background: #e7e5ff"></span><span style="flex: 1"><b style="display: block; font-weight: 600">Elena Marsh</b><small style="color: #495057">elena.marsh@example.test</small></span><span style="padding: 3px 10px; border-radius: 12px; background: #f1f3f5; font-size: 12px">Submitted · 32/36</span></div><div style="display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-top: 1px solid #e9ecef"><span style="width: 34px; height: 34px; border-radius: 17px; background: #e7e5ff"></span><span style="flex: 1"><b style="display: block; font-weight: 600">Ravi Menon</b><small style="color: #495057">ravi.menon@example.test</small></span><span style="padding: 3px 10px; border-radius: 12px; background: #f1f3f5; font-size: 12px">Expired</span></div></div>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgb(33 37 41 / .55); backdrop-filter: blur(2px)"></div>
+  <div role="dialog" aria-label="Invite candidates" style="position: absolute; left: 410px; top: 48px; width: 620px; box-sizing: border-box; border-radius: 16px; background: #fff; box-shadow: 0 20px 50px rgb(0 0 0 / .25)">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 22px 24px 0">
+      <div><h2 style="margin: 0; font: 600 20px/1.3 Inter, sans-serif">Invite candidates</h2><p class="hn" style="margin: 4px 0 0; font-size: 14px">To Customer Support Associate – Screening. Each candidate gets an email with a personal link to this project only.</p></div>
+      <button type="button" aria-label="Close" style="width: 32px; height: 32px; border: 0; border-radius: 16px; background: none; color: #495057; display: grid; place-items: center; flex: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div style="padding: 20px 24px 0; display: flex; flex-direction: column; gap: 18px">
+      <label class="lb">Your candidates
+        <span class="in" style="height: auto; min-height: 42px; padding: 6px 10px; flex-wrap: wrap; gap: 6px"><span class="pl">Lea Brandt<svg class="ic" style="width: 14px; height: 14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span class="pl">Aiko Tanaka<svg class="ic" style="width: 14px; height: 14px" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></span><span class="hn" style="margin-left: 4px">Search by name or email</span></span>
+      </label>
+      <div style="border: 1px dashed #ced4da; border-radius: 12px; padding: 12px 16px; display: flex; align-items: center; gap: 10px; color: #3624d6; font-size: 14px; font-weight: 600"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Add a new candidate</div>
+      <label class="lb">Coordinator
+        <span class="in"><span class="av">AP</span><span style="flex: 1">Ana Pop (you)</span><span class="bdg" style="background: #eeebff; color: #3624d6">Owner</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+        <span class="hn" style="font-weight: 400">Keeps in contact with the candidates, sets up the meeting room and supervises the test.</span>
+      </label>
+      <fieldset style="border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px"><legend class="lb" style="margin-bottom: 8px">When can they start?</legend>
+        <div class="rc"><span class="rd"></span><span style="flex: 1"><b>Anytime</b><small>They can begin as soon as they open the link.</small></span></div>
+        <div class="rc"><span class="rd"></span><span style="flex: 1"><b>At a set time</b><small>It opens by itself at the date and time you pick.</small></span></div>
+        <div class="rc on"><span class="rd"></span><span style="flex: 1"><b>Manual start <span class="bdg" style="background: #e9ecef; color: #495057; margin-left: 6px; vertical-align: 2px">Default</span></b><small>It stays closed until someone on the team presses Start in the candidate list.</small></span></div>
+      </fieldset>
+      <label class="lb">Link expires on
+        <span class="in"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span style="flex: 1">Sat, 26 Dec 2026</span></span>
+        <span class="hn" style="font-weight: 400">By default 14 days from today for a manual start, or 14 days after the start for a set time. You can pick another date.</span>
+      </label>
+    </div>
+    
+    <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 22px 24px; margin-top: 18px; border-top: 1px solid #f1f3f5">
+      <span style="height: 42px; padding: 0 22px; border-radius: 21px; display: inline-flex; align-items: center; border: 1px solid #dee2e6; font-weight: 600; font-size: 14px">Cancel</span>
+      <span style="height: 42px; padding: 0 24px 0 20px; border-radius: 21px; display: inline-flex; align-items: center; gap: 8px; background: #4430f4; color: #fff; font-weight: 600; font-size: 14px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>Invite 2</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

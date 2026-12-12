@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Two-factor sign-in – how to implement</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}a:hover{color:#3624d6}
+h2{margin:36px 0 10px;font:700 22px/1.3 Inter,sans-serif}
+p,li{font-size:15px;line-height:1.6}
+code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.m{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin-top:8px}
+.m th{text-align:left;font-weight:600;color:#495057;background:#f1f3f5;padding:8px 12px}
+.m td{padding:8px 12px;border-bottom:1px solid #e9ecef;vertical-align:top}
+.dim{color:#495057}
+</style>
+</helmet>
+<div style="width: 1100px; height: 4810px; box-sizing: border-box; padding: 56px 64px">
+  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Two-factor sign-in – how to implement</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
+  <p style="margin: 0" class="dim">Boards: TwoFactorPrompt, TwoFactorSetup, TwoFactorSignIn, TwoFactorGate, TwoFactorRequired. Paths are under <code>apps/web/src/</code>; web tests under <code>apps/web/test/</code>, e2e under <code>apps/e2e/tests/</code>.</p>
+
+  <h2>0. Ground rules for this category</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li><b>Mantine 9</b> (9.9.1), which needs React 19.2: step 0 of the migration upgrades React 18.3 → 19.2. Packages: <code>@mantine/core</code>, <code>@mantine/hooks</code>, <code>@mantine/dates</code> (+ <code>dayjs</code>), <code>@mantine/notifications</code>, <code>@mantine/dropzone</code>, <code>@mantine/schedule</code>. Font: <code>@fontsource-variable/inter</code>. This category needs only core and hooks.</li>
+    <li><b>Light and dark:</b> the app follows the system setting today (<code>tokens.css</code>: <code>color-scheme: light dark</code> + <code>light-dark()</code>). The migration keeps that with <code>MantineProvider defaultColorScheme="auto"</code>. The boards show the light scheme; every colour on them maps to a theme token, so dark comes from the theme. The brand panel on the auth screens stays dark in both schemes.</li>
+    <li><b>Primary colour:</b> all five boards are workspace or auth pages, so the primary is the Vettora violet <code>#4430f4</code> (proposal: today it is blue <code>#0b57d0</code>). Candidate pages never show 2FA.</li>
+    <li>All texts stay as they are. The 2FA style rules in <code>theme/tokens.css</code> (<code>.stack2fa</code>, <code>.steps2fa</code>, <code>.qr-row</code>, <code>.key2fa</code>, <code>.backup-codes</code>, <code>.note2fa</code>, <code>.meter2fa</code>, <code>.people2fa</code>, <code>.signed-in-as</code>, <code>.banner2fa*</code>, <code>.confirm-badge</code>, <code>.code-in</code>) go when their last user has moved.</li>
+  </ul>
+
+  <h2>1. Shared parts (used by several boards)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/twofactor/TwoFactorSetup.tsx</code> (<code>QrCode</code>, <code>CodeField</code>, <code>Steps</code>, <code>BackupCodes</code>, <code>SetupFlow</code>, <code>TwoFactorDialog</code>), <code>ui/Dialog.tsx</code>, <code>pages/AuthCard.tsx</code> (<code>AuthCard</code>, <code>FormError</code>).</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td><code>CodeField kind="app"</code> (6-digit code)</td><td><code>label.tf</code> + <code>input.code-in</code>, placeholder “000 000”</td><td><code>PinInput length={6} type="number" oneTimeCode size="lg" radius="md" gap="xs"</code> under a label (<code>Input.Label</code> + <code>role="group"</code> named “Code”); <code>error</code> turns the six boxes red, message below as <code>Input.Error</code>. Auto-advance and paste of the full code come built in</td></tr>
+      <tr><td><code>CodeField kind="either"</code> (code or backup code)</td><td>same input, text mode</td><td>Stays a <code>TextInput size="md"</code> with mono, centred, letter-spaced text (<code>classNames.input</code>): backup codes have letters and a dash, which PinInput can't take</td></tr>
+      <tr><td><code>CodeField kind="backup"</code></td><td><code>input.code-in.backup</code>, “xxxx-xxxx”</td><td><code>TextInput</code> with <code>ff="monospace"</code></td></tr>
+      <tr><td><code>Steps</code> (Scan · Confirm · Backup codes)</td><td><code>ol.steps2fa</code>, numbered dots, check when done</td><td><code>Stepper active={at-1} size="sm" iconSize={28} allowNextStepsSelect={false}</code> with three <code>Stepper.Step label</code>; completed icon is the check; keep <code>aria-label="Steps"</code></td></tr>
+      <tr><td><code>QrCode</code></td><td>SVG from <code>uqr</code>, <code>.qr-row</code></td><td>Same SVG (keeps <code>role="img"</code> and its name) inside <code>Paper withBorder radius="lg" p="xs"</code>; beside it <code>Text size="sm" c="dimmed"</code>, the key in <code>Code</code> (keep the class <code>key2fa</code> or add a <code>data-testid</code>: e2e reads it), Copy key as <code>CopyButton</code> + <code>Button variant="subtle" leftSection</code></td></tr>
+      <tr><td><code>BackupCodes</code></td><td><code>ul.backup-codes</code> grid, Copy / Download .txt outlined, checkbox, wide Done</td><td><code>SimpleGrid cols={2}</code> rendered as <code>ul aria-label="Backup codes"</code> (keep list semantics) on a <code>Paper bg="gray.0" withBorder</code>, mono text; <code>Button variant="default" size="sm"</code> ×2 with icons; <code>Checkbox</code>; <code>Button fullWidth disabled={!saved}</code></td></tr>
+      <tr><td><code>Dialog</code></td><td><code>ui/Dialog</code></td><td><code>Modal centered radius="lg" size={440}</code>, title 20 px 600, close <code>ActionIcon</code>; actions in a footer <code>Group justify="flex-end"</code> above a 1 px divider. Today <code>ui/Dialog</code> has no close button (Escape closes it). Proposal: the X on every dialog except setup step 3, where closing early would lose the codes before they are saved (board)</td></tr>
+      <tr><td><code>note2fa ok / info / err</code></td><td>tinted paragraph with icon</td><td><code>Alert variant="light"</code> <code>color="green"</code> / <code>"vettora"</code> / <code>"red"</code>, icon left, <code>radius="md"</code>; err keeps <code>role="alert"</code></td></tr>
+      <tr><td>Buttons</td><td><code>.btn filled / outlined / text / danger</code></td><td>filled → <code>Button</code>; outlined → <code>variant="default"</code>; text Cancel / Back / Close → <code>variant="default"</code> (proposal: today text buttons); danger → <code>color="red"</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Behaviour changes:</b> PinInput for the app code (auto-advance, paste, one-time-code autofill). Nothing else.</p>
+
+  <h2>2. TwoFactorPrompt – the reminder and the profile menu</h2>
+  <p style="margin: 0"><b>Source:</b> <code>shell/AppShell.tsx</code> (profile items, <code>dot</code>), <code>ui/MenuButton.tsx</code> (profile variant, <code>.av-dot</code>, separators), <code>pages/twofactor/TwoFactorScreens.tsx</code> (<code>TwoFactorBanner</code>).</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Banner</td><td><code>.banner2fa role=status</code>, Activate 2FA filled, Not now text</td><td><code>Alert variant="light" color="vettora" radius="md"</code> with <code>role="status"</code>; icon in <code>ThemeIcon variant="light" radius="xl"</code>; title + text; <code>Button size="sm"</code> and <code>Button size="sm" variant="subtle"</code> on the right. Same <code>sessionStorage</code> key</td></tr>
+      <tr><td>Profile button + orange dot</td><td><code>MenuButton variant="profile"</code>, <code>span.av-dot title</code></td><td><code>Button variant="default" radius="xl"</code> with <code>Avatar</code> 30 inside <code>Indicator color="orange" size={10} withBorder disabled={on}</code>; keep the tooltip text “2FA is off” as a <code>title</code> on the dot (test looks it up by title)</td></tr>
+      <tr><td>Profile menu</td><td><code>MenuButton</code> items, chip, <code>role="separator"</code></td><td><code>Menu position="bottom-end" width={300} radius="md" shadow="md"</code>; name + email as <code>Menu.Label</code>-style header; item <code>Menu.Item leftSection={shield} rightSection={&lt;Badge&gt;}</code> (Off yellow, On green); <code>Menu.Divider</code>; Sign out. Accessible name stays “Two-step verification (2FA): Off / On”</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only. <b>Tests:</b> <code>TwoFactor.test.tsx</code> (banner text, <code>getByTitle("2FA is off")</code>, button <code>/^Account/</code>, menuitem name), <code>AppShell.test.tsx</code> (exactly one <code>separator</code> in a one-organization menu, menuitem “Two-step verification (2FA): On”, <code>menuitemradio</code> for the switcher – the header must not render a second <code>Menu.Divider</code>), <code>MenuButton.test.tsx</code> (keyboard and roles of the menu), <code>two-factor.spec.ts</code> (banner, menuitem names).</p>
+
+  <h2>3. TwoFactorSetup – the setup dialog and managing 2FA</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/twofactor/TwoFactorSetup.tsx</code> (<code>SetupFlow</code>, <code>TwoFactorDialog</code> modes view / codes / off).</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Step 1 · Scan</td><td>Steps, text, QR row, wide Next</td><td><code>Stepper</code>, <code>Text c="dimmed"</code>, QR <code>Paper</code> + key, <code>Button fullWidth</code> in the footer</td></tr>
+      <tr><td>Step 2 · Confirm</td><td><code>CodeField</code>, <code>FormError</code>, Back / Turn on 2FA</td><td><code>PinInput</code> with <code>error</code> (red boxes + message “That code didn't match…”); footer <code>Group justify="space-between"</code>: Back default, Turn on 2FA filled</td></tr>
+      <tr><td>Step 3 · Backup codes</td><td><code>BackupCodes done="Done"</code></td><td>Shared part (section 1); hint “Done stays off until…” as <code>Text size="xs" c="dimmed"</code> (board note only)</td></tr>
+      <tr><td>2FA on (view)</td><td><code>note2fa ok</code>, two <code>row spread</code>, Close</td><td><code>Alert color="green"</code>; two rows as <code>Group justify="space-between"</code> separated by a divider, <code>Button variant="default" size="sm"</code>; Turn off <code>disabled</code> when an organization requires 2FA, with the reason as <code>Text size="sm" c="dimmed"</code></td></tr>
+      <tr><td>Turn off / New backup codes</td><td>form, <code>CodeField kind="either"</code> / <code>"app"</code></td><td>Turn off: <code>TextInput</code> (code or backup code), <code>Button color="red"</code>. New backup codes: <code>PinInput</code> (app code only)</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only (PinInput as in section 1). <b>Tests:</b> <code>TwoFactor.test.tsx</code> “without 2FA … scan, confirm, backup codes” – <code>getByLabelText("Code")</code> + <code>userEvent.type(…, "482913")</code> must target the first PinInput box (or the group); QR by role <code>img</code> name, key text, list “Backup codes” with 10 items, Done disabled until the checkbox. <code>two-factor.spec.ts</code> helper <code>setUp()</code>: <code>.key2fa</code> locator and <code>getByLabel("Code").fill(...)</code> – both need updating (fill the first box; PinInput spreads a 6-digit value).</p>
+
+  <h2>4. TwoFactorSignIn – the code step after the password</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/twofactor/TwoFactorScreens.tsx</code> (<code>TwoFactorSignIn</code>), inside <code>pages/AuthCard.tsx</code>; shown by <code>shell/AppShell.tsx</code> when <code>twoFactor.state === "code"</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Frame and card</td><td><code>AuthCard</code>, <code>.confirm-badge</code> shield</td><td>As in ImplAuth (AuthCard → <code>Paper</code> card, dark brand panel); badge → <code>ThemeIcon size={48} radius="xl" variant="light"</code></td></tr>
+      <tr><td>Code</td><td><code>CodeField kind="app" autoFocus</code></td><td><code>PinInput</code> (section 1), <code>autoFocus</code> on the first box</td></tr>
+      <tr><td>Backup code</td><td><code>CodeField kind="backup"</code></td><td><code>TextInput</code> mono</td></tr>
+      <tr><td>Continue, links</td><td><code>.btn.filled.wide</code>, <code>button.linkish</code></td><td><code>Button fullWidth size="md" loading</code>; links as <code>Anchor component="button" size="sm"</code>; lost-phone line <code>Text size="sm" c="dimmed"</code> above a divider</td></tr>
+      <tr><td>Error</td><td><code>FormError</code></td><td><code>Alert color="red"</code> (as ImplAuth); for the app code the PinInput <code>error</code> state</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only. <b>Tests:</b> <code>TwoFactor.test.tsx</code> “after the password…” (heading “Enter your code”, button “Use a backup code”, <code>getByLabelText("Backup code")</code>, Continue) – passes unchanged; <code>two-factor.spec.ts</code> sign-in step <code>getByLabel("Code").fill(...)</code> – update for PinInput.</p>
+
+  <h2>5. TwoFactorGate – required: full-page setup</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/twofactor/TwoFactorScreens.tsx</code> (<code>TwoFactorGate</code>, <code>SignedInAs</code>), <code>SetupFlow done="Continue to Vettora"</code>; <code>shell/AppShell.tsx</code> (state <code>"setup"</code>, <code>lost</code> from <code>TWO_FACTOR_EVENT</code> in <code>api.ts</code>).</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Frame</td><td><code>AuthCard title="Set up 2FA to continue"</code></td><td>AuthCard as in ImplAuth; no menus, no switcher</td></tr>
+      <tr><td>Required by</td><td><code>note2fa info</code></td><td><code>Alert variant="light" color="vettora"</code> with shield icon</td></tr>
+      <tr><td>Last change lost</td><td><code>note2fa err role=alert</code></td><td><code>Alert color="red" role="alert"</code></td></tr>
+      <tr><td>Setup steps</td><td><code>SetupFlow</code> inline</td><td>Same shared parts as the dialog, without the Modal; step 3 heading “Save your backup codes” as on the board</td></tr>
+      <tr><td>Signed in as … · Sign out</td><td><code>p.signed-in-as</code>, <code>button.linkish</code></td><td><code>Text size="sm" c="dimmed"</code> under the card, <code>Anchor component="button"</code></td></tr>
+      <tr><td>2FA on, organization requires it</td><td><code>TwoFactorDialog</code> view</td><td>Section 3; Turn off <code>disabled</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only. The board shows the step-3 card titled “Save your backup codes”; today the gate keeps the title “Set up 2FA to continue” on every step – confirm which one is wanted (open question). <b>Tests:</b> <code>TwoFactor.test.tsx</code> “when an organization requires 2FA…” (heading, required-by text, no <code>navigation "Main"</code>, no Account button, button “Sign out”, QR image), “a refused change…” (API only, unaffected); <code>two-factor.spec.ts</code> gate step (<code>setUp(member, "Continue to Vettora", "gate")</code> – PinInput update).</p>
+
+  <h2>6. TwoFactorRequired – Settings › Security and the Members column</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/settings/SecurityCard.tsx</code> (<code>SecurityCard</code>, <code>ChangeDialog</code>, “Turn on your own 2FA first” dialog), mounted by <code>pages/settings/SettingsPage.tsx</code> for owners and admins; <code>pages/Members.tsx</code> (2FA column).</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Card</td><td><code>details.card.settings-card.fold</code>, summary “Two-step verification required / not required · n of m …”</td><td>Keep the fold: <code>Accordion variant="contained" radius="lg"</code>, control = title “Security” + the summary line, shield icon; the board draws it open. Closed text must stay in the DOM but hidden (<code>keepMounted</code>), or the test that checks <code>not.toBeVisible()</code> changes</td></tr>
+      <tr><td>Require switch</td><td><code>label.sw</code> + <code>input type=checkbox aria-label</code></td><td><code>Switch size="md" aria-label="Require two-step verification"</code>; it opens the dialog instead of toggling (controlled <code>checked</code>)</td></tr>
+      <tr><td>Required since</td><td><code>note2fa ok</code></td><td><code>Alert color="green"</code></td></tr>
+      <tr><td>n of m have 2FA on</td><td>bold small + <code>.meter2fa</code> + Link</td><td><code>Group justify="space-between"</code>: <code>Text fw={600} size="sm"</code> + <code>Anchor component={Link}</code>; <code>Progress value color="green" size="md" radius="xl"</code> (aria-hidden as today)</td></tr>
+      <tr><td>People without 2FA</td><td><code>ul.people2fa</code>, <code>chip warn</code></td><td>Rows with <code>Avatar</code> initials, name + role dimmed, “Blocked until they set it up” dimmed, <code>Badge color="yellow"</code> Off</td></tr>
+      <tr><td>Require / Stop dialogs</td><td><code>ChangeDialog</code>, <code>CodeField kind="either"</code></td><td>Modal (section 1); “Your code, to confirm” stays <code>TextInput</code> (backup codes allowed); hint “A code from your authenticator app, or one of your backup codes.” as <code>description</code>; Require filled, Stop requiring <code>color="red"</code></td></tr>
+      <tr><td>Turn on your own 2FA first</td><td><code>Dialog</code></td><td>Modal; Set up 2FA opens <code>TwoFactorDialog</code></td></tr>
+      <tr><td>Members 2FA column</td><td><code>th</code> “2FA”, <code>chip ok s / warn s</code></td><td><code>Table</code> column, <code>Badge</code> green On / yellow Off. Header text stays “2FA” (“owners and admins see it” is a board note)</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Behaviour:</b> none – look only. <b>Tests:</b> <code>TwoFactor.test.tsx</code> “Settings › Security …” ×2 – <code>getByRole("checkbox", { name: "Require two-step verification" })</code> becomes <code>getByRole("switch", …)</code> (Mantine Switch has role switch); summary text click and <code>not.toBeVisible()</code> on the closed panel (see Card row); dialog name, “Your code, to confirm”, “Blocked until they set it up”. “Members shows a 2FA column” – <code>columnheader "2FA"</code>, Off in Lisa's row: passes. <code>SettingsPage.test.tsx</code>, <code>MembersPage.test.tsx</code> only pass the 2FA state in fixtures. <code>two-factor.spec.ts</code>: same switch role change (line 87), summary click (line 85).</p>
+
+  <h2>7. Open questions for the owner</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li>PinInput (six boxes) for the app code, as drawn? Fields that also take a backup code (turn off 2FA, require / stop requiring) stay one text field.</li>
+    <li>Cancel, Back and Close as outlined (default) buttons, as drawn, or keep them as text buttons?</li>
+    <li>Gate step 3: card title “Save your backup codes” (old board) or “Set up 2FA to continue” on every step (app today)?</li>
+    <li>Security card: keep it folded (today, tests rely on it) or always open as on the board?</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":4810}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

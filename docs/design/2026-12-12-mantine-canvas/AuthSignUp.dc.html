@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Create your account</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#3624d6;font-weight:600;text-decoration:none}a:hover{text-decoration:underline}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.paper{width:440px;box-sizing:border-box;background:#fff;border:1px solid #dee2e6;border-radius:16px;padding:32px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04);display:flex;flex-direction:column;gap:18px}
+.paper h1{margin:0;font:700 28px/1.25 Inter,sans-serif}
+.intro{margin:6px 0 0;font-size:15px;line-height:1.55;color:#495057}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;margin:0}
+.in{height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;font:15px Inter,sans-serif;color:#212529;background:#fff;box-sizing:border-box;width:100%}
+.in[readonly]{background:#f8f9fa;color:#495057}
+.pw{display:flex;align-items:center;height:42px;border:1px solid #ced4da;border-radius:12px;background:#fff;box-sizing:border-box;padding:0 4px 0 14px}
+.pw input{flex:1;min-width:0;border:0;outline:0;height:40px;font:15px Inter,sans-serif;color:#212529;background:none;padding:0}
+.eye{width:34px;height:34px;border:0;border-radius:10px;background:none;color:#495057;display:grid;place-items:center;cursor:pointer}
+.hn{font:400 13px/1.5 Inter,sans-serif;color:#495057}
+.err{font:400 13px/1.5 Inter,sans-serif;color:#c92a2a}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 22px;border-radius:21px;font:600 15px Inter,sans-serif;cursor:pointer;box-sizing:border-box;text-decoration:none}
+.btn:hover{text-decoration:none}
+.btn.f{border:0;background:#4430f4;color:#fff}
+.btn.d{border:1px solid #dee2e6;background:#fff;color:#212529}
+.btn.d[disabled]{background:#f1f3f5;color:#495057;border-color:#e9ecef;cursor:default}
+.btn.w{width:100%}
+.lnk{border:0;background:none;padding:0;font:600 14px Inter,sans-serif;color:#3624d6;cursor:pointer}
+.sm{margin:0;font-size:14px;line-height:1.5;color:#495057}
+.al{margin:0;display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;font-size:14px;line-height:1.5;border:1px solid}
+.al .ic{margin-top:1px}
+.al.green{background:#ebfbee;border-color:#b2f2bb;color:#2b8a3e}
+.al.blue{background:#e7f5ff;border-color:#a5d8ff;color:#1864ab}
+.al.yellow{background:#fff9db;border-color:#ffec99;color:#8a5a00}
+.al.red{background:#fff5f5;border-color:#ffc9c9;color:#c92a2a}
+.cb{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer;font-weight:400}
+.cb input{width:20px;height:20px;margin:0;flex:none;accent-color:#4430f4}
+.mark{display:inline-flex;align-items:center;gap:10px;font:700 22px Inter,sans-serif;color:#212529;letter-spacing:-.01em}
+.panel{position:relative;overflow:hidden;background:#121a33;color:#f5f7ff;box-sizing:border-box}
+.glow{position:absolute;border-radius:50%}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 14px;border-radius:15px;background:rgb(245 247 255/.08);border:1px solid rgb(245 247 255/.18);font-size:13px;font-weight:600}
+.pill i{width:8px;height:8px;border-radius:4px;background:linear-gradient(135deg,#7a35f0,#087cfa)}
+.ck{display:flex;align-items:center;gap:12px}
+.ck span{width:24px;height:24px;border-radius:12px;background:linear-gradient(135deg,#7a35f0,#087cfa);display:grid;place-items:center;flex:none}
+.cap{margin:0 0 12px;font:600 14px Inter,sans-serif;color:#495057}
+</style>
+</helmet>
+<div style="width: 1440px; height: 900px; overflow: hidden; display: flex; background: #f8f9fa">
+  <aside class="panel" style="width: 680px; flex: none; padding: 56px 64px; display: flex; flex-direction: column; justify-content: center; gap: 48px">
+    <div class="glow" aria-hidden="true" style="left: -160px; top: -200px; width: 640px; height: 640px; background: radial-gradient(circle, rgb(145 57 245 / .42), transparent 65%)"></div>
+    <div class="glow" aria-hidden="true" style="right: -200px; top: -160px; width: 560px; height: 560px; background: radial-gradient(circle, rgb(0 220 233 / .2), transparent 65%)"></div>
+    <div class="glow" aria-hidden="true" style="left: 10%; bottom: -260px; width: 720px; height: 560px; background: radial-gradient(circle, rgb(8 124 250 / .28), transparent 65%)"></div>
+    <div style="position: relative; display: flex; flex-direction: column; gap: 24px; max-width: 540px">
+      <span class="pill"><i></i>Free during early access</span>
+      <p style="margin: 0; font: 700 46px/1.08 Inter, sans-serif; letter-spacing: -.03em">Timed skill assessments <span style="display: block; background: linear-gradient(95deg, #c9adff, #86b4ff 52%, #5fe9f3); -webkit-background-clip: text; background-clip: text; color: transparent">for the people you hire.</span></p>
+      <p style="margin: 0; font-size: 17px; line-height: 1.6; color: #c5cce6">Build a timed test for each role with your AI tool or a ready-made template, invite candidates by email and compare their scores section by section. You also see the time each section took and when a candidate left the page or pasted text, and your whole team works in one place under your brand.</p>
+      <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; font-size: 15px">
+        <li class="ck"><span><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px; color: #fff; stroke-width: 3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Tailored tests with your favorite AI tool</li>
+        <li class="ck"><span><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px; color: #fff; stroke-width: 3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>The server keeps the time</li>
+        <li class="ck"><span><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px; color: #fff; stroke-width: 3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Every answer saved as it's given</li>
+        <li class="ck"><span><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px; color: #fff; stroke-width: 3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Privacy notice and consent</li>
+      </ul>
+      <p style="margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: #c5cce6">No card needed. Up to 25 candidates a month while Vettora is in early access, plus other freebies for you along the way.</p>
+    </div>
+  </aside>
+  <main style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 48px 24px; box-sizing: border-box">
+    <span class="mark"><img src="/_blob/3978142e3ea878c98acfeb8cfd77d6f7" alt="Vettora" width="36" height="36" style="display: block">Vettora</span>
+    <form class="paper" style="gap: 16px">
+      <div><h1>Create your account</h1><p class="intro">Set up an organization for your hiring team.</p></div>
+      <label class="lb">Company name<input class="in" autocomplete="organization" value="Northwind Hiring"></label>
+      <label class="lb">Your name<input class="in" autocomplete="name" value="Dana Whitfield"></label>
+      <label class="lb">Email<input class="in" type="email" autocomplete="email" value="dana@northwind.example"></label>
+      <div class="lb"><label for="su-pw">Password</label><span class="pw"><input id="su-pw" type="password" autocomplete="new-password" value="northwind-hiring-26"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="hn">At least 10 characters.</span></div>
+      <div class="lb"><label for="su-pw2">Repeat password</label><span class="pw"><input id="su-pw2" type="password" autocomplete="new-password" value="northwind-hiring-26"><button class="eye" type="button" aria-label="Show password"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></span><span class="hn">Type it again so a typo doesn't lock you out.</span></div>
+      <label class="cb"><input type="checkbox"><span>I accept the <a href="#">data-processing agreement</a> on behalf of my company.</span></label>
+      <button class="btn f w" type="submit">Create account</button>
+      <p class="sm" style="text-align: center">Already have an account? <a href="#">Sign in</a></p>
+    </form>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

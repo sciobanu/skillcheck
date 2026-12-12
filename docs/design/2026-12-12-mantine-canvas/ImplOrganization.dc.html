@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Implementation notes – Organization pages</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}a:hover{color:#3624d6}
+h2{margin:36px 0 10px;font:700 22px/1.3 Inter,sans-serif}
+h3{margin:18px 0 6px;font:600 16px/1.3 Inter,sans-serif}
+p,li{font-size:15px;line-height:1.6}
+code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.m{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin-top:8px}
+.m th{text-align:left;font-weight:600;color:#495057;background:#f1f3f5;padding:8px 12px}
+.m td{padding:8px 12px;border-bottom:1px solid #e9ecef;vertical-align:top}
+ul{margin:0;padding-left:20px}
+</style>
+</helmet>
+<div style="width: 1100px; min-height: 5660px; box-sizing: border-box; padding: 56px 64px">
+  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Organization pages – implementation notes</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
+  <p style="margin: 0; color: #495057">Dashboard, Members, Invite a member and Settings in Mantine 9. Theme, packages and order of work are in “How to implement the new design system”; this page only adds what is specific to these pages. Paths are under <code>apps/web/src/</code>.</p>
+
+  <h2>0. App shell (all workspace pages)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>shell/AppShell.tsx</code>, <code>shell/useMe.ts</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Layout</td><td><code>AppShell.tsx</code>, own CSS</td><td><code>AppShell</code> with navbar width 88 and header height 64; content in <code>Container size={1180}</code>, padding 24/32/48</td></tr>
+      <tr><td>Rail items</td><td>links with icon + label, active pill</td><td><code>UnstyledButton component={NavLink}</code>: icon in a 56×32 pill (active <code>vettora.1</code> bg, <code>vettora.7</code> icon and label), label <code>Text size="xs" fw={600}</code>. Keep <code>aria-current="page"</code></td></tr>
+      <tr><td>Vettora logo</td><td><code>/brand/vettora-icon.svg</code> link to Home</td><td>Same image, 36 px; on the dashboard it is the current page (focus ring in violet)</td></tr>
+      <tr><td>Profile button</td><td>pill button + menu</td><td><code>Menu</code> with a <code>Button variant="default" radius="xl"</code> target: <code>Avatar size={30}</code>, name, chevron</td></tr>
+      <tr><td>Company logo slot</td><td>company logo or nothing</td><td>Unchanged (logo rule)</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Colours:</b> today <code>AppShell</code> calls <code>useBrand(current.brandColor)</code>, so the whole workspace takes the company colour (default blue #0b57d0). The boards show the proposal: workspace primary = Vettora violet #4430f4; the company colour (<code>theme/palette.ts</code>) keeps driving the candidate pages and the Settings preview. The app keeps following the device’s light or dark setting (<code>defaultColorScheme="auto"</code>); the boards show light only.</p>
+  <p style="margin: 6px 0 0"><b>Tests:</b> <code>web/test/AppShell.test.tsx</code> checks the Home link image <code>src</code> and <code>aria-current</code>; <code>e2e/tests/members.spec.ts</code> checks the link “Home” has <code>aria-current="page"</code>. Both work if the link keeps its accessible name and attribute.</p>
+
+  <h2>1. Dashboard (home after sign-in)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/dashboard/DashboardPage.tsx</code> (hero, ring, numbers, review list, this week, active projects, recent decisions), <code>pages/dashboard/Referrals.tsx</code> (Give 10, get 10).</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Hero</td><td><code>.dh</code>, gradient with dot pattern, <code>.dh-b</code> buttons</td><td><code>Paper radius="lg"</code> with the Vettora gradient (120deg, #7a35f0 → #087cfa); <code>Title order={1}</code> 32 px; buttons <code>Button variant="white"</code> (Review) and two outline-on-gradient buttons (<code>variant="outline" color="white"</code> with a translucent bg)</td></tr>
+      <tr><td>Usage ring</td><td><code>.dh-ring</code>, hand-made SVG, white on the gradient</td><td><code>RingProgress size={140} thickness={12} roundCaps sections={[{ value: 48, color: 'vettora' }]}</code> with <code>label</code> “12/25 · this month”, inside a white <code>Paper</code> on the hero; credits as <code>Badge color="green" variant="light"</code> with a dot. Keep the <code>role="img"</code> label</td></tr>
+      <tr><td>Four numbers</td><td><code>.dks</code> / <code>.dk-*</code></td><td><code>SimpleGrid cols={4}</code> of <code>Paper</code>: <code>ThemeIcon variant="light" size={36}</code> (vettora, blue, orange, green), label, <code>Text fz={36} fw={700}</code>, dimmed note</td></tr>
+      <tr><td>Waiting for your decision</td><td><code>.dw</code> rows, score bar, outlined Open</td><td><code>Paper</code>; rows <code>Group</code>: <code>Avatar color="vettora"</code>, name + project line, <code>Progress size="sm"</code> (green ≥ 70, orange 50–69, red below, as the board) with the % next to it, <code>Button variant="default" size="xs"</code> “Open”</td></tr>
+      <tr><td>This week</td><td><code>.lw-cols.dwk</code> CSS bars</td><td>Keep the CSS bars (no chart package needed): violet bars, 6 px rounded tops, axis #e9ecef, labels 12 px #495057</td></tr>
+      <tr><td>Invitations sent this month</td><td><code>.dfn</code> bars</td><td><code>Progress size="lg"</code> per step: vettora.8, vettora.6, vettora.4, teal</td></tr>
+      <tr><td>Active projects</td><td><code>.dps</code> / <code>.dp</code> cards, status chip</td><td><code>Paper</code> per project; <code>Progress.Root</code> with two <code>Progress.Section</code> (submitted vettora.6, started vettora.3); status <code>Badge</code> (Active green, Ready blue); “All projects” as <code>Anchor</code> with arrow</td></tr>
+      <tr><td>Give 10, get 10</td><td><code>.rf</code>, dark navy block</td><td><code>Paper bg="vettora.0"</code> with a vettora.2 border; tag <code>Badge variant="filled"</code>; link <code>TextInput readOnly</code> + <code>CopyButton</code> → <code>Button</code>; email <code>TextInput</code> + <code>Button variant="default"</code>; three steps with numbered <code>ThemeIcon radius="xl"</code>; credit tiles as <code>Paper</code> with big numbers (credits available highlighted with a vettora border); 20 of 100 as <code>Progress</code>; company status <code>Badge</code> (Earned green, Signed up blue, Invited gray)</td></tr>
+      <tr><td>Recent decisions</td><td><code>.dd</code> feed</td><td><code>Stack</code> of <code>Group</code>: <code>Avatar size={30}</code>, sentence with <code>Anchor</code> to the candidate</td></tr>
+      <tr><td>Empty states, first-run hero</td><td><code>.dc-empty</code>, <code>.dh-steps</code></td><td>Same texts; <code>Text c="dimmed"</code>; first-run steps as numbered <code>ThemeIcon</code>s on the hero</td></tr>
+    </tbody>
+  </table>
+  <h3>Behaviour changes / proposals</h3>
+  <ul>
+    <li>The usage ring moves into a white card on the hero (violet on white reads better than white on the gradient). Look only.</li>
+    <li>The referral block becomes a light violet card instead of the dark navy one (proposal; same content and actions).</li>
+  </ul>
+  <h3>Tests affected</h3>
+  <ul>
+    <li><code>web/test/DashboardPage.test.tsx</code>: queries by text and role; line 89 takes <code>.closest("p")</code> of the hero sentence – keep that sentence in a <code>&lt;p&gt;</code> (<code>Text</code> renders one).</li>
+    <li>No e2e test opens the dashboard beyond the Home link above.</li>
+  </ul>
+
+  <h2>2. Members</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/Members.tsx</code> (page, members table, row menu, toasts), <code>pages/members/InvitationsTable.tsx</code>, <code>pages/members/HandOverDialog.tsx</code>, <code>pages/members/dates.ts</code>, <code>pages/roles.ts</code>, <code>ui/MenuButton.tsx</code>, <code>ui/ConfirmDialog.tsx</code>, <code>ui/Toast.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Title row</td><td><code>.ph</code>, <code>.btn.filled</code></td><td><code>Group justify="space-between"</code>: <code>Title order={1}</code> 28 px + dimmed description; <code>Button leftSection={&lt;UserPlus/&gt;}</code> “Invite member”</td></tr>
+      <tr><td>Section headings</td><td><code>h2.mh</code> “Members · 3”</td><td><code>Title order={2}</code> 18 px; the count stays inside the heading (tests read “Members · 3”)</td></tr>
+      <tr><td>Members table</td><td><code>.card.flush table</code></td><td><code>Paper</code> (radius lg, overflow hidden) + <code>Table highlightOnHover verticalSpacing="sm"</code>, header row gray.0; keep the hidden caption and the hidden “Actions” header</td></tr>
+      <tr><td>Member cell</td><td><code>.av.s</code>, <code>.mem-name</code>, <code>.mem-mail</code></td><td><code>Avatar color="vettora" variant="light"</code> with initials, name <code>fw={600}</code>, email <code>size="sm" c="dimmed"</code></td></tr>
+      <tr><td>Role</td><td><code>.role-pill owner/admin/member</code></td><td><code>Badge</code> light: Owner vettora, Admin blue, Member gray. “Email not confirmed” <code>Badge color="yellow"</code> with its title as <code>Tooltip</code></td></tr>
+      <tr><td>2FA</td><td><code>.chip ok/warn</code></td><td><code>Badge</code> On green (check icon) / Off yellow (text #8a5a00 for contrast)</td></tr>
+      <tr><td>Row actions</td><td><code>MenuButton variant="icon"</code></td><td><code>Menu position="bottom-end" radius="md"</code>; target <code>ActionIcon variant="subtle"</code> with <code>aria-label="Actions for {name}"</code>; items with 16 px icons; <code>Menu.Divider</code> before Remove / Leave; danger items <code>color="red"</code></td></tr>
+      <tr><td>Invitations table</td><td>dashed avatar, Resend button, copy icon, menu</td><td>Same <code>Table</code>; dashed mail avatar (<code>Avatar variant="outline"</code>, dashed border via <code>styles</code>); Resend <code>Button variant="default" size="xs"</code>; copy as <code>CopyButton</code> + <code>ActionIcon</code> + <code>Tooltip</code>; More <code>Menu</code> (Resend, divider, Cancel invitation in red)</td></tr>
+      <tr><td>Confirm and hand-over dialogs</td><td><code>ConfirmDialog</code>, <code>HandOverDialog</code> on <code>ui/Dialog</code></td><td><code>Modal</code> like the block dialog on the Platform board: red <code>ThemeIcon</code> for danger, footer <code>Button variant="default"</code> + <code>Button color="red"</code></td></tr>
+      <tr><td>Messages</td><td><code>Toast</code> with optional “Copy link” action</td><td><code>notifications.show</code> (green / blue accent), the action as a <code>Button variant="subtle" size="xs"</code> in the message</td></tr>
+      <tr><td>Errors</td><td><code>FormError</code></td><td><code>Alert color="red" variant="light"</code> with icon, same text</td></tr>
+    </tbody>
+  </table>
+  <h3>Behaviour changes / proposals</h3>
+  <ul><li>None – look only. Menu items get icons and a divider before the danger item (look).</li></ul>
+  <h3>Tests affected</h3>
+  <ul>
+    <li><code>web/test/MembersPage.test.tsx</code>: uses <code>.closest("tr")</code> – Mantine <code>Table.Tr</code> is a real <code>tr</code>, keeps working.</li>
+    <li><code>web/test/MenuButton.test.tsx</code>: tests <code>ui/MenuButton</code> itself (<code>aria-expanded</code> on the trigger). Mantine <code>Menu.Target</code> sets <code>aria-expanded</code> and items have role <code>menuitem</code>; port the test to the wrapper or drop it with the component.</li>
+    <li><code>web/test/Toast.test.tsx</code>: goes away with <code>ui/Toast</code>; message texts are checked again through the page tests.</li>
+    <li><code>e2e/tests/members.spec.ts</code>: rows by role, button “Actions for {name}”, <code>menuitem</code> names (“Make admin” …), heading “Members · 3”, the description text, toast texts “Invitation sent to …”, “… is now an admin.” – all by role and text, no classes.</li>
+  </ul>
+
+  <h2>3. Invite a member (dialog)</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/members/InviteDialog.tsx</code>, <code>ui/Dialog.tsx</code>, <code>Field</code> / <code>FormError</code> from <code>pages/AuthCard.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Dialog</td><td><code>ui/Dialog</code> (native <code>dialog</code>)</td><td><code>Modal centered radius="lg" size={512}</code>: title “Invite a member”, subtitle “They get an email …” under it, close button, footer separated by a divider</td></tr>
+      <tr><td>Error</td><td><code>FormError</code></td><td><code>Alert color="red"</code> above the fields (not on the board: it shows the default state)</td></tr>
+      <tr><td>Email</td><td><code>Field type="email"</code></td><td><code>TextInput type="email" label="Email" required size="md"</code></td></tr>
+      <tr><td>Role</td><td><code>.role-card</code> radios</td><td><code>Radio.Group</code> of <code>Radio.Card</code> (Member, Admin) with title and text; for members: dimmed “They join as a member.” and no radios</td></tr>
+      <tr><td>Link note</td><td><code>.invite-until</code> with timer icon</td><td><code>Group gap={8}</code>: clock icon + <code>Text size="sm" c="dimmed"</code></td></tr>
+      <tr><td>Buttons</td><td>Cancel text button, Send filled</td><td>Cancel <code>variant="default"</code>; “Send invitation” with send icon, <code>loading</code> while sending</td></tr>
+    </tbody>
+  </table>
+  <h3>Behaviour changes / proposals</h3>
+  <ul><li>Close (×) button in the header, as every Mantine modal; Escape and Cancel work as today.</li></ul>
+  <h3>Tests affected</h3>
+  <ul><li><code>e2e/tests/members.spec.ts</code>: role <code>dialog</code>, label “Email”, buttons “Send invitation” and “Cancel”, no <code>radio</code> for a member, text “They join as a member.”. <code>Modal</code> renders <code>role="dialog"</code>; give the close button the label “Close” so “Cancel” stays unique.</li></ul>
+
+  <h2>4. Settings</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/settings/SettingsPage.tsx</code> (Brand, Privacy notice, Candidate data, Your notifications, <code>DeleteWorkspace</code>), <code>pages/settings/SecurityCard.tsx</code> (Security and its change dialog), <code>pages/settings/readLogo.ts</code>, preview through <code>pages/take/Hero.tsx</code> + <code>brandVars</code> from <code>theme/palette.ts</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 24%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Sections</td><td>one <code>form.card</code> with h2s; <code>details.fold</code> for Security and Danger area</td><td><code>Accordion variant="contained" multiple order={2}</code>: Brand, Privacy notice, Candidate data open by default (<code>defaultValue</code>), each control with a <code>ThemeIcon</code> and a description line; Save row under it. Security: its own contained Accordion, closed, with the summary line. Danger area: Accordion with red border, closed by default (drawn open)</td></tr>
+      <tr><td>Read-only notice</td><td><code>.banner</code> “Only admins can change these settings.”</td><td><code>Alert variant="light" color="gray"</code>, same text</td></tr>
+      <tr><td>Organization name</td><td><code>.tf input</code></td><td><code>TextInput</code> (disabled for members)</td></tr>
+      <tr><td>Brand colour</td><td>7 swatch buttons + <code>input type="color"</code></td><td><code>ColorInput format="hex" swatches={SWATCHES} swatchesPerRow={7}</code>, with the 7 swatches also shown inline as <code>ColorSwatch</code> buttons (selected one with a check); hint text unchanged</td></tr>
+      <tr><td>Logo</td><td><code>.logobox</code>, hidden file input, tonal button, red text Remove</td><td>Preview <code>Paper</code> (dashed when empty) or <code>Image</code>; <code>FileButton accept="image/png,image/jpeg,image/webp"</code> → <code>Button variant="light"</code> Upload / Replace logo; Remove <code>Button variant="subtle" color="red"</code></td></tr>
+      <tr><td>Preview</td><td><code>Hero mini</code> inside <code>brandVars(brandColor)</code></td><td>Unchanged: it shows the <b>company</b> colour (board: #0b57d0 gradient), never violet</td></tr>
+      <tr><td>Privacy notice</td><td><code>textarea</code>, default notice as placeholder</td><td><code>Textarea autosize minRows={5} maxLength={3000}</code>; placeholder colour gray.6</td></tr>
+      <tr><td>Candidate data</td><td>native <code>select</code>, 1–24 months</td><td><code>Select data={…24 options}</code> with the hint as <code>description</code> below (<code>inputWrapperOrder</code>)</td></tr>
+      <tr><td>Discard / Save</td><td>text + filled buttons, “Settings saved.” status</td><td><code>Button variant="default"</code> (disabled without changes) + <code>Button</code> with save icon, <code>loading</code>; saved message via <code>notifications</code></td></tr>
+      <tr><td>Security</td><td><code>SecurityCard</code> details: switch, progress, members without 2FA, change dialog</td><td>Accordion item; <code>Switch</code>, <code>Progress</code>, list with <code>Badge</code>; change dialog → <code>Modal</code>; its <code>CodeField</code> becomes a <code>TextInput</code> that keeps the label “Your code, to confirm” (used by <code>e2e/tests/two-factor.spec.ts</code>)</td></tr>
+      <tr><td>Your notifications</td><td><code>label.sw</code> checkbox switch</td><td><code>Paper</code> with <code>Switch labelPosition="left"</code> “Email me when a candidate submits”</td></tr>
+      <tr><td>Danger area</td><td><code>details.danger-zone</code>, two inputs, red button</td><td>Accordion item in a red-bordered <code>Paper</code>, red <code>ThemeIcon</code>; <code>TextInput</code> + <code>PasswordInput</code>; <code>Button color="red"</code> with trash icon, disabled until the name matches and a password is typed</td></tr>
+    </tbody>
+  </table>
+  <h3>Behaviour changes / proposals</h3>
+  <ul>
+    <li>Brand, Privacy notice and Candidate data become accordion items (open by default; a person can fold them). Today they are headings in one card.</li>
+    <li>The native colour picker is replaced by <code>ColorInput</code> with the same 7 swatches (typing a hex works too).</li>
+    <li>Danger area is drawn open to show its content; it stays closed at first, as today.</li>
+  </ul>
+  <h3>Tests affected</h3>
+  <ul>
+    <li><code>web/test/SettingsPage.test.tsx</code> line 211: takes <code>.closest("details")</code> of the “Danger area” heading and checks the <code>open</code> attribute – <b>breaks</b>; check <code>aria-expanded</code> on the Accordion control instead. The heading must be named exactly “Danger area”: render the description outside the heading (or as <code>aria-describedby</code>), not inside it.</li>
+    <li>Same file line 260: every <code>input, select, textarea, button</code> in the form must have an accessible name and there must be more than 10. Mantine <code>Select</code> adds an <code>input type="hidden"</code> without a name – exclude <code>[type=hidden]</code> in the test or check it passes; inline swatches need <code>aria-label="Colour #…"</code> as today.</li>
+    <li>Same file lines 119/124: read <code>--hero1</code> from the preview group’s style – keep the <code>brandVars</code> wrapper around the preview.</li>
+    <li><code>web/test/Hero.test.tsx</code>: <code>.brandmark</code> class in <code>take/Hero.tsx</code> – unaffected while Hero keeps it.</li>
+    <li><code>e2e/tests/members.spec.ts</code> (lines 99–119): label “Organization name” enabled/disabled, text “Only admins can change these settings.”, heading “Delete organization” absent for admins, heading “Danger area” visible. <code>e2e/tests/two-factor.spec.ts</code> line 95: heading “Security”. Use <code>Accordion order={2}</code> so the controls sit in real headings.</li>
+  </ul>
+
+  <h2>5. Open questions for the owner</h2>
+  <ul>
+    <li>Workspace colour: today the whole app takes the company brand colour; the boards make the workspace violet and keep the brand colour for candidate pages. If that goes ahead, the Settings hint “The app builds all its colours from this one, in light and dark mode.” is no longer true – change it to name the candidate pages, emails and reports?</li>
+    <li>Dashboard referral block: light violet card (shown) or keep the dark navy one?</li>
+    <li>Settings: Brand, Privacy notice and Candidate data as foldable accordion items (shown), or keep them as one always-open card and fold only Security and Danger area?</li>
+    <li>Your notifications is drawn as a plain card, not an accordion item – fold it too for consistency?</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":5660}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

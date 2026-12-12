@@ -1,0 +1,643 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-12T09:40:00Z"
+ },
+ "title": "Vettora \u2013 new design system (Mantine)",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [
+  {
+   "id": "foundation",
+   "name": "Foundation \u2013 theme, components, migration overview"
+  },
+  {
+   "id": "candidate",
+   "name": "Candidate experience"
+  },
+  {
+   "id": "auth",
+   "name": "Sign-in & account"
+  },
+  {
+   "id": "twofactor",
+   "name": "Two-factor sign-in"
+  },
+  {
+   "id": "projects",
+   "name": "Projects"
+  },
+  {
+   "id": "candidates",
+   "name": "Candidates & invitations"
+  },
+  {
+   "id": "evaluations",
+   "name": "Evaluations"
+  },
+  {
+   "id": "organization",
+   "name": "Organization"
+  },
+  {
+   "id": "platform",
+   "name": "Platform admin"
+  }
+ ],
+ "boards": {
+  "Implementation.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 2760,
+   "title": "Migration overview \u2013 how to implement",
+   "page": "foundation"
+  },
+  "Components.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 2060,
+   "title": "Components and theme",
+   "page": "foundation"
+  },
+  "ImplCandidate.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 5500,
+   "title": "How to implement \u2013 candidate pages",
+   "page": "candidate"
+  },
+  "Main.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 2130,
+   "title": "Invitation page (welcome, before you start)",
+   "page": "candidate",
+   "expand": "fill"
+  },
+  "Current.dc.html": {
+   "x": 2700,
+   "y": 0,
+   "w": 1440,
+   "h": 2020,
+   "title": "TODAY \u2013 invitation page as built (comparison)",
+   "page": "candidate",
+   "expand": "fill"
+  },
+  "ScheduledStartCandidate.dc.html": {
+   "x": 4220,
+   "y": 0,
+   "w": 1440,
+   "h": 1440,
+   "title": "Waiting for the start: countdown, checking, stopped, started",
+   "page": "candidate"
+  },
+  "CandidateTest.dc.html": {
+   "x": 0,
+   "y": 5620,
+   "w": 1440,
+   "h": 1840,
+   "title": "Test \u2013 section with timers",
+   "page": "candidate"
+  },
+  "CandidateFigures.dc.html": {
+   "x": 1520,
+   "y": 5620,
+   "w": 1440,
+   "h": 2060,
+   "title": "Test \u2013 question with a chart and a drawing",
+   "page": "candidate"
+  },
+  "SubmitBusy.dc.html": {
+   "x": 3040,
+   "y": 5620,
+   "w": 1440,
+   "h": 900,
+   "title": "Submitting \u2013 page locked",
+   "page": "candidate"
+  },
+  "CandidateThankYou.dc.html": {
+   "x": 4560,
+   "y": 5620,
+   "w": 1440,
+   "h": 400,
+   "title": "Submitted \u2013 thank you",
+   "page": "candidate"
+  },
+  "CandidateStates.dc.html": {
+   "x": 0,
+   "y": 7800,
+   "w": 1440,
+   "h": 1180,
+   "title": "Link pages \u2013 paused, closed, expired",
+   "page": "candidate"
+  },
+  "CandidateLegal.dc.html": {
+   "x": 1520,
+   "y": 7800,
+   "w": 1440,
+   "h": 1480,
+   "title": "Legal \u2013 privacy policy",
+   "page": "candidate"
+  },
+  "ImplAuth.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 4880,
+   "title": "How to implement \u2013 sign-in & account",
+   "page": "auth"
+  },
+  "AuthSignIn.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 660,
+   "title": "Sign in",
+   "page": "auth"
+  },
+  "AuthSignUp.dc.html": {
+   "x": 2700,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Sign up",
+   "page": "auth"
+  },
+  "AuthChoose.dc.html": {
+   "x": 4220,
+   "y": 0,
+   "w": 1440,
+   "h": 660,
+   "title": "Choose organization",
+   "page": "auth"
+  },
+  "AuthVerify.dc.html": {
+   "x": 0,
+   "y": 5000,
+   "w": 1440,
+   "h": 660,
+   "title": "Verify email",
+   "page": "auth"
+  },
+  "AuthConfirmEmail.dc.html": {
+   "x": 1520,
+   "y": 5000,
+   "w": 1440,
+   "h": 690,
+   "title": "Confirm your email",
+   "page": "auth"
+  },
+  "AuthConfirmEmailStates.dc.html": {
+   "x": 3040,
+   "y": 5000,
+   "w": 1600,
+   "h": 770,
+   "title": "Confirm your email \u2013 states",
+   "page": "auth"
+  },
+  "AuthConfirmEmailNarrow.dc.html": {
+   "x": 4720,
+   "y": 5000,
+   "w": 820,
+   "h": 680,
+   "title": "Confirm your email \u2013 narrow window",
+   "page": "auth"
+  },
+  "AuthReset.dc.html": {
+   "x": 0,
+   "y": 5890,
+   "w": 1440,
+   "h": 1270,
+   "title": "Reset password",
+   "page": "auth"
+  },
+  "AuthJoin.dc.html": {
+   "x": 1520,
+   "y": 5890,
+   "w": 1440,
+   "h": 790,
+   "title": "Join organization",
+   "page": "auth"
+  },
+  "ImplTwoFactor.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 4810,
+   "title": "How to implement \u2013 two-factor",
+   "page": "twofactor"
+  },
+  "TwoFactorPrompt.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 1694,
+   "title": "2FA \u2013 reminder banner and profile menu",
+   "page": "twofactor"
+  },
+  "TwoFactorSetup.dc.html": {
+   "x": 2700,
+   "y": 0,
+   "w": 1440,
+   "h": 1328,
+   "title": "2FA \u2013 set up and manage",
+   "page": "twofactor"
+  },
+  "TwoFactorSignIn.dc.html": {
+   "x": 4220,
+   "y": 0,
+   "w": 1440,
+   "h": 1126,
+   "title": "2FA \u2013 sign in with a code",
+   "page": "twofactor"
+  },
+  "TwoFactorGate.dc.html": {
+   "x": 0,
+   "y": 4930,
+   "w": 1440,
+   "h": 2080,
+   "title": "2FA \u2013 required: set up first",
+   "page": "twofactor"
+  },
+  "TwoFactorRequired.dc.html": {
+   "x": 1520,
+   "y": 4930,
+   "w": 1440,
+   "h": 2023,
+   "title": "2FA \u2013 organization requires it",
+   "page": "twofactor"
+  },
+  "ImplProjects.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 5140,
+   "title": "How to implement \u2013 projects",
+   "page": "projects"
+  },
+  "Projects.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 1770,
+   "title": "Projects \u2013 active cards and all projects",
+   "page": "projects"
+  },
+  "NewProjectDialog.dc.html": {
+   "x": 2700,
+   "y": 0,
+   "w": 640,
+   "h": 920,
+   "title": "New project dialog",
+   "page": "projects"
+  },
+  "ProjectPage.dc.html": {
+   "x": 3420,
+   "y": 0,
+   "w": 1440,
+   "h": 1130,
+   "title": "Project \u2013 header and Evaluations tab",
+   "page": "projects"
+  },
+  "ProjectStates.dc.html": {
+   "x": 0,
+   "y": 5260,
+   "w": 1440,
+   "h": 1070,
+   "title": "Project states \u2013 lifecycle",
+   "page": "projects"
+  },
+  "ProjectStateHeaders.dc.html": {
+   "x": 1520,
+   "y": 5260,
+   "w": 1440,
+   "h": 1580,
+   "title": "Project header per state",
+   "page": "projects"
+  },
+  "ProjectAssessment.dc.html": {
+   "x": 3040,
+   "y": 5260,
+   "w": 1440,
+   "h": 1380,
+   "title": "Project \u2013 Assessment tab",
+   "page": "projects"
+  },
+  "UploadCheck.dc.html": {
+   "x": 4560,
+   "y": 5260,
+   "w": 1440,
+   "h": 1860,
+   "title": "Upload check \u2013 checking, ready, failed",
+   "page": "projects"
+  },
+  "AssessmentGuideProposal.dc.html": {
+   "x": 0,
+   "y": 7240,
+   "w": 1440,
+   "h": 1450,
+   "title": "Assessment guide \u2013 AI in three steps",
+   "page": "projects"
+  },
+  "ImplCandidates.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 5250,
+   "title": "How to implement \u2013 candidates & invitations",
+   "page": "candidates"
+  },
+  "InviteMantine.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 980,
+   "title": "Invite candidates \u2013 Manual start (default)",
+   "page": "candidates"
+  },
+  "InviteMantineSetTime.dc.html": {
+   "x": 2700,
+   "y": 0,
+   "w": 1440,
+   "h": 1060,
+   "title": "Invite candidates \u2013 At a set time, picker open",
+   "page": "candidates"
+  },
+  "InviteToday.dc.html": {
+   "x": 4220,
+   "y": 0,
+   "w": 1440,
+   "h": 1080,
+   "title": "TODAY \u2013 invite dialog as built (comparison)",
+   "page": "candidates"
+  },
+  "ProjectCandidates.dc.html": {
+   "x": 0,
+   "y": 5370,
+   "w": 1440,
+   "h": 1754,
+   "title": "Project \u2013 Candidates tab",
+   "page": "candidates"
+  },
+  "Candidates.dc.html": {
+   "x": 1520,
+   "y": 5370,
+   "w": 1440,
+   "h": 1381,
+   "title": "Candidates \u2013 all projects",
+   "page": "candidates"
+  },
+  "ScheduledStartTeam.dc.html": {
+   "x": 3040,
+   "y": 5370,
+   "w": 1440,
+   "h": 2260,
+   "title": "Start later \u2013 statuses, Start, Change start",
+   "page": "candidates"
+  },
+  "ImplEvaluations.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 2605,
+   "title": "How to implement \u2013 evaluations",
+   "page": "evaluations"
+  },
+  "Evaluation.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 2331,
+   "title": "Evaluation detail \u2013 charts, activity, decision",
+   "page": "evaluations"
+  },
+  "EvaluationTimeline.dc.html": {
+   "x": 2700,
+   "y": 0,
+   "w": 1440,
+   "h": 1337,
+   "title": "Evaluation \u2013 attempt timeline",
+   "page": "evaluations"
+  },
+  "ImplOrganization.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 5660,
+   "title": "How to implement \u2013 organization",
+   "page": "organization"
+  },
+  "Dashboard.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 2510,
+   "title": "Home dashboard",
+   "page": "organization"
+  },
+  "Members.dc.html": {
+   "x": 2700,
+   "y": 0,
+   "w": 1440,
+   "h": 740,
+   "title": "Members \u2013 members and invitations",
+   "page": "organization"
+  },
+  "InviteDialog.dc.html": {
+   "x": 4220,
+   "y": 0,
+   "w": 560,
+   "h": 590,
+   "title": "Invite member dialog",
+   "page": "organization"
+  },
+  "Settings.dc.html": {
+   "x": 0,
+   "y": 5780,
+   "w": 1440,
+   "h": 1920,
+   "title": "Settings \u2013 organization, branding, privacy, security",
+   "page": "organization"
+  },
+  "ImplPlatform.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1100,
+   "h": 3960,
+   "title": "How to implement \u2013 platform admin",
+   "page": "platform"
+  },
+  "Platform.dc.html": {
+   "x": 1180,
+   "y": 0,
+   "w": 1440,
+   "h": 2040,
+   "title": "Platform \u2013 last week, activity, companies",
+   "page": "platform"
+  },
+  "PlatformUsers.dc.html": {
+   "x": 2700,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "Platform \u2013 all users",
+   "page": "platform"
+  },
+  "PlatformBlockDialog.dc.html": {
+   "x": 4220,
+   "y": 0,
+   "w": 560,
+   "h": 340,
+   "title": "Block company dialog",
+   "page": "platform"
+  },
+  "PlatformDeleteUserDialog.dc.html": {
+   "x": 0,
+   "y": 4080,
+   "w": 560,
+   "h": 520,
+   "title": "Delete user dialog",
+   "page": "platform"
+  },
+  "EmailOrgInvite.dc.html": {
+   "x": 640,
+   "y": 4080,
+   "w": 1440,
+   "h": 1650,
+   "title": "Email \u2013 invitation to create an organization",
+   "page": "platform"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Implementation.dc.html",
+  "Components.dc.html",
+  "ImplCandidate.dc.html",
+  "Current.dc.html",
+  "ScheduledStartCandidate.dc.html",
+  "CandidateTest.dc.html",
+  "CandidateFigures.dc.html",
+  "SubmitBusy.dc.html",
+  "CandidateThankYou.dc.html",
+  "CandidateStates.dc.html",
+  "CandidateLegal.dc.html",
+  "ImplAuth.dc.html",
+  "AuthSignIn.dc.html",
+  "AuthSignUp.dc.html",
+  "AuthChoose.dc.html",
+  "AuthVerify.dc.html",
+  "AuthConfirmEmail.dc.html",
+  "AuthConfirmEmailStates.dc.html",
+  "AuthConfirmEmailNarrow.dc.html",
+  "AuthReset.dc.html",
+  "AuthJoin.dc.html",
+  "ImplTwoFactor.dc.html",
+  "TwoFactorPrompt.dc.html",
+  "TwoFactorSetup.dc.html",
+  "TwoFactorSignIn.dc.html",
+  "TwoFactorGate.dc.html",
+  "TwoFactorRequired.dc.html",
+  "ImplProjects.dc.html",
+  "Projects.dc.html",
+  "NewProjectDialog.dc.html",
+  "ProjectPage.dc.html",
+  "ProjectStates.dc.html",
+  "ProjectStateHeaders.dc.html",
+  "ProjectAssessment.dc.html",
+  "UploadCheck.dc.html",
+  "AssessmentGuideProposal.dc.html",
+  "ImplCandidates.dc.html",
+  "InviteMantine.dc.html",
+  "InviteMantineSetTime.dc.html",
+  "InviteToday.dc.html",
+  "ProjectCandidates.dc.html",
+  "Candidates.dc.html",
+  "ScheduledStartTeam.dc.html",
+  "ImplEvaluations.dc.html",
+  "Evaluation.dc.html",
+  "EvaluationTimeline.dc.html",
+  "ImplOrganization.dc.html",
+  "Dashboard.dc.html",
+  "Members.dc.html",
+  "InviteDialog.dc.html",
+  "Settings.dc.html",
+  "ImplPlatform.dc.html",
+  "Platform.dc.html",
+  "PlatformUsers.dc.html",
+  "PlatformBlockDialog.dc.html",
+  "PlatformDeleteUserDialog.dc.html",
+  "EmailOrgInvite.dc.html"
+ ],
+ "notes": {
+  "t-foundation": {
+   "x": 0,
+   "y": -300,
+   "text": "Foundation \u2013 theme, components, migration overview",
+   "kind": "title1",
+   "page": "foundation"
+  },
+  "t-candidate": {
+   "x": 0,
+   "y": -300,
+   "text": "Candidate experience",
+   "kind": "title1",
+   "page": "candidate"
+  },
+  "t-auth": {
+   "x": 0,
+   "y": -300,
+   "text": "Sign-in & account",
+   "kind": "title1",
+   "page": "auth"
+  },
+  "t-twofactor": {
+   "x": 0,
+   "y": -300,
+   "text": "Two-factor sign-in",
+   "kind": "title1",
+   "page": "twofactor"
+  },
+  "t-projects": {
+   "x": 0,
+   "y": -300,
+   "text": "Projects",
+   "kind": "title1",
+   "page": "projects"
+  },
+  "t-candidates": {
+   "x": 0,
+   "y": -300,
+   "text": "Candidates & invitations",
+   "kind": "title1",
+   "page": "candidates"
+  },
+  "t-evaluations": {
+   "x": 0,
+   "y": -300,
+   "text": "Evaluations",
+   "kind": "title1",
+   "page": "evaluations"
+  },
+  "t-organization": {
+   "x": 0,
+   "y": -300,
+   "text": "Organization",
+   "kind": "title1",
+   "page": "organization"
+  },
+  "t-platform": {
+   "x": 0,
+   "y": -300,
+   "text": "Platform admin",
+   "kind": "title1",
+   "page": "platform"
+  }
+ },
+ "designSystems": []
+}

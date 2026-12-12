@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Projects</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4;text-decoration:none}a:hover{color:#3624d6}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dm{color:#495057}
+.rail{width:88px;flex:none;background:#fff;border-right:1px solid #e9ecef;display:flex;flex-direction:column;align-items:center;gap:16px;padding:14px 0}
+.ri{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,sans-serif;color:#495057}
+.ri span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+.ri.on,.ri.on:hover{color:#3624d6}.ri.on span{background:#eeebff}
+.prof{display:inline-flex;align-items:center;gap:10px;height:42px;padding:0 12px 0 6px;border:1px solid #dee2e6;border-radius:21px;background:#fff;font:600 14px Inter,sans-serif;color:#212529}
+.av{width:30px;height:30px;border-radius:15px;background:#eeebff;color:#3624d6;display:grid;place-items:center;font:700 12px Inter,sans-serif;flex:none}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px 0 18px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.f{background:#4430f4;color:#fff}
+.bdg{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap;box-sizing:border-box}
+.s-draft{background:#f1f3f5;color:#495057}.s-ready{background:#e7f5ff;color:#1864ab}.s-active{background:#ebfbee;color:#2b8a3e}.s-susp{background:#fff9db;color:#8a5a00}.s-arch{background:#fff;color:#495057;border:1px solid #ced4da}.s-del{background:#fff5f5;color:#c92a2a}
+.pc{display:flex;flex-direction:column;gap:6px;padding:22px 24px;color:#212529;text-align:left}
+.pc:hover{color:#212529}
+.pc .ti{width:40px;height:40px;border-radius:12px;background:#eeebff;color:#3624d6;display:grid;place-items:center;margin-bottom:8px}
+.pc .t{font:600 17px/1.35 Inter,sans-serif}
+.pc .d{font-size:14px;line-height:1.5;color:#495057}
+.pc .as{display:flex;align-items:center;gap:6px;font-size:14px;color:#495057;margin-top:2px}
+.pc .fx{display:flex;gap:18px;margin-top:auto;padding-top:14px;border-top:1px solid #f1f3f5;font-size:13px;color:#495057}
+.pc .fx b{color:#212529;font-size:15px;font-weight:700;margin-right:3px}
+.hov{border-color:#b9adff;box-shadow:0 8px 24px rgb(68 48 244/.12);transform:translateY(-2px)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 14px;border-radius:16px;border:1px solid #dee2e6;background:#fff;font:600 13px Inter,sans-serif;color:#495057;cursor:pointer}
+.chip i{font-style:normal;font-weight:500;color:#495057}
+.chip.on{background:#eeebff;border-color:#eeebff;color:#3624d6}.chip.on i{color:#3624d6}
+.tb{width:100%;border-collapse:separate;border-spacing:0}
+.tb th[scope=col]{font:600 13px Inter,sans-serif;color:#495057;padding:10px 14px;text-align:left;background:#f1f3f5}
+.tb th[scope=col]:first-child{border-radius:10px 0 0 10px}.tb th[scope=col]:last-child{border-radius:0 10px 10px 0}
+.tb td,.tb th[scope=row]{padding:10px 14px;font-size:14px;border-bottom:1px solid #f1f3f5;text-align:left;font-weight:400;height:44px}
+.tb tr:hover td,.tb tr:hover th[scope=row]{background:#f8f9fa}
+.nm{display:flex;flex-direction:column;gap:2px}.nm a{font-weight:600}.nm span{font-size:13px;color:#495057}
+.ai{width:36px;height:36px;border:0;border-radius:10px;background:none;color:#495057;display:inline-grid;place-items:center;cursor:pointer;position:relative}
+.ai.p{color:#4430f4}
+.ai.on{background:#f1f3f5}
+.acts{display:flex;justify-content:flex-end;gap:2px;position:relative}
+.menu{position:absolute;right:0;top:40px;z-index:2;width:184px;padding:6px;background:#fff;border:1px solid #dee2e6;border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.16)}
+.mi{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 12px;border:0;border-radius:8px;background:none;font:14px Inter,sans-serif;color:#212529;cursor:pointer;box-sizing:border-box}
+.mi.hl{background:#f1f3f5}.mi.dg{color:#c92a2a}
+.tip{position:absolute;bottom:42px;left:-14px;padding:5px 10px;border-radius:8px;background:#212529;color:#fff;font:500 12px Inter,sans-serif;white-space:nowrap}
+.pg{min-width:32px;height:32px;border-radius:8px;border:1px solid #dee2e6;background:#fff;font:600 14px Inter,sans-serif;color:#212529;display:inline-grid;place-items:center;cursor:pointer}
+.pg.on{background:#4430f4;border-color:#4430f4;color:#fff}
+.pg[aria-disabled=true]{color:#adb5bd}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1770px; display: flex; overflow: hidden">
+  <nav class="rail" aria-label="Main">
+    <a href="#" aria-label="Vettora home" style="margin-bottom: 10px"><img src="/_blob/3978142e3ea878c98acfeb8cfd77d6f7" alt="Vettora" style="width: 36px; height: 36px; display: block"></a>
+    <a href="#" class="ri on" aria-current="page"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Projects</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>Candidates</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4"/><circle cx="18" cy="18" r="3"/><path d="M18 13.5V15M18 21v1.5M22.5 18H21M15 18h-1.5"/></svg></span>Members</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>Settings</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1Z"/></svg></span>Platform</a>
+  </nav>
+
+  <div style="flex: 1; min-width: 0">
+    <header style="height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px 0 32px">
+      <span title="Northwind Hiring" style="display: inline-flex; align-items: center; gap: 8px; font: 700 18px Inter, sans-serif; color: #1f3a5f"><svg viewBox="0 0 24 24" style="width: 24px; height: 24px" aria-hidden="true"><path d="M4 21 12 3l8 18-8-5z" fill="#1f3a5f"/></svg>Northwind</span>
+      <button type="button" class="prof"><span class="av">ML</span>Maya Lind<svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px; color: #495057" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </header>
+
+    <main style="max-width: 1180px; margin: 0 auto; padding: 24px 0 48px">
+      <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; margin-bottom: 32px">
+        <div>
+          <h1 style="margin: 0 0 6px; font: 700 30px/1.2 Inter, sans-serif; letter-spacing: -0.01em">Projects</h1>
+          <p class="dm" style="margin: 0; font-size: 14px">Each project holds one assessment, its candidates and their evaluations.</p>
+        </div>
+        <a href="#" class="btn f"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New project</a>
+      </div>
+
+      <h2 style="margin: 0 0 4px; font: 600 20px/1.3 Inter, sans-serif">Active <span class="dm" style="font-weight: 500">· 5</span></h2>
+      <p class="dm" style="margin: 0 0 16px; font-size: 14px">Open to candidates: you can invite people and they can take the test.</p>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 32px">
+        <a href="#" class="paper pc">
+          <span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span>
+          <span class="t">Support Team Lead – Screening</span>
+          <span class="d">Used for internal applicants moving into a lead role.</span>
+          <span class="as"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>Customer Support Associate – Screening</span>
+          <span class="fx"><span><b>18</b>questions</span><span><b>20</b>min</span><span><b>3</b>candidates</span></span>
+        </a>
+        <a href="#" class="paper pc hov">
+          <span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span>
+          <span class="t">Backend Developer – Payments Team</span>
+          <span class="d">For candidates referred to the payments squad.</span>
+          <span class="as"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>Backend Developer – Screening</span>
+          <span class="fx"><span><b>18</b>questions</span><span><b>25</b>min</span><span><b>1</b>candidate</span></span>
+        </a>
+        <a href="#" class="paper pc">
+          <span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span>
+          <span class="t">Customer Support – Night Shift</span>
+          <span class="d">Screening for the overnight support rota. Same assessment, shorter link validity.</span>
+          <span class="as"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>Customer Support Associate – Screening</span>
+          <span class="fx"><span><b>18</b>questions</span><span><b>20</b>min</span><span><b>1</b>candidate</span></span>
+        </a>
+        <a href="#" class="paper pc">
+          <span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span>
+          <span class="t">Backend Developer – Screening</span>
+          <span class="d">Technical screen for backend roles in the platform group: reading code, debugging and API design.</span>
+          <span class="as"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>Backend Developer – Screening</span>
+          <span class="fx"><span><b>18</b>questions</span><span><b>25</b>min</span><span><b>5</b>candidates</span></span>
+        </a>
+        <a href="#" class="paper pc">
+          <span class="ti"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span>
+          <span class="t">Customer Support Associate – Screening</span>
+          <span class="d">First-round screen for the Berlin support team: written communication, policy judgement and queue prioritisation.</span>
+          <span class="as"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>Customer Support Associate – Screening</span>
+          <span class="fx"><span><b>18</b>questions</span><span><b>20</b>min</span><span><b>8</b>candidates</span></span>
+        </a>
+      </div>
+
+      <section class="paper">
+        <button type="button" aria-expanded="true" style="display: flex; align-items: center; gap: 14px; width: 100%; padding: 18px 24px; border: 0; border-bottom: 1px solid #f1f3f5; background: none; text-align: left; font-family: Inter, sans-serif; color: #212529; cursor: pointer">
+          <span style="width: 40px; height: 40px; border-radius: 12px; background: #f1f3f5; color: #495057; display: grid; place-items: center; flex: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>
+          <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font: 600 17px Inter, sans-serif">All projects <span class="dm" style="font-weight: 500">· 16</span></span><span class="dm" style="font-size: 14px">Every project in any state: drafts, ready, paused, archived and recently deleted.</span></span>
+          <svg class="ic" viewBox="0 0 24 24" style="color: #495057" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+        </button>
+
+        <div style="padding: 20px 24px 20px">
+          <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px">
+            <label style="display: flex; align-items: center; gap: 10px; width: 320px; height: 42px; padding: 0 14px; border: 1px solid #ced4da; border-radius: 12px; box-sizing: border-box; color: #868e96"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px; color: #495057" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" placeholder="Search projects" aria-label="Search projects" style="border: 0; outline: 0; flex: 1; font: 15px Inter, sans-serif; color: #212529"></label>
+            <span style="flex: 1"></span>
+            <div role="group" aria-label="Filter by state" style="display: flex; gap: 6px">
+              <button type="button" class="chip on" aria-pressed="true">All <i>16</i></button>
+              <button type="button" class="chip" aria-pressed="false">Draft <i>2</i></button>
+              <button type="button" class="chip" aria-pressed="false">Ready <i>2</i></button>
+              <button type="button" class="chip" aria-pressed="false">Active <i>5</i></button>
+              <button type="button" class="chip" aria-pressed="false">Suspended <i>2</i></button>
+              <button type="button" class="chip" aria-pressed="false">Archived <i>4</i></button>
+              <button type="button" class="chip" aria-pressed="false">Deleted <i>1</i></button>
+            </div>
+          </div>
+
+          <table class="tb">
+            <thead><tr><th scope="col" style="width: 36%">Project</th><th scope="col">State</th><th scope="col">Assessment</th><th scope="col">Candidates</th><th scope="col">Last change</th><th scope="col" style="text-align: right">Actions</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><div class="nm"><b style="font-weight: 600; color: #495057">Customer Support – Pilot (old)</b><span>Erased for good on 9 Jan 2027</span></div></th><td><span class="bdg s-del">Deleted</span></td><td class="dm">18 questions · 20 min</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai p" aria-label="Restore Customer Support – Pilot (old)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/></svg></button></div></td></tr>
+              <tr><th scope="row"><div class="nm"><a href="#">Backend Developer – Hackathon Screen</a><span>One-off screen after the October hackathon.</span></div></th><td><span class="bdg s-arch">Archived</span></td><td class="dm">18 questions · 25 min</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai p" aria-label="Reactivate Backend Developer – Hackathon Screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z"/></svg></button><button type="button" class="ai" aria-label="More actions for Backend Developer – Hackathon Screen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></td></tr>
+              <tr><th scope="row"><div class="nm"><a href="#">Customer Support – Summer Interns</a></div></th><td><span class="bdg s-arch">Archived</span></td><td class="dm">18 questions · 20 min</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai p" aria-label="Reactivate Customer Support – Summer Interns"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z"/></svg></button><button type="button" class="ai" aria-label="More actions for Customer Support – Summer Interns"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></td></tr>
+              <tr><th scope="row"><div class="nm"><a href="#">Backend Developer – Autumn 2025</a><span>Closed after the autumn round.</span></div></th><td><span class="bdg s-arch">Archived</span></td><td class="dm">18 questions · 25 min</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai p" aria-label="Reactivate Backend Developer – Autumn 2025"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z"/></svg></button><button type="button" class="ai" aria-label="More actions for Backend Developer – Autumn 2025"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></td></tr>
+              <tr><th scope="row"><div class="nm"><a href="#">Customer Support – Autumn 2025</a><span>Closed after the autumn round.</span></div></th><td><span class="bdg s-arch">Archived</span></td><td class="dm">18 questions · 20 min</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai p" aria-label="Reactivate Customer Support – Autumn 2025"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z"/></svg></button><button type="button" class="ai" aria-label="More actions for Customer Support – Autumn 2025"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></td></tr>
+              <tr><th scope="row"><div class="nm"><a href="#">Backend Developer – Contractors</a><span>Paused until the contractor budget is approved.</span></div></th><td><span class="bdg s-susp">Suspended</span></td><td class="dm">18 questions · 25 min</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai p" aria-label="Resume Backend Developer – Contractors"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z"/></svg></button><button type="button" class="ai" aria-label="More actions for Backend Developer – Contractors"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></td></tr>
+              <tr><th scope="row"><div class="nm"><a href="#">Customer Support – Weekend Cover</a><span>Paused while the weekend rota is reviewed.</span></div></th><td><span class="bdg s-susp">Suspended</span></td><td class="dm">18 questions · 20 min</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai p" aria-label="Resume Customer Support – Weekend Cover"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z"/></svg></button><button type="button" class="ai on" aria-haspopup="menu" aria-expanded="true" aria-label="More actions for Customer Support – Weekend Cover"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button>
+                  <div role="menu" class="menu" aria-label="Actions for Customer Support – Weekend Cover"><button type="button" role="menuitem" class="mi hl"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>Archive</button><div style="height: 1px; background: #f1f3f5; margin: 4px 0"></div><button type="button" role="menuitem" class="mi dg"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Delete</button></div></div></td></tr>
+              <tr><th scope="row"><div class="nm"><a href="#">Sales Development Representative</a></div></th><td><span class="bdg s-draft">Draft</span></td><td class="dm">Not uploaded yet</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai" aria-haspopup="menu" aria-label="More actions for Sales Development Representative"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></td></tr>
+              <tr><th scope="row"><div class="nm"><a href="#">Data Analyst – Take-home</a><span>Assessment still being written with the analytics team.</span></div></th><td><span class="bdg s-draft">Draft</span></td><td class="dm">Not uploaded yet</td><td>0</td><td class="dm">10 Dec 2026</td>
+                <td><div class="acts"><button type="button" class="ai" aria-haspopup="menu" aria-label="More actions for Data Analyst – Take-home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></td></tr>
+              <tr><th scope="row" style="border-bottom: 0"><div class="nm"><a href="#">Backend Developer – Graduate Programme</a></div></th><td style="border-bottom: 0"><span class="bdg s-ready">Ready</span></td><td class="dm" style="border-bottom: 0">18 questions · 25 min</td><td style="border-bottom: 0">0</td><td class="dm" style="border-bottom: 0">10 Dec 2026</td>
+                <td style="border-bottom: 0"><div class="acts"><button type="button" class="ai p" style="background: #f5f3ff" aria-label="Activate Backend Developer – Graduate Programme"><span class="tip" role="tooltip">Activate</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z"/></svg></button><button type="button" class="ai" aria-label="More actions for Backend Developer – Graduate Programme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div></td></tr>
+            </tbody>
+          </table>
+
+          <nav aria-label="Pages of projects" style="display: flex; align-items: center; justify-content: flex-end; gap: 20px; padding-top: 16px; margin-top: 4px; border-top: 1px solid #f1f3f5; font-size: 14px">
+            <label style="display: flex; align-items: center; gap: 10px" class="dm">Rows per page
+              <span style="position: relative; display: inline-flex; align-items: center"><select aria-label="Rows per page" style="appearance: none; height: 36px; padding: 0 34px 0 14px; border: 1px solid #ced4da; border-radius: 12px; background: #fff; font: 14px Inter, sans-serif; color: #212529"><option selected>10</option><option>25</option><option>50</option></select><svg class="ic" viewBox="0 0 24 24" style="position: absolute; right: 10px; width: 16px; height: 16px; pointer-events: none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span>
+            </label>
+            <span class="dm">1–10 of 16</span>
+            <span style="display: flex; gap: 6px">
+              <button type="button" class="pg" aria-label="Previous page" aria-disabled="true"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+              <button type="button" class="pg on" aria-current="page">1</button>
+              <button type="button" class="pg" aria-label="Page 2">2</button>
+              <button type="button" class="pg" aria-label="Next page"><svg class="ic" viewBox="0 0 24 24" style="width: 16px; height: 16px" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+            </span>
+          </nav>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1770}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

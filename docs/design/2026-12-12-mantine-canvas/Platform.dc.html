@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Platform – Mantine</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rail{width:88px;flex:none;box-sizing:border-box;background:#fff;border-right:1px solid #e9ecef;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 0}
+.ri{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,sans-serif;color:#495057;text-decoration:none}
+.ri>span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+.ri.on{color:#3624d6}.ri.on>span{background:#eeebff}
+.ri .ic{width:22px;height:22px}
+.top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 32px}
+.pb{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 12px 0 5px;border:1px solid #dee2e6;border-radius:20px;background:#fff;font:600 14px Inter,sans-serif;color:#212529}
+.av{width:36px;height:36px;border-radius:18px;background:#eeebff;color:#3624d6;display:grid;place-items:center;font:600 13px Inter,sans-serif;flex:none}
+.av.s{width:30px;height:30px;font-size:12px}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.btn{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 22px 0 18px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;text-decoration:none;white-space:nowrap;box-sizing:border-box}
+.btn.f{background:#4430f4;color:#fff}
+.bdg{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.b-vi{background:#eeebff;color:#3624d6}.b-bl{background:#e7f5ff;color:#1864ab}.b-gr{background:#f1f3f5;color:#495057}.b-gn{background:#ebfbee;color:#2b8a3e}.b-ye{background:#fff9db;color:#8a5a00}
+.tb{width:100%;border-collapse:collapse}
+.tb th{font:600 13px Inter,sans-serif;color:#495057;padding:11px 16px;text-align:left;background:#f8f9fa;border-bottom:1px solid #dee2e6}
+.tb td{padding:12px 16px;font-size:14px;border-bottom:1px solid #f1f3f5;vertical-align:middle}
+.tb tr:last-child td{border-bottom:0}
+.dm{color:#495057}
+.ai{width:36px;height:36px;border:0;border-radius:10px;background:none;color:#495057;display:inline-grid;place-items:center;cursor:pointer}
+
+.tile{border:1px solid #e9ecef;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.tile b.n{font:700 32px/1.1 Inter,sans-serif}
+.tr{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;color:#2b8a3e}
+.cols{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:110px;align-items:end;border-bottom:1px solid #e9ecef;margin:0;padding:0;list-style:none}
+.cols li{display:flex;justify-content:center;height:100%;align-items:flex-end}.cols i{display:block;width:60%;min-height:2px;background:#4430f4;border-radius:5px 5px 0 0}
+.dl{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:12px;color:#495057;text-align:center;margin-top:-6px}
+.acc{border:1px solid #dee2e6;border-radius:12px;overflow:hidden;background:#fff}
+.it{border-top:1px solid #dee2e6}.it:first-child{border-top:0}
+.ah{display:flex;align-items:baseline;gap:14px;width:100%;padding:18px 20px;border:0;background:#f8f9fa;font:inherit;color:#212529;text-align:left;box-sizing:border-box}
+.it.open .ah{background:#fff}
+.ah b{font:600 18px/1.3 Inter,sans-serif}.ah small{flex:1;font-size:14px;font-weight:400;color:#495057}.ah .ic{align-self:center}
+.it.open .ah .ic{transform:rotate(180deg)}
+.tbl tbody th{background:none}
+.ab{padding:0 20px 20px}
+.srch{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;background:#fff;color:#868e96;font-size:15px;box-sizing:border-box;flex:1 1 320px;max-width:440px}
+.srch .ic{color:#495057;width:16px;height:16px}
+.pill{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:16px;border:0;background:none;font:600 13px Inter,sans-serif;color:#495057}
+.pill.on{background:#eeebff;color:#3624d6}
+.bdg{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.k-bl{background:#e7f5ff;color:#1864ab}.k-gr{background:#f1f3f5;color:#495057}.k-gp{background:#f8f0fc;color:#862e9c}.k-gn{background:#ebfbee;color:#2b8a3e}.k-rd{background:#fff5f5;color:#c92a2a}.k-or{background:#fff4e6;color:#d9480f}.k-ye{background:#fff9db;color:#8a5a00}
+.tbl{border:1px solid #dee2e6;border-radius:12px;overflow:hidden}
+.tbl table{width:100%;border-collapse:collapse;table-layout:fixed}
+.tbl th{font:600 13px Inter,sans-serif;color:#495057;padding:10px 14px;text-align:left;background:#f8f9fa;border-bottom:1px solid #dee2e6}
+.tbl td,.tbl tbody th{padding:10px 14px;font-size:14px;border-bottom:1px solid #f1f3f5;vertical-align:middle;text-align:left;font-weight:400}
+.tbl tbody tr:last-child td,.tbl tbody tr:last-child th{border-bottom:0}
+.who{display:flex;align-items:center;gap:10px}.who b{display:block;font-weight:600}.who small{display:block;font-size:13px;color:#495057;overflow:hidden;text-overflow:ellipsis}
+.r{text-align:right!important}
+.ai.rd{color:#c92a2a}.ai.gn{color:#2b8a3e}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 2040px; display: flex">
+    <nav aria-label="Main" class="rail">
+    <a href="#" aria-label="Vettora home" style="display: block; margin-bottom: 14px"><img src="/_blob/3978142e3ea878c98acfeb8cfd77d6f7" alt="Vettora" style="width: 36px; height: 36px; display: block"></a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg></span>Projects</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Candidates</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4"/><circle cx="18" cy="17" r="3"/><path d="M18 12v2M18 20v2M13 17h2M21 17h2"/></svg></span>Members</a>
+    <a href="#" class="ri"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Settings</a>
+    <a href="#" class="ri on" aria-current="page"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></span>Platform</a>
+  </nav>
+
+  <div style="flex: 1; min-width: 0">
+    <header class="top">
+      <span style="display: inline-flex; align-items: center; height: 40px" title="Northwind Hiring"><svg viewBox="0 0 140 32" style="height: 30px; width: auto; display: block" role="img" aria-label="Northwind Hiring"><path d="M4 27 16 4l12 23-12-7z" fill="#1f3a5f"/><path d="M16 4v16" stroke="#fff" stroke-width="2"/><text x="36" y="23" font-family="Inter, sans-serif" font-size="19" font-weight="700" fill="#1f3a5f">Northwind</text></svg></span>
+      <button type="button" class="pb"><span class="av s">ML</span>Maya Lind<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+    </header>
+
+
+    <main style="max-width: 1180px; margin: 0 auto; padding: 24px 32px 48px">
+      <div style="margin-bottom: 24px">
+        <h1 style="margin: 0 0 6px; font: 700 28px/1.2 Inter, sans-serif">Platform</h1>
+        <p class="dm" style="margin: 0; font-size: 14px">What happened on Vettora lately, and every company with its usage this month.</p>
+      </div>
+
+      <section class="paper" aria-labelledby="lw-h" style="padding: 22px 24px 24px; margin-bottom: 24px">
+        <h2 id="lw-h" style="margin: 0 0 4px; font: 600 20px/1.3 Inter, sans-serif">Last week</h2>
+        <p class="dm" style="margin: 0 0 18px; font-size: 14px">Dec 7 – Dec 13, 2026, across all companies. Hover a bar for that day.</p>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px">
+          <figure class="tile" style="margin: 0" aria-label="New organizations: 7 in the week of Dec 7, +3 on the week before. By day: Mon Dec 7 1, Tue Dec 8 2, Wed Dec 9 0, Thu Dec 10 1, Fri Dec 11 2, Sat Dec 12 1, Sun Dec 13 0">
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="dm" style="font-size: 14px; font-weight: 500">New organizations</span><span style="display: flex; align-items: baseline; gap: 10px"><b class="n">7</b><span class="tr"><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px" aria-hidden="true"><path d="m5 12 7-7 7 7M12 19V5"/></svg>+3 vs the week before</span></span></figcaption>
+            <ul class="cols"><li><i style="height: 50%"></i></li><li><i style="height: 100%"></i></li><li><i style="height: 0"></i></li><li><i style="height: 50%"></i></li><li><i style="height: 100%"></i></li><li><i style="height: 50%"></i></li><li><i style="height: 0"></i></li></ul>
+            <div class="dl" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          </figure>
+          <figure class="tile" style="margin: 0" aria-label="New projects: 23 in the week of Dec 7, +8 on the week before. By day: Mon Dec 7 3, Tue Dec 8 5, Wed Dec 9 2, Thu Dec 10 4, Fri Dec 11 6, Sat Dec 12 2, Sun Dec 13 1">
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="dm" style="font-size: 14px; font-weight: 500">New projects</span><span style="display: flex; align-items: baseline; gap: 10px"><b class="n">23</b><span class="tr"><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px" aria-hidden="true"><path d="m5 12 7-7 7 7M12 19V5"/></svg>+8 vs the week before</span></span></figcaption>
+            <ul class="cols"><li><i style="height: 50%"></i></li><li><i style="height: 83%"></i></li><li><i style="height: 33%"></i></li><li><i style="height: 67%"></i></li><li><i style="height: 100%"></i></li><li><i style="height: 33%"></i></li><li><i style="height: 17%"></i></li></ul>
+            <div class="dl" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          </figure>
+          <figure class="tile" style="margin: 0" aria-label="New candidates: 31 in the week of Dec 7, +9 on the week before. By day: Mon Dec 7 2, Tue Dec 8 6, Wed Dec 9 4, Thu Dec 10 7, Fri Dec 11 8, Sat Dec 12 3, Sun Dec 13 1">
+            <figcaption style="display: flex; flex-direction: column; gap: 4px"><span class="dm" style="font-size: 14px; font-weight: 500">New candidates</span><span style="display: flex; align-items: baseline; gap: 10px"><b class="n">31</b><span class="tr"><svg class="ic" viewBox="0 0 24 24" style="width: 14px; height: 14px" aria-hidden="true"><path d="m5 12 7-7 7 7M12 19V5"/></svg>+9 vs the week before</span></span></figcaption>
+            <ul class="cols"><li><i style="height: 25%"></i></li><li><i style="height: 75%"></i></li><li><i style="height: 50%"></i></li><li><i style="height: 88%"></i></li><li><i style="height: 100%"></i></li><li><i style="height: 38%"></i></li><li><i style="height: 13%"></i></li></ul>
+            <div class="dl" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          </figure>
+        </div>
+      </section>
+
+      <div class="acc">
+        <section class="it open">
+          <h2 style="margin: 0"><button type="button" class="ah" aria-expanded="true"><b>Activity</b><small>214 events · latest today, 17:03</small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>
+          <div class="ab">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px">
+              <label class="srch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search by person, email or company</span></label>
+              <span role="group" aria-label="Activity type" style="display: inline-flex; flex-wrap: wrap; gap: 4px"><button type="button" class="pill on" aria-pressed="true">All</button><button type="button" class="pill">Account</button><button type="button" class="pill">Project</button><button type="button" class="pill">Candidates</button><button type="button" class="pill">Evaluation</button><button type="button" class="pill">Members</button><button type="button" class="pill">Platform</button></span>
+            </div>
+            <div class="tbl">
+              <table>
+                <thead><tr><th style="width: 13%">When</th><th style="width: 25%">Person</th><th style="width: 18%">Company</th><th style="width: 12%">Type</th><th>Activity</th></tr></thead>
+                <tbody>
+                  <tr><td class="dm">Dec 13, 16:42</td><th scope="row"><span class="who"><span class="av s">ML</span><span><b>Maya Lind</b><small>maya.lind@example.test</small></span></span></th><td>Northwind Hiring</td><td><span class="bdg k-bl">Project</span></td><td>Activated project <b>Senior Data Engineer</b></td></tr>
+                  <tr><td class="dm">Dec 13, 16:05</td><th scope="row"><span class="who"><span class="av s">OF</span><span><b>Omar Farid</b><small>omar.farid@example.test</small></span></span></th><td>Brightwave Retail</td><td><span class="bdg k-gr">Account</span></td><td>Verified their email</td></tr>
+                  <tr><td class="dm">Dec 13, 15:58</td><th scope="row"><span class="who"><span class="av s">OF</span><span><b>Omar Farid</b><small>omar.farid@example.test</small></span></span></th><td>Brightwave Retail</td><td><span class="bdg k-gr">Account</span></td><td>Signed up and created the organization</td></tr>
+                  <tr><td class="dm">Dec 13, 14:20</td><th scope="row"><span class="who"><span class="av s">ID</span><span><b>Ines Duarte</b><small>ines.duarte@example.test</small></span></span></th><td>Harbor &amp; Pine Logistics</td><td><span class="bdg k-gp">Candidates</span></td><td>Invited 3 candidates to <b>Warehouse Supervisor</b></td></tr>
+                  <tr><td class="dm">Dec 13, 11:37</td><th scope="row"><span class="who"><span class="av s">JP</span><span><b>Jamal Pierce</b><small>jamal.pierce@example.test</small></span></span></th><td>Quillfeather Studio</td><td><span class="bdg k-gn">Evaluation</span></td><td>Marked <b>Lena Ortiz</b> as Shortlisted</td></tr>
+                  <tr><td class="dm">Dec 13, 10:12</td><th scope="row"><span class="who"><span class="av s">ML</span><span><b>Maya Lind</b><small>maya.lind@example.test</small></span></span></th><td>Northwind Hiring</td><td><span class="bdg k-bl">Project</span></td><td>Uploaded an assessment to <b>Senior Data Engineer</b></td></tr>
+                  <tr><td class="dm">Dec 12, 18:44</td><th scope="row"><span class="who"><span class="av s">CD</span><span><b>Claire Dubois</b><small>claire.dubois@example.test</small></span></span></th><td>Foxglove Staffing</td><td><span class="bdg k-gr">Account</span></td><td>Signed in</td></tr>
+                  <tr><td class="dm">Dec 12, 17:03</td><th scope="row"><span class="who"><span class="av s">ML</span><span><b>Maya Lind</b><small>maya.lind@example.test</small></span></span></th><td>Northwind Hiring</td><td><span class="bdg k-rd">Platform</span></td><td>Blocked company <b>Foxglove Staffing</b></td></tr>
+                  <tr><td class="dm">Dec 12, 15:26</td><th scope="row"><span class="who"><span class="av s">DW</span><span><b>Dana Whitfield</b><small>dana.whitfield@example.test</small></span></span></th><td>Willow Creek Bakery</td><td><span class="bdg k-or">Members</span></td><td>Invited <b>sam.okafor@example.test</b> as Member</td></tr>
+                  <tr><td class="dm">Dec 12, 09:51</td><th scope="row"><span class="who"><span class="av s">ID</span><span><b>Ines Duarte</b><small>ines.duarte@example.test</small></span></span></th><td>Harbor &amp; Pine Logistics</td><td><span class="bdg k-bl">Project</span></td><td>Created project <b>Warehouse Supervisor</b></td></tr>
+                </tbody>
+              </table>
+              <div class="dm" style="display: flex; align-items: center; justify-content: flex-end; gap: 6px; padding: 6px 10px; border-top: 1px solid #f1f3f5; font-size: 13px">1–10 of 214<button type="button" class="ai" aria-label="Newer" disabled style="opacity: .4"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" class="ai" aria-label="Older"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="it">
+          <h2 style="margin: 0"><button type="button" class="ah" aria-expanded="false"><b>Company invitations</b><small>2 open · 1 joined this week</small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>
+        </section>
+
+        <section class="it open">
+          <h2 style="margin: 0"><button type="button" class="ah" aria-expanded="true"><b>Companies</b><small>8 companies · 1 blocked · 1 deleted</small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>
+          <div class="ab">
+            <label class="srch" style="margin-bottom: 14px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search by company name or owner email</span></label>
+            <div class="tbl">
+              <table>
+                <thead><tr><th style="width: 20%">Company</th><th style="width: 10%">Status</th><th style="width: 22%">Owner</th><th style="width: 11%">Created</th><th class="r" style="width: 10%">Candidates</th><th class="r" style="width: 8%">Emails</th><th style="width: 11%">Last active</th><th class="r" style="width: 9%">Actions</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row" style="font-weight: 600">Brightwave Retail</th><td><span class="bdg k-gn">Active</span></td><td>omar.farid@example.test</td><td>Dec 10, 2026</td><td class="r">0 / 25</td><td class="r">0 / 250</td><td>Dec 15, 2026</td><td class="r" style="white-space: nowrap; padding: 4px 8px"><button type="button" class="ai rd" aria-label="Reset usage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="ai rd" aria-label="Block company"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></td></tr>
+                  <tr><th scope="row" style="font-weight: 600">Foxglove Staffing</th><td><span class="bdg k-rd">Blocked</span></td><td>claire.dubois@example.test</td><td>Dec 10, 2026</td><td class="r">3 / 25</td><td class="r">5 / 250</td><td>Dec 15, 2026</td><td class="r" style="white-space: nowrap; padding: 4px 8px"><button type="button" class="ai rd" aria-label="Reset usage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="ai gn" aria-label="Unblock company"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="16" r="1"/><rect width="18" height="12" x="3" y="10" rx="2"/><path d="M7 10V7a5 5 0 0 1 9.33-2.5"/></svg></button></td></tr>
+                  <tr><th scope="row" style="font-weight: 600">Harbor &amp; Pine Logistics</th><td><span class="bdg k-gn">Active</span></td><td>ines.duarte@example.test</td><td>Dec 10, 2026</td><td class="r">2 / 25</td><td class="r">4 / 250</td><td>Dec 15, 2026</td><td class="r" style="white-space: nowrap; padding: 4px 8px"><button type="button" class="ai rd" aria-label="Reset usage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="ai rd" aria-label="Block company"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></td></tr>
+                  <tr><th scope="row" style="font-weight: 600">Kestrel Analytics</th><td><span class="bdg k-gr">Deleted</span></td><td class="dm">—</td><td>Dec 10, 2026</td><td class="r">0 / 25</td><td class="r">0 / 250</td><td>Nov 20, 2026</td><td class="r" style="white-space: nowrap; padding: 4px 8px"><button type="button" class="ai rd" aria-label="Reset usage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><span style="display: inline-block; width: 36px"></span></td></tr>
+                  <tr><th scope="row" style="font-weight: 600">Northwind Hiring</th><td><span class="bdg k-gn">Active</span></td><td>maya.lind@example.test</td><td>Dec 10, 2026</td><td class="r">11 / 25</td><td class="r">18 / 250</td><td>Dec 15, 2026</td><td class="r" style="white-space: nowrap; padding: 4px 8px"><button type="button" class="ai rd" aria-label="Reset usage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="ai rd" aria-label="Block company"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></td></tr>
+                  <tr><th scope="row" style="font-weight: 600">Quillfeather Studio</th><td><span class="bdg k-gn">Active</span></td><td>jamal.pierce@example.test</td><td>Dec 10, 2026</td><td class="r">1 / 25</td><td class="r">3 / 250</td><td>Dec 15, 2026</td><td class="r" style="white-space: nowrap; padding: 4px 8px"><button type="button" class="ai rd" aria-label="Reset usage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="ai rd" aria-label="Block company"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></td></tr>
+                  <tr><th scope="row" style="font-weight: 600">Sandstone Clinics</th><td><span class="bdg k-gn">Active</span></td><td>greta.holm@example.test</td><td>Dec 10, 2026</td><td class="r">0 / 25</td><td class="r">2 / 250</td><td>Dec 15, 2026</td><td class="r" style="white-space: nowrap; padding: 4px 8px"><button type="button" class="ai rd" aria-label="Reset usage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="ai rd" aria-label="Block company"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></td></tr>
+                  <tr><th scope="row" style="font-weight: 600">Willow Creek Bakery</th><td><span class="bdg k-gn">Active</span></td><td>dana.whitfield@example.test</td><td>Dec 10, 2026</td><td class="r">0 / 25</td><td class="r">0 / 250</td><td>Dec 15, 2026</td><td class="r" style="white-space: nowrap; padding: 4px 8px"><button type="button" class="ai rd" aria-label="Reset usage"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></button><button type="button" class="ai rd" aria-label="Block company"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section class="it">
+          <h2 style="margin: 0"><button type="button" class="ah" aria-expanded="false"><b>All users</b><small>214 users · 15 email not verified · 3 blocked</small><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h2>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2040}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

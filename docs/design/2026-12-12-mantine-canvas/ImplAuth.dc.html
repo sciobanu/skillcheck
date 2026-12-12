@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Sign-in &amp; account – implementation notes</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#fff;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}a:hover{color:#3624d6}
+h2{margin:36px 0 10px;font:700 22px/1.3 Inter,sans-serif}
+h3{margin:18px 0 6px;font:600 16px/1.4 Inter,sans-serif}
+p,li{font-size:15px;line-height:1.6}
+code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+.m{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;margin-top:8px}
+.m th{text-align:left;font-weight:600;color:#495057;background:#f1f3f5;padding:8px 12px}
+.m td{padding:8px 12px;border-bottom:1px solid #e9ecef;vertical-align:top}
+.dim{color:#495057}
+</style>
+</helmet>
+<div style="width: 1100px; height: 4880px; box-sizing: border-box; padding: 56px 64px">
+  <h1 style="margin: 0 0 8px; font: 700 36px/1.2 Inter, sans-serif">Sign-in &amp; account – implementation notes</h1><div style="margin: 16px 0 8px; padding: 14px 18px; border-radius: 12px; background: #f5f3ff; border: 1px solid #d9d3ff; color: #21168a; font-size: 14px; line-height: 1.55"><b>Colour rule (overrides any line below):</b> the primary colour is the company&#8217;s brand colour on every page, as today &#8211; <code>BrandScope</code> where <code>useBrand</code> runs now (app shell and candidate routes). Violet on the workspace boards is an example brand; blue on the candidate boards is today&#8217;s default brand. Proposal: Vettora violet #4430f4 becomes the default brand (no colour picked, sign-in, platform). Light and dark follow the device.</div>
+  <p style="margin: 0" class="dim">Boards: AuthSignIn, AuthSignUp, AuthChoose, AuthVerify, AuthReset, AuthJoin, AuthConfirmEmail, AuthConfirmEmailStates, AuthConfirmEmailNarrow. Paths are under <code>apps/web/src/</code>; web tests under <code>apps/web/test/</code>, e2e under <code>apps/e2e/tests/</code>.</p>
+
+  <h2>0. Ground rules for this category</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li><b>Mantine 9</b> (9.9.1). It needs React 19.2, so step 0 of the migration upgrades React 18.3 → 19.2. Packages: <code>@mantine/core</code>, <code>@mantine/hooks</code>, <code>@mantine/dates</code> (+ <code>dayjs</code>), <code>@mantine/notifications</code>, <code>@mantine/dropzone</code>, <code>@mantine/schedule</code>. Font: <code>@fontsource-variable/inter</code> (self-hosted).</li>
+    <li><b>Light and dark:</b> the app follows the system setting today (<code>tokens.css</code>: <code>color-scheme: light dark</code> + <code>light-dark()</code>). The migration keeps that with <code>MantineProvider defaultColorScheme="auto"</code>. The boards show the light scheme only; every colour used on them maps to a theme token (no hard-coded hex in components), so the dark scheme comes from the theme. The brand panel is dark in both schemes, as today.</li>
+    <li><b>Primary colour:</b> these are workspace pages, so the primary is the Vettora violet <code>#4430f4</code> (shade 6), links violet shade 7 <code>#3624d6</code>. This is a proposal: today the auth buttons use a violet–blue gradient and links use blue <code>#0b57d0</code>. Candidate-facing pages that reuse <code>AuthCard brand={false}</code> (<code>TakePage.tsx</code>) take the company brand colour as their Mantine primary (<code>theme/palette.ts</code>, 10 shades), not the violet – not drawn here.</li>
+    <li>All texts are unchanged. Tests find these pages by role and label, so most keep working; the exceptions are listed per page.</li>
+  </ul>
+
+  <h2>1. Shared layout – AuthCard</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/AuthCard.tsx</code> (<code>AuthCard</code>, <code>Field</code>, <code>NewPassword</code>, <code>FormError</code>, <code>PASSWORDS_DIFFER</code>), copy in <code>brand/copy.ts</code>, styles <code>.auth2*</code>, <code>.lcard</code>, <code>.tf</code> in <code>theme/tokens.css</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Page frame</td><td><code>.auth2</code> flex, brand panel 55 % / form 45 %</td><td><code>Box</code> with CSS module: <code>display:flex</code>; panel <code>flex: 1 1 55%</code>, main <code>flex: 1 1 45%</code>, bg <code>var(--mantine-color-body)</code> (gray.0 in light)</td></tr>
+      <tr><td>Brand panel</td><td><code>.auth2-brand</code>, grid lines, glows, Roboto 800</td><td>Kept as a custom block (dark navy + glows; grid lines dropped). Pill → <code>Badge variant="outline" radius="xl"</code> with the gradient dot as <code>leftSection</code>; headline <code>Title order={2}</code> 46 px 700 with the gradient span; lead <code>Text size="lg"</code>; checks → <code>List</code> with <code>ThemeIcon radius="xl" variant="gradient"</code> (from #7a35f0 to #087cfa); fine print <code>Text size="sm"</code></td></tr>
+      <tr><td>Vettora mark</td><td>top-left inside the panel</td><td><b>Proposal:</b> moved above the card (<code>Group gap="sm"</code>: logo 36 px with <code>alt="Vettora"</code> + wordmark 22 px 700), so it stays visible at every width. Below 900 px the panel still shrinks to a slim header with the mark, as today (AuthConfirmEmailNarrow board) and the mark above the card is hidden there</td></tr>
+      <tr><td>Card</td><td><code>.lcard</code>, radius 24, big shadow</td><td><code>Paper withBorder radius="lg" shadow="xs" p={32} w={440}</code>; title <code>Title order={1}</code> 28 px 700; intro <code>Text c="dimmed"</code> (dimmed = gray.7 #495057)</td></tr>
+      <tr><td><code>Field</code></td><td><code>label.tf</code> + <code>input</code></td><td><code>TextInput label size="md" radius="md"</code>; read-only email (Join) <code>readOnly variant="filled"</code></td></tr>
+      <tr><td><code>NewPassword</code>, password on Sign in</td><td>two <code>input type=password</code> + hint / mismatch <code>small</code></td><td><code>PasswordInput</code> (eye toggle) ×2; hint as <code>description</code>; mismatch as <code>error</code> (“The passwords don't match.”). Keep <code>setCustomValidity</code> on the repeat field, <code>autoComplete="new-password"</code>, <code>minLength</code>/<code>maxLength</code>. Toggle: <code>visibilityToggleButtonProps={{ "aria-label": "Show password" }}</code> so it is announced (Mantine hides it from assistive tech by default)</td></tr>
+      <tr><td><code>FormError</code></td><td><code>p.alert role=alert</code></td><td><code>Alert color="red" variant="light" radius="md" icon={&lt;CircleAlert/&gt;}</code> with <code>role="alert"</code></td></tr>
+      <tr><td>Submit</td><td><code>.btn.filled.wide</code>, gradient + glow</td><td><code>Button fullWidth size="md" radius="xl" type="submit" loading={m.isPending}</code>, filled violet (no gradient)</td></tr>
+      <tr><td>Links under the form</td><td>router <code>Link</code>, blue</td><td><code>Anchor component={Link} fw={600} size="sm"</code>, violet.7</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 10px 0 0"><b>Tests:</b> <code>AuthCard.test.tsx</code> (alt “Vettora” with <code>src="/brand/vettora-icon.svg"</code>, panel copy, heading “Sign in”, no panel with <code>brand={false}</code>) – keeps passing if the mark keeps that alt and src. <code>auth.spec.ts</code> (panel copy visible at 1440; at 390 and 820 px the panel copy is hidden, the Vettora image is visible and the Email field fits the first screen; at 1024 px the form is to the right of the headline) – the layout must keep these breakpoints.</p>
+
+  <h2>2. Sign in – AuthSignIn</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/SignIn.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Email, Password</td><td><code>Field</code> ×2</td><td><code>TextInput type="email"</code>, <code>PasswordInput autoComplete="current-password"</code></td></tr>
+      <tr><td>Sign in</td><td><code>.btn.filled.wide</code></td><td><code>Button fullWidth loading</code></td></tr>
+      <tr><td>Forgot / Create</td><td>two links with “·”</td><td>Two <code>Anchor</code>s, same text</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none – look only (eye toggle is the Mantine default of <code>PasswordInput</code>). <b>Tests:</b> <code>SignIn.test.tsx</code>, <code>ChooseWorkspace.test.tsx</code> (labels “Email”, “Password”, button “Sign in”); e2e <code>auth.spec.ts</code>, plus every spec that signs in with <code>getByLabel("Password", { exact: true })</code> – with the toggle labelled “Show password” the exact match stays unique.</p>
+
+  <h2>3. Create your account – AuthSignUp</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/SignUp.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Company name, Your name, Email</td><td><code>Field</code> ×3</td><td><code>TextInput</code> ×3 (same <code>autoComplete</code>, <code>maxLength</code>)</td></tr>
+      <tr><td>Password, Repeat password</td><td><code>NewPassword</code></td><td><code>PasswordInput</code> ×2 (section 1)</td></tr>
+      <tr><td>DPA consent</td><td><code>label.consent</code> + native checkbox</td><td><code>Checkbox required</code> with the label node (Anchor to <code>/legal/dpa</code>, new tab)</td></tr>
+      <tr><td>Invite / referral notes</td><td><code>p.invite-note</code></td><td><code>Alert color="blue" variant="light"</code> (not drawn: the board shows the plain sign-up)</td></tr>
+      <tr><td>Expired invitation</td><td><code>p.alert</code></td><td><code>Alert color="red"</code>, <code>role="alert"</code></td></tr>
+      <tr><td>Already have an account?</td><td>centred text + link</td><td><code>Text ta="center" size="sm"</code> + <code>Anchor</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none – look only. <b>Tests:</b> <code>SignUp.test.tsx</code> – line 100 finds the invite note by <code>className === "invite-note"</code>; change it to a role/text query (or keep the class on the Alert). Labels “Company name”, “Your name”, “Repeat password”, the checkbox name and the DPA link stay. e2e: <code>journey.spec.ts</code>, <code>members.spec.ts</code>, <code>project-states.spec.ts</code>, <code>assessment-guide.spec.ts</code>, <code>figures.spec.ts</code>, <code>two-factor.spec.ts</code> (all sign up by label).</p>
+
+  <h2>4. Choose an organization – AuthChoose</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/ChooseWorkspace.tsx</code> (role labels from <code>pages/roles.ts</code>).</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Organization list</td><td><code>ul.ws-choice</code> of <code>.btn.outlined.wide</code> pills</td><td><code>Stack gap="sm"</code> of <code>UnstyledButton</code> rows (border, radius md, hover gray.0): <code>Avatar</code> initials (violet light), name 600 + role <code>Text size="sm" c="dimmed"</code>, chevron right</td></tr>
+      <tr><td>Loading / error</td><td><code>p</code> “Loading…”, <code>p.alert</code></td><td><code>Loader</code> with the same text for screen readers; <code>Alert color="red"</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Proposal:</b> rows with an initials avatar and a chevron instead of outlined pills (same button, same accessible name “Name Role · last used”). <b>Tests:</b> <code>ChooseWorkspace.test.tsx</code> (list “Organizations”, buttons by name regex) – keeps passing if the avatar is <code>aria-hidden</code>, otherwise the initials enter the button name.</p>
+
+  <h2>5. Verify your email – AuthVerify</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/Verify.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Verified</td><td><code>p role=status</code> + filled link “Continue”</td><td><code>Alert color="green"</code> with check icon, <code>role="status"</code>; <code>Button component={Link} to="/app"</code></td></tr>
+      <tr><td>Verifying…</td><td><code>p role=status</code></td><td><code>Group</code>: <code>Loader size="sm"</code> + text, <code>role="status"</code></td></tr>
+      <tr><td>Sign in needed</td><td>text + filled link</td><td><code>Text</code> + <code>Button component={Link}</code></td></tr>
+      <tr><td>Incomplete link / error</td><td><code>p.alert</code></td><td><code>Alert color="red"</code>, <code>role="alert"</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Proposal:</b> the success text in a green Alert (today plain text). <b>Tests:</b> <code>Verify.test.tsx</code> (<code>findByRole("alert")</code> with the error text) – keep <code>role="alert"</code> on the red Alert.</p>
+
+  <h2>6. Reset your password – AuthReset</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/ResetRequest.tsx</code> (request, after requesting), <code>pages/ResetConfirm.tsx</code> (from the emailed link).</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Email + Send reset link</td><td><code>Field</code>, filled button</td><td><code>TextInput type="email"</code>, <code>Button fullWidth loading</code></td></tr>
+      <tr><td>After requesting</td><td><code>p role=status</code></td><td><code>Alert color="green"</code>, <code>role="status"</code></td></tr>
+      <tr><td>Back to sign in</td><td>link</td><td><code>Anchor component={Link}</code></td></tr>
+      <tr><td>New password + repeat</td><td><code>NewPassword label="New password"</code></td><td><code>PasswordInput</code> ×2 (section 1)</td></tr>
+      <tr><td>Incomplete link</td><td><code>p.alert</code> with link</td><td><code>Alert color="red"</code> with an <code>Anchor</code> “Request a new one”</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Proposal:</b> the confirmation in a green Alert. <b>Tests:</b> none found for these two pages (no web test, no e2e spec) – worth adding one each with the migration.</p>
+
+  <h2>7. Join your team – AuthJoin</h2>
+  <p style="margin: 0"><b>Source:</b> <code>pages/Join.tsx</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Invitation line, hint</td><td><code>p</code>, <code>p.muted</code></td><td><code>Text</code>, <code>Text c="dimmed"</code></td></tr>
+      <tr><td>Email (read-only)</td><td><code>Field readOnly</code></td><td><code>TextInput readOnly variant="filled"</code></td></tr>
+      <tr><td>Your name, Password, Repeat</td><td><code>Field</code>, <code>NewPassword</code> with the confirm-address hint</td><td><code>TextInput</code>, <code>PasswordInput</code> ×2</td></tr>
+      <tr><td>Join / Sign in</td><td>filled button / filled link</td><td><code>Button fullWidth</code>; <code>Button component={Link}</code></td></tr>
+      <tr><td>Errors, Loading…, Joining…</td><td><code>p.alert</code>, <code>p role=status</code></td><td><code>Alert color="red"</code>; <code>Loader</code> + text with <code>role="status"</code></td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none – look only. <b>Tests:</b> e2e <code>members.spec.ts</code> (labels, button “Join”, the step “the join page names the organization, the inviter and the role, with the email read-only”), <code>two-factor.spec.ts</code>. No web test.</p>
+
+  <h2>8. Check your inbox – AuthConfirmEmail, …States, …Narrow</h2>
+  <p style="margin: 0"><b>Source:</b> <code>shell/AppShell.tsx</code>, function <code>ConfirmEmail</code> (rendered when <code>user.emailVerified</code> is false; uses <code>AuthCard</code> with a <code>badge</code>, <code>ui/Icon.tsx</code>). Styles <code>.confirm*</code> in <code>theme/tokens.css</code>.</p>
+  <table class="m">
+    <thead><tr><th style="width: 26%">Part</th><th style="width: 30%">Today</th><th>Mantine</th></tr></thead>
+    <tbody>
+      <tr><td>Mail tile</td><td><code>span.confirm-badge</code></td><td><code>ThemeIcon size={56} radius="lg" variant="gradient" gradient={{ from: "#7a35f0", to: "#087cfa", deg: 135 }}</code></td></tr>
+      <tr><td>Address, text</td><td><code>.confirm-text</code>, <code>.confirm-email</code></td><td><code>Text c="dimmed"</code>; address <code>Text fw={600} style={{ overflowWrap: "anywhere" }}</code></td></tr>
+      <tr><td>Notes (ok / info / warn)</td><td><code>p.confirm-note.ok|info|warn</code></td><td><code>Alert variant="light"</code>: green + check (<code>role="status"</code>), blue + clock (<code>role="status"</code>), yellow + alert icon (<code>role="alert"</code>); text colour yellow uses #8a5a00 for 4.5:1</td></tr>
+      <tr><td>I've confirmed my email</td><td><code>.btn.filled.wide</code></td><td><code>Button fullWidth loading={check.isPending}</code></td></tr>
+      <tr><td>Send a new link (0:42)</td><td><code>.btn.outlined.wide</code>, disabled while counting</td><td><code>Button variant="default" fullWidth disabled</code>; label keeps the clock</td></tr>
+      <tr><td>Help, Sign out</td><td><code>.confirm-help</code>, <code>button.linkish</code></td><td><code>Divider</code> (gray.1) + <code>Text size="xs" c="dimmed"</code>; <code>Anchor component="button"</code></td></tr>
+      <tr><td>Narrow (&lt; 900 px)</td><td>panel shrinks to a header with the mark</td><td>Same: dark header with mark and the “Free during early access” Badge; the card follows, top-aligned</td></tr>
+    </tbody>
+  </table>
+  <p style="margin: 8px 0 0"><b>Behaviour:</b> none – look only. The States board replaces <code>{{email}}</code> with its default <code>neha@softelevation.example</code>. <b>Tests:</b> <code>AppShell.test.tsx</code> (heading “Check your inbox”, buttons “Send a new link”, “Send a new link (1:00)” disabled, “I've confirmed my email”, the warn text) – roles and names stay. e2e: <code>journey.spec.ts</code>, <code>members.spec.ts</code>, <code>project-states.spec.ts</code>, <code>two-factor.spec.ts</code>, <code>assessment-guide.spec.ts</code> (heading “Check your inbox”).</p>
+
+  <h2>9. Open questions for the owner</h2>
+  <ul style="margin: 0; padding-left: 20px">
+    <li>Move the Vettora mark from the brand panel to above the card (shown), or keep it at the top of the panel as today?</li>
+    <li>Solid violet buttons (shown) instead of today's violet–blue gradient with glow on the auth pages?</li>
+    <li>Success messages (email verified, reset link on its way) as green Alerts (shown) or plain text as today?</li>
+    <li>Choose an organization: rows with initials avatar and chevron (shown) or outlined pills as today?</li>
+    <li>Brand panel: drop the faint grid-line texture (shown) or keep it?</li>
+  </ul>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":4880}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Platform – All users – Mantine</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+a{color:#4430f4}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.dm{color:#495057}
+.av{width:36px;height:36px;border-radius:18px;background:#eeebff;color:#3624d6;display:grid;place-items:center;font:600 13px Inter,sans-serif;flex:none}
+.srch{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;background:#fff;color:#868e96;font-size:15px;box-sizing:border-box;flex:1 1 320px;max-width:420px}
+.srch .ic{color:#495057;width:16px;height:16px}
+.pill{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:16px;border:0;background:none;font:600 13px Inter,sans-serif;color:#495057}
+.pill.on{background:#eeebff;color:#3624d6}
+.bdg{display:inline-flex;align-items:center;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.k-gn{background:#ebfbee;color:#2b8a3e}.k-rd{background:#fff5f5;color:#c92a2a}.k-ye{background:#fff9db;color:#8a5a00}.k-vi{background:#eeebff;color:#3624d6}
+.co{display:flex;flex-wrap:wrap;gap:6px}.co span{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;background:#f1f3f5;font-size:13px}.co i{font-style:normal;color:#495057;margin-left:4px}
+.tbl{border:1px solid #dee2e6;border-radius:12px;overflow:visible}
+.tbl table{width:100%;border-collapse:separate;border-spacing:0}
+.tbl th{font:600 13px Inter,sans-serif;color:#495057;padding:10px 14px;text-align:left;background:#f8f9fa;border-bottom:1px solid #dee2e6}
+.tbl th:first-child{border-top-left-radius:12px}.tbl th:last-child{border-top-right-radius:12px}
+.tbl td{padding:10px 14px;font-size:14px;border-bottom:1px solid #f1f3f5;vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.who{display:flex;align-items:center;gap:12px}.who b{display:block;font-weight:600}.who small{display:block;font-size:13px;color:#495057}
+.ai{position:relative;width:36px;height:36px;border:0;border-radius:10px;background:none;color:#495057;display:inline-grid;place-items:center;cursor:pointer}
+.ai.rd{color:#c92a2a}.ai.gn{color:#2b8a3e}
+.pg{display:inline-grid;place-items:center;min-width:32px;height:32px;border-radius:8px;border:1px solid #dee2e6;background:#fff;font:600 13px Inter,sans-serif;color:#212529;box-sizing:border-box}
+.pg.on{background:#4430f4;border-color:#4430f4;color:#fff}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1000px; box-sizing: border-box; padding: 40px 48px">
+  <section aria-labelledby="uh" class="paper" style="padding: 24px">
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 20px">
+      <div>
+        <h2 id="uh" style="margin: 0 0 6px; font: 600 22px/1.3 Inter, sans-serif">All users</h2>
+        <p class="dm" style="margin: 0; font-size: 14px">Everyone with a Vettora account, across all companies. Block stops one person signing in; delete removes their account.</p>
+      </div>
+      <a href="#" style="display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 20px 0 16px; border-radius: 21px; border: 1px solid #dee2e6; background: #fff; color: #212529; font: 600 14px Inter, sans-serif; text-decoration: none; white-space: nowrap"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>Download CSV</a>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px">
+      <label class="srch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><span>Search by name, email or company</span></label>
+      <span role="group" aria-label="Status" style="display: inline-flex; gap: 4px"><button type="button" class="pill on" aria-pressed="true">All 214</button><button type="button" class="pill">Active 196</button><button type="button" class="pill">Email not verified 15</button><button type="button" class="pill">Blocked 3</button></span>
+    </div>
+
+    <div class="tbl">
+      <table aria-label="All users">
+        <thead><tr><th style="width: 25%">User</th><th style="width: 30%">Companies</th><th style="width: 12%">Status</th><th style="width: 11%">Signed up</th><th style="width: 11%">Last active</th><th style="width: 11%; text-align: right">Actions</th></tr></thead>
+        <tbody>
+          <tr><td><div class="who"><span class="av">ML</span><span><b>Maya Lind</b><small>maya.lind@example.test</small></span></div></td><td><div class="co"><span>Northwind Hiring<i>· Owner</i></span><span>Harbor &amp; Pine Logistics<i>· Member</i></span></div></td><td><span class="bdg k-gn">Active</span></td><td class="dm">Dec 2, 2026</td><td class="dm">Today, 17:03</td><td style="text-align: right; white-space: nowrap"><button type="button" class="ai rd" aria-label="Block user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button><button type="button" class="ai" aria-label="Reset 2FA"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg></button><button type="button" class="ai rd" aria-label="Delete user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>
+          <tr><td><div class="who"><span class="av">DO</span><span><b>Daniel Okoro</b><small>d.okoro@quillfeather.example</small></span></div></td><td><div class="co"><span>Quillfeather Studio<i>· Admin</i></span></div></td><td><span class="bdg k-gn">Active</span></td><td class="dm">Dec 4, 2026</td><td class="dm">Yesterday</td><td style="text-align: right; white-space: nowrap"><button type="button" class="ai rd" aria-label="Block user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button><button type="button" class="ai rd" aria-label="Delete user" style="background: #fff5f5"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg><span role="tooltip" style="position: absolute; bottom: calc(100% + 6px); right: 0; padding: 5px 10px; border-radius: 8px; background: #212529; color: #fff; font: 500 12px Inter, sans-serif; white-space: nowrap">Delete user</span></button></td></tr>
+          <tr><td><div class="who"><span class="av" style="background: #fff5f5; color: #c92a2a">CD</span><span><b>Claire Dubois</b><small>claire.dubois@foxglove.example</small></span></div></td><td><div class="co"><span>Foxglove Staffing<i>· Owner</i></span></div></td><td><span class="bdg k-rd">Blocked</span></td><td class="dm">Nov 28, 2026</td><td class="dm">Dec 6, 2026</td><td style="text-align: right; white-space: nowrap"><button type="button" class="ai gn" aria-label="Unblock user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="16" r="1"/><rect width="18" height="12" x="3" y="10" rx="2"/><path d="M7 10V7a5 5 0 0 1 9.33-2.5"/></svg></button><button type="button" class="ai rd" aria-label="Delete user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>
+          <tr><td><div class="who"><span class="av">JR</span><span><b>Jordan Reyes</b><small>jordan@brightwave.example</small></span></div></td><td><div class="co"><span>Brightwave Retail<i>· Owner</i></span></div></td><td><span class="bdg k-ye">Email not verified</span></td><td class="dm">Dec 10, 2026</td><td class="dm">Dec 10, 2026</td><td style="text-align: right; white-space: nowrap"><button type="button" class="ai rd" aria-label="Block user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button><button type="button" class="ai rd" aria-label="Delete user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>
+          <tr><td><div class="who"><span class="av">IC</span><span><b>Ines Costa</b><small>ines.duarte@harborpine.example</small></span></div></td><td><div class="co"><span>Harbor &amp; Pine Logistics<i>· Owner</i></span></div></td><td><span class="bdg k-gn">Active</span></td><td class="dm">Nov 20, 2026</td><td class="dm">Dec 9, 2026</td><td style="text-align: right; white-space: nowrap"><button type="button" class="ai rd" aria-label="Block user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button><button type="button" class="ai rd" aria-label="Delete user"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></td></tr>
+          <tr><td><div class="who"><span class="av" style="background: #f8f0fc; color: #862e9c">VO</span><span><b>Vettora Ops</b><small>Platform admin (you)</small></span></div></td><td><div class="co"><span>Vettora Ops<i>· Owner</i></span></div></td><td><span class="bdg k-vi">Platform admin</span></td><td class="dm">Nov 12, 2026</td><td class="dm">Now</td><td class="dm" style="text-align: right; font-size: 13px">No actions on yourself</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="dm" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px 0; font-size: 13px">
+      <span>1–20 of 214</span>
+      <nav aria-label="Pages" style="display: inline-flex; align-items: center; gap: 6px"><span class="pg on" aria-current="page">1</span><span class="pg">2</span><span class="pg">3</span><span style="padding: 0 4px">…</span><span class="pg">11</span></nav>
+    </div>
+  </section>
+
+  <section aria-label="Rules" style="margin-top: 20px; padding: 20px 24px; background: #fff; border: 1px dashed #b9adff; border-radius: 16px; font-size: 14px; line-height: 1.6">
+    <h3 style="margin: 0 0 8px; font: 600 16px Inter, sans-serif; color: #3624d6">How block, reset 2FA and delete work</h3>
+    <ul style="margin: 0; padding-left: 20px">
+      <li><b>Block</b> signs the person out everywhere and stops them signing in. Their companies keep running and other members are not affected. Unblock restores access. Blocking asks for confirmation, like blocking a company.</li>
+      <li><b>Reset 2FA</b> (shield, only for someone with 2FA on): for a person who lost both their phone and their backup codes, after checking by email that it's them. Their 2FA is turned off; an organization that requires it asks them to set it up again.</li>
+      <li><b>Delete user</b> removes the account, their name and email, and their place in every company. Candidates, results and decisions stay with the companies; decisions show "Deleted user". It can't be undone.</li>
+      <li>A user who is the <b>only owner</b> of a company with other members can't be deleted: make another member owner first. A company where they are the only member is deleted with them (the dialog says so).</li>
+      <li>The platform admin can't block or delete themself or another platform admin. Both actions appear in the activity log, without the person's email.</li>
+    </ul>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>

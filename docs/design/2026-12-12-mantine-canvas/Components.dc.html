@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora × Mantine – components</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+.ic{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h2{margin:0 0 4px;font:700 20px/1.3 Inter,sans-serif}
+.sub{margin:0 0 16px;font-size:13px;color:#495057}
+.p{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04);padding:24px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.b{display:inline-flex;align-items:center;gap:8px;height:42px;padding:0 20px;border-radius:21px;border:0;font:600 14px Inter,sans-serif;white-space:nowrap}
+.f{background:#4430f4;color:#fff}.l{background:#eeebff;color:#3624d6}.d{background:#fff;color:#212529;border:1px solid #dee2e6}.s{background:none;color:#3624d6}
+.g{background:#2f9e44;color:#fff}.r{background:#e03131;color:#fff}.rl{background:#fff5f5;color:#c92a2a}
+.bdg{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif}
+.lb{display:flex;flex-direction:column;gap:6px;font:600 14px Inter,sans-serif;flex:1;min-width:220px}
+.in{height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;font:400 15px Inter,sans-serif;display:flex;align-items:center;gap:10px;background:#fff;box-sizing:border-box;color:#212529}
+.hn{font:400 13px Inter,sans-serif;color:#495057}
+.sw{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#495057;width:76px}
+.sw i{display:block;height:48px;border-radius:12px;border:1px solid rgb(0 0 0/.06)}
+.mi{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:8px;font-size:14px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th{background:#f8f9fa;color:#495057;font:600 13px Inter,sans-serif;text-align:left;padding:10px 16px}
+td{padding:12px 16px;border-top:1px solid #f1f3f5}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 2060px; box-sizing: border-box; padding: 56px 64px; display: flex; flex-direction: column; gap: 28px">
+  <div><h1 style="margin: 0 0 6px; font: 700 34px/1.2 Inter, sans-serif">Vettora × Mantine – components</h1><p class="sub" style="font-size: 15px; margin: 0">The building blocks every page uses. Theme values in <b>How to implement</b>; this sheet shows how they look.</p></div>
+
+  <section class="p"><h2>Colour</h2><p class="sub">The primary colour is the company’s brand, everywhere, as today: 10 shades generated from it (6 filled, 7 hover and light text). Shown: Vettora violet, proposed default brand; and today’s default blue.</p>
+    <div class="row" style="align-items: flex-start">
+      <span class="sw"><i style="background:#f5f3ff"></i>0 #f5f3ff</span><span class="sw"><i style="background:#eeebff"></i>1 #eeebff</span><span class="sw"><i style="background:#d9d3ff"></i>2 #d9d3ff</span><span class="sw"><i style="background:#b9adff"></i>3 #b9adff</span><span class="sw"><i style="background:#9585fb"></i>4 #9585fb</span><span class="sw"><i style="background:#6f5cf7"></i>5 #6f5cf7</span><span class="sw"><i style="background:#4430f4"></i><b style="color:#212529">6 #4430f4</b></span><span class="sw"><i style="background:#3624d6"></i>7 #3624d6</span><span class="sw"><i style="background:#2b1cae"></i>8 #2b1cae</span><span class="sw"><i style="background:#21168a"></i>9 #21168a</span>
+      <span style="width: 1px; align-self: stretch; background: #dee2e6; margin: 0 8px"></span>
+      <span class="sw"><i style="background:#e8f0fe"></i>brand 1</span><span class="sw"><i style="background:#0b57d0"></i><b style="color:#212529">brand 6</b></span><span class="sw"><i style="background:#0842a0"></i>brand 7</span>
+    </div>
+    <div class="row" style="margin-top: 18px">
+      <span class="sw"><i style="background:#f8f9fa"></i>page #f8f9fa</span><span class="sw"><i style="background:#fff"></i>surface #fff</span><span class="sw"><i style="background:#dee2e6"></i>border #dee2e6</span><span class="sw"><i style="background:#212529"></i>text #212529</span><span class="sw"><i style="background:#495057"></i>dimmed #495057</span><span class="sw"><i style="background:linear-gradient(120deg,#7a35f0,#087cfa)"></i>Vettora gradient</span>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 28px">
+    <section class="p"><h2>Buttons</h2><p class="sub">Pill shaped. One filled button per area; the rest light, default or subtle.</p>
+      <div class="row"><button class="b f" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>New project</button><button class="b l" type="button">Preview</button><button class="b d" type="button">Cancel</button><button class="b s" type="button">Learn more</button></div>
+      <div class="row" style="margin-top: 12px"><button class="b g" type="button"><svg class="ic" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9z"/></svg>Start now</button><button class="b r" type="button">Delete company</button><button class="b rl" type="button">Remove</button><button class="b f" type="button" disabled style="opacity: .45">Invite</button></div>
+      <div class="row" style="margin-top: 12px"><button class="b f" type="button" style="height: 36px; padding: 0 16px; font-size: 13px">Small</button><button class="b f" type="button">Medium</button><button class="b f" type="button" style="height: 50px; padding: 0 28px; font-size: 16px">Large</button>
+        <button type="button" aria-label="More actions" style="width: 36px; height: 36px; border: 0; border-radius: 10px; background: #f1f3f5; color: #495057; display: grid; place-items: center"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg></button></div>
+    </section>
+    <section class="p"><h2>Status badges</h2><p class="sub">Light variant, always with text.</p>
+      <div class="row">
+        <span class="bdg" style="background:#f1f3f5;color:#495057">Not started</span><span class="bdg" style="background:#fff9db;color:#8a5a00">Scheduled</span><span class="bdg" style="background:#fff9db;color:#8a5a00">Waiting for start</span><span class="bdg" style="background:#e7f5ff;color:#1864ab">In progress</span><span class="bdg" style="background:#f8f0fc;color:#862e9c">Submitted · 32/36</span><span class="bdg" style="background:#fff5f5;color:#c92a2a">Expired</span>
+      </div>
+      <div class="row" style="margin-top: 12px">
+        <span class="bdg" style="background:#ebfbee;color:#2b8a3e">Advance</span><span class="bdg" style="background:#fff4e6;color:#d9480f">Hold</span><span class="bdg" style="background:#fff5f5;color:#c92a2a">Reject</span><span class="bdg" style="background:#e6fcf5;color:#0c8599">Active</span><span class="bdg" style="background:#f1f3f5;color:#495057">Draft</span><span class="bdg" style="background:#eeebff;color:#3624d6">Owner</span>
+      </div>
+      <h2 style="margin-top: 22px">Tabs &amp; segmented</h2>
+      <div style="display: flex; gap: 24px; border-bottom: 1px solid #dee2e6; font-size: 14px; font-weight: 600; margin-top: 10px"><span style="padding: 10px 0; color: #3624d6; border-bottom: 2px solid #4430f4">Evaluations</span><span style="padding: 10px 0; color: #495057">Candidates</span><span style="padding: 10px 0; color: #495057">Assessment</span></div>
+      <div style="display: flex; padding: 4px; border-radius: 12px; background: #f1f3f5; margin-top: 14px; max-width: 360px"><span style="flex: 1; text-align: center; padding: 7px 0; border-radius: 9px; font-size: 14px; font-weight: 600; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0/.1)">All</span><span style="flex: 1; text-align: center; padding: 7px 0; font-size: 14px; font-weight: 600; color: #495057">Active</span><span style="flex: 1; text-align: center; padding: 7px 0; font-size: 14px; font-weight: 600; color: #495057">Closed</span></div>
+    </section>
+  </div>
+
+  <section class="p"><h2>Inputs</h2><p class="sub">Label above, description below, error replaces the description. Radius 12, height 42.</p>
+    <div class="row" style="align-items: flex-start">
+      <label class="lb">Project name<span class="in">Customer Support Associate</span><span class="hn">Candidates see this name.</span></label>
+      <label class="lb">Email<span class="in" style="border: 2px solid #4430f4; padding: 0 13px">ana.pop@</span><span class="hn">Focused</span></label>
+      <label class="lb">Email<span class="in" style="border-color: #fa5252; color: #c92a2a">ana.pop@</span><span class="hn" style="color: #c92a2a">Enter a valid email address.</span></label>
+      <label class="lb">Role<span class="in"><span style="flex: 1">Member</span><svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span><span class="hn">Select</span></label>
+    </div>
+    <div class="row" style="margin-top: 18px; gap: 28px">
+      <label style="display: flex; align-items: center; gap: 10px; font-size: 14px"><input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #4430f4; margin: 0">Checkbox</label>
+      <label style="display: flex; align-items: center; gap: 10px; font-size: 14px"><input type="radio" checked style="width: 20px; height: 20px; accent-color: #4430f4; margin: 0">Radio</label>
+      <span style="display: flex; align-items: center; gap: 10px; font-size: 14px"><span style="width: 40px; height: 22px; border-radius: 11px; background: #4430f4; position: relative"><i style="position: absolute; right: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff"></i></span>Switch on</span>
+      <span style="display: flex; gap: 8px">
+        <span class="in" style="width: 44px; justify-content: center; font-weight: 600">4</span><span class="in" style="width: 44px; justify-content: center; font-weight: 600">8</span><span class="in" style="width: 44px; justify-content: center; border: 2px solid #4430f4"></span><span class="in" style="width: 44px"></span><span class="in" style="width: 44px"></span><span class="in" style="width: 44px"></span>
+      </span><span class="hn">PinInput (two-factor code)</span>
+    </div>
+  </section>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 28px">
+    <section class="p"><h2>Menu</h2><p class="sub">Row menus and the profile menu.</p>
+      <div style="width: 240px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 12px 32px rgb(0 0 0/.16); border: 1px solid #f1f3f5">
+        <span class="mi"><svg class="ic" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/></svg>Resend invitation</span>
+        <span class="mi" style="background: #f8f9fa"><svg class="ic" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Change start</span>
+        <span class="mi"><svg class="ic" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16V4h12"/></svg>Copy link</span>
+        <i style="display: block; height: 1px; background: #f1f3f5; margin: 6px 0"></i>
+        <span class="mi" style="color: #c92a2a"><svg class="ic" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>Cancel invitation</span>
+      </div>
+    </section>
+    <section class="p"><h2>Alerts</h2><p class="sub">Messages inside a page.</p>
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #e7f5ff; border: 1px solid #a5d8ff; color: #1864ab; font-size: 14px"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span><b>Opens on 15 Dec at 09:00.</b> The candidate can read the instructions now.</span></div>
+        <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #ebfbee; border: 1px solid #b2f2bb; color: #2b8a3e; font-size: 14px"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><b>Ready to publish.</b></div>
+        <div style="display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: #fff5f5; border: 1px solid #ffc9c9; color: #c92a2a; font-size: 14px"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><b>Upload failed.</b> The file is not a Vettora assessment.</span></div>
+      </div>
+    </section>
+    <section class="p"><h2>Notification</h2><p class="sub">Replaces our Toast: bottom right, closes by itself.</p>
+      <div style="display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px 14px 14px; border-radius: 12px; background: #fff; box-shadow: 0 12px 32px rgb(0 0 0/.16); border-left: 4px solid #2f9e44">
+        <span style="width: 28px; height: 28px; border-radius: 14px; background: #ebfbee; color: #2b8a3e; display: grid; place-items: center; flex: none"><svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <span style="flex: 1; font-size: 14px"><b style="display: block">Invitations sent</b><span style="color: #495057">2 candidates got their link.</span></span>
+        <svg class="ic" viewBox="0 0 24 24" style="color: #868e96"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </div>
+      <h2 style="margin-top: 22px">Avatar</h2>
+      <div class="row" style="margin-top: 8px"><span style="width: 36px; height: 36px; border-radius: 18px; background: #eeebff; color: #3624d6; display: grid; place-items: center; font-weight: 700; font-size: 13px">AP</span><span style="width: 36px; height: 36px; border-radius: 18px; background: #e6fcf5; color: #0c8599; display: grid; place-items: center; font-weight: 700; font-size: 13px">MI</span><span style="width: 36px; height: 36px; border-radius: 18px; background: #fff4e6; color: #d9480f; display: grid; place-items: center; font-weight: 700; font-size: 13px">TB</span></div>
+    </section>
+  </div>
+
+  <section class="p" style="padding: 0; overflow: hidden"><div style="padding: 24px 24px 12px"><h2>Table</h2><p class="sub" style="margin: 0">Inside a Paper; tinted header, hover row, actions on the right.</p></div>
+    <table><thead><tr><th>Candidate</th><th>Status</th><th>Score</th><th style="text-align: right">Actions</th></tr></thead>
+      <tbody>
+        <tr><td><b style="font-weight: 600">Elena Marsh</b><br><span class="hn">elena.marsh@example.test</span></td><td><span class="bdg" style="background:#f8f0fc;color:#862e9c">Submitted · 32/36</span></td><td>89%</td><td style="text-align: right"><button class="b l" type="button" style="height: 34px; font-size: 13px">Open</button></td></tr>
+        <tr style="background: #f8f9fa"><td><b style="font-weight: 600">Ben Okafor</b><br><span class="hn">ben.okafor@example.test</span></td><td><span class="bdg" style="background:#fff9db;color:#8a5a00">Waiting for start</span></td><td>–</td><td style="text-align: right"><button class="b g" type="button" style="height: 34px; font-size: 13px">Start now</button></td></tr>
+        <tr><td><b style="font-weight: 600">Ravi Menon</b><br><span class="hn">ravi.menon@example.test</span></td><td><span class="bdg" style="background:#fff5f5;color:#c92a2a">Expired</span></td><td>–</td><td style="text-align: right"><button class="b d" type="button" style="height: 34px; font-size: 13px">Resend</button></td></tr>
+      </tbody></table>
+  </section>
+
+  <section class="p" style="background: #1a1b1e; border-color: #2c2e33; color: #c1c2c5"><h2 style="color: #f8f9fa">Dark colour scheme (follows the device, as today)</h2><p class="sub" style="color: #a6a7ab">Same components with Mantine’s dark palette; primary shade 4 on dark.</p>
+    <div class="row"><button class="b" type="button" style="background:#9585fb;color:#1a1b1e">New project</button><button class="b" type="button" style="background:rgb(149 133 251/.15);color:#b9adff">Preview</button><button class="b" type="button" style="background:#25262b;color:#c1c2c5;border:1px solid #373a40">Cancel</button>
+      <span class="bdg" style="background:rgb(250 176 5/.15);color:#ffd43b">Waiting for start</span><span class="bdg" style="background:rgb(190 75 219/.15);color:#e599f7">Submitted</span>
+      <span class="in" style="background:#25262b;border-color:#373a40;color:#c1c2c5;width:260px">Search candidates</span></div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2060}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

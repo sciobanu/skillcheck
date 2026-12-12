@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Attempt timeline, green and red (Mantine)</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans:wght@400;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529;font-size:15px}
+a{color:#3624d6;text-decoration:none}
+p{margin:0}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.rail{position:absolute;left:0;top:0;bottom:0;width:88px;background:#fff;border-right:1px solid #e9ecef;display:flex;flex-direction:column;align-items:center;gap:14px;padding:16px 0;box-sizing:border-box}
+.ri{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,sans-serif;color:#495057}
+.ri span{width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+.ri .ic{width:20px;height:20px}
+.ri.on{color:#3624d6}.ri.on span{background:#eeebff}
+.top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 32px}
+.prof{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 5px;border:1px solid #dee2e6;border-radius:20px;background:#fff;font:600 14px Inter,sans-serif;color:#212529}
+.av{width:30px;height:30px;border-radius:50%;background:#eeebff;color:#3624d6;display:grid;place-items:center;font:600 12px Inter,sans-serif;flex:none}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 0 48px}
+h1{margin:0;font:700 28px/1.25 Inter,sans-serif}
+h2,.h2{margin:0;font:600 20px/1.3 Inter,sans-serif}
+.dim{color:#495057}
+.btn{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 18px;border-radius:18px;border:1px solid transparent;font:600 14px Inter,sans-serif;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.btn.md{height:42px;border-radius:21px;padding:0 22px}
+.btn.xs{height:30px;border-radius:15px;padding:0 14px;font-size:13px;gap:6px}
+.btn.xs .ic{width:14px;height:14px}
+.f{background:#4430f4;color:#fff}.l{background:#eeebff;color:#3624d6}.d{background:#fff;border-color:#dee2e6;color:#212529}.sb{background:none;color:#3624d6}.go{background:#2f9e44;color:#fff}.dg{background:#e03131;color:#fff}.ro{background:#fff;border-color:#e03131;color:#c92a2a}
+.ai{width:36px;height:36px;border-radius:10px;border:0;background:none;color:#495057;display:inline-grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.ai.on{background:#f1f3f5}.ai.gap{visibility:hidden}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.bd{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.bd .ic{width:12px;height:12px;stroke-width:2}
+.gray{background:#f1f3f5;color:#495057}.blue{background:#e7f5ff;color:#1864ab}.yel{background:#fff9db;color:#8a5a00}.ora{background:#fff4e6;color:#d9480f}.grn{background:#ebfbee;color:#2b8a3e}.red{background:#fff5f5;color:#c92a2a}.grp{background:#f8f0fc;color:#862e9c}.vio{background:#eeebff;color:#3624d6}
+.tbl{width:100%;border-collapse:separate;border-spacing:0}
+.tbl thead th{background:#f8f9fa;font:600 13px Inter,sans-serif;color:#495057;text-align:left;padding:11px 16px;border-bottom:1px solid #dee2e6;white-space:nowrap}
+.tbl td,.tbl tbody th{padding:10px 16px;font:400 14px Inter,sans-serif;border-bottom:1px solid #f1f3f5;vertical-align:middle;text-align:left}
+.tbl tbody tr{height:58px}
+.tbl tbody tr:last-child>*{border-bottom:0}
+.who{display:flex;align-items:center;gap:12px}.who b{display:block;font-weight:600}.who small{display:block;font-size:13px;color:#495057}
+.acts{display:inline-flex;align-items:center;gap:4px;justify-content:flex-end}
+.menu{position:absolute;z-index:5;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgb(0 0 0/.16);padding:6px;border:1px solid #f1f3f5;box-sizing:border-box;text-align:left}
+.mi{display:flex;align-items:center;gap:10px;height:36px;padding:0 12px;border-radius:8px;border:0;background:none;width:100%;font:400 14px Inter,sans-serif;color:#212529;white-space:nowrap;box-sizing:border-box}
+.mi .ic{width:16px;height:16px;color:#495057}
+.mi.hv{background:#f1f3f5}.mi.dz,.mi.dz .ic{color:#c92a2a}
+.msep{display:block;height:1px;background:#f1f3f5;margin:6px 0}
+.search{display:flex;align-items:center;gap:10px;height:42px;padding:0 14px;border:1px solid #ced4da;border-radius:12px;background:#fff;box-sizing:border-box}
+.search input{flex:1;min-width:0;border:0;outline:0;background:none;font:15px Inter,sans-serif;color:#212529}
+.search input::placeholder{color:#868e96}
+.note{border:1.5px dashed #b9adff;border-radius:16px;background:#fff;padding:20px 24px;font-size:14px;line-height:1.6}
+.note h3{margin:0 0 6px;font:600 16px Inter,sans-serif;color:#3624d6}
+.note ul{margin:0;padding-left:18px}.note li+li{margin-top:4px}
+.tag{margin:0 0 12px;font:600 15px Inter,sans-serif;color:#212529}
+.page{background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.08),0 8px 24px rgb(0 0 0/.08);border:1px solid #dee2e6;padding:36px 46px 40px;font-family:'Noto Sans',sans-serif;color:#1f1f1f;width:760px;box-sizing:border-box}
+.seg{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#0b3d1b;background:#81c995;box-sizing:border-box;overflow:hidden}
+.inc{color:#c5221f}
+.away{position:absolute;top:-5px;bottom:-5px;min-width:5px;border-radius:3px;background:#c5221f}
+.away.closed,i.closed{background-image:repeating-linear-gradient(135deg,rgb(255 255 255/.6) 0 2px,transparent 2px 6px)}
+.awaylbl{position:absolute;transform:translateX(-50%);white-space:nowrap;font-weight:700;color:#c5221f}
+.axis{display:flex;justify-content:space-between;margin-top:8px;color:#495057}
+.clip{position:absolute;width:2px;margin-left:-1px;background:#212529}
+.cliplbl{position:absolute;transform:translateX(-50%);padding:0 7px;border-radius:9px;background:#343a40;color:#fff;font-weight:600;white-space:nowrap;line-height:1.6}
+.page .cliplbl{border-radius:3px;padding:0 5px;background:#3c4043;font-weight:700;line-height:1.5}
+.page .clip{background:#3c4043}.page .axis{color:#5e5e5e}
+.events{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid #f1f3f5;display:grid;grid-template-columns:4em 1fr;gap:4px 12px}
+.events li{display:contents}
+.events time{color:#495057;font-variant-numeric:tabular-nums}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;color:#495057}
+.keys span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.keys i{width:12px;height:12px;border-radius:4px}
+.legend{list-style:none;margin:12px 0 0;padding:12px 0 0;border-top:1px solid #f1f3f5;display:grid;gap:6px 24px}
+.legend li{display:flex;gap:8px;align-items:center}
+.legend b{display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;border-radius:6px;background:#81c995;color:#0b3d1b;font-size:.85em}
+.page .legend,.page .events{border-top-color:#e3e3e3}.page .legend b{border-radius:4px}.page .keys{color:#444746}.page .events time{color:#444746}.page .keys i{border-radius:3px}
+code{font:13px 'JetBrains Mono',monospace;background:#f1f3f5;padding:1px 5px;border-radius:5px}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 1337px; overflow: hidden; background: #f8f9fa">
+<div style="padding: 48px; display: flex; flex-direction: column; gap: 32px">
+  <div>
+    <h1 style="margin-bottom: 6px">Attempt timeline – green and red, sections by letter</h1>
+    <p class="dim">Built, on the evaluation page and in the PDF. Sample data: an 8-section, 15:48 attempt with 3 periods away, 1 page close and a screen capture key.</p>
+  </div>
+  <div style="display: grid; grid-template-columns: 1fr 760px; gap: 40px; align-items: start">
+    <section>
+      <h3 class="tag">On the evaluation page</h3>
+      <div class="paper" style="padding: 24px">
+        <h2 style="margin-bottom: 10px">Activity during the assessment</h2>
+        <p style="display: flex; gap: 8px; line-height: 1.5"><svg class="ic" style="width: 18px; height: 18px; color: #495057; margin-top: 2px" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.7 5.1A10 10 0 0 1 22 12a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3 7 10 7a9.7 9.7 0 0 0 5.4-1.6M2 2l20 20M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg><span>The candidate left the page 3 times (0:20 away), closed the page 1 time (3:10 until it was opened again), copied 1 time, pasted 1 time, pressed a screen capture key 1 time.</span></p>
+        <figure style="margin: 0" aria-label="Timeline of the 15:48 attempt, sections A to H end to end, with four periods away from the page; copied text at 1:34, pasted text at 9:12, screen capture key at 12:40"><div style="position: relative; height: 32px; margin-top: 56px"><span class="seg" style="left: 0.00%; width: calc(12.97% - 2px); border-radius: 4px 0 0 4px; font-size: 12px" title="Section A · Logical and analytical reasoning · 0:00–2:03">A</span><span class="seg" style="left: 12.97%; width: calc(31.65% - 2px); border-radius: 0; font-size: 12px" title="Section B · Attention to detail and accuracy · 2:03–7:03">B</span><span class="seg" style="left: 44.62%; width: calc(22.89% - 2px); border-radius: 0; font-size: 12px" title="Section C · Decision-making and problem-solving · 7:03–10:40">C</span><span class="seg" style="left: 67.51%; width: calc(10.02% - 2px); border-radius: 0; font-size: 12px" title="Section D · Multitasking and prioritisation · 10:40–12:15">D</span><span class="seg" style="left: 77.53%; width: calc(8.97% - 2px); border-radius: 0; font-size: 12px" title="Section E · Information handling · 12:15–13:40">E</span><span class="seg" style="left: 86.50%; width: calc(2.74% - 2px); border-radius: 0; font-size: 12px" title="Section F · Following procedures · 13:40–14:06">F</span><span class="seg" style="left: 89.24%; width: calc(6.22% - 2px); border-radius: 0; font-size: 12px" title="Section G · Written English · 14:06–15:05">G</span><span class="seg" style="left: 95.46%; width: calc(4.54% - 0px); border-radius: 0 4px 4px 0; font-size: 12px" title="Section H · Situational judgement · 15:05–15:48">H</span><span class="away" style="left: 10.13%; width: 1.27%; box-shadow: 0 0 0 2px #fff" title="Away 1:36–1:48 (0:12)"></span><span class="awaylbl" style="left: 10.76%; top: -24px; font-size: 12px">away 0:12</span><span class="away" style="left: 31.33%; width: 0.53%; box-shadow: 0 0 0 2px #fff" title="Away 4:57–5:02 (0:05)"></span><span class="awaylbl" style="left: 31.59%; top: -24px; font-size: 12px">away 0:05</span><span class="away closed" style="left: 33.54%; width: 20.04%; box-shadow: 0 0 0 2px #fff" title="Page closed 5:18–8:28 (3:10)"></span><span class="awaylbl" style="left: 43.57%; top: -42px; font-size: 12px">closed 3:10</span><span class="away" style="left: 89.77%; width: 0.32%; box-shadow: 0 0 0 2px #fff" title="Away 14:11–14:14 (0:03)"></span><span class="awaylbl" style="left: 89.93%; top: -24px; font-size: 12px">away 0:03</span><span class="clip" style="left: 9.92%; top: -3px; bottom: -18px" title="Copied text at 1:34"></span><span class="cliplbl" style="left: 9.92%; top: calc(100% + 10px); font-size: 11px">copy</span><span class="clip" style="left: 58.23%; top: -3px; bottom: -18px" title="Pasted text at 9:12"></span><span class="cliplbl" style="left: 58.23%; top: calc(100% + 10px); font-size: 11px">paste</span><span class="clip" style="left: 80.17%; top: -3px; bottom: -18px" title="Screen capture key at 12:40"></span><span class="cliplbl" style="left: 80.17%; top: calc(100% + 10px); font-size: 11px">capture</span></div><div class="axis" style="font-size: 12px; margin-top: 34px"><span>0:00</span><span>5:00</span><span>10:00</span><span>15:00</span></div><div class="keys" style="font-size: 13px"><span><i style="background: #81c995"></i>Section in progress</span><span><i style="background: #c5221f"></i>Away from the page</span><span><i class="closed" style="background-color: #c5221f"></i>Page closed</span><span><i style="background: #212529; width: 3px"></i>Copy, paste or screen capture</span></div><ul class="legend" style="font-size: 14px; grid-template-columns: repeat(2, minmax(0, 1fr))"><li><b>A</b><span>Logical and analytical reasoning</span></li><li><b>B</b><span>Attention to detail and accuracy</span></li><li><b>C</b><span>Decision-making and problem-solving</span></li><li><b>D</b><span>Multitasking and prioritisation</span></li><li><b>E</b><span>Information handling</span></li><li><b>F</b><span>Following procedures</span></li><li><b>G</b><span>Written English</span></li><li><b>H</b><span>Situational judgement</span></li></ul></figure>
+        <ul class="events" style="font-size: 14px"><li><time>1:34</time><span>Copied text · section A</span></li><li><time>1:36</time><span>Left the page · section A</span></li><li><time>1:48</time><span>Came back after 0:12 · section A</span></li><li><time>4:57</time><span>Left the page · section B</span></li><li><time>5:02</time><span>Came back after 0:05 · section B</span></li><li><time>5:18</time><span><b class="inc">Closed or reloaded the page</b> · section B</span></li><li><time>8:28</time><span><b class="inc">Opened the test again</b> after 3:10 · section C</span></li><li><time>9:12</time><span>Pasted text · section C</span></li><li><time>12:40</time><span>Screen capture key · section E</span></li><li><time>14:11</time><span>Left the page · section G</span></li><li><time>14:14</time><span>Came back after 0:03 · section G</span></li></ul>
+      </div>
+    </section>
+    <section>
+      <h3 class="tag">In the PDF (A4, same colours whatever the organization's brand)</h3>
+      <div class="page">
+        <b style="display: block; font-size: 14px; margin-bottom: 4px; padding-bottom: 4px; border-bottom: 1px solid #c4c7c5">Activity during the assessment</b>
+        <span style="display: block; font-size: 10px">The candidate left the page 3 times (0:20 away), closed the page 1 time (3:10 until it was opened again), copied 1 time, pasted 1 time, pressed a screen capture key 1 time.</span>
+        <div style="position: relative; height: 22px; margin-top: 48px"><span class="seg" style="left: 0.00%; width: calc(12.97% - 2px); border-radius: 4px 0 0 4px; font-size: 9px" title="Section A · Logical and analytical reasoning · 0:00–2:03">A</span><span class="seg" style="left: 12.97%; width: calc(31.65% - 2px); border-radius: 0; font-size: 9px" title="Section B · Attention to detail and accuracy · 2:03–7:03">B</span><span class="seg" style="left: 44.62%; width: calc(22.89% - 2px); border-radius: 0; font-size: 9px" title="Section C · Decision-making and problem-solving · 7:03–10:40">C</span><span class="seg" style="left: 67.51%; width: calc(10.02% - 2px); border-radius: 0; font-size: 9px" title="Section D · Multitasking and prioritisation · 10:40–12:15">D</span><span class="seg" style="left: 77.53%; width: calc(8.97% - 2px); border-radius: 0; font-size: 9px" title="Section E · Information handling · 12:15–13:40">E</span><span class="seg" style="left: 86.50%; width: calc(2.74% - 2px); border-radius: 0; font-size: 9px" title="Section F · Following procedures · 13:40–14:06">F</span><span class="seg" style="left: 89.24%; width: calc(6.22% - 2px); border-radius: 0; font-size: 9px" title="Section G · Written English · 14:06–15:05">G</span><span class="seg" style="left: 95.46%; width: calc(4.54% - 0px); border-radius: 0 4px 4px 0; font-size: 9px" title="Section H · Situational judgement · 15:05–15:48">H</span><span class="away" style="left: 10.13%; width: 1.27%; box-shadow: 0 0 0 1.5px #fff" title="Away 1:36–1:48 (0:12)"></span><span class="awaylbl" style="left: 10.76%; top: -21px; font-size: 9px">away 0:12</span><span class="away" style="left: 31.33%; width: 0.53%; box-shadow: 0 0 0 1.5px #fff" title="Away 4:57–5:02 (0:05)"></span><span class="awaylbl" style="left: 31.59%; top: -21px; font-size: 9px">away 0:05</span><span class="away closed" style="left: 33.54%; width: 20.04%; box-shadow: 0 0 0 1.5px #fff" title="Page closed 5:18–8:28 (3:10)"></span><span class="awaylbl" style="left: 43.57%; top: -21px; font-size: 9px">closed 3:10</span><span class="away" style="left: 89.77%; width: 0.32%; box-shadow: 0 0 0 1.5px #fff" title="Away 14:11–14:14 (0:03)"></span><span class="awaylbl" style="left: 89.93%; top: -21px; font-size: 9px">away 0:03</span><span class="clip" style="left: 9.92%; top: -3px; bottom: -15px" title="Copied text at 1:34"></span><span class="cliplbl" style="left: 9.92%; top: calc(100% + 8px); font-size: 8px">copy</span><span class="clip" style="left: 58.23%; top: -3px; bottom: -15px" title="Pasted text at 9:12"></span><span class="cliplbl" style="left: 58.23%; top: calc(100% + 8px); font-size: 8px">paste</span><span class="clip" style="left: 80.17%; top: -3px; bottom: -15px" title="Screen capture key at 12:40"></span><span class="cliplbl" style="left: 80.17%; top: calc(100% + 8px); font-size: 8px">capture</span></div><div class="axis" style="font-size: 8px; margin-top: 26px"><span>0:00</span><span>5:00</span><span>10:00</span><span>15:00</span></div><div class="keys" style="font-size: 9px"><span><i style="background: #81c995"></i>Section in progress</span><span><i style="background: #c5221f"></i>Away from the page</span><span><i class="closed" style="background-color: #c5221f"></i>Page closed</span><span><i style="background: #3c4043; width: 3px"></i>Copy, paste or screen capture</span></div><ul class="legend" style="font-size: 9.5px; grid-template-columns: repeat(2, minmax(0, 1fr))"><li><b>A</b><span>Logical and analytical reasoning</span></li><li><b>B</b><span>Attention to detail and accuracy</span></li><li><b>C</b><span>Decision-making and problem-solving</span></li><li><b>D</b><span>Multitasking and prioritisation</span></li><li><b>E</b><span>Information handling</span></li><li><b>F</b><span>Following procedures</span></li><li><b>G</b><span>Written English</span></li><li><b>H</b><span>Situational judgement</span></li></ul>
+        <ul class="events" style="font-size: 9.5px"><li><time>1:34</time><span>Copied text · section A</span></li><li><time>1:36</time><span>Left the page · section A</span></li><li><time>1:48</time><span>Came back after 0:12 · section A</span></li><li><time>4:57</time><span>Left the page · section B</span></li><li><time>5:02</time><span>Came back after 0:05 · section B</span></li><li><time>5:18</time><span><b class="inc">Closed or reloaded the page</b> · section B</span></li><li><time>8:28</time><span><b class="inc">Opened the test again</b> after 3:10 · section C</span></li><li><time>9:12</time><span>Pasted text · section C</span></li><li><time>12:40</time><span>Screen capture key · section E</span></li><li><time>14:11</time><span>Left the page · section G</span></li><li><time>14:14</time><span>Came back after 0:03 · section G</span></li></ul>
+        <b style="display: block; font-size: 14px; margin-top: 22px">Sections</b>
+        <span style="display: block; font-size: 9px; color: #444746">(the rest of the report is unchanged)</span>
+      </div>
+    </section>
+  </div>
+  <div class="note">
+    <h3>What changes</h3>
+    <ul>
+      <li>The timeline uses fixed colours instead of the organization's: sections green <code>#81c995</code> with dark green letters, time away red <code>#c5221f</code>. The page and the PDF look the same.</li>
+      <li>Away marks stand taller than the bar, with a white edge and a red "away m:ss" label, so they read without colour too (print, colour-blind readers).</li>
+      <li>Copy, paste and screen capture key moments are marked with a dark line through the bar and a "copy", "paste" or "capture" tag under it, in the page and the PDF. The key reads "Copy, paste or screen capture" when there is a capture, otherwise "Copied or pasted text".</li>
+      <li>The PDF's activity part matches the page: the same summary line, timeline, keys, section names and the list of events with their times.</li>
+      <li>Each section shows only its letter; the names are listed under the timeline, in two columns. Hovering a section on the page still shows its name and times.</li>
+      <li>Closing the page is its own incident: a striped red period labelled "closed m:ss", from the moment the page was closed or reloaded until the candidate opened the test again, and two red lines in the event list.</li>
+      <li>What can be detected: the browser reports when the page is closed, reloaded or the browser quits, and the server sees when the test is opened again. It can't tell a close on purpose from an accident, or a close from a reload. If the browser crashes or the battery dies, nothing is sent at that moment: the reopen still shows, and the time before it is counted from the last event received.</li>
+      <li>Unchanged: the "Points by section" and "Time used of the limit" bars keep the organization's colour.</li>
+    </ul>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1337}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

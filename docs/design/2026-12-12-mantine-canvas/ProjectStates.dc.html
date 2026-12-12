@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Vettora – Project states</title><script src="./support.js"></script></head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#f8f9fa;font-family:Inter,system-ui,sans-serif;color:#212529}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.dm{color:#495057}
+.paper{background:#fff;border:1px solid #dee2e6;border-radius:16px;box-shadow:0 1px 3px rgb(0 0 0/.05),0 1px 2px rgb(0 0 0/.04)}
+.bdg{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 10px;border-radius:11px;font:600 12px Inter,sans-serif;white-space:nowrap;box-sizing:border-box}
+.bdg .ic{width:12px;height:12px;stroke-width:2.2}
+.s-draft{background:#f1f3f5;color:#495057}.s-ready{background:#e7f5ff;color:#1864ab}.s-active{background:#ebfbee;color:#2b8a3e}.s-susp{background:#fff9db;color:#8a5a00}.s-arch{background:#fff;color:#495057;border:1px solid #ced4da}.s-del{background:#fff5f5;color:#c92a2a}
+.nd{position:absolute;width:170px;height:56px;box-sizing:border-box;border-radius:16px;background:#fff;border:1px solid #dee2e6;box-shadow:0 1px 3px rgb(0 0 0/.06),0 4px 12px rgb(0 0 0/.04);display:flex;align-items:center;justify-content:center}
+.nd .bdg{height:28px;padding:0 14px;border-radius:14px;font-size:14px}
+.nd .bdg .ic{width:14px;height:14px}
+.nd.on{border:2px solid #2f9e44;box-shadow:0 6px 18px rgb(47 158 68/.18)}
+.tb{width:100%;border-collapse:separate;border-spacing:0}
+.tb th[scope=col]{font:600 13px Inter,sans-serif;color:#495057;padding:10px 16px;text-align:left;background:#f1f3f5}
+.tb th[scope=col]:first-child{border-radius:10px 0 0 10px}.tb th[scope=col]:last-child{border-radius:0 10px 10px 0}
+.tb td,.tb th[scope=row]{padding:12px 16px;font-size:14px;border-bottom:1px solid #f1f3f5;text-align:left;font-weight:400}
+.tb tr:last-child td,.tb tr:last-child th{border-bottom:0}
+.nt{margin:0;font-size:14px;line-height:1.6}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1070px; box-sizing: border-box; padding: 48px 64px">
+  <h1 style="margin: 0 0 8px; font: 700 32px/1.2 Inter, sans-serif">Project states</h1>
+  <p class="dm" style="margin: 0 0 24px; font-size: 15px">How a project moves from set-up to finished, and what each state allows.</p>
+
+  <div class="paper" style="padding: 24px 24px 20px">
+    <div style="position: relative; width: 1264px; height: 370px" role="img" aria-label="Diagram: Draft becomes Ready when an assessment is uploaded; Ready is activated to Active; Active can be suspended and resumed; Active or Suspended can be archived; Archived can be reactivated to Active; Draft, Ready, Suspended and Archived can be deleted; a Deleted project can be restored within 30 days to the state it had before.">
+      <svg viewBox="0 0 1264 370" width="1264" height="370" style="position: absolute; inset: 0; overflow: visible" aria-hidden="true">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#868e96"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#e03131"/></marker></defs>
+        <g fill="none" stroke="#adb5bd" stroke-width="1.75">
+          <path d="M172 108H302" marker-end="url(#ah)"/>
+          <path d="M478 108H608" marker-end="url(#ah)"/>
+          <path d="M784 108H914" marker-end="url(#ah)"/>
+          <path d="M1005 78C1005 22 699 22 699 74" marker-end="url(#ah)"/>
+          <path d="M675 138V244" marker-end="url(#ah)"/>
+          <path d="M723 248V142" marker-end="url(#ah)"/>
+          <path d="M786 272L962 142" marker-end="url(#ah)"/>
+          <path d="M1050 138L1128 246" stroke="#e03131" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+        </g>
+        <g font-family="Inter, sans-serif" font-size="13" font-weight="500" fill="#495057">
+          <text x="239" y="96" text-anchor="middle" font-size="12">Assessment uploaded</text>
+          <text x="238" y="128" text-anchor="middle" font-size="12" font-style="italic" font-weight="400">automatic</text>
+          <text x="544" y="96" text-anchor="middle">Activate</text>
+          <text x="850" y="96" text-anchor="middle">Archive</text>
+          <text x="852" y="22" text-anchor="middle">Reactivate</text>
+          <text x="665" y="196" text-anchor="end">Suspend</text>
+          <text x="733" y="196">Resume</text>
+          <text x="886" y="228">Archive</text>
+          <text x="1100" y="186" fill="#c92a2a">Delete</text>
+          <text x="1152" y="334" text-anchor="middle" font-size="12" font-style="italic" font-weight="400">Restore within 30 days: back to the</text>
+          <text x="1152" y="350" text-anchor="middle" font-size="12" font-style="italic" font-weight="400">state it had before</text>
+        </g>
+      </svg>
+      <div class="nd" style="left: 0; top: 80px"><span class="bdg s-draft"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8l-1.3 4.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5Z"/></svg>Draft</span></div>
+      <div class="nd" style="left: 306px; top: 80px"><span class="bdg s-ready"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Ready</span></div>
+      <div class="nd on" style="left: 612px; top: 80px"><span class="bdg s-active"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 20 12 6 21Z"/></svg>Active</span></div>
+      <div class="nd" style="left: 918px; top: 80px"><span class="bdg s-arch"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></svg>Archived</span></div>
+      <div class="nd" style="left: 612px; top: 250px"><span class="bdg s-susp"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 15V9M14 15V9"/></svg>Suspended</span></div>
+      <div class="nd" style="left: 1084px; top: 250px; border-style: dashed; border-color: #ffc9c9"><span class="bdg s-del"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Deleted</span></div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0">
+    <p class="nt"><b>Delete</b> works from Draft, Ready, Suspended and Archived. An Active project is suspended or archived first.</p>
+    <p class="nt"><b>Deleted</b> projects can be restored for 30 days, back to the state they had before. Then the project and its candidates' results are erased.</p>
+    <p class="nt"><b>Ready</b> follows from the assessment: uploading one makes a Draft Ready, and a Draft that already has an assessment can be activated like a Ready one. <b>Who:</b> Owner and Admins change a project's state; Members see it.</p>
+  </div>
+
+  <div class="paper" style="padding: 8px 12px">
+    <table class="tb">
+      <thead><tr><th scope="col" style="width: 12%">State</th><th scope="col" style="width: 32%">What it means</th><th scope="col">Shown as card</th><th scope="col">New invitations</th><th scope="col">Candidate links</th><th scope="col">Next</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span class="bdg s-draft">Draft</span></th><td>Being set up; no assessment uploaded yet.</td><td class="dm">No</td><td class="dm">No</td><td class="dm">None sent yet</td><td class="dm">Upload · Delete</td></tr>
+        <tr><th scope="row"><span class="bdg s-ready">Ready</span></th><td>Assessment checked; preview it before opening.</td><td class="dm">No</td><td class="dm">No</td><td class="dm">None sent yet</td><td class="dm">Activate · Delete</td></tr>
+        <tr style="background: #f8fff9"><th scope="row"><span class="bdg s-active">Active</span></th><td>Open: invite candidates, they take the test.</td><td><b>Yes</b></td><td><b>Yes</b></td><td>Open the test</td><td class="dm">Suspend · Archive</td></tr>
+        <tr><th scope="row"><span class="bdg s-susp">Suspended</span></th><td>Paused; link expiry pauses too. Anyone mid-test can finish.</td><td class="dm">No</td><td class="dm">No</td><td class="dm">“Paused” page</td><td class="dm">Resume · Archive · Delete</td></tr>
+        <tr><th scope="row"><span class="bdg s-arch">Archived</span></th><td>Hiring round done; read-only, results kept.</td><td class="dm">No</td><td class="dm">No</td><td class="dm">“Closed” page</td><td class="dm">Reactivate · Delete</td></tr>
+        <tr><th scope="row"><span class="bdg s-del">Deleted</span></th><td>Removed; restorable for 30 days, then erased.</td><td class="dm">No</td><td class="dm">No</td><td class="dm">“Closed” page</td><td class="dm">Restore (30 days)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1070}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body></html>
