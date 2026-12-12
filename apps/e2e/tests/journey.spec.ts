@@ -23,7 +23,7 @@ async function mailTo(request: APIRequestContext, to: string, subject: RegExp): 
 const linkIn = (text: string) => /https?:\/\/\S+/.exec(text)![0];
 
 /** The status pill in a candidate's row on the Candidates page. */
-const statusOf = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name }).locator(".st");
+const statusOf = (page: Page, name: string) => page.getByRole("row").filter({ hasText: name }).getByTestId("status");
 
 test("a company signs up, invites a candidate who takes the test, and decides", async ({ page, browser, request }) => {
   test.setTimeout(60_000);

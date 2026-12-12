@@ -357,7 +357,7 @@ export function CandidatesPage() {
                       </div>
                     </td>
                     <td>
-                      <span className={`st ${PILL[st.status]}`} title={st.title}>{st.label}</span>
+                      <span data-testid="status" className={`st ${PILL[st.status]}`} title={st.title}>{st.label}</span>
                     </td>
                     <td>
                       {c.invitations.length ? (

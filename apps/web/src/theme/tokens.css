@@ -186,8 +186,7 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .tl-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;color:var(--ink2)}.tl-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tl-sw{width:12px;height:12px;border-radius:3px;background-color:var(--tl-sec)}.tl-sw.tl-sw-away{background-color:var(--tl-away)}.tl-sw.tl-sw-clip{width:3px;border-radius:1px;background-color:var(--tl-clip)}
 .tl-names{list-style:none;margin:12px 0 0;padding:10px 0 0;border-top:1px solid var(--olv);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 24px;font-size:13px}.tl-names li{display:flex;gap:8px;align-items:baseline}.tl-names b{display:inline-grid;place-items:center;flex:none;min-width:1.6em;height:1.6em;border-radius:4px;font-size:12px;color:var(--tl-onsec);background:var(--tl-sec)}
 @media (max-width:600px){.tl-names{grid-template-columns:1fr}}
-/* Project page, Candidates tab */
-.pc-h{margin-top:8px}.pc-h h2{margin:0}
+/* Invite dialog: the candidate picker */
 .pick{max-height:240px;overflow:auto;display:grid;gap:6px;margin-top:8px}
 /* Platform: the sections below the charts open and close (closed at first) */
 .cs{background:var(--sf);border:1px solid var(--olv);border-radius:16px;margin:0 0 12px}
@@ -284,14 +283,11 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .dd{list-style:none;margin:0;padding:0;display:grid;gap:14px;font-size:14px;line-height:1.45}.dd li{display:flex;gap:12px}.dd b{font-weight:500}.dd small{display:block}
 @media(max-width:720px){.dh{grid-template-columns:1fr;padding:28px 24px}.dh-ring{justify-self:start}.rf{padding:28px 22px}.rf-steps{grid-template-columns:1fr}.rf-mail{flex-wrap:wrap}}
 
-/* Start later: the green Start buttons, the amber "not open yet" pill and the start options. */
-.btn.go,.btn.filled.go{background:#146c2e;color:#fff}.btn.go.s{height:32px;width:112px;padding:0 12px;font-size:13px}
+/* Start later: the amber "not open yet" pill. */
 .s-wait{background:var(--wnc);color:var(--onwnc)}.st .ic{width:14px;height:14px}
-.so .so-opt{align-items:flex-start;gap:10px;padding:6px 0}.so .so-opt>span{display:flex;flex-direction:column;gap:2px}
-.so-when{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 4px 28px}.so-when .hint{grid-column:1/-1;margin:0}
 /* Collapsible settings cards: chevron on the left, icon on the right. */
 .fold>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}.fold>summary::-webkit-details-marker{display:none}
 .fold .fold-t{flex:1;display:flex;flex-direction:column;gap:2px}.fold .fold-t h2{margin:0}.fold .fold-chev{transform:rotate(-90deg);transition:transform .15s;color:var(--ink2)}.fold[open] .fold-chev{transform:none}
 .fold .fold-ic{color:var(--ink2)}.fold .fold-ic.danger{color:var(--err)}.fold[open]>summary{margin-bottom:12px}.danger-zone.fold{border-color:#f2b8b5}.danger-zone h3{margin:0 0 8px}
-.tf>.hint{margin:0}.so .so-opt{font:400 14px "Inter Variable",sans-serif;color:var(--ink)}.so .so-opt b{font-weight:500}.so .so-opt .muted{font-size:13px}
+.tf>.hint{margin:0}
 .tf>span.hint{font:400 13px "Inter Variable",sans-serif}

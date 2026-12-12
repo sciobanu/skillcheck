@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { CandidateView, InvitationView, ProjectDetail } from "../src/api";
+import { inviteOptionsOf, initialStart, startChoiceOf } from "../src/pages/candidates/StartOptions";
 import { projectCandidatesCsv, projectStatus } from "../src/pages/projects/ProjectCandidates";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -330,5 +331,119 @@ it("waiting and scheduled rows show their status and a green Start that opens th
     expect(await screen.findByText("Started. Ben can begin now.")).toBeVisible();
   } finally {
     CANDIDATES.splice(-2);
+  }
+});
+
+it("shows each status as a badge carrying its status key", async () => {
+  setup();
+  const t = await table();
+  expect(within(rowOf(t, "Maya Lind")).getByTestId("status")).toHaveAttribute("data-status", "not_started");
+  expect(within(rowOf(t, "Daniel Okoro")).getByTestId("status")).toHaveAttribute("data-status", "submitted");
+  expect(within(rowOf(t, "Ines Costa")).getByTestId("status")).toHaveAttribute("data-status", "in_progress");
+  expect(within(rowOf(t, "Tom Weber")).getByTestId("status")).toHaveAttribute("data-status", "expired");
+});
+
+it("the start options offer Anytime, a set time and a manual start (the default)", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  const group = within(dialog).getByRole("radiogroup", { name: "When can they start?" });
+  expect(within(group).getAllByRole("radio").map((r) => r.textContent)).toEqual([
+    "AnytimeThey can begin as soon as they open the link.",
+    "At a set timeIt opens by itself at the date and time you pick.",
+    "Manual startDefaultIt stays closed until someone on the team presses Start in the candidate list.",
+  ]);
+  expect(within(dialog).getByRole("radio", { name: /^Anytime/ })).toBeInTheDocument();
+  expect(within(dialog).queryByRole("radio", { name: /^Now/ })).toBeNull();
+  expect(within(dialog).getByText("They can begin as soon as they open the link.")).toBeVisible();
+  expect(within(dialog).getByRole("radio", { name: /^Manual start/ })).toBeChecked();
+});
+
+it("Anytime is sent as the start mode now", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), { "POST /api/candidates/c5/invitations": () => json(inv({ id: "i6" })) });
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  await user.click(within(dialog).getByRole("checkbox", { name: /Lea Brandt/ }));
+  await user.click(within(dialog).getByRole("radio", { name: /^Anytime/ }));
+  expect(within(dialog).getByRole("radio", { name: /^Anytime/ })).toBeChecked();
+  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toEqual([
+    { method: "POST", url: "/api/candidates/c5/invitations", body: { projectId: "p1", start: { mode: "now" }, coordinatorId: "u1" } },
+  ]));
+});
+
+it("a set time is one date-and-time field, tomorrow 09:00 at first, and the zone is named", async () => {
+  const user = userEvent.setup();
+  const calls = setup(project(), { "POST /api/candidates/c5/invitations": () => json(inv({ id: "i6" })) });
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  expect(within(dialog).queryByLabelText("Date and time")).toBeNull();
+  await user.click(within(dialog).getByRole("radio", { name: /^At a set time/ }));
+  expect(await within(dialog).findByLabelText("Date and time")).toBeVisible();
+  expect(within(dialog).queryByLabelText("Date")).toBeNull();
+  expect(within(dialog).queryByLabelText("Time")).toBeNull();
+  expect(within(dialog).getByText(/^Your time \(.+\)\. Candidates see it in their own time\.$/)).toBeVisible();
+  await user.click(within(dialog).getByRole("checkbox", { name: /Lea Brandt/ }));
+  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toHaveLength(1));
+  const start = (calls.find((c) => c.method === "POST")!.body as { start: { mode: string; at: number } }).start;
+  const when = new Date(start.at);
+  expect([start.mode, when.getHours(), when.getMinutes()]).toEqual(["at", 9, 0]);
+  expect(start.at).toBeGreaterThan(Date.now());
+});
+
+it("the coordinator is one searchable field that finds people by name or email, with no separate find box", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  const field = within(dialog).getByRole("combobox", { name: "Coordinator" });
+  expect(field).toHaveValue("Ada Owner (you) · Owner");
+  expect(within(dialog).queryByLabelText("Find a coordinator")).toBeNull();
+  await user.clear(field);
+  await user.type(field, "ada@ex");
+  expect(await screen.findByRole("option", { name: /Ada Owner/ })).toBeVisible();
+  await user.clear(field);
+  await user.type(field, "zzz");
+  expect(await screen.findByText("No one found")).toBeVisible();
+});
+
+it("changing the start of a scheduled candidate opens the same options", async () => {
+  const user = userEvent.setup();
+  CANDIDATES.push(cand("c8", "Ada Vance", [inv({ id: "i8", state: "scheduled", opensAt: Date.now() + 3 * 24 * 3600 * 1000 })]));
+  try {
+    setup();
+    const t = await table();
+    await user.click(within(rowOf(t, "Ada Vance")).getByRole("button", { name: "Actions for Ada Vance" }));
+    await user.click(screen.getByRole("menuitem", { name: "Change when they can start" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change when they can start" });
+    expect(within(dialog).getByRole("radio", { name: /^At a set time/ })).toBeChecked();
+    expect(within(dialog).getByLabelText("Date and time")).toBeVisible();
+    expect(within(dialog).getByRole("radio", { name: /^Anytime/ })).toBeInTheDocument();
+  } finally {
+    CANDIDATES.splice(-1);
+  }
+});
+
+// The night before a daylight-saving change in Europe: the clock is 23:58, the start is 4 or 6 minutes ahead.
+it("a set start must be 5 minutes ahead, also across midnight, and the link can't expire before it", () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date(2026, 9, 24, 23, 58));
+    expect(startChoiceOf({ mode: "at", date: "2026-10-25", time: "00:02" })).toBe("Pick a start time at least 5 minutes from now.");
+    expect(startChoiceOf({ mode: "at", date: "2026-10-25", time: "00:04" })).toEqual({ mode: "at", at: new Date(2026, 9, 25, 0, 4).getTime() });
+    expect(startChoiceOf({ mode: "at", date: "", time: "" })).toBe("Pick the date and time it opens.");
+    expect(startChoiceOf({ mode: "now", date: "", time: "" })).toEqual({ mode: "now" });
+    expect(inviteOptionsOf({ ...initialStart("u1"), mode: "at", date: "2026-10-26", time: "09:00", expiry: "2026-10-25", expiryTouched: true })).toBe(
+      "The link can't expire before the assessment opens.",
+    );
+  } finally {
+    vi.useRealTimers();
   }
 });

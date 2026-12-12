@@ -1,3 +1,4 @@
+import { Button, Group, Text } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { changeInvitationStart, type InvitationView, type StartChoice } from "../../api";
@@ -47,12 +48,12 @@ export function ChangeStartDialog({
     <Dialog open title="Change when they can start" onClose={onClose}>
       <form onSubmit={submit} noValidate>
         <StartChoiceFields form={form} onChange={(p) => setForm((f) => ({ ...f, ...p }))} />
-        <p className="hint">No email goes out. Use Resend invitation to send one with the new start.</p>
+        <Text size="sm" c="dimmed" mb="md">No email goes out. Use Resend invitation to send one with the new start.</Text>
         <FormError message={error} />
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled" type="submit" disabled={save.isPending}>Save</button>
-        </div>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={onClose}>Cancel</Button>
+          <Button type="submit" loading={save.isPending}>Save</Button>
+        </Group>
       </form>
     </Dialog>
   );
