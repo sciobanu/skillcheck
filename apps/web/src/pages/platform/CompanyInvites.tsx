@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ActionIcon, Badge, Button, Group, ScrollArea, Table, Text, TextInput, Tooltip } from "@mantine/core";
 import { useState, type FormEvent } from "react";
 import {
   cancelCompanyInvitation,
@@ -13,12 +14,12 @@ import { Icon } from "../../ui/Icon";
 import { FormError } from "../AuthCard";
 import { Section } from "./Section";
 
-const STATUS: Record<CompanyInvitation["status"], [label: string, pill: string]> = {
-  pending: ["Invited", "s-inv"],
-  not_sent: ["Not sent", "s-exp"],
-  expired: ["Expired", "s-not"],
-  joined: ["Joined", "s-adv"],
-  cancelled: ["Cancelled", "s-not"],
+const STATUS: Record<CompanyInvitation["status"], [label: string, color: string]> = {
+  pending: ["Invited", "blue"],
+  not_sent: ["Not sent", "yellow"],
+  expired: ["Expired", "gray"],
+  joined: ["Joined", "green"],
+  cancelled: ["Cancelled", "gray"],
 };
 const day = (t: number) => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 const open = (i: CompanyInvitation) => i.status === "pending" || i.status === "not_sent" || i.status === "expired";
@@ -64,58 +65,62 @@ export function CompanyInvites({ onMessage, onError }: { onMessage: (text: strin
 
   return (
     <Section title="Company invitations" summary={summary}>
-      <div className="cs-intro">
-        <p className="muted">Invite a company to create its own organization. The link fills in their email and company name.</p>
-        <button className="btn filled" type="button" onClick={() => setInviting(true)}>
-          <Icon name="send" />Invite a company
-        </button>
-      </div>
-      {list.isError && <p className="alert" role="alert">{list.error.message}</p>}
+      <Group justify="space-between" gap="sm" mb="md">
+        <Text c="dimmed">Invite a company to create its own organization. The link fills in their email and company name.</Text>
+        <Button leftSection={<Icon name="send" size={18} />} onClick={() => setInviting(true)}>
+          Invite a company
+        </Button>
+      </Group>
+      <FormError message={list.error?.message} />
       {rows.length > 0 && (
-        <div className="ctable">
-          <table aria-label="Company invitations">
-            <thead>
-              <tr>
-                <th>Company</th>
-                <th>Contact</th>
-                <th>Status</th>
-                <th>Sent</th>
-                <th className="ra-h">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+        <ScrollArea type="auto">
+          <Table aria-label="Company invitations" miw={760}>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th scope="col">Company</Table.Th>
+                <Table.Th scope="col">Contact</Table.Th>
+                <Table.Th scope="col">Status</Table.Th>
+                <Table.Th scope="col">Sent</Table.Th>
+                <Table.Th scope="col" ta="right">Actions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
               {rows.map((i) => (
-                <tr key={i.id}>
-                  <td><b>{i.companyName}</b></td>
-                  <td>
+                <Table.Tr key={i.id}>
+                  <Table.Td fw={600}>{i.companyName}</Table.Td>
+                  <Table.Td style={{ overflowWrap: "anywhere" }}>
                     {i.contactName && <>{i.contactName} · </>}
-                    <span className="muted">{i.email}</span>
-                  </td>
-                  <td>
-                    <span className={`st ${STATUS[i.status][1]}`}>{STATUS[i.status][0]}</span>
-                    {i.status === "pending" && <span className="muted small"> until {day(i.expiresAt)}</span>}
-                    {i.status === "joined" && i.acceptedAt && <span className="muted small"> {day(i.acceptedAt)}</span>}
-                  </td>
-                  <td>{i.sentAt ? day(i.sentAt) : <span className="muted">—</span>}</td>
-                  <td>
+                    <Text span c="dimmed">{i.email}</Text>
+                  </Table.Td>
+                  <Table.Td>
+                    <Badge color={STATUS[i.status][1]}>{STATUS[i.status][0]}</Badge>
+                    {i.status === "pending" && <Text span size="sm" c="dimmed"> until {day(i.expiresAt)}</Text>}
+                    {i.status === "joined" && i.acceptedAt && <Text span size="sm" c="dimmed"> {day(i.acceptedAt)}</Text>}
+                  </Table.Td>
+                  <Table.Td style={{ whiteSpace: "nowrap" }}>{i.sentAt ? day(i.sentAt) : <Text span c="dimmed">—</Text>}</Table.Td>
+                  <Table.Td>
                     {open(i) && (
-                      <div className="ra">
-                        <button type="button" className="icon-btn" aria-label={`Resend the invitation to ${i.companyName}`} title="Resend" disabled={busy} onClick={() => resend.mutate(i)}>
-                          <Icon name="mail" />
-                        </button>
-                        <button type="button" className="icon-btn" aria-label={`Cancel the invitation to ${i.companyName}`} title="Cancel" disabled={busy} onClick={() => setCancelling(i)}>
-                          <Icon name="cancel" />
-                        </button>
-                      </div>
+                      <Group gap={2} justify="flex-end" wrap="nowrap">
+                        <Tooltip label="Resend">
+                          <ActionIcon variant="subtle" size="lg" radius="xl" aria-label={`Resend the invitation to ${i.companyName}`} disabled={busy} onClick={() => resend.mutate(i)}>
+                            <Icon name="mail" size={18} />
+                          </ActionIcon>
+                        </Tooltip>
+                        <Tooltip label="Cancel">
+                          <ActionIcon variant="subtle" color="red" size="lg" radius="xl" aria-label={`Cancel the invitation to ${i.companyName}`} disabled={busy} onClick={() => setCancelling(i)}>
+                            <Icon name="cancel" size={18} />
+                          </ActionIcon>
+                        </Tooltip>
+                      </Group>
                     )}
-                  </td>
-                </tr>
+                  </Table.Td>
+                </Table.Tr>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </Table.Tbody>
+          </Table>
+        </ScrollArea>
       )}
-      {list.isSuccess && rows.length === 0 && <p className="muted">No company invited yet.</p>}
+      {list.isSuccess && rows.length === 0 && <Text c="dimmed">No company invited yet.</Text>}
       {inviting && (
         <InviteCompanyDialog
           onClose={() => setInviting(false)}
@@ -158,26 +163,17 @@ function InviteCompanyDialog({ onClose, onSent }: { onClose: () => void; onSent:
     send.mutate();
   };
   return (
-    <Dialog open title="Invite a company" onClose={onClose}>
+    <Dialog open title="Invite a company" size={512} onClose={onClose}>
       <form onSubmit={submit} noValidate>
-        <label className="tf">
-          <span>Company name</span>
-          <input value={companyName} maxLength={100} onChange={(e) => setCompanyName(e.target.value)} />
-        </label>
-        <label className="tf">
-          <span>Contact's first name (optional)</span>
-          <input value={contactName} maxLength={60} onChange={(e) => setContactName(e.target.value)} />
-        </label>
-        <label className="tf">
-          <span>Contact's email</span>
-          <input type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} />
-        </label>
-        <p className="hint">They get an email with a link to create the organization. The link works for 7 days.</p>
+        <TextInput label="Company name" data-autofocus value={companyName} maxLength={100} mb="sm" onChange={(e) => setCompanyName(e.target.value)} />
+        <TextInput label="Contact's first name (optional)" value={contactName} maxLength={60} mb="sm" onChange={(e) => setContactName(e.target.value)} />
+        <TextInput label="Contact's email" type="email" value={email} maxLength={254} mb="sm" onChange={(e) => setEmail(e.target.value)} />
+        <Text size="sm" c="dimmed" mb="md">They get an email with a link to create the organization. The link works for 7 days.</Text>
         <FormError message={error} />
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled" type="submit" disabled={send.isPending}>Send invitation</button>
-        </div>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" type="button" onClick={onClose}>Cancel</Button>
+          <Button type="submit" loading={send.isPending}>Send invitation</Button>
+        </Group>
       </form>
     </Dialog>
   );

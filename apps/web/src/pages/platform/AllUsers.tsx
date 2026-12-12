@@ -1,21 +1,30 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { ActionIcon, Alert, Avatar, Badge, Box, Button, Group, Loader, ScrollArea, Table, Text, TextInput, ThemeIcon, Tooltip } from "@mantine/core";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { deleteUser, getPlatformUsers, resetUserTwoFactor, setUserBlocked, type PlatformUser, type PlatformUserStatus } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
+import { Pager } from "../../ui/Pager";
 import { FormError } from "../AuthCard";
-import { pageWindow } from "../projects/AllProjects";
 import { initials, when } from "./Activity";
 import { Section } from "./Section";
 
-const STATUS: Record<PlatformUserStatus, [label: string, chip: string]> = {
-  active: ["Active", "ok"],
-  unverified: ["Email not verified", "warn"],
-  blocked: ["Blocked", "fail"],
+const STATUS: Record<PlatformUserStatus, [label: string, color: string]> = {
+  active: ["Active", "green"],
+  unverified: ["Email not verified", "yellow"],
+  blocked: ["Blocked", "red"],
 };
 const ROLE = { owner: "Owner", admin: "Admin", member: "Member" } as const;
 const day = (t: number) => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
+
+function LeadIcon({ name }: { name: "lock" | "trash" }) {
+  return (
+    <ThemeIcon variant="light" color="red" size={44} radius="xl" mb="sm">
+      <Icon name={name} size={22} />
+    </ThemeIcon>
+  );
+}
 
 /** Everyone with an account, across all companies: search, a status filter, pages, and block, unblock or delete. */
 export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => void; onError: (text: string) => void }) {
@@ -28,6 +37,13 @@ export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => 
   const [toBlock, setToBlock] = useState<PlatformUser | null>(null);
   const [toDelete, setToDelete] = useState<PlatformUser | null>(null);
   const [toReset, setToReset] = useState<PlatformUser | null>(null);
+  // The dialogs animate closed after the state is cleared; their title and text keep the last person until they are gone.
+  const lastBlock = useRef<PlatformUser | null>(null);
+  const lastReset = useRef<PlatformUser | null>(null);
+  if (toBlock) lastBlock.current = toBlock;
+  if (toReset) lastReset.current = toReset;
+  const blockSubject = toBlock ?? lastBlock.current;
+  const resetSubject = toReset ?? lastReset.current;
   // The search runs once typing pauses.
   useEffect(() => {
     const id = setTimeout(() => {
@@ -84,10 +100,11 @@ export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => 
       .join(" · ");
 
   const chip = (value: PlatformUserStatus | null, label: string, n: number | undefined) => (
-    <button
+    <Button
       key={label}
-      type="button"
-      className="fc"
+      size="xs"
+      radius="xl"
+      variant={status === value ? "light" : "default"}
       aria-pressed={status === value}
       onClick={() => {
         setStatus(value);
@@ -96,181 +113,176 @@ export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => 
     >
       {label}
       {n !== undefined && ` ${n}`}
-    </button>
+    </Button>
   );
 
   return (
     <Section title="All users" summary={summary}>
-      <div className="act-bar">
-        <label className="tf act-search">
-          <input
-            type="search"
-            aria-label="Search users"
-            placeholder="Search by name, email or company"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <span className="fcs" role="group" aria-label="User status">
+      <Group gap="sm" mb="md">
+        <TextInput
+          type="search"
+          aria-label="Search users"
+          placeholder="Search by name, email or company"
+          leftSection={<Icon name="search" size={18} />}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          flex="1 1 320px"
+          maw={480}
+        />
+        <Group gap="xs" role="group" aria-label="User status">
           {chip(null, "All", counts?.all)}
           {chip("active", "Active", counts?.active)}
           {chip("unverified", "Email not verified", counts?.unverified)}
           {chip("blocked", "Blocked", counts?.blocked)}
-        </span>
-      </div>
-      {users.isError && <p className="alert" role="alert">{users.error.message}</p>}
+        </Group>
+      </Group>
+      <FormError message={users.error?.message} />
       {users.isPending ? (
-        <p role="status">Loading…</p>
+        <Group role="status" gap="sm">
+          <Loader size="sm" />
+          <Text>Loading…</Text>
+        </Group>
       ) : (
         data && (
           <>
-            <table className="ctable act-table pu-table" aria-label="All users">
-              <thead>
-                <tr>
-                  <th>User</th>
-                  <th>Companies</th>
-                  <th>Status</th>
-                  <th>Signed up</th>
-                  <th>Last active</th>
-                  <th className="act">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.rows.map((u) => {
-                  const self = u.id === me.data?.user.id;
-                  return (
-                    <tr key={u.id}>
-                      <td>
-                        <span className="who">
-                          <span className="av act-av" aria-hidden="true">{initials(u.name || u.email)}</span>
-                          <span>
-                            <b>{u.name}</b>
-                            <span className="muted">{u.email}</span>
-                          </span>
-                        </span>
-                      </td>
-                      <td>
-                        <span className="pu-cos">
-                          {u.companies.map((c) => (
-                            <span key={c.id} className="proj">
-                              {c.name} <span className="muted">· {ROLE[c.role]}</span>
-                            </span>
-                          ))}
-                          {u.companies.length === 0 && <span className="muted">—</span>}
-                        </span>
-                      </td>
-                      <td>
-                        {u.platformAdmin ? (
-                          <span className="chip s pri">Platform admin</span>
-                        ) : (
-                          <span className={`chip s ${STATUS[u.status][1]}`}>{STATUS[u.status][0]}</span>
-                        )}
-                      </td>
-                      <td className="muted">{day(u.createdAt)}</td>
-                      <td className="muted">{u.lastSeenAt === null ? "—" : when(u.lastSeenAt)}</td>
-                      <td className="act">
-                        {self || u.platformAdmin ? (
-                          <span className="muted small">{self ? "No actions on yourself" : "—"}</span>
-                        ) : (
-                          <span className="ab">
-                            {u.status === "blocked" ? (
-                              <button
-                                className="tb ok"
-                                type="button"
-                                aria-label="Unblock user"
-                                disabled={blocking.isPending}
-                                onClick={() => blocking.mutate({ u, blocked: false })}
-                              >
-                                <Icon name="unlock" />
-                              </button>
-                            ) : (
-                              <button className="tb dz" type="button" aria-label="Block user" disabled={blocking.isPending} onClick={() => setToBlock(u)}>
-                                <Icon name="lock" />
-                              </button>
-                            )}
-                            {u.twoFactor && (
-                              <button className="tb" type="button" aria-label="Reset 2FA" title="Reset 2FA" onClick={() => setToReset(u)}>
-                                <Icon name="shield" />
-                              </button>
-                            )}
-                            <button className="tb dz" type="button" aria-label="Delete user" onClick={() => setToDelete(u)}>
-                              <Icon name="trash" />
-                            </button>
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-                {data.rows.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="muted">No user matches.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-            <nav aria-label="Pages of users" className="pager">
-              <span>{data.total === 0 ? "0 of 0" : `${from + 1}–${from + data.rows.length} of ${data.total}`}</span>
-              <span className="pager-b">
-                <button type="button" className="icon-btn" aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  <Icon name="arrow_back" />
-                </button>
-                {pageWindow(pages, page).map((n, i) =>
-                  n === null ? (
-                    <span key={`gap${i}`} className="pg pg-gap" aria-hidden="true">…</span>
-                  ) : (
-                    <button
-                      key={n}
-                      type="button"
-                      className="pg"
-                      aria-label={`Page ${n}`}
-                      aria-current={n === page ? "page" : undefined}
-                      onClick={() => setPage(n)}
-                    >
-                      {n}
-                    </button>
-                  ),
-                )}
-                <button type="button" className="icon-btn" aria-label="Next page" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-                  <Icon name="arrow_forward" />
-                </button>
-              </span>
-            </nav>
+            <ScrollArea type="auto">
+              <Table aria-label="All users" miw={900}>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th scope="col">User</Table.Th>
+                    <Table.Th scope="col">Companies</Table.Th>
+                    <Table.Th scope="col">Status</Table.Th>
+                    <Table.Th scope="col">Signed up</Table.Th>
+                    <Table.Th scope="col">Last active</Table.Th>
+                    <Table.Th scope="col" ta="right">Actions</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {data.rows.map((u) => {
+                    const self = u.id === me.data?.user.id;
+                    return (
+                      <Table.Tr key={u.id}>
+                        <Table.Td style={{ overflowWrap: "anywhere" }}>
+                          <Group gap="sm" wrap="nowrap">
+                            <Avatar size={32} radius="xl" color={u.platformAdmin ? "grape" : u.status === "blocked" ? "red" : undefined} aria-hidden="true">
+                              {initials(u.name || u.email)}
+                            </Avatar>
+                            <Box>
+                              <Text fw={600}>{u.name}</Text>
+                              <Text size="sm" c="dimmed">{u.email}</Text>
+                            </Box>
+                          </Group>
+                        </Table.Td>
+                        <Table.Td>
+                          <Group gap={6}>
+                            {u.companies.map((c) => (
+                              <Badge key={c.id} color="gray" variant="light">
+                                {c.name} · {ROLE[c.role]}
+                              </Badge>
+                            ))}
+                            {u.companies.length === 0 && <Text c="dimmed">—</Text>}
+                          </Group>
+                        </Table.Td>
+                        <Table.Td>
+                          {u.platformAdmin ? (
+                            <Badge color="vettora">Platform admin</Badge>
+                          ) : (
+                            <Badge color={STATUS[u.status][1]}>{STATUS[u.status][0]}</Badge>
+                          )}
+                        </Table.Td>
+                        <Table.Td c="dimmed" style={{ whiteSpace: "nowrap" }}>{day(u.createdAt)}</Table.Td>
+                        <Table.Td c="dimmed" style={{ whiteSpace: "nowrap" }}>{u.lastSeenAt === null ? "—" : when(u.lastSeenAt)}</Table.Td>
+                        <Table.Td>
+                          {self || u.platformAdmin ? (
+                            <Text size="sm" c="dimmed" ta="right">{self ? "No actions on yourself" : "—"}</Text>
+                          ) : (
+                            <Group gap={2} justify="flex-end" wrap="nowrap">
+                              {u.status === "blocked" ? (
+                                <Tooltip label="Unblock user">
+                                  <ActionIcon
+                                    variant="subtle"
+                                    color="green"
+                                    size="lg"
+                                    radius="xl"
+                                    aria-label="Unblock user"
+                                    disabled={blocking.isPending}
+                                    onClick={() => blocking.mutate({ u, blocked: false })}
+                                  >
+                                    <Icon name="unlock" size={18} />
+                                  </ActionIcon>
+                                </Tooltip>
+                              ) : (
+                                <Tooltip label="Block user">
+                                  <ActionIcon variant="subtle" color="red" size="lg" radius="xl" aria-label="Block user" disabled={blocking.isPending} onClick={() => setToBlock(u)}>
+                                    <Icon name="lock" size={18} />
+                                  </ActionIcon>
+                                </Tooltip>
+                              )}
+                              {u.twoFactor && (
+                                <Tooltip label="Reset 2FA">
+                                  <ActionIcon variant="subtle" color="gray" size="lg" radius="xl" aria-label="Reset 2FA" onClick={() => setToReset(u)}>
+                                    <Icon name="shield" size={18} />
+                                  </ActionIcon>
+                                </Tooltip>
+                              )}
+                              <Tooltip label="Delete user">
+                                <ActionIcon variant="subtle" color="red" size="lg" radius="xl" aria-label="Delete user" onClick={() => setToDelete(u)}>
+                                  <Icon name="trash" size={18} />
+                                </ActionIcon>
+                              </Tooltip>
+                            </Group>
+                          )}
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                  {data.rows.length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={6}>
+                        <Text c="dimmed" ta="center" py="md">No user matches.</Text>
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                </Table.Tbody>
+              </Table>
+            </ScrollArea>
+            <Pager
+              label="Pages of users"
+              page={page}
+              pages={pages}
+              onPage={setPage}
+              summary={data.total === 0 ? "0 of 0" : `${from + 1}–${from + data.rows.length} of ${data.total}`}
+            />
           </>
         )
       )}
-      <Dialog open={toBlock !== null} title={`Block ${toBlock?.name ?? ""}?`} onClose={() => setToBlock(null)}>
-        <p>
-          {toBlock?.name} is signed out everywhere and can't sign in while blocked. Their companies keep running and the
+      <Dialog open={toBlock !== null} title={`Block ${blockSubject?.name ?? ""}?`} size={512} onClose={() => setToBlock(null)} lead={<LeadIcon name="lock" />}>
+        <Text c="dimmed">
+          {blockSubject?.name} is signed out everywhere and can't sign in while blocked. Their companies keep running and the
           other members are not affected. Unblock them to restore access.
-        </p>
-        <div className="dlg-act">
-          <button type="button" className="btn text" onClick={() => setToBlock(null)}>
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" data-autofocus onClick={() => setToBlock(null)}>
             Cancel
-          </button>
-          <button
-            type="button"
-            className="btn filled danger"
-            disabled={blocking.isPending}
-            onClick={() => toBlock && blocking.mutate({ u: toBlock, blocked: true })}
-          >
+          </Button>
+          <Button color="red" loading={blocking.isPending} onClick={() => toBlock && blocking.mutate({ u: toBlock, blocked: true })}>
             Block
-          </button>
-        </div>
+          </Button>
+        </Group>
       </Dialog>
-      <Dialog open={toReset !== null} title={`Reset ${toReset?.name ?? ""}'s 2FA?`} onClose={() => setToReset(null)}>
-        <p>
-          Only for someone who lost both their phone and their backup codes, after you checked by email ({toReset?.email}) that it's
+      <Dialog open={toReset !== null} title={`Reset ${resetSubject?.name ?? ""}'s 2FA?`} size={512} onClose={() => setToReset(null)}>
+        <Text c="dimmed">
+          Only for someone who lost both their phone and their backup codes, after you checked by email ({resetSubject?.email}) that it's
           them. Their two-step verification is turned off; an organization that requires it asks them to set it up again.
-        </p>
-        <div className="dlg-act">
-          <button type="button" className="btn text" onClick={() => setToReset(null)}>
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" data-autofocus onClick={() => setToReset(null)}>
             Cancel
-          </button>
-          <button type="button" className="btn filled danger" disabled={resetting.isPending} onClick={() => toReset && resetting.mutate(toReset)}>
+          </Button>
+          <Button loading={resetting.isPending} onClick={() => toReset && resetting.mutate(toReset)}>
             Reset 2FA
-          </button>
-        </div>
+          </Button>
+        </Group>
       </Dialog>
       {toDelete && (
         <DeleteUserDialog
@@ -313,29 +325,29 @@ function DeleteUserDialog({ user, onClose, onDeleted }: { user: PlatformUser; on
     send.mutate();
   };
   return (
-    <Dialog open title={`Delete ${user.name}?`} onClose={onClose}>
+    <Dialog open title={`Delete ${user.name}?`} size={512} onClose={onClose} lead={<LeadIcon name="trash" />}>
       <form onSubmit={submit} noValidate>
         {handOver.length > 0 ? (
-          <p className="alert" role="alert">
+          <Alert color="red" variant="light" role="alert" icon={<Icon name="warning" size={18} />}>
             {user.name} is the owner of {handOver.map((c) => c.name).join(", ")}, which has other members. Make another
             member the owner first.
-          </p>
+          </Alert>
         ) : (
           <>
-            <p>
+            <Text>
               This deletes the account of <b>{user.email}</b>
               {user.companies.length > 0 ? " and removes them from:" : "."}
-            </p>
+            </Text>
             {user.companies.length > 0 && (
-              <ul>
+              <Group gap={6} my="sm">
                 {user.companies.map((c) => (
-                  <li key={c.id}>
+                  <Badge key={c.id} color="gray" variant="light" leftSection={<Icon name="building" size={12} />}>
                     {c.name} ({ROLE[c.role]}){c.members === 1 && <b> — deleted with them, as its only member</b>}
-                  </li>
+                  </Badge>
                 ))}
-              </ul>
+              </Group>
             )}
-            <p className="muted">
+            <Alert color="red" variant="light" role="note" icon={<Icon name="warning" size={18} />} mb="md">
               {alone.length > 0 && (
                 <>{alone.map((c) => c.name).join(", ")} {alone.length === 1 ? "is" : "are"} deleted with all {alone.length === 1 ? "its" : "their"} candidates and results. </>
               )}
@@ -343,24 +355,29 @@ function DeleteUserDialog({ user, onClose, onDeleted }: { user: PlatformUser; on
                 <>In {alone.length > 0 ? "the other companies" : shared.length === 1 ? "the company" : "their companies"}, candidates, results and decisions stay; decisions they made show "Deleted user". </>
               )}
               This can't be undone.
-            </p>
-            <label className="tf">
-              <span>Type the email to confirm</span>
-              <input value={typed} maxLength={254} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
-            </label>
+            </Alert>
+            <TextInput
+              label="Type the email to confirm"
+              data-autofocus
+              value={typed}
+              maxLength={254}
+              autoComplete="off"
+              mb="md"
+              onChange={(e) => setTyped(e.target.value)}
+            />
             <FormError message={error} />
           </>
         )}
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" type="button" {...(handOver.length > 0 ? { "data-autofocus": true } : {})} onClick={onClose}>
             Cancel
-          </button>
+          </Button>
           {handOver.length === 0 && (
-            <button className="btn filled danger" type="submit" disabled={send.isPending || !matches}>
+            <Button color="red" type="submit" leftSection={<Icon name="trash" size={18} />} loading={send.isPending} disabled={!matches}>
               Delete user
-            </button>
+            </Button>
           )}
-        </div>
+        </Group>
       </form>
     </Dialog>
   );

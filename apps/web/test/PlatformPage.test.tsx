@@ -551,7 +551,7 @@ it("the sections below the charts start closed, each with a summary, and open on
 
   await userEvent.setup().click(users);
   expect(users).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByRole("table", { name: "All users" })).toBeVisible();
+  await waitFor(() => expect(screen.getByRole("table", { name: "All users" })).toBeVisible());
 });
 
 it("all users: lists people with their companies and status, filters and searches", async () => {
@@ -666,5 +666,28 @@ it("the block dialog keeps the company's name while it animates closed", async (
   // Still closing: the title has not lost the name.
   expect(screen.queryByText("Block ?")).toBeNull();
   expect(screen.getByText("Block Globex?")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+it("all users: the block and reset dialogs keep the person's name while they animate closed", async () => {
+  // Real transitions (the shared render turns them off), so each dialog is still on screen just after Cancel.
+  people = [opsUser, { ...maya, twoFactor: true }];
+  const user = userEvent.setup();
+  await setup([acme], true, quietWeek, noActivity, true);
+  const table = await screen.findByRole("table", { name: "All users" });
+  const row = within(table).getByText("Maya Lind").closest("tr")!;
+
+  await user.click(within(row).getByRole("button", { name: "Block user" }));
+  const block = await screen.findByRole("dialog", { name: "Block Maya Lind?" });
+  await user.click(within(block).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByText("Block ?")).toBeNull();
+  expect(screen.getByText("Block Maya Lind?")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+  await user.click(within(row).getByRole("button", { name: "Reset 2FA" }));
+  const reset = await screen.findByRole("dialog", { name: "Reset Maya Lind's 2FA?" });
+  await user.click(within(reset).getByRole("button", { name: "Cancel" }));
+  expect(screen.queryByText("Reset 's 2FA?")).toBeNull();
+  expect(screen.getByText("Reset Maya Lind's 2FA?")).toBeInTheDocument();
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
