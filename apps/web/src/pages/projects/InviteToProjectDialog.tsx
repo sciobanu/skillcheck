@@ -111,6 +111,9 @@ export function InviteToProjectDialog({
           <MultiSelect
             searchable
             hidePickedOptions
+            // It has the focus when the dialog opens; the list opens on typing, a click or the Down arrow, so it
+            // doesn't cover the rest of the dialog straight away.
+            openOnFocus={false}
             label="Your candidates"
             placeholder="Filter by name or email"
             nothingFoundMessage="No one found"

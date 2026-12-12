@@ -288,6 +288,19 @@ it("a picked candidate's chip is removed with the keyboard", async () => {
   expect(within(dialog).getByRole("button", { name: "Invite" })).toBeVisible();
 });
 
+it("the candidate picker takes the focus without opening its list until the user types", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  const picker = within(dialog).getByRole("combobox", { name: "Your candidates" });
+  await waitFor(() => expect(picker).toHaveFocus());
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await user.keyboard("Lea");
+  expect(await screen.findByRole("listbox")).toBeVisible();
+});
+
 it("the candidate picker says when no one matches", async () => {
   const user = userEvent.setup();
   setup();
