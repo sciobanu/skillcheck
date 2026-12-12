@@ -6,7 +6,7 @@ import { AuthCard } from "../pages/AuthCard";
 import { EraseDialog } from "../pages/candidates/EraseDialog";
 import { TwoFactorBanner, TwoFactorGate, TwoFactorSignIn } from "../pages/twofactor/TwoFactorScreens";
 import { TwoFactorDialog } from "../pages/twofactor/TwoFactorSetup";
-import { useBrand } from "../theme/palette";
+import { BrandScope } from "../theme/BrandScope";
 import { useMe } from "./useMe";
 import { Icon } from "../ui/Icon";
 import { MenuButton, type MenuItem } from "../ui/MenuButton";
@@ -133,6 +133,16 @@ function BlockedErase({ workspace }: { workspace: { id: string; name: string } }
 }
 
 export function AppShell() {
+  const data = useMe().data;
+  const current = data?.workspaces.find((w) => w.id === data.currentWorkspaceId);
+  return (
+    <BrandScope brand={current?.brandColor}>
+      <AppShellBody />
+    </BrandScope>
+  );
+}
+
+function AppShellBody() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
@@ -140,8 +150,6 @@ export function AppShell() {
   const data = me.data;
   const current = data?.workspaces.find((w) => w.id === data.currentWorkspaceId);
   const first = data?.workspaces[0];
-
-  useBrand(current?.brandColor);
 
   const [twoFactorOpen, setTwoFactorOpen] = useState(false);
   // A request refused for 2FA (the code step, or a requirement that started while this tab was open): show that screen.

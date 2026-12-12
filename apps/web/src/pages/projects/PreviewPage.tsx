@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { getProject } from "../../api";
 import { useMe } from "../../shell/useMe";
-import { useBrand } from "../../theme/palette";
+import { BrandScope } from "../../theme/BrandScope";
 import { AuthCard, FormError } from "../AuthCard";
 import { Hero } from "../take/Hero";
 import { Intro } from "../take/Intro";
@@ -22,13 +22,22 @@ const RESULT_TEXT = {
 
 /** What the admin sees as a candidate: the intro, the test and the end, run in memory. Nothing is sent or saved. */
 export function PreviewPage() {
+  const me = useMe().data;
+  const workspace = me?.workspaces.find((w) => w.id === me.currentWorkspaceId);
+  return (
+    <BrandScope brand={workspace?.brandColor}>
+      <PreviewBody />
+    </BrandScope>
+  );
+}
+
+function PreviewBody() {
   const { projectId = "" } = useParams();
   const project = useQuery({ queryKey: ["project", projectId], queryFn: () => getProject(projectId) });
   const me = useMe().data;
   const workspace = me?.workspaces.find((w) => w.id === me.currentWorkspaceId);
   const company = workspace?.name ?? "";
   const logoUrl = workspace?.logoUrl ?? null;
-  useBrand(workspace?.brandColor);
   const [attempt, setAttempt] = useState<LocalAttempt | null>(null);
   // Skipping changes the attempt behind the test page's back: a new key makes it load the attempt again.
   const [round, setRound] = useState(0);

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import { getTake } from "../api";
-import { useBrand } from "../theme/palette";
+import { BrandScope } from "../theme/BrandScope";
 import { AuthCard, FormError } from "./AuthCard";
 import { Intro } from "./take/Intro";
 import { ThankYou } from "./take/ThankYou";
@@ -10,11 +10,21 @@ import { forgetStored, hasStored, refused, sendStored, serverDriver } from "./ta
 
 const UNAVAILABLE = "This assessment isn't available right now. The hiring team has been told.";
 
+/** The candidate's pages in the company's brand colour. */
 export function TakePage() {
+  const { token = "" } = useParams();
+  const take = useQuery({ queryKey: ["take", token], queryFn: () => getTake(token), retry: false });
+  return (
+    <BrandScope brand={take.data?.brandColor}>
+      <TakeBody />
+    </BrandScope>
+  );
+}
+
+function TakeBody() {
   const { token = "" } = useParams();
   const driver = useMemo(() => serverDriver(token), [token]);
   const take = useQuery({ queryKey: ["take", token], queryFn: () => getTake(token), retry: false });
-  useBrand(take.data?.brandColor);
 
   // A retake allowed within the grace minute: the earlier attempt's answers still on this device go out before the
   // new intro. Those the server answered leave the device; those that could not reach it stay for the next visit.

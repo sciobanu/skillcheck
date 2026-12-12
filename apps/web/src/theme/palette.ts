@@ -1,4 +1,7 @@
+import type { MantineColorsTuple } from "@mantine/core";
 import { useEffect } from "react";
+import { contrast } from "./contrast";
+import { vettora } from "./mantine";
 
 // Brand colour: one seed -> tonal palette (OKLCH). Ported from the prototype (index.html).
 export type PaletteKey =
@@ -72,7 +75,27 @@ export function palette(hex: string): Record<PaletteKey, Pair> {
   };
 }
 
-export const DEFAULT_BRAND = "#0b57d0";
+export const DEFAULT_BRAND = "#4430f4";
+
+// Lightness of the ten shades, light to dark; shade 6 is the brand's own primary (L 0.5). Chroma is capped per shade.
+const SHADES: [l: number, maxChroma: number][] = [
+  [0.972, 0.02], [0.945, 0.04], [0.89, 0.07], [0.82, 0.11], [0.74, 0.15],
+  [0.62, 0.19], [0.5, 0.21], [0.45, 0.2], [0.39, 0.17], [0.33, 0.14],
+];
+
+/** Ten Mantine shades (light to dark) at the brand's hue; "" or the default brand gives the Vettora violet. */
+export function brandTuple(hex: string): MantineColorsTuple {
+  if (!hex || hex.toLowerCase() === DEFAULT_BRAND) return vettora;
+  const [, C0, h] = toOklch(hex);
+  const c = C0 < 0.02 ? 0 : C0;
+  return SHADES.map(([l, x]) => fromOklch(l, Math.min(c, x), h)) as unknown as MantineColorsTuple;
+}
+
+/** The lightest shade (index 6 or more) that white text reads on (contrast 4.5), else the darkest-but-one, 9. */
+export function readableShade(t: MantineColorsTuple): number {
+  for (let i = 6; i < 9; i++) if (contrast("#ffffff", t[i]!) >= 4.5) return i;
+  return 9;
+}
 
 /** The palette as CSS custom properties, e.g. `--pr: light-dark(…)`; "" means the default brand. */
 export function brandVars(hex: string): Record<`--${PaletteKey}`, string> {

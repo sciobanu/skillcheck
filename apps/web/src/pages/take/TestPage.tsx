@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { getTake, type AttemptView } from "../../api";
-import { useBrand } from "../../theme/palette";
+import { BrandScope } from "../../theme/BrandScope";
 import { Dialog } from "../../ui/Dialog";
 import { AuthCard, FormError } from "../AuthCard";
 import { reopenKeyFor, useActivity } from "./activity";
@@ -38,7 +38,6 @@ function ServerTest() {
   const { token = "" } = useParams();
   const driver = useMemo(() => serverDriver(token), [token]);
   const take = useQuery({ queryKey: ["take", token], queryFn: () => getTake(token), retry: false });
-  useBrand(take.data?.brandColor);
   // Read during this render: the query only re-renders for the fields read here, and `done` runs in the child's render.
   const failed = take.isError;
   const done = (v: AttemptView) =>
@@ -54,7 +53,11 @@ function ServerTest() {
         {failed ? <p>Your answers were submitted. You can close this page.</p> : <p role="status">Loading…</p>}
       </AuthCard>
     );
-  return <Test driver={driver} done={done} logoUrl={take.data?.logoUrl ?? null} reopenKey={reopenKeyFor(token)} />;
+  return (
+    <BrandScope brand={take.data?.brandColor}>
+      <Test driver={driver} done={done} logoUrl={take.data?.logoUrl ?? null} reopenKey={reopenKeyFor(token)} />
+    </BrandScope>
+  );
 }
 
 function useLargeText() {

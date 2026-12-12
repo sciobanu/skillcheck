@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { applyBrand, palette } from "../src/theme/palette";
+import { contrast } from "../src/theme/contrast";
+import { vettora } from "../src/theme/mantine";
+import { applyBrand, brandTuple, DEFAULT_BRAND, palette, readableShade } from "../src/theme/palette";
 
 const KEYS = ["pr", "onpr", "prc", "onprc", "sec", "onsec", "ter", "terc", "onterc", "bg", "sf", "sc", "sch", "hero1", "hero2"];
 
@@ -33,6 +35,23 @@ describe("palette", () => {
     expect(css).toContain("--hero2:light-dark(");
     applyBrand("#0b57d0");
     expect(document.querySelectorAll("#brandcss")).toHaveLength(1);
+  });
+
+  it("uses violet as the default brand", () => {
+    expect(DEFAULT_BRAND).toBe("#4430f4");
+    expect(brandTuple("")).toEqual(vettora);
+    expect(brandTuple("#4430f4")).toEqual(vettora);
+  });
+
+  it("builds a readable ten-shade tuple for any brand", () => {
+    for (const hex of ["#0b57d0", "#ffd43b", "#a5d8ff", "#ffffff", "#000000", "#888888", "#e03131"]) {
+      const t = brandTuple(hex);
+      expect(t).toHaveLength(10);
+      expect(t[6]).toBe(palette(hex).pr[0]);
+      expect(contrast("#ffffff", t[readableShade(t)]!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t[4]!, "#242424")).toBeGreaterThanOrEqual(4.5);
+      for (let i = 1; i < 10; i++) expect(contrast("#ffffff", t[i]!)).toBeGreaterThanOrEqual(contrast("#ffffff", t[i - 1]!));
+    }
   });
 });
 
