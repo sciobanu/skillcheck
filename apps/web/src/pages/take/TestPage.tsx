@@ -39,6 +39,8 @@ function ServerTest() {
   const driver = useMemo(() => serverDriver(token), [token]);
   const take = useQuery({ queryKey: ["take", token], queryFn: () => getTake(token), retry: false });
   useBrand(take.data?.brandColor);
+  // Read during this render: the query only re-renders for the fields read here, and `done` runs in the child's render.
+  const failed = take.isError;
   const done = (v: AttemptView) =>
     take.data ? (
       <ThankYou
@@ -49,7 +51,7 @@ function ServerTest() {
       />
     ) : (
       <AuthCard title="Assessment">
-        {take.isError ? <p>Your answers were submitted. You can close this page.</p> : <p role="status">Loading…</p>}
+        {failed ? <p>Your answers were submitted. You can close this page.</p> : <p role="status">Loading…</p>}
       </AuthCard>
     );
   return <Test driver={driver} done={done} logoUrl={take.data?.logoUrl ?? null} reopenKey={reopenKeyFor(token)} />;
@@ -191,8 +193,7 @@ function Test({
           </div>
         </div>
       )}
-      {/* React 18 has no inert prop: the attribute is passed as text. Blocks keys and focus under the overlay. */}
-      <div className="busy-under" {...(busy ? { inert: "" } : {})}>
+      <div className="busy-under" inert={!!busy}>
       <header className="qbar">
         <div className="qbar-in">
           {logoUrl && (

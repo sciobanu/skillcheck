@@ -5,6 +5,7 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
+  build: { manifest: true },
   define: {
     __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
     // The region named on the legal pages; the Docker build passes it, other builds use the default.
