@@ -205,16 +205,17 @@ it("next asks with the unanswered and flagged counts", async () => {
   const s = open(attempt({ answers: { q1: ["7"] }, flags: ["q3"] }));
   const u = user();
   await u.click(await screen.findByRole("button", { name: /Next section/ }));
-  const dlg = screen.getByRole("dialog", { name: "Go to the next section?" });
+  const dlg = await screen.findByRole("dialog", { name: "Go to the next section?" });
   expect(dlg).toHaveTextContent(
     "2 questions in this section are not answered. 1 question is flagged to come back to. You can't come back to this section.",
   );
   await u.click(within(dlg).getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(s.calls.some((c) => c.url.endsWith("/next"))).toBe(false);
 
   await u.click(screen.getByRole("button", { name: /Next section/ }));
   s.view = attempt({ sectionIndex: 1, section: section(1), deadlines: { section: NOW + 40 * MIN, total: NOW + 40 * MIN } });
-  await u.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Next section" }));
+  await u.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Next section" }));
   expect(await screen.findByText("Section 2 of 2")).toBeVisible();
   expect(s.calls.find((c) => c.url.endsWith("/next"))?.body).toEqual({ sectionIndex: 0 });
 });
@@ -223,7 +224,7 @@ it("submit goes to the thank-you screen", async () => {
   const s = open(attempt({ sectionIndex: 1, section: section(1), answers: { q1: ["7"], q2: ["2"], q3: ["No"] } }));
   const u = user();
   await u.click(await screen.findByRole("button", { name: /Submit assessment/ }));
-  const dlg = screen.getByRole("dialog", { name: "Submit your answers?" });
+  const dlg = await screen.findByRole("dialog", { name: "Submit your answers?" });
   expect(dlg).toHaveTextContent("You can't change your answers after you submit.");
   expect(dlg).not.toHaveTextContent("not answered");
   s.view = { ...attempt(), status: "submitted", section: null, deadlines: null, submittedAt: NOW };
@@ -240,7 +241,7 @@ it("while the answers are sent, a spinner covers the page and Submit can't be pr
   );
   const u = user();
   await u.click(await screen.findByRole("button", { name: /Submit assessment/ }));
-  await u.click(within(screen.getByRole("dialog", { name: "Submit your answers?" })).getByRole("button", { name: "Submit" }));
+  await u.click(within(await screen.findByRole("dialog", { name: "Submit your answers?" })).getByRole("button", { name: "Submit" }));
   expect(await screen.findByText("Submitting your answers…")).toBeVisible();
   expect(screen.getByText("Please wait and don't close this page.")).toBeVisible();
   const under = document.querySelector<HTMLElement>(".busy-under")!;
@@ -258,7 +259,7 @@ it("a failed submit removes the spinner and the page can be used again", async (
   );
   const u = user();
   await u.click(await screen.findByRole("button", { name: /Submit assessment/ }));
-  await u.click(within(screen.getByRole("dialog", { name: "Submit your answers?" })).getByRole("button", { name: "Submit" }));
+  await u.click(within(await screen.findByRole("dialog", { name: "Submit your answers?" })).getByRole("button", { name: "Submit" }));
   await waitFor(() => expect(screen.queryByText("Submitting your answers…")).not.toBeInTheDocument());
   expect(document.querySelector(".busy-under")).not.toHaveAttribute("inert");
   expect(screen.getByRole("button", { name: /Submit assessment/ })).toBeEnabled();

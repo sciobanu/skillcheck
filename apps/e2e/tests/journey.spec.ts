@@ -139,6 +139,7 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
         });
       }
       await bea.getByRole("dialog").getByRole("button", { name: last ? "Submit" : "Next section" }).click();
+      if (!last) await expect(bea.getByRole("dialog")).toHaveCount(0); // the dialog fades out
       if (last) {
         await expect(bea.getByRole("status").filter({ hasText: "Submitting your answers…" })).toBeVisible();
         await expect(bea.getByRole("button", { name: "Submit assessment" })).toBeDisabled();

@@ -1,3 +1,4 @@
+import { Button, Group, Text } from "@mantine/core";
 import { Dialog } from "./Dialog";
 
 /** The prototype's `ask`: a question with Cancel and a confirm button. Render it only while asking. */
@@ -21,20 +22,19 @@ export function ConfirmDialog({
 }) {
   return (
     <Dialog open title={title} onClose={onClose}>
-      <p className="muted">{text}</p>
-      <div className="dlg-act">
-        <button type="button" className="btn text" onClick={onClose}>Cancel</button>
-        <button
-          type="button"
-          className={`btn filled${danger ? " danger" : ""}${go ? " go" : ""}`}
+      <Text c="dimmed">{text}</Text>
+      <Group justify="flex-end" gap="xs" mt="lg">
+        <Button variant="default" onClick={onClose}>Cancel</Button>
+        <Button
+          color={danger ? "red" : go ? "green" : undefined}
           onClick={() => {
             onConfirm();
             onClose();
           }}
         >
           {confirmLabel}
-        </button>
-      </div>
+        </Button>
+      </Group>
     </Dialog>
   );
 }

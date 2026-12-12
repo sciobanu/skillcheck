@@ -110,6 +110,7 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
         open
         title="Checking your file"
         className="uc"
+        size={480}
         dismissible={false}
         onClose={() => undefined}
         lead={
@@ -144,7 +145,7 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
       ...(visual ? [plural(visual, "visual question")] : []),
     ];
     return (
-      <Dialog open title="Your assessment is ready" className="uc ok" onClose={onClose} lead={<div className="uc-hero ok"><Icon name="check" /></div>}>
+      <Dialog open title="Your assessment is ready" className="uc ok" size={480} onClose={onClose} lead={<div className="uc-hero ok"><Icon name="check" /></div>}>
         <p className="uc-file muted">{run.fileName}</p>
         <div className="uc-card">
           <b>{a.title}</b>
@@ -173,7 +174,7 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
   }
   const p = run.problem;
   return (
-    <Dialog open title="This file can't be used" className="uc fail" onClose={onClose} lead={<div className="uc-hero fail"><Icon name="error" /></div>}>
+    <Dialog open title="This file can't be used" className="uc fail" size={480} onClose={onClose} lead={<div className="uc-hero fail"><Icon name="error" /></div>}>
       <p className="uc-file muted">{run.fileName}</p>
       <StepList run={run} />
       <div className="uc-problems" role="alert">

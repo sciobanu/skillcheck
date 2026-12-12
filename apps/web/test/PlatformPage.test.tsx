@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -413,21 +413,21 @@ it("block asks for confirmation in a dialog, then blocks", async () => {
   const row = (await screen.findByText("Globex")).closest("tr")!;
 
   await userEvent.click(within(row).getByRole("button", { name: "Block company" }));
-  const dlg = screen.getByRole("dialog", { name: "Block Globex?" });
-  expect(within(dlg).getByText(/No member of Globex can use it while it is blocked/)).toBeVisible();
+  const dlg = await screen.findByRole("dialog", { name: "Block Globex?" });
+  await waitFor(() => expect(within(dlg).getByText(/No member of Globex can use it while it is blocked/)).toBeVisible());
   expect(calls).toEqual([]);
 
   // Cancel changes nothing.
   await userEvent.click(within(dlg).getByRole("button", { name: "Cancel" }));
-  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(calls).toEqual([]);
 
   await userEvent.click(within(row).getByRole("button", { name: "Block company" }));
-  await userEvent.click(within(screen.getByRole("dialog", { name: "Block Globex?" })).getByRole("button", { name: "Block" }));
+  await userEvent.click(within(await screen.findByRole("dialog", { name: "Block Globex?" })).getByRole("button", { name: "Block" }));
 
   expect(await screen.findByText("Globex is blocked.")).toBeVisible();
   expect(calls).toEqual([{ method: "POST", url: "/api/platform/companies/w2/block" }]);
-  expect(screen.queryByRole("dialog")).toBeNull();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(await within(screen.getByText("Globex").closest("tr")!).findByText("Blocked")).toBeVisible();
 });
 
@@ -447,7 +447,7 @@ it("invites a company from the dialog and lists it", async () => {
   const calls = await setup([acme]);
   expect(await screen.findByText("No company invited yet.")).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Invite a company" }));
-  const dialog = screen.getByRole("dialog", { name: "Invite a company" });
+  const dialog = await screen.findByRole("dialog", { name: "Invite a company" });
   await user.click(within(dialog).getByRole("button", { name: "Send invitation" }));
   expect(within(dialog).getByText("Enter the company's name.")).toBeVisible();
   await user.type(within(dialog).getByLabelText("Company name"), "Brightwave Retail");
@@ -481,7 +481,7 @@ it("lists invitations with their status; open ones can be resent or cancelled", 
   await user.click(within(table).getByRole("button", { name: "Resend the invitation to Brightwave Retail" }));
   expect(await screen.findByText("Invitation sent to jordan@brightwave.example.")).toBeVisible();
   await user.click(within(table).getByRole("button", { name: "Cancel the invitation to Brightwave Retail" }));
-  const confirm = screen.getByRole("dialog");
+  const confirm = await screen.findByRole("dialog");
   expect(confirm).toHaveTextContent("Cancel the invitation to Brightwave Retail? The link stops working.");
   await user.click(within(confirm).getByRole("button", { name: "Cancel invitation" }));
   expect(await screen.findByText("The invitation to Brightwave Retail is cancelled.")).toBeVisible();
@@ -579,7 +579,7 @@ it("all users: block asks first and uses the lock; unblock is immediate", async 
   const table = await screen.findByRole("table", { name: "All users" });
 
   await user.click(within(within(table).getByText("Maya Lind").closest("tr")!).getByRole("button", { name: "Block user" }));
-  const dialog = screen.getByRole("dialog", { name: "Block Maya Lind?" });
+  const dialog = await screen.findByRole("dialog", { name: "Block Maya Lind?" });
   expect(dialog).toHaveTextContent("signed out everywhere");
   await user.click(within(dialog).getByRole("button", { name: "Block" }));
   expect(await screen.findByText("Maya Lind is blocked.")).toBeVisible();
@@ -597,7 +597,7 @@ it("all users: delete lists the companies, needs the typed email, and says which
   const table = await screen.findByRole("table", { name: "All users" });
   await user.click(within(within(table).getByText("Maya Lind").closest("tr")!).getByRole("button", { name: "Delete user" }));
 
-  const dialog = screen.getByRole("dialog", { name: "Delete Maya Lind?" });
+  const dialog = await screen.findByRole("dialog", { name: "Delete Maya Lind?" });
   expect(dialog).toHaveTextContent("Harbor & Pine (Member)");
   expect(dialog).toHaveTextContent("Northwind Hiring (Owner) — deleted with them, as its only member");
   expect(dialog).toHaveTextContent(
@@ -619,7 +619,7 @@ it("all users: the only owner of a company with other members must hand it over 
   await setup([acme]);
   const table = await screen.findByRole("table", { name: "All users" });
   await user.click(within(table).getByRole("button", { name: "Delete user" }));
-  const dialog = screen.getByRole("dialog", { name: "Delete Claire Dubois?" });
+  const dialog = await screen.findByRole("dialog", { name: "Delete Claire Dubois?" });
   expect(dialog).toHaveTextContent("Claire Dubois is the owner of Foxglove Staffing, which has other members. Make another member the owner first.");
   expect(within(dialog).queryByRole("button", { name: "Delete user" })).toBeNull();
 });
