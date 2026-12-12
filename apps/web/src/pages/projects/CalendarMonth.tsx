@@ -12,16 +12,17 @@ const count = (n: number) => (n === 0 ? "no events" : n === 1 ? "1 event" : `${n
 function MoreEvents({ day, events, now, onList }: { day: string; events: CalendarEvent[]; now: number; onList: () => void }) {
   const [opened, setOpened] = useState(false);
   const titleId = useId();
+  const hidden = events.length - (PER_DAY - 1);
   return (
     <Popover opened={opened} onChange={setOpened} position="bottom-start" shadow="md" trapFocus returnFocus withinPortal>
       <Popover.Target>
-        <UnstyledButton className="cal-more" onClick={() => setOpened((o) => !o)}>
-          +{events.length - (PER_DAY - 1)} more
+        <UnstyledButton className="cal-more" aria-label={`+${hidden} more on ${dayTitle(day)}`} onClick={() => setOpened((o) => !o)}>
+          +{hidden} more
         </UnstyledButton>
       </Popover.Target>
       <Popover.Dropdown aria-labelledby={titleId}>
         <Text id={titleId} fw={600} mb="xs">
-          {`${dayTitle(day)} ${dateOf(day).getFullYear()}`}
+          {`${dayTitle(day)} ${dateOf(day).getFullYear()}: ${events.length} events`}
         </Text>
         <EventList events={events} now={now} />
         <Button
@@ -47,6 +48,7 @@ type Payload = { event?: CalendarEvent; more?: CalendarEvent[]; day: string };
  * schedule package and its styles stay out of the pages and views that don't show it.
  */
 export function CalendarMonth({
+  label,
   month,
   byDay,
   day,
@@ -55,6 +57,8 @@ export function CalendarMonth({
   onPick,
   onDay,
 }: {
+  /** The grid's name: "December 2026". */
+  label: string;
   /** yyyy-mm-01 */
   month: string;
   byDay: Map<string, CalendarEvent[]>;
@@ -79,6 +83,8 @@ export function CalendarMonth({
 
   return (
     <MonthView
+      role="group"
+      aria-label={label}
       date={month}
       withHeader={false}
       firstDayOfWeek={1}

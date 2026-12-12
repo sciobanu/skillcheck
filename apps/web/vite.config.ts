@@ -5,7 +5,17 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react()],
-  build: { manifest: true },
+  build: {
+    manifest: true,
+    rolldownOptions: {
+      onwarn(warning, warn) {
+        // @mantine/schedule reads rrule's default export only when it exists ("default" in rruleAll), so this
+        // warning about it is harmless; other warnings still show.
+        if (warning.code === "IMPORT_IS_UNDEFINED" && warning.id?.includes("@mantine/schedule")) return;
+        warn(warning);
+      },
+    },
+  },
   define: {
     __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
     // The region named on the legal pages; the Docker build passes it, other builds use the default.

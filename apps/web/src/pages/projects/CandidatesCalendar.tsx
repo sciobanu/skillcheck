@@ -132,9 +132,17 @@ export function CandidatesCalendar({ events, day, onDay }: { events: CalendarEve
               {weekDays.map((d) => (
                 <li key={d}>
                   <Group gap="xs" mb={6}>
-                    <UnstyledButton className="cal-agenda-day" aria-pressed={d === day} fw={600} onClick={() => pick(d)}>
-                      {dayTitle(d)}
-                    </UnstyledButton>
+                    <Title order={4} size="sm">
+                      <UnstyledButton
+                        className="cal-agenda-day"
+                        aria-label={`${dayTitle(d)}: list only these candidates`}
+                        aria-pressed={d === day}
+                        fw={600}
+                        onClick={() => pick(d)}
+                      >
+                        {dayTitle(d)}
+                      </UnstyledButton>
+                    </Title>
                     {d === today && (
                       <Badge size="sm" variant="outline">
                         Today
@@ -150,7 +158,7 @@ export function CandidatesCalendar({ events, day, onDay }: { events: CalendarEve
           loaded && (
             <Box pos="relative" mt="md">
               <Suspense fallback={<StateLoading text="Loading the calendar…" />}>
-                <CalendarMonth month={month} byDay={byDay} day={day} today={today} now={now} onPick={pick} onDay={onDay} />
+                <CalendarMonth label={monthTitle(month)} month={month} byDay={byDay} day={day} today={today} now={now} onPick={pick} onDay={onDay} />
               </Suspense>
               {inMonth.length === 0 && empty(monthTitle(month), true)}
             </Box>

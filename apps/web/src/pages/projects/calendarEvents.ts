@@ -58,8 +58,9 @@ export function calendarEvents(rows: { name: string; invitation: InvitationView 
     });
     return [
       ...(i.sentAt !== null ? [event("invited", i.sentAt)] : []),
-      // After opening, the view can't tell a set time from a pressed Start: only openings still ahead are shown.
-      ...(i.state === "scheduled" && i.opensAt !== null ? [event("opens", i.opensAt)] : []),
+      // After opening, the view can't tell a set time from a pressed Start: only openings still ahead are shown
+      // (a view loaded before the opening may still say "scheduled").
+      ...(i.state === "scheduled" && i.opensAt !== null && i.opensAt > now ? [event("opens", i.opensAt)] : []),
       ...(i.submittedAt !== null ? [event("submitted", i.submittedAt)] : []),
       ...(EXPIRING.has(i.state) ? [event("expires", i.expiresAt)] : []),
     ];

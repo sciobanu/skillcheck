@@ -60,6 +60,12 @@ describe("calendarEvents", () => {
     expect(labels([{ name: "Ben Okafor", invitation: inv({ state: "in_progress", opensAt }) }])).toEqual([]);
   });
 
+  it("a scheduled opening already past (a stale view) is not shown", () => {
+    const opensAt = LOCAL_DEC(12, 9, 59);
+    expect(labels([{ name: "Ben Okafor", invitation: inv({ state: "scheduled", opensAt }) }])).toEqual(["Ben O. link expires"]);
+    expect(labels([{ name: "Ben Okafor", invitation: inv({ state: "scheduled", opensAt: NOW }) }])).toEqual(["Ben O. link expires"]);
+  });
+
   it("a submission shows on its day; in progress and submitted invitations have no link expiry", () => {
     expect(labels([{ name: "Elena Marsh", invitation: inv({ state: "submitted", submittedAt: LOCAL_DEC(9, 14) }) }])).toEqual(["Elena M. submitted"]);
     expect(labels([{ name: "Tomas Berg", invitation: inv({ state: "in_progress" }) }])).toEqual([]);

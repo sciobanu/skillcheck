@@ -633,6 +633,7 @@ describe("the month calendar", () => {
     const t = await table();
     // The month grid loads lazily.
     const eighth = await screen.findByRole("button", { name: "8 December, 3 events" });
+    expect(within(screen.getByRole("group", { name: "December 2026" })).getByRole("button", { name: "8 December, 3 events" })).toBe(eighth);
     expect(eighth).toHaveAttribute("aria-pressed", "false");
     expect(eighth).toHaveAccessibleDescription("Kofi Mensah invited, Lucia Fontaine invited, Daniel Okoro submitted");
     expect(screen.getByRole("button", { name: "12 December, 1 event, today" })).toBeVisible();
@@ -700,8 +701,9 @@ describe("the month calendar", () => {
     expect(screen.getByText("10:00 Jonas K. opens")).toBeVisible();
     expect(screen.queryByText("10:00 Priya S. opens")).toBeNull();
 
-    await user.click(screen.getAllByRole("button", { name: "+3 more" })[0]!);
-    const popover = await screen.findByRole("dialog", { name: "Fri, 15 Jan 2027" });
+    expect(screen.getByRole("button", { name: "+3 more on Fri, 29 Jan" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "+3 more on Fri, 15 Jan" }));
+    const popover = await screen.findByRole("dialog", { name: "Fri, 15 Jan 2027: 5 events" });
     await waitFor(() => expect(popover).toBeVisible());
     for (const name of ["Amara Nwosu", "Jonas Keller", "Priya Shah", "Lukas Weber", "Mei Chen"]) expect(within(popover).getByText(name)).toBeVisible();
     expect(within(popover).getAllByText("Opens 10:00")).toHaveLength(5);
@@ -776,18 +778,24 @@ describe("the month calendar", () => {
     expect(await screen.findByRole("heading", { name: "7 – 13 Dec 2026" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "8 December, 3 events" })).toBeNull();
     const agenda = screen.getByRole("list", { name: "7 – 13 Dec 2026" });
-    expect(within(agenda).getAllByRole("button").map((b) => b.textContent)).toEqual(["Mon, 7 Dec", "Tue, 8 Dec", "Wed, 9 Dec", "Sat, 12 Dec"]);
+    expect(within(agenda).getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual(["Mon, 7 Dec", "Tue, 8 Dec", "Wed, 9 Dec", "Sat, 12 Dec"]);
+    expect(within(agenda).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Mon, 7 Dec: list only these candidates",
+      "Tue, 8 Dec: list only these candidates",
+      "Wed, 9 Dec: list only these candidates",
+      "Sat, 12 Dec: list only these candidates",
+    ]);
     expect(within(agenda).getByText("Today")).toBeVisible();
     expect(within(agenda).getByText("Tomas Berg")).toBeVisible();
 
-    await user.click(within(agenda).getByRole("button", { name: "Tue, 8 Dec" }));
+    await user.click(within(agenda).getByRole("button", { name: "Tue, 8 Dec: list only these candidates" }));
     expect(screen.getByText("3 candidates with something on 8 Dec: 2 invited, 1 submitted.")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Next week" }));
     expect(screen.getByRole("heading", { name: "14 – 20 Dec 2026" })).toBeVisible();
     expect(screen.queryByText("3 candidates with something on 8 Dec: 2 invited, 1 submitted.")).toBeNull();
     const next = screen.getByRole("list", { name: "14 – 20 Dec 2026" });
-    expect(within(next).getAllByRole("button").map((b) => b.textContent)).toEqual(["Tue, 15 Dec"]);
+    expect(within(next).getAllByRole("heading", { level: 4 }).map((h) => h.textContent)).toEqual(["Tue, 15 Dec"]);
     expect(within(next).getByText("Opens 09:00")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Previous week" }));
     expect(screen.getByRole("heading", { name: "7 – 13 Dec 2026" })).toBeVisible();
