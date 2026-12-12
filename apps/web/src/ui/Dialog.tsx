@@ -1,5 +1,5 @@
 import { Modal, Title, type MantineSize } from "@mantine/core";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
 export function Dialog({
   open,
@@ -25,6 +25,20 @@ export function Dialog({
   dismissible?: boolean;
   size?: MantineSize | number;
 }) {
+  const content = useRef<HTMLDivElement>(null);
+
+  // Mantine only restores focus when `open` changes while mounted; most callers mount the dialog
+  // already open, so remember the opener here, before focus moves into the dialog.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const opener = document.activeElement;
+    return () => {
+      const active = document.activeElement;
+      const lost = !active || active === document.body || !!content.current?.contains(active);
+      if (lost && opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [open]);
+
   return (
     <Modal.Root
       opened={open}
@@ -35,8 +49,8 @@ export function Dialog({
       returnFocus
       centered
     >
-      <Modal.Overlay />
-      <Modal.Content className={className} aria-label={ariaLabel ?? title}>
+      <Modal.Overlay data-testid="dialog-overlay" />
+      <Modal.Content ref={content} className={className} aria-label={ariaLabel ?? title}>
         <Modal.Body p="lg">
           {lead}
           <Title order={2} mb="sm">{title}</Title>

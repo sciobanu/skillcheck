@@ -20,7 +20,7 @@ function Opener() {
 
 /** The dimmed layer behind the dialog – a click on it is a click outside. */
 function overlay(): HTMLElement {
-  return document.querySelector("[class*=Overlay]") as HTMLElement;
+  return screen.getByTestId("dialog-overlay");
 }
 
 describe("Dialog", () => {
@@ -74,6 +74,24 @@ describe("Dialog", () => {
 });
 
 describe("ConfirmDialog", () => {
+  it("returns focus to the opener when it is mounted conditionally", async () => {
+    function Asker() {
+      const [show, setShow] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setShow(true)}>Ask</button>
+          {show && <ConfirmDialog title="Sure?" text="Really?" confirmLabel="Do it" onConfirm={() => {}} onClose={() => setShow(false)} />}
+        </>
+      );
+    }
+    renderWithTheme(<Asker />);
+    const opener = screen.getByRole("button", { name: "Ask" });
+    await userEvent.click(opener);
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(opener).toHaveFocus();
+  });
+
   const props = { title: "Sure?", text: "Really?", confirmLabel: "Do it" };
 
   it("confirm calls onConfirm then onClose", async () => {
