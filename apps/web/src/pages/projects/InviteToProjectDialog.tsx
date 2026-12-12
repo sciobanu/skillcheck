@@ -1,21 +1,23 @@
+import { Button, Collapse, Group, MultiSelect, Pill, Select, Text, TextInput } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { createCandidate, deleteCandidate, inviteCandidate, type CandidateView, type ExtraTime, type InviteOptions } from "../../api";
 import { Dialog } from "../../ui/Dialog";
+import { Icon } from "../../ui/Icon";
 import { FormError } from "../AuthCard";
 import { inviteOptionsOf, StartOptions, useStartForm } from "../candidates/StartOptions";
 
-const EXTRA_TIME: { value: ExtraTime; label: string }[] = [
-  { value: 0, label: "None" },
-  { value: 25, label: "+25%" },
-  { value: 50, label: "+50%" },
-  { value: 100, label: "+100%" },
+const EXTRA_TIME: { value: string; label: string }[] = [
+  { value: "0", label: "None" },
+  { value: "25", label: "+25%" },
+  { value: "50", label: "+50%" },
+  { value: "100", label: "+100%" },
 ];
 
 const people = (n: number) => (n === 1 ? "1 candidate" : `${n} candidates`);
 
 /**
- * Invites candidates to one project: ticked existing candidates, and optionally a new one, who is created first.
+ * Invites candidates to one project: picked existing candidates, and optionally a new one, who is created first.
  * Mounted only while open.
  */
 export function InviteToProjectDialog({
@@ -33,21 +35,23 @@ export function InviteToProjectDialog({
   /** `problem` is set when some invitations went out but a later one failed. */
   onDone: (text: string, problem?: string) => void;
 }) {
-  const [ticked, setTicked] = useState<Set<string>>(new Set());
-  const [filter, setFilter] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [extraTime, setExtraTime] = useState<ExtraTime>(0);
   const [error, setError] = useState<string>();
   const [start, setStart] = useStartForm();
+  const newId = useId();
 
-  const adding = name.trim() !== "" || email.trim() !== "";
+  // Typed values count even while the section is folded away: folding it doesn't clear them.
+  const withNew = name.trim() !== "" || email.trim() !== "";
 
   const send = useMutation({
     mutationFn: async (options: InviteOptions) => {
-      const ids = [...ticked];
+      const ids = [...picked];
       // The new candidate first: a taken email stops everything before any invitation goes out.
-      const added = adding ? (await createCandidate({ name: name.trim(), email: email.trim(), extraTime })).id : undefined;
+      const added = withNew ? (await createCandidate({ name: name.trim(), email: email.trim(), extraTime })).id : undefined;
       if (added) ids.push(added);
       let sent = 0;
       try {
@@ -69,75 +73,93 @@ export function InviteToProjectDialog({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (adding && !name.trim()) return setError("Enter the new candidate's name.");
-    if (adding && !email.trim()) return setError("Enter the new candidate's email.");
-    if (!adding && ticked.size === 0) return setError("Tick a candidate or add a new one.");
+    if (withNew && !name.trim()) return setError("Enter the new candidate's name.");
+    if (withNew && !email.trim()) return setError("Enter the new candidate's email.");
+    if (!withNew && picked.length === 0) return setError("Tick a candidate or add a new one.");
     const options = inviteOptionsOf(start);
     if (typeof options === "string") return setError(options);
     setError(undefined);
     send.mutate(options);
   };
 
-  const toggle = (id: string) =>
-    setTicked((t) => {
-      const next = new Set(t);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-
-  const needle = filter.trim().toLowerCase();
-  const listed = candidates.filter((c) => !needle || c.name.toLowerCase().includes(needle) || c.email.toLowerCase().includes(needle));
-  const count = ticked.size + (adding ? 1 : 0);
+  const byId = new Map(candidates.map((c) => [c.id, c]));
+  const count = picked.length + (withNew ? 1 : 0);
 
   return (
-    <Dialog open title={`Invite candidates to ${projectName}`} onClose={onClose}>
+    <Dialog open title="Invite candidates" ariaLabel={`Invite candidates to ${projectName}`} size="lg" onClose={onClose}>
+      <Text c="dimmed" size="sm" mt={-4} mb="lg">
+        {projectName} · Each candidate gets an email with a personal link to this project only.
+      </Text>
       <form onSubmit={submit} noValidate>
         {candidates.length > 0 && (
-          <fieldset className="tf">
-            <legend>Your candidates</legend>
-            {candidates.length > 6 && (
-              <input type="search" aria-label="Filter candidates" placeholder="Filter by name or email" value={filter} onChange={(e) => setFilter(e.target.value)} />
-            )}
-            <div className="pick">
-              {listed.map((c) => (
-                <label key={c.id} className="row">
-                  <input type="checkbox" checked={ticked.has(c.id)} onChange={() => toggle(c.id)} />
-                  <span>
-                    {c.name} <span className="muted">{c.email}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <MultiSelect
+            searchable
+            hidePickedOptions
+            label="Your candidates"
+            placeholder="Filter by name or email"
+            nothingFoundMessage="No one found"
+            data-autofocus
+            mb="xs"
+            data={candidates.map((c) => ({ value: c.id, label: `${c.name} ${c.email}` }))}
+            value={picked}
+            onChange={setPicked}
+            renderOption={({ option }) => {
+              const c = byId.get(option.value);
+              return (
+                <div>
+                  <Text size="sm">{c?.name}</Text>
+                  <Text size="xs" c="dimmed">{c?.email}</Text>
+                </div>
+              );
+            }}
+            renderPill={({ value, onRemove }) => {
+              const who = byId.get(value ?? "")?.name ?? value ?? "";
+              return (
+                <Pill
+                  withRemoveButton
+                  onRemove={onRemove}
+                  // Mantine hides the × from keyboard and screen readers; here it is a named button. (aria-hidden="false"
+                  // would still count as hidden to the dialog's focus trap, so the attribute is left out.)
+                  removeButtonProps={{ tabIndex: 0, "aria-hidden": undefined, "aria-label": `Remove ${who}` }}
+                >
+                  {who}
+                </Pill>
+              );
+            }}
+          />
         )}
-        <fieldset className="tf">
-          <legend>New candidate</legend>
-          <label className="tf">
-            <span>Full name</span>
-            <input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <label className="tf">
-            <span>Email</span>
-            <input type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} />
-          </label>
-          <label className="tf">
-            <span>Extra time</span>
-            <select value={extraTime} onChange={(e) => setExtraTime(Number(e.target.value) as ExtraTime)}>
-              {EXTRA_TIME.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-          </label>
-        </fieldset>
+        <Button
+          variant="subtle"
+          leftSection={<Icon name="person_add" size={18} />}
+          rightSection={<Icon name="chevron_down" size={16} />}
+          aria-expanded={adding}
+          aria-controls={newId}
+          onClick={() => setAdding((a) => !a)}
+          mb="xs"
+          {...(candidates.length === 0 ? { "data-autofocus": true } : {})}
+        >
+          Add a new candidate
+        </Button>
+        <Collapse expanded={adding} keepMounted={false} id={newId}>
+          <TextInput label="Full name" value={name} maxLength={80} onChange={(e) => setName(e.currentTarget.value)} mb="md" />
+          <TextInput label="Email" type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.currentTarget.value)} mb="md" />
+          <Select
+            label="Extra time"
+            allowDeselect={false}
+            data={EXTRA_TIME}
+            value={String(extraTime)}
+            onChange={(v) => setExtraTime(Number(v ?? 0) as ExtraTime)}
+            mb="md"
+          />
+        </Collapse>
         <StartOptions form={start} onChange={setStart} />
-        <p className="hint">Each candidate gets an email with a personal link to this project only.</p>
         <FormError message={error} />
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled" type="submit" disabled={send.isPending}>
-            {count > 1 ? `Invite ${count}` : "Invite"}
-          </button>
-        </div>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={onClose}>Cancel</Button>
+          <Button type="submit" loading={send.isPending} leftSection={<Icon name="send" size={18} />}>
+            {count >= 1 ? `Invite ${count}` : "Invite"}
+          </Button>
+        </Group>
       </form>
     </Dialog>
   );

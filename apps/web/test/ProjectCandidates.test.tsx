@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
-import { renderWithTheme } from "./render";
+import { chooseOption, renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -232,11 +232,23 @@ it("invites an existing candidate and a new one to this project only", async () 
   await table();
   await user.click(screen.getByRole("button", { name: "Invite candidates" }));
   const dialog = screen.getByRole("dialog", { name: "Invite candidates to Backend round" });
+  expect(within(dialog).getByRole("button", { name: "Invite" })).toBeVisible();
+  const picker = within(dialog).getByRole("combobox", { name: "Your candidates" });
   // Only candidates not already in this project are offered.
-  const offered = within(dialog).getAllByRole("checkbox");
-  expect(offered).toHaveLength(1);
-  await user.click(within(dialog).getByRole("checkbox", { name: /Lea Brandt/ }));
-  await user.type(within(dialog).getByLabelText("Full name"), "Noor Haddad");
+  await user.click(picker);
+  expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Lea Brandtlea@example.com"]);
+  await chooseOption(user, picker, /Lea Brandt/);
+  await user.keyboard("{Escape}");
+  expect(within(dialog).getByText("Lea Brandt")).toBeVisible();
+  expect(within(dialog).getByRole("button", { name: "Remove Lea Brandt" })).toBeVisible();
+  expect(within(dialog).getByRole("button", { name: "Invite 1" })).toBeVisible();
+  // The new candidate's fields are folded away until asked for.
+  expect(within(dialog).queryByLabelText("Full name")).toBeNull();
+  const add = within(dialog).getByRole("button", { name: "Add a new candidate" });
+  expect(add).toHaveAttribute("aria-expanded", "false");
+  await user.click(add);
+  expect(add).toHaveAttribute("aria-expanded", "true");
+  await user.type(await within(dialog).findByLabelText("Full name"), "Noor Haddad");
   await user.type(within(dialog).getByLabelText("Email"), "noor@example.com");
   await user.click(within(dialog).getByRole("button", { name: "Invite 2" }));
 
@@ -249,6 +261,25 @@ it("invites an existing candidate and a new one to this project only", async () 
   expect(await screen.findByText("2 candidates invited to Backend round.")).toBeVisible();
 });
 
+it("a picked candidate's chip is removed with the keyboard", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  const picker = within(dialog).getByRole("combobox", { name: "Your candidates" });
+  await chooseOption(user, picker, /Lea Brandt/);
+  await user.keyboard("{Escape}");
+  const remove = within(dialog).getByRole("button", { name: "Remove Lea Brandt" });
+  // From the search field, one Shift+Tab back reaches the chip's ×.
+  expect(picker).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(remove).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(within(dialog).queryByRole("button", { name: "Remove Lea Brandt" })).toBeNull();
+  expect(within(dialog).getByRole("button", { name: "Invite" })).toBeVisible();
+});
+
 it("a refused invitation takes back the candidate the dialog just added, so trying again works", async () => {
   const user = userEvent.setup();
   const calls = setup(project(), {
@@ -259,9 +290,10 @@ it("a refused invitation takes back the candidate the dialog just added, so tryi
   await table();
   await user.click(screen.getByRole("button", { name: "Invite candidates" }));
   const dialog = screen.getByRole("dialog");
-  await user.type(within(dialog).getByLabelText("Full name"), "Noor Haddad");
+  await user.click(within(dialog).getByRole("button", { name: "Add a new candidate" }));
+  await user.type(await within(dialog).findByLabelText("Full name"), "Noor Haddad");
   await user.type(within(dialog).getByLabelText("Email"), "noor@example.com");
-  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
   expect(await within(dialog).findByText("A new organization can send 25 invitation emails a day in its first week. Try again tomorrow.")).toBeVisible();
   expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
     "POST /api/candidates",
@@ -278,9 +310,18 @@ it("the invite dialog asks for a choice and shows a taken email", async () => {
   const dialog = screen.getByRole("dialog");
   await user.click(within(dialog).getByRole("button", { name: "Invite" }));
   expect(within(dialog).getByText("Tick a candidate or add a new one.")).toBeVisible();
-  await user.type(within(dialog).getByLabelText("Full name"), "Maya Lind");
+  const add = within(dialog).getByRole("button", { name: "Add a new candidate" });
+  await user.click(add);
+  await user.type(await within(dialog).findByLabelText("Full name"), "Maya Lind");
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
+  expect(within(dialog).getByText("Enter the new candidate's email.")).toBeVisible();
+  // Folding the section away keeps what was typed.
+  await user.click(add);
+  await waitFor(() => expect(within(dialog).queryByLabelText("Full name")).toBeNull());
+  await user.click(add);
+  expect(await within(dialog).findByLabelText("Full name")).toHaveValue("Maya Lind");
   await user.type(within(dialog).getByLabelText("Email"), "maya@example.com");
-  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
   expect(await within(dialog).findByText("A candidate with this email already exists.")).toBeVisible();
   expect(calls.filter((c) => c.url.endsWith("/invitations"))).toEqual([]);
 });
@@ -370,10 +411,10 @@ it("Anytime is sent as the start mode now", async () => {
   await table();
   await user.click(screen.getByRole("button", { name: "Invite candidates" }));
   const dialog = screen.getByRole("dialog");
-  await user.click(within(dialog).getByRole("checkbox", { name: /Lea Brandt/ }));
+  await chooseOption(user, within(dialog).getByRole("combobox", { name: "Your candidates" }), /Lea Brandt/);
   await user.click(within(dialog).getByRole("radio", { name: /^Anytime/ }));
   expect(within(dialog).getByRole("radio", { name: /^Anytime/ })).toBeChecked();
-  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
   await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toEqual([
     { method: "POST", url: "/api/candidates/c5/invitations", body: { projectId: "p1", start: { mode: "now" }, coordinatorId: "u1" } },
   ]));
@@ -391,8 +432,8 @@ it("a set time is one date-and-time field, tomorrow 09:00 at first, and the zone
   expect(within(dialog).queryByLabelText("Date")).toBeNull();
   expect(within(dialog).queryByLabelText("Time")).toBeNull();
   expect(within(dialog).getByText(/^Your time \(.+\)\. Candidates see it in their own time\.$/)).toBeVisible();
-  await user.click(within(dialog).getByRole("checkbox", { name: /Lea Brandt/ }));
-  await user.click(within(dialog).getByRole("button", { name: "Invite" }));
+  await chooseOption(user, within(dialog).getByRole("combobox", { name: "Your candidates" }), /Lea Brandt/);
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
   await waitFor(() => expect(calls.filter((c) => c.method === "POST")).toHaveLength(1));
   const start = (calls.find((c) => c.method === "POST")!.body as { start: { mode: string; at: number } }).start;
   const when = new Date(start.at);
