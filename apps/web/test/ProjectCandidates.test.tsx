@@ -814,6 +814,18 @@ describe("the month calendar", () => {
     expect(screen.getByRole("heading", { name: "Calendar · December 2026" })).toBeVisible();
   });
 
+  it("an empty current month offers no Back to today; another empty month does", async () => {
+    const user = userEvent.setup();
+    setup(project(), {}, [person("x", "Xavier Park", { state: "expired", sentAt: L(10, 2), expiresAt: L(10, 16, 23, 59) })]);
+    await calendar();
+    expect(screen.getByText("Nothing in December 2026")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Back to today" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.getByText("Nothing in January 2027")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(screen.getByRole("heading", { name: "Calendar · December 2026" })).toBeVisible();
+  });
+
   it("hiding the calendar leaves the month's counts, and the choice is remembered", async () => {
     const user = userEvent.setup();
     setup(project(), {}, MONTH);

@@ -79,9 +79,12 @@ export function CandidatesCalendar({ events, day, onDay }: { events: CalendarEve
       <Text size="sm" c="dimmed" ta="center">
         Invitations sent, set-time starts, submissions and link expiries show up here.
       </Text>
-      <Button size="xs" variant="default" mt="xs" onClick={toToday}>
-        Back to today
-      </Button>
+      {/* On today's month (week) itself there is nowhere to go back to. */}
+      {(narrow ? monday !== mondayOf(today) : month !== monthOf(today)) && (
+        <Button size="xs" variant="default" mt="xs" onClick={toToday}>
+          Back to today
+        </Button>
+      )}
     </Stack>
   );
 
