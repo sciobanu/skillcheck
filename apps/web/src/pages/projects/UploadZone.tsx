@@ -1,7 +1,7 @@
 import { assessmentSummary, validateAssessment, type AssessmentFile } from "@skillcheck/engine";
 import { useMutation } from "@tanstack/react-query";
 import { useRef, useState, type DragEvent } from "react";
-import { drawSvg } from "../../ui/svgDataUrl";
+import { drawSvg, svgDataUrl } from "../../ui/svgDataUrl";
 import { Link } from "react-router-dom";
 import { ApiError, uploadAssessment, type ProjectDetail } from "../../api";
 import { Dialog } from "../../ui/Dialog";
@@ -11,6 +11,8 @@ const MAX_BYTES = 200 * 1024;
 const SHOWN = 10;
 /** Each step stays on screen at least this long, so the check reads as steps instead of a flash. */
 export const STEP_MS = 200;
+/** Each drawing stays in the preview at least this long, so the drawings show one after the other. */
+export const DRAW_MS = 100;
 
 const readText = (file: File) =>
   new Promise<string>((resolve, reject) => {
@@ -244,8 +246,8 @@ export function UploadZone({
         setRun({ fileName, steps, state: "working", step: "draw", drawing: { ...drawing, src: null } });
         const png = await drawSvg(d.svg);
         if (!png) broken.push(`Question ${d.question}: the drawing can't be shown.`);
-        else setRun({ fileName, steps, state: "working", step: "draw", drawing: { ...drawing, src: png.dataUrl } });
-        await nextFrame();
+        else setRun({ fileName, steps, state: "working", step: "draw", drawing: { ...drawing, src: svgDataUrl(d.svg) } });
+        await Promise.all([nextFrame(), pause(DRAW_MS)]);
       }
       if (broken.length) {
         return fail("draw", {

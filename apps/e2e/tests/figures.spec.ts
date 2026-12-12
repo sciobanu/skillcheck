@@ -60,8 +60,25 @@ test("an assessment with a chart and a drawing uploads, and the preview shows bo
     await new Promise((r) => setTimeout(r, 1500));
     await route.continue();
   });
+  // Each drawing is shown in the preview for a moment (about 100 ms) while it is checked: watched from before the upload.
+  // The drawing is on screen for only about 100 ms: the page records its size inside the preview box the frame after it appears.
+  await page.evaluate(() => {
+    const w = window as unknown as { shown: string[] };
+    w.shown = [];
+    new MutationObserver(() => {
+      const img = document.querySelector<HTMLImageElement>(".uc-draw-pic img");
+      if (!img || img.dataset.seen) return;
+      img.dataset.seen = "1";
+      requestAnimationFrame(() => {
+        const r = img.getBoundingClientRect();
+        const box = img.parentElement!.getBoundingClientRect();
+        w.shown.push(`${img.complete && r.width > 0 && r.height > 0 && r.height <= box.height ? "inside" : "broken"} ${img.closest("figure")?.textContent}`);
+      });
+    }).observe(document.body, { subtree: true, childList: true });
+  });
   await page.locator('input[type="file"]').setInputFiles(FILE);
   const checking = page.getByRole("dialog", { name: "Checking your file" });
+  await expect.poll(() => page.evaluate(() => (window as unknown as { shown: string[] }).shown)).toEqual([expect.stringMatching(/^inside Drawing 1 of 1 · Question /)]);
   await expect(checking.getByText("Saving the assessment: in progress")).toBeAttached();
   await page.screenshot({ path: "test-results/upload-checking.png" });
   const ready = page.getByRole("dialog", { name: "Your assessment is ready" });

@@ -5,6 +5,7 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { ProjectDetail } from "../src/api";
+import { DRAW_MS, STEP_MS } from "../src/pages/projects/UploadZone";
 import { drawSvg } from "../src/ui/svgDataUrl";
 
 // The test browser can't draw pictures: each test says what drawing gives.
@@ -580,9 +581,15 @@ it("the upload dialog draws every drawing, pool questions included, before savin
   const saved = detail({ fileName: "pics.json", assessment: drawn() as unknown as ProjectDetail["assessment"] });
   const calls = setup(detail({ assessment: null, fileName: null, uploadedAt: null }), { "PUT /api/projects/p1/assessment": () => json(saved) });
   await screen.findByText("Upload the assessment");
+  const began = Date.now();
   await userEvent.upload(fileInput(), jsonFile(JSON.stringify(drawn()), "pics.json"));
+  const preview = await screen.findByText("Drawing 1 of 2 · Question A1");
+  // The preview shows the drawing itself, as candidates see it.
+  expect(preview.closest("figure")!.querySelector("img")?.getAttribute("src")).toMatch(/^data:image\/svg\+xml;.*Drawing%201/);
 
   const ready = await screen.findByRole("dialog", { name: "Your assessment is ready" });
+  // Each drawing stays on screen at least DRAW_MS, after the read and check steps.
+  expect(Date.now() - began).toBeGreaterThanOrEqual(2 * STEP_MS + 2 * DRAW_MS);
   expect([...ready.querySelectorAll(".uc-step")].map((l) => l.textContent)).toEqual([
     "Reading the file: done",
     "Checking questions, answers and points: done",
