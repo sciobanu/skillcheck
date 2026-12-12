@@ -1,4 +1,6 @@
-/* Mantine beats the base rules; @mantine/dates, dropzone and schedule styles are imported by the components that use them. */
-@layer base, mantine;
+/* Mantine beats the base rules; @mantine/dates, dropzone and schedule styles are imported by the components that use them.
+   The app layer (white surfaces) beats Mantine; unlayered page CSS beats all three. */
+@layer base, mantine, app;
 @import "@mantine/core/styles.layer.css";
 @import "./base.css" layer(base);
+@import "./surfaces.css" layer(app);

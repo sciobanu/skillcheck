@@ -82,6 +82,8 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     // Manual start is the default: the link stays closed until someone on the team presses Start.
     await expect(dialog.getByRole("radio", { name: /Manual start/ })).toBeChecked();
     await page.screenshot({ path: "test-results/start-invite-dialog.png", fullPage: true });
+    // Dialogs and cards are white on the grey page (light scheme).
+    expect(await dialog.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(255, 255, 255)");
     await dialog.getByRole("button", { name: "Create" }).click();
     await expect(statusOf(page, "Bea Lane")).toHaveText("Waiting for start");
   });
@@ -171,6 +173,10 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.getByRole("row").filter({ hasText: "Bea Lane" }).click();
     await expect(page.getByRole("heading", { name: "Bea Lane", exact: true })).toBeVisible();
     const activity = page.getByTestId("activity-card");
+    expect(await activity.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(255, 255, 255)");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect.poll(() => activity.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe("rgb(255, 255, 255)");
+    await page.emulateMedia({ colorScheme: "light" });
     await expect(activity.getByText("Closed or reloaded the page")).toBeVisible();
     await expect(activity.getByText("Opened the test again")).toBeVisible();
     await expect(activity.getByText(/selected text 1 time\.$/)).toBeVisible();

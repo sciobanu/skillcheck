@@ -1,0 +1,6 @@
+/* Cards and dialogs are white on the grey page in the light scheme; dark keeps Mantine's surface. The theme gives
+   Paper, Card and the Modal content this class. In the "app" layer, above Mantine's: a page's own unlayered rule
+   or a component's bg prop still wins. */
+.surface {
+  background-color: light-dark(var(--mantine-color-white), var(--mantine-color-body));
+}

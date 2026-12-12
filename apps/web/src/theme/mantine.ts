@@ -56,8 +56,13 @@ export const theme: MantineThemeOverride = {
     NumberInput: inputs,
     DateTimePicker: inputs,
     DatePickerInput: inputs,
-    Paper: { defaultProps: { withBorder: true, radius: "lg" } },
-    Modal: { defaultProps: { centered: true, radius: "lg", withCloseButton: false, closeOnClickOutside: false } },
+    // White on the grey page in the light scheme (theme/surfaces.css).
+    Paper: { defaultProps: { withBorder: true, radius: "lg" }, classNames: { root: "surface" } },
+    Card: { classNames: { root: "surface" } },
+    Modal: {
+      defaultProps: { centered: true, radius: "lg", withCloseButton: false, closeOnClickOutside: false },
+      classNames: { content: "surface" },
+    },
     Menu: { defaultProps: { radius: "md", shadow: "md" } },
     Table: { defaultProps: { verticalSpacing: "sm", highlightOnHover: true } },
     Tabs: { defaultProps: { variant: "default" } },
