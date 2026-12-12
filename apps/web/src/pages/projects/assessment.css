@@ -1,0 +1,40 @@
+/* The three steps of the assessment guide. */
+.ag-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ag-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-sm);
+  background: light-dark(var(--mantine-primary-color-0), var(--mantine-color-dark-6));
+  border-color: light-dark(var(--mantine-primary-color-1), var(--mantine-color-dark-4));
+}
+
+.ag-list {
+  list-style: none;
+}
+
+.ag-prompt {
+  height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  background: var(--mantine-color-dark-8);
+  color: var(--mantine-color-gray-1);
+}
+
+/* The questions of the "Questions and answers" fold. */
+.qa-list {
+  list-style: none;
+}
+
+.qa-item {
+  background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-6));
+}
+
+.qa-right {
+  font-weight: 700;
+  color: var(--mantine-color-green-light-color);
+}

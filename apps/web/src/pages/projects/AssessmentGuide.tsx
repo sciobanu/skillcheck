@@ -1,7 +1,10 @@
+import { Alert, Badge, Box, Button, Code, Group, Paper, SimpleGrid, Text, ThemeIcon } from "@mantine/core";
 import { useState } from "react";
 import type { ProjectDetail } from "../../api";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { uploadedLine } from "./AssessmentView";
+import "./assessment.css";
 
 const FILENAME = "vettora-assessment-prompt.md";
 const LOAD_FAILED = "The prompt could not be loaded. Try again.";
@@ -27,14 +30,12 @@ const sizeLabel = (text: string) => `${text.split("\n").length} lines · ${(new 
  * makes in the box below. Step 3 shows the file uploaded so far, with who uploaded it and when.
  */
 export function AssessmentGuide({ project }: { project: Pick<ProjectDetail, "fileName" | "uploadedAt" | "uploadedBy"> }) {
-  const [open, setOpen] = useState(false);
   const [viewing, setViewing] = useState(false);
   const [text, setText] = useState<string>();
   const [error, setError] = useState<string>();
 
-  const toggle = () => {
-    setOpen(!open);
-    if (!open && text === undefined) loadPrompt().then(setText, () => setError(LOAD_FAILED));
+  const toggle = (open: boolean) => {
+    if (open && text === undefined) loadPrompt().then(setText, () => setError(LOAD_FAILED));
   };
   const download = async () => {
     setError(undefined);
@@ -58,90 +59,88 @@ export function AssessmentGuide({ project }: { project: Pick<ProjectDetail, "fil
   };
 
   return (
-    <section className="card" style={{ padding: 0 }}>
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="aiguide"
-        onClick={toggle}
-        style={{ width: "100%", display: "flex", alignItems: "center", gap: 14, padding: "16px 20px", border: 0, background: "none", textAlign: "left", cursor: "pointer", font: "inherit", color: "inherit" }}
-      >
-        <span style={{ width: 40, height: 40, borderRadius: 12, background: "linear-gradient(135deg, #7a35f0, #087cfa)", color: "#fff", display: "grid", placeItems: "center", flex: "none" }}>
+    <Fold
+      id="aiguide"
+      title="Create your assessment with AI"
+      summary="Three steps, about 10 minutes. Vettora checks the file when you upload it."
+      icon={
+        <ThemeIcon size={40} radius="md" variant="gradient" gradient={{ from: "#7a35f0", to: "#087cfa", deg: 135 }}>
           <Icon name="auto_awesome" size={20} />
-        </span>
-        <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-          <b style={{ fontWeight: 500, fontSize: 16 }}>Create your assessment with AI</b>
-          <span className="muted small">Three steps, about 10 minutes. Vettora checks the file when you upload it.</span>
-        </span>
-        <span style={{ width: 40, height: 40, display: "grid", placeItems: "center", color: "var(--ink2)", flex: "none", transition: "transform .15s", transform: open ? "rotate(180deg)" : "none" }}>
-          <Icon name="chevron_down" />
-        </span>
-      </button>
-      {open && (
-        <div id="aiguide" style={{ padding: "4px 20px 20px", borderTop: "1px solid var(--sch)" }}>
-          <ol className="ag-steps">
-            <li className="ag-step">
-              <span className="ag-n">1</span>
-              <b>Download the prompt</b>
-              <span className="t">It tells the AI how to write a Vettora test.</span>
-              <div className="ag-file">
-                <span className="ic-box"><Icon name="picture_as_pdf" size={18} /></span>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <b>{FILENAME}</b>
-                  <span className="muted small">{text !== undefined ? sizeLabel(text) : "Assessment generator prompt"}</span>
-                </span>
-              </div>
-              <div className="ag-acts">
-                <button type="button" className="btn filled" onClick={() => void download()}>
-                  <Icon name="download" />Download
-                </button>
-                <button type="button" className="btn outlined" aria-expanded={viewing} aria-controls="aiprompt" onClick={() => setViewing(!viewing)}>
-                  <Icon name="visibility" />{viewing ? "Hide" : "View"}
-                </button>
-              </div>
-            </li>
-            <li className="ag-step">
-              <span className="ag-n">2</span>
-              <b>Drop it into your AI chat</b>
-              <span className="t">Attach the file to a new chat in your favourite AI and answer its questions: the role, the skills, the time.</span>
-              <ul className="ag-ais" aria-label="For example">
-                {AIS.map((ai) => (
-                  <li key={ai}>{ai}</li>
-                ))}
-              </ul>
-              <p className="ag-tip" style={{ margin: 0 }}>
-                <Icon name="lightbulb" size={18} />
-                <span><b style={{ fontWeight: 500 }}>Tip:</b> ChatGPT handles charts and drawings best in the chat.</span>
-              </p>
-            </li>
-            <li className="ag-step">
-              <span className="ag-n">3</span>
-              <b>Upload the file it makes</b>
-              <span className="t">Download the file the AI gives you and drop it in the box below.</span>
-              {project.fileName && project.uploadedAt !== null && (
-                <div className="ag-file">
-                  <span className="ic-box"><Icon name="file_check" size={18} /></span>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <b>{project.fileName}</b>
-                    <span className="muted small">{uploadedLine(project)}</span>
-                  </span>
-                </div>
-              )}
-              <button type="button" className="ag-down" onClick={toUpload}>
-                <Icon name="arrow_downward" size={16} />Upload below
-              </button>
-            </li>
-          </ol>
-
-          {viewing && (
-            <pre id="aiprompt" tabIndex={0} style={{ margin: "16px 0 0", height: 260, overflow: "auto", padding: "18px 20px", borderRadius: 12, font: "13px/1.6 'Roboto Mono', ui-monospace, monospace", background: "#121a33", color: "#dfe5ff", whiteSpace: "pre-wrap" }}>
-              {text ?? "Loading…"}
-            </pre>
+        </ThemeIcon>
+      }
+      onToggle={toggle}
+    >
+      <SimpleGrid component="ol" cols={{ base: 1, md: 3 }} spacing="md" className="ag-steps">
+        <Paper component="li" className="ag-step" p="lg">
+          <StepNumber n={1} />
+          <Text component="b" fw={500} data-testid="guide-step-title">Download the prompt</Text>
+          <Text size="sm" c="dimmed">It tells the AI how to write a Vettora test.</Text>
+          <FileRow icon="picture_as_pdf" name={FILENAME}>{text !== undefined ? sizeLabel(text) : "Assessment generator prompt"}</FileRow>
+          <Group gap="xs" wrap="nowrap">
+            <Button flex={1} leftSection={<Icon name="download" size={18} />} onClick={() => void download()}>
+              Download
+            </Button>
+            <Button variant="default" aria-expanded={viewing} aria-controls="aiprompt" leftSection={<Icon name="visibility" size={18} />} onClick={() => setViewing(!viewing)}>
+              {viewing ? "Hide" : "View"}
+            </Button>
+          </Group>
+        </Paper>
+        <Paper component="li" className="ag-step" p="lg">
+          <StepNumber n={2} />
+          <Text component="b" fw={500} data-testid="guide-step-title">Drop it into your AI chat</Text>
+          <Text size="sm" c="dimmed">Attach the file to a new chat in your favourite AI and answer its questions: the role, the skills, the time.</Text>
+          <Group component="ul" aria-label="For example" gap={6} p={0} m={0} className="ag-list">
+            {AIS.map((ai) => (
+              <li key={ai}>
+                <Badge variant="outline" color="gray" tt="none">{ai}</Badge>
+              </li>
+            ))}
+          </Group>
+          <Alert color="yellow" role="note" icon={<Icon name="lightbulb" size={18} />}>
+            <Text component="span" fw={500}>Tip:</Text> ChatGPT handles charts and drawings best in the chat.
+          </Alert>
+        </Paper>
+        <Paper component="li" className="ag-step" p="lg">
+          <StepNumber n={3} />
+          <Text component="b" fw={500} data-testid="guide-step-title">Upload the file it makes</Text>
+          <Text size="sm" c="dimmed">Download the file the AI gives you and drop it in the box below.</Text>
+          {project.fileName && project.uploadedAt !== null && (
+            <FileRow icon="file_check" name={project.fileName}>{uploadedLine(project)}</FileRow>
           )}
-          {error && <p className="ferr" role="alert" style={{ marginTop: 12 }}>{error}</p>}
-          <p className="muted small" style={{ margin: "12px 0 0", lineHeight: 1.5 }}>Review every question before you use the test for hiring.</p>
-        </div>
+          <Button variant="subtle" size="compact-md" mt="auto" style={{ alignSelf: "flex-start" }} leftSection={<Icon name="arrow_downward" size={16} />} onClick={toUpload}>
+            Upload below
+          </Button>
+        </Paper>
+      </SimpleGrid>
+
+      {viewing && (
+        <Code block id="aiprompt" tabIndex={0} mt="md" p="lg" className="ag-prompt">
+          {text ?? "Loading…"}
+        </Code>
       )}
-    </section>
+      {error && <Alert color="red" role="alert" mt="md">{error}</Alert>}
+      <Text size="sm" c="dimmed" mt="md">Review every question before you use the test for hiring.</Text>
+    </Fold>
+  );
+}
+
+const StepNumber = ({ n }: { n: number }) => (
+  <ThemeIcon radius="xl" size={32} fw={500}>{n}</ThemeIcon>
+);
+
+/** A bordered row with an icon, a file name and a small line under it. */
+function FileRow({ icon, name, children }: { icon: "picture_as_pdf" | "file_check"; name: string; children: string }) {
+  return (
+    <Paper p="xs">
+      <Group gap="sm" wrap="nowrap">
+        <ThemeIcon variant="light" size={32} radius="sm">
+          <Icon name={icon} size={18} />
+        </ThemeIcon>
+        <Box miw={0} flex={1}>
+          <Text ff="monospace" fz={12.5} fw={500} truncate>{name}</Text>
+          <Text size="xs" c="dimmed">{children}</Text>
+        </Box>
+      </Group>
+    </Paper>
   );
 }

@@ -1,6 +1,9 @@
+import { Badge, Box, Button, Code, Group, List, Paper, ScrollArea, SimpleGrid, Stack, Table, Text, ThemeIcon, Title, VisuallyHidden } from "@mantine/core";
+import type { ReactNode } from "react";
 import { assessmentSummary, candidateMaxPoints, sectionCandidatePoints, type Question, preformatted } from "@skillcheck/engine";
 import type { ProjectDetail } from "../../api";
 import { downloadAssessment } from "./download";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { Figure } from "../../ui/Figure";
 
@@ -33,100 +36,125 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit?
 
   return (
     <>
-      <div className="card">
-        <div className="ph tight">
-          <h2>{file.title}</h2>
-          <button className="btn outlined" type="button" onClick={() => downloadAssessment(file)}>
-            <Icon name="download" />Download JSON
-          </button>
-        </div>
-        {file.description && <p className="muted pre">{file.description}</p>}
-        <div className="chips">
-          {file.shuffleQuestions && <span className="chip"><Icon name="shuffle" />Questions shuffled</span>}
-          {file.shuffleOptions && <span className="chip"><Icon name="shuffle" />Options shuffled</span>}
-          {summary.pooled && <span className="chip"><Icon name="casino" />Random question pools</span>}
-        </div>
-        <div className="kv">
-          <div><small>Time limit</small><b>{file.totalTimeMinutes} min</b></div>
-          <div>
-            <small>Questions per candidate</small>
-            <b>{summary.questionCount}</b>
-            {summary.pooled && <span className="muted">from {summary.fileQuestionCount} in the file</span>}
-          </div>
-          <div><small>Points per candidate</small><b>{summary.points}</b></div>
-          <div>
-            <small>File</small>
-            <b>{project.fileName ?? "—"}</b>
+      <Paper p="lg">
+        <Group justify="space-between" align="center" mb="xs">
+          <Title order={2}>{file.title}</Title>
+          <Button variant="default" size="sm" leftSection={<Icon name="download" size={18} />} onClick={() => downloadAssessment(file)}>
+            Download JSON
+          </Button>
+        </Group>
+        {file.description && <Text c="dimmed" style={{ whiteSpace: "pre-wrap" }}>{file.description}</Text>}
+        <Group gap={6} mt="sm">
+          {file.shuffleQuestions && <Badge color="gray" tt="none" leftSection={<Icon name="shuffle" size={14} />}>Questions shuffled</Badge>}
+          {file.shuffleOptions && <Badge color="gray" tt="none" leftSection={<Icon name="shuffle" size={14} />}>Options shuffled</Badge>}
+          {summary.pooled && <Badge color="gray" tt="none" leftSection={<Icon name="casino" size={14} />}>Random question pools</Badge>}
+        </Group>
+        <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md" mt="md">
+          <Fact label="Time limit">{file.totalTimeMinutes} min</Fact>
+          <Fact label="Questions per candidate" note={summary.pooled ? `from ${summary.fileQuestionCount} in the file` : undefined}>
+            {summary.questionCount}
+          </Fact>
+          <Fact label="Points per candidate">{summary.points}</Fact>
+          <Fact label="File">
+            {project.fileName ?? "—"}
             {project.uploadedAt !== null && (
-              <span className="muted uploaded-by"><Icon name="person" size={15} />{uploadedLine(project)}</span>
+              <Group gap={6} wrap="nowrap" c="dimmed">
+                <Icon name="person" size={15} />
+                <Text size="sm" c="dimmed">{uploadedLine(project)}</Text>
+              </Group>
             )}
-          </div>
-        </div>
-        <table className="dt stack">
-          <thead>
-            <tr><th>Section</th><th className="n">Questions</th><th className="n">Points</th><th className="n">Time limit</th></tr>
-          </thead>
-          <tbody>
-            {file.sections.map((s) => (
-              <tr key={s.id}>
-                <td><b>{s.id}</b> · {s.title}</td>
-                <td className="n" data-l="Questions">
-                  {s.pickQuestions && s.pickQuestions < s.questions.length ? `${s.pickQuestions} of ${s.questions.length}` : s.questions.length}
-                </td>
-                <td className="n" data-l="Points">{sectionCandidatePoints(s)}</td>
-                <td className="n" data-l="Time limit">{s.timeLimitMinutes ? `${s.timeLimitMinutes} min` : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+          </Fact>
+        </SimpleGrid>
+        <ScrollArea type="auto" mt="md">
+          <Table highlightOnHover={false} miw={480}>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th>Section</Table.Th>
+                <Table.Th ta="right">Questions</Table.Th>
+                <Table.Th ta="right">Points</Table.Th>
+                <Table.Th ta="right">Time limit</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {file.sections.map((s) => (
+                <Table.Tr key={s.id}>
+                  <Table.Td><b>{s.id}</b> · {s.title}</Table.Td>
+                  <Table.Td ta="right">
+                    {s.pickQuestions && s.pickQuestions < s.questions.length ? `${s.pickQuestions} of ${s.questions.length}` : s.questions.length}
+                  </Table.Td>
+                  <Table.Td ta="right">{sectionCandidatePoints(s)}</Table.Td>
+                  <Table.Td ta="right">{s.timeLimitMinutes ? `${s.timeLimitMinutes} min` : "—"}</Table.Td>
+                </Table.Tr>
+              ))}
+            </Table.Tbody>
+          </Table>
+        </ScrollArea>
         {lines.length > 0 && (
           <>
-            <h3>Thresholds (not shown to candidates)</h3>
-            <ul className="checks">
+            <Title order={3} mt="lg" mb="xs">Thresholds (not shown to candidates)</Title>
+            <List
+              spacing="xs"
+              center
+              icon={
+                <ThemeIcon variant="light" color="blue" radius="xl" size={22}>
+                  <Icon name="info" size={14} />
+                </ThemeIcon>
+              }
+            >
               {lines.map((l) => (
-                <li key={l} className="c-info"><Icon name="info" />{l}</li>
+                <List.Item key={l}>{l}</List.Item>
               ))}
-            </ul>
-            {file.hrOnly?.limitations && <p className="muted small">{file.hrOnly.limitations}</p>}
+            </List>
+            {file.hrOnly?.limitations && <Text size="sm" c="dimmed" mt="sm">{file.hrOnly.limitations}</Text>}
           </>
         )}
-      </div>
+      </Paper>
 
-      <details className="card">
-        <summary>Questions and answers<span className="muted small">Edit any question here</span></summary>
+      <Fold title="Questions and answers" summary="Edit any question here">
         {file.sections.map((s) => (
-          <section key={s.id}>
-            <h3>{s.id} · {s.title}</h3>
-            {s.description && <p className="muted small pre">{s.description}</p>}
-            <ol className="qa">
+          <Box key={s.id} component="section" mb="md">
+            <Title order={3} mb="xs">{s.id} · {s.title}</Title>
+            {s.description && <Text size="sm" c="dimmed" style={{ whiteSpace: "pre-wrap" }}>{s.description}</Text>}
+            <Stack component="ol" gap="sm" mt="sm" p={0} m={0} className="qa-list">
               {s.questions.map((q) => (
-                <li key={q.id}>
-                  <div className="qh">
-                    <span className="qid">{q.id} · {q.type === "CHECKBOX" ? "Select all" : "Single choice"} · {q.points} pts</span>
+                <Paper component="li" key={q.id} p="sm" className="qa-item">
+                  <Group gap="xs" align="center">
+                    <Text fz={13} fw={500} c="dimmed">{q.id} · {q.type === "CHECKBOX" ? "Select all" : "Single choice"} · {q.points} pts</Text>
                     {onEdit && (
-                      <button className="btn text push" type="button" onClick={() => onEdit(q)}>
-                        <Icon name="edit" />Edit
-                      </button>
+                      <Button variant="subtle" size="xs" ml="auto" leftSection={<Icon name="edit" size={16} />} onClick={() => onEdit(q)}>
+                        Edit
+                      </Button>
                     )}
-                  </div>
-                  <p className="pre">{q.title}</p>
-                  {q.code && <pre className="code">{preformatted(q.code)}</pre>}
+                  </Group>
+                  <Text my={4} style={{ whiteSpace: "pre-wrap" }}>{q.title}</Text>
+                  {q.code && <Code block my="xs">{preformatted(q.code)}</Code>}
                   {q.figure && <Figure figure={q.figure} />}
-                  <ul className="opts">
+                  <Box component="ul" fz={14} mt={6} mb={0} pl={20}>
                     {q.options.map((o) => (
-                      <li key={o} className={q.correctAnswers.includes(o) ? "right" : undefined}>
+                      <li key={o} className={q.correctAnswers.includes(o) ? "qa-right" : undefined}>
                         {o}
-                        {q.correctAnswers.includes(o) && <span className="vh"> (correct)</span>}
+                        {q.correctAnswers.includes(o) && <VisuallyHidden component="span"> (correct)</VisuallyHidden>}
                       </li>
                     ))}
-                  </ul>
-                  {q.answerExplanation && <p className="muted small">{q.answerExplanation}</p>}
-                </li>
+                  </Box>
+                  {q.answerExplanation && <Text size="sm" c="dimmed" my={4}>{q.answerExplanation}</Text>}
+                </Paper>
               ))}
-            </ol>
-          </section>
+            </Stack>
+          </Box>
         ))}
-      </details>
+      </Fold>
     </>
+  );
+}
+
+/** One labelled fact of the assessment card; `note` is a small line under the value. */
+function Fact({ label, note, children }: { label: string; note?: string | undefined; children: ReactNode }) {
+  return (
+    <Box>
+      <Text size="sm" c="dimmed">{label}</Text>
+      <Text component="div" fw={500} style={{ overflowWrap: "anywhere" }}>{children}</Text>
+      {note && <Text size="sm" c="dimmed">{note}</Text>}
+    </Box>
   );
 }

@@ -1,4 +1,4 @@
-import { Alert, Anchor, Box, Button, Group, Tabs, Text, Title } from "@mantine/core";
+import { Alert, Anchor, Box, Button, Group, Stack, Tabs, Text, Title } from "@mantine/core";
 import type { Question } from "@skillcheck/engine";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
@@ -181,16 +181,18 @@ export function ProjectPage() {
           <ProjectCandidates projectId={p.id} projectName={p.name} canInvite={p.status === "active" && !!file} />
         </Tabs.Panel>
         <Tabs.Panel value="assessment" pt="lg">
-          {!archived && <AssessmentGuide project={p} />}
-          {file && <AssessmentView project={file} onEdit={archived ? undefined : setQuestion} />}
-          {!archived && (
-            <UploadZone
-              key={p.id}
-              projectId={p.id}
-              replacing={!!file}
-              onUploaded={(saved_, text) => saved(saved_, text)}
-            />
-          )}
+          <Stack gap="md">
+            {!archived && <AssessmentGuide project={p} />}
+            {file && <AssessmentView project={file} onEdit={archived ? undefined : setQuestion} />}
+            {!archived && (
+              <UploadZone
+                key={p.id}
+                projectId={p.id}
+                replacing={!!file}
+                onUploaded={(saved_, text) => saved(saved_, text)}
+              />
+            )}
+          </Stack>
         </Tabs.Panel>
       </Tabs>
 

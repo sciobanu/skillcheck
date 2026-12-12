@@ -1,11 +1,15 @@
 import { assessmentSummary, validateAssessment, type AssessmentFile } from "@skillcheck/engine";
 import { useMutation } from "@tanstack/react-query";
-import { useRef, useState, type DragEvent } from "react";
+import { Alert, Badge, Box, Button, Group, List, Loader, Paper, Stack, Text, ThemeIcon, VisuallyHidden } from "@mantine/core";
+import { Dropzone } from "@mantine/dropzone";
+import "@mantine/dropzone/styles.layer.css";
+import { useRef, useState, type ReactNode } from "react";
 import { drawSvg, svgDataUrl } from "../../ui/svgDataUrl";
 import { Link } from "react-router-dom";
 import { ApiError, uploadAssessment, type ProjectDetail } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
+import "./upload.css";
 
 const MAX_BYTES = 200 * 1024;
 const SHOWN = 10;
@@ -30,12 +34,12 @@ export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" :
 function Problems({ errors }: { errors: string[] }) {
   return (
     <>
-      <ul>
+      <List size="sm" mt={6}>
         {errors.slice(0, SHOWN).map((e, i) => (
-          <li key={i}>{e}</li>
+          <List.Item key={i}>{e}</List.Item>
         ))}
-      </ul>
-      {errors.length > SHOWN && <p className="small">…and {errors.length - SHOWN} more.</p>}
+      </List>
+      {errors.length > SHOWN && <Text size="sm" mt={6}>…and {errors.length - SHOWN} more.</Text>}
     </>
   );
 }
@@ -43,13 +47,9 @@ function Problems({ errors }: { errors: string[] }) {
 /** The engine's or the server's messages about a file, the first ten with a count of the rest. */
 export function ProblemList({ errors }: { errors: string[] }) {
   return (
-    <div className="alert" role="alert">
-      <Icon name="error" />
-      <div>
-        <b>This file can't be used</b>
-        <Problems errors={errors} />
-      </div>
-    </div>
+    <Alert color="red" role="alert" title="This file can't be used" icon={<Icon name="error" size={18} />}>
+      <Problems errors={errors} />
+    </Alert>
   );
 }
 
@@ -74,31 +74,44 @@ const drawingsOf = (a: AssessmentFile) =>
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
 
+const HIDDEN = { done: ": done", now: ": in progress", fail: ": failed", todo: "" };
+
 /** The steps, each done, running, failed or still to come. */
 function StepList({ run }: { run: Run }) {
   const at = run.state === "ok" ? run.steps.length : run.steps.indexOf(run.step);
   return (
-    <ol className="uc-steps">
+    <Stack component="ol" gap="sm" className="uc-steps">
       {run.steps.map((id, i) => {
-        const s = { id, label: LABELS[id] };
         const st = i < at ? "done" : i > at ? "todo" : run.state === "fail" ? "fail" : "now";
         return (
-          <li key={s.id} className={`uc-step ${st}`}>
-            {st === "done" ? (
-              <Icon name="check_circle" />
-            ) : st === "fail" ? (
-              <Icon name="cancel" />
-            ) : st === "now" ? (
-              <span className="uc-spin s" aria-hidden="true" />
-            ) : (
-              <span className="uc-dot" aria-hidden="true" />
-            )}
-            <span>{s.label}</span>
-            <span className="visually-hidden">{{ done: ": done", now: ": in progress", fail: ": failed", todo: "" }[st]}</span>
+          <li key={id} data-step={st}>
+            <Group gap="sm" wrap="nowrap">
+              {st === "done" ? (
+                <ThemeIcon color="green" variant="light" radius="xl" size={22}><Icon name="check" size={14} /></ThemeIcon>
+              ) : st === "fail" ? (
+                <ThemeIcon color="red" variant="light" radius="xl" size={22}><Icon name="cancel" size={14} /></ThemeIcon>
+              ) : st === "now" ? (
+                <Loader size="xs" aria-hidden="true" />
+              ) : (
+                <span className="uc-dot" aria-hidden="true" />
+              )}
+              <Text size="sm" fw={st === "now" || st === "fail" ? 500 : undefined} c={st === "fail" ? "red.9" : st === "todo" ? "dimmed" : undefined} component="span">{LABELS[id]}</Text>
+              <VisuallyHidden component="span">{HIDDEN[st]}</VisuallyHidden>
+            </Group>
           </li>
         );
       })}
-    </ol>
+    </Stack>
+  );
+}
+
+/** The round icon on top of the check's dialogs. */
+function Hero({ color, children, ring }: { color?: "green" | "red"; children: ReactNode; ring?: boolean }) {
+  return (
+    <Box pos="relative" w={64} h={64} mx="auto" mb={14}>
+      {ring && <Loader size={76} type="oval" aria-hidden="true" pos="absolute" top={-6} left={-6} />}
+      <ThemeIcon variant="light" size={64} radius="xl" {...(color ? { color } : {})}>{children}</ThemeIcon>
+    </Box>
   );
 }
 
@@ -113,21 +126,16 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
         size={480}
         dismissible={false}
         onClose={() => undefined}
-        lead={
-          <div className="uc-hero">
-            <span className="uc-spin l" aria-hidden="true" />
-            <Icon name="upload_file" />
-          </div>
-        }
+        lead={<Hero ring><Icon name="upload_file" size={30} /></Hero>}
       >
-        <p className="uc-file muted">{run.fileName}</p>
+        <Text size="sm" c="dimmed" className="uc-file">{run.fileName}</Text>
         <div role="status" aria-live="polite">
           <StepList run={run} />
         </div>
         {run.drawing && (
           <figure className="uc-draw">
-            <div className="uc-draw-pic">{run.drawing.src && <img src={run.drawing.src} alt="" />}</div>
-            <figcaption className="small muted">{`Drawing ${run.drawing.at} of ${run.drawing.of} · Question ${run.drawing.question}`}</figcaption>
+            <Paper className="uc-draw-pic">{run.drawing.src && <img src={run.drawing.src} alt="" />}</Paper>
+            <Text component="figcaption" size="xs" c="dimmed">{`Drawing ${run.drawing.at} of ${run.drawing.of} · Question ${run.drawing.question}`}</Text>
           </figure>
         )}
       </Dialog>
@@ -145,54 +153,53 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
       ...(visual ? [plural(visual, "visual question")] : []),
     ];
     return (
-      <Dialog open title="Your assessment is ready" className="uc ok" size={480} onClose={onClose} lead={<div className="uc-hero ok"><Icon name="check" /></div>}>
-        <p className="uc-file muted">{run.fileName}</p>
-        <div className="uc-card">
-          <b>{a.title}</b>
-          <ul className="uc-facts" aria-label="Summary">
+      <Dialog open title="Your assessment is ready" className="uc" size={480} onClose={onClose} lead={<Hero color="green"><Icon name="check" size={36} /></Hero>}>
+        <Text size="sm" c="dimmed" className="uc-file">{run.fileName}</Text>
+        <Paper p="md" mb="md">
+          <Text component="b" fw={500} display="block" mb="xs">{a.title}</Text>
+          <Group component="ul" aria-label="Summary" justify="center" gap={6} p={0} m={0} className="uc-list">
             {facts.map((f) => (
-              <li key={f}>{f}</li>
+              <li key={f}>
+                <Badge color="gray" tt="none">{f}</Badge>
+              </li>
             ))}
-          </ul>
-        </div>
+          </Group>
+        </Paper>
         <StepList run={run} />
-        <div className="uc-tip">
-          <Icon name="visibility" />
-          <p>
-            <b>Review it as a candidate before you share it.</b> Take the test in Preview and check every question, its answers
-            and any chart or drawing. The file was checked for format, not for content.
-          </p>
-        </div>
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Later</button>
-          <Link className="btn filled" autoFocus to={`/app/projects/${encodeURIComponent(projectId)}/preview`}>
-            <Icon name="visibility" />Preview test
-          </Link>
-        </div>
+        <Alert color="blue" role="note" mt="md" ta="left" icon={<Icon name="visibility" size={18} />}>
+          <b>Review it as a candidate before you share it.</b> Take the test in Preview and check every question, its answers
+          and any chart or drawing. The file was checked for format, not for content.
+        </Alert>
+        <Group justify="center" gap="xs" mt="lg">
+          <Button variant="default" type="button" onClick={onClose}>Later</Button>
+          <Button component={Link} autoFocus to={`/app/projects/${encodeURIComponent(projectId)}/preview`} leftSection={<Icon name="visibility" size={18} />}>
+            Preview test
+          </Button>
+        </Group>
       </Dialog>
     );
   }
   const p = run.problem;
   return (
-    <Dialog open title="This file can't be used" className="uc fail" size={480} onClose={onClose} lead={<div className="uc-hero fail"><Icon name="error" /></div>}>
-      <p className="uc-file muted">{run.fileName}</p>
+    <Dialog open title="This file can't be used" className="uc" size={480} onClose={onClose} lead={<Hero color="red"><Icon name="error" size={36} /></Hero>}>
+      <Text size="sm" c="dimmed" className="uc-file">{run.fileName}</Text>
       <StepList run={run} />
-      <div className="uc-problems" role="alert">
-        {p.message && <p>{p.message}</p>}
+      <Alert color="red" role="alert" my="md" ta="left">
+        {p.message && <Text size="sm">{p.message}</Text>}
         {p.errors && (
           <>
-            <b>{plural(p.errors.length, "problem")} to fix</b>
+            <Text component="b" fw={500} display="block" mt={p.message ? "xs" : 0}>{plural(p.errors.length, "problem")} to fix</Text>
             <Problems errors={p.errors} />
           </>
         )}
-      </div>
-      <p className="small muted">Fix the file, or ask the AI assistant to fix these problems, then upload it again.</p>
-      <div className="dlg-act">
-        <button className="btn text" type="button" onClick={onClose}>Close</button>
-        <button className="btn filled" type="button" autoFocus onClick={onRetry}>
-          <Icon name="upload_file" />Choose another file
-        </button>
-      </div>
+      </Alert>
+      <Text size="sm" c="dimmed">Fix the file, or ask the AI assistant to fix these problems, then upload it again.</Text>
+      <Group justify="center" gap="xs" mt="lg">
+        <Button variant="default" type="button" onClick={onClose}>Close</Button>
+        <Button type="button" autoFocus leftSection={<Icon name="upload_file" size={18} />} onClick={onRetry}>
+          Choose another file
+        </Button>
+      </Group>
     </Dialog>
   );
 }
@@ -206,8 +213,7 @@ export function UploadZone({
   replacing: boolean;
   onUploaded: (saved: ProjectDetail, message: string) => void;
 }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [over, setOver] = useState(false);
+  const open = useRef<() => void>(null);
   const [run, setRun] = useState<Run | null>(null);
 
   const upload = useMutation({
@@ -215,7 +221,6 @@ export function UploadZone({
   });
 
   const read = async (file: File | undefined) => {
-    if (input.current) input.current.value = "";
     if (!file) return;
     const fileName = file.name;
     let steps: Step[] = ["read", "check", "save"];
@@ -269,11 +274,7 @@ export function UploadZone({
     }
   };
 
-  const drop = (e: DragEvent) => {
-    e.preventDefault();
-    setOver(false);
-    void read(e.dataTransfer.files[0]);
-  };
+  const working = run?.state === "working";
 
   return (
     <>
@@ -284,36 +285,38 @@ export function UploadZone({
           onClose={() => setRun(null)}
           onRetry={() => {
             setRun(null);
-            input.current?.click();
+            open.current?.();
           }}
         />
       )}
-      <div
-        id="upload-assessment"
-        className={`drop${over ? " over" : ""}`}
-        onDragOver={(e) => {
-          e.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={drop}
-      >
-        <input
-          ref={input}
-          type="file"
-          accept=".json,application/json"
-          hidden
-          onChange={(e) => void read(e.target.files?.[0])}
-        />
-        <Icon name="upload_file" />
-        <b>{replacing ? "Replace the assessment" : "Upload the assessment"}</b>
-        <span className="muted">
-          Drop a .json file here or choose one: sections with questions, options, correct answers, points and time limits.
-        </span>
-        <button className="btn tonal" type="button" disabled={run?.state === "working"} onClick={() => input.current?.click()}>
-          Choose file
-        </button>
-      </div>
+      <Box id="upload-assessment">
+        {/* A file that is too big or not .json is "rejected" here; read() says why, in the same words as for any file. */}
+        <Dropzone
+          openRef={open}
+          accept={{ "application/json": [".json"] }}
+          maxSize={MAX_BYTES}
+          multiple={false}
+          activateOnClick={false}
+          activateOnKeyboard={false}
+          disabled={working}
+          p="xl"
+          onDrop={(files) => void read(files[0])}
+          onReject={(rejected) => void read(rejected[0]?.file)}
+        >
+          <Stack align="center" gap="xs" ta="center">
+            <ThemeIcon variant="transparent" size={40}>
+              <Icon name="upload_file" size={40} />
+            </ThemeIcon>
+            <Text fw={500}>{replacing ? "Replace the assessment" : "Upload the assessment"}</Text>
+            <Text size="sm" c="dimmed" maw={520}>
+              Drop a .json file here or choose one: sections with questions, options, correct answers, points and time limits.
+            </Text>
+            <Button variant="light" disabled={working} onClick={() => open.current?.()}>
+              Choose file
+            </Button>
+          </Stack>
+        </Dropzone>
+      </Box>
     </>
   );
 }

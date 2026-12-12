@@ -11,6 +11,7 @@ export function Fold({
   danger,
   right,
   id,
+  onToggle,
   children,
 }: {
   title: string;
@@ -21,6 +22,8 @@ export function Fold({
   danger?: boolean;
   right?: ReactNode;
   id?: string;
+  /** Called when the user opens or closes it. */
+  onToggle?: (open: boolean) => void;
   children: ReactNode;
 }) {
   const uid = useId();
@@ -28,7 +31,7 @@ export function Fold({
   const rightId = `${uid}-right`;
   const describedBy = [summary != null && summaryId, right != null && rightId].filter(Boolean).join(" ") || undefined;
   return (
-    <Accordion variant="contained" radius="lg" order={order} defaultValue={defaultOpen ? "fold" : null} keepMounted>
+    <Accordion variant="contained" radius="lg" order={order} defaultValue={defaultOpen ? "fold" : null} keepMounted onChange={(v) => onToggle?.(v === "fold")}>
       <Accordion.Item value="fold" style={danger ? { borderColor: "var(--mantine-color-red-6)" } : undefined}>
         <Accordion.Control icon={icon} aria-describedby={describedBy} {...(id ? { "aria-controls": id } : {})}>
           <Group gap="sm" wrap="nowrap">

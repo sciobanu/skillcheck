@@ -235,8 +235,8 @@ it("edits a question", async () => {
   });
   await userEvent.click(await screen.findByText("Questions and answers"));
   const item = screen.getByText("What does this print?").closest("li")!;
-  expect(within(item).getByText("A1 · Single choice · 2 pts")).toBeVisible();
-  await userEvent.click(within(item).getByRole("button", { name: "Edit" }));
+  await waitFor(() => expect(within(item).getByText("A1 · Single choice · 2 pts")).toBeVisible());
+  await userEvent.click(await within(item).findByRole("button", { name: "Edit" }));
 
   const dialog = await screen.findByRole("dialog", { name: "Edit question A1" });
   expect(within(dialog).getByText("Section A · Reading. Changes apply to attempts that start after you save. Attempts already started or submitted keep the version they started with and are not re-scored.",)).toBeVisible();
@@ -271,7 +271,7 @@ it("the question dialog says edits apply to later attempts only", async () => {
   setup(detail());
   await userEvent.click(await screen.findByText("Questions and answers"));
   const item = screen.getByText("Pick one").closest("li")!;
-  await userEvent.click(within(item).getByRole("button", { name: "Edit" }));
+  await userEvent.click(await within(item).findByRole("button", { name: "Edit" }));
   const dialog = await screen.findByRole("dialog", { name: "Edit question B1" });
   expect(dialog).toHaveTextContent(
     "Changes apply to attempts that start after you save. Attempts already started or submitted keep the version they started with and are not re-scored.",
@@ -282,7 +282,7 @@ it("the question dialog says edits apply to later attempts only", async () => {
 it("refuses a question without a correct option", async () => {
   const calls = setup(detail());
   await userEvent.click(await screen.findByText("Questions and answers"));
-  await userEvent.click(within(screen.getByText("Pick one").closest("li")!).getByRole("button", { name: "Edit" }));
+  await userEvent.click(await within(screen.getByText("Pick one").closest("li")!).findByRole("button", { name: "Edit" }));
   const dialog = await screen.findByRole("dialog", { name: "Edit question B1" });
   const options = within(dialog).getByLabelText("Options, one per line. Start the correct ones with *");
   await userEvent.clear(options);
@@ -298,7 +298,7 @@ it("shows engine messages for an invalid edit and the server's messages", async 
     "PUT /api/projects/p1/questions/B1": () => json({ error: "This file can't be used", errors: ["From the server."] }, 422),
   });
   await userEvent.click(await screen.findByText("Questions and answers"));
-  await userEvent.click(within(screen.getByText("Pick one").closest("li")!).getByRole("button", { name: "Edit" }));
+  await userEvent.click(await within(screen.getByText("Pick one").closest("li")!).findByRole("button", { name: "Edit" }));
   const dialog = await screen.findByRole("dialog", { name: "Edit question B1" });
   const options = within(dialog).getByLabelText("Options, one per line. Start the correct ones with *");
 
@@ -496,7 +496,7 @@ it("archived is read-only and shows Reactivate", async () => {
   expect(fileInput()).toBeNull();
   expect(screen.queryByRole("button", { name: /How to create an assessment/ })).toBeNull();
   await userEvent.click(screen.getByText("Questions and answers"));
-  expect(screen.getByText("What does this print?")).toBeVisible();
+  await waitFor(() => expect(screen.getByText("What does this print?")).toBeVisible());
   expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
 });
 
@@ -549,12 +549,12 @@ it("the AI guide has three steps, no Copy, the ChatGPT tip, and shows who upload
   setup(detail());
   await userEvent.click(await screen.findByRole("button", { name: /Create your assessment with AI/ }));
   const guide = document.getElementById("aiguide")!;
-  expect([...guide.querySelectorAll(".ag-step > b")].map((b) => b.textContent)).toEqual([
+  expect(within(guide).getAllByTestId("guide-step-title").map((b) => b.textContent)).toEqual([
     "Download the prompt",
     "Drop it into your AI chat",
     "Upload the file it makes",
   ]);
-  expect(within(guide).getByRole("button", { name: "Download" })).toBeVisible();
+  expect(await within(guide).findByRole("button", { name: "Download" })).toBeVisible();
   expect(within(guide).getByRole("button", { name: "View" })).toBeVisible();
   expect(within(guide).queryByRole("button", { name: "Copy" })).toBeNull();
   expect(within(within(guide).getByRole("list", { name: "For example" })).getAllByRole("listitem").map((l) => l.textContent)).toEqual([
@@ -618,8 +618,13 @@ it("the upload dialog shows which step failed and offers another file", async ()
   await screen.findByRole("heading", { name: "Java basics" });
   await userEvent.upload(fileInput(), jsonFile(JSON.stringify({ ...assessment, extra: 1 }), "bad.json"));
   const failed = await screen.findByRole("dialog", { name: "This file can't be used" });
-  expect(failed.querySelector(".uc-step.fail")).toHaveTextContent("Checking questions, answers and points: failed");
-  expect(failed.querySelector(".uc-step.done")).toHaveTextContent("Reading the file: done");
+  const steps = within(failed).getAllByRole("listitem");
+  expect(steps.filter((l) => l.dataset.step === "fail")).toHaveLength(1);
+  expect(steps[1]).toHaveAttribute("data-step", "fail");
+  expect(steps[1]).toHaveTextContent("Checking questions, answers and points: failed");
+  expect(steps[0]).toHaveAttribute("data-step", "done");
+  expect(steps[0]).toHaveTextContent("Reading the file: done");
+  expect(steps[2]).toHaveAttribute("data-step", "todo");
   expect(within(within(failed).getByRole("alert")).getByText("1 problem to fix")).toBeVisible();
   expect(within(failed).getByText('Unknown top-level key "extra".')).toBeVisible();
 
@@ -652,12 +657,14 @@ it("the upload dialog draws every drawing, pool questions included, before savin
   const ready = await screen.findByRole("dialog", { name: "Your assessment is ready" });
   // Each drawing stays on screen at least DRAW_MS, after the read and check steps.
   expect(Date.now() - began).toBeGreaterThanOrEqual(2 * STEP_MS + 2 * DRAW_MS);
-  expect([...ready.querySelectorAll(".uc-step")].map((l) => l.textContent)).toEqual([
+  const steps = within(ready).getAllByRole("listitem").filter((l) => l.hasAttribute("data-step"));
+  expect(steps.map((l) => l.textContent)).toEqual([
     "Reading the file: done",
     "Checking questions, answers and points: done",
     "Checking the visuals: done",
     "Saving the assessment: done",
   ]);
+  for (const l of steps) expect(l).toHaveAttribute("data-step", "done");
   expect(vi.mocked(drawSvg).mock.calls.map(([svg]) => svg)).toEqual([
     expect.stringContaining("Drawing 1"),
     expect.stringContaining("Drawing 2"),
@@ -672,7 +679,7 @@ it("a file with a drawing that can't be drawn is refused as not compatible, and 
   await userEvent.upload(fileInput(), jsonFile(JSON.stringify(drawn()), "pics.json"));
 
   const failed = await screen.findByRole("dialog", { name: "This file can't be used" });
-  expect(failed.querySelector(".uc-step.fail")).toHaveTextContent("Checking the visuals: failed");
+  expect(failed.querySelector("[data-step=fail]")).toHaveTextContent("Checking the visuals: failed");
   const alert = within(failed).getByRole("alert");
   expect(alert).toHaveTextContent("This test is not compatible with Vettora: some drawings can't be shown on this platform.");
   expect(within(alert).getByText("1 problem to fix")).toBeVisible();

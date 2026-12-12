@@ -1,3 +1,4 @@
+import { Button, Group, NumberInput, SegmentedControl, Stack, Text, Textarea, TextInput } from "@mantine/core";
 import { candidateMaxPoints, validateAssessment, type AssessmentFile, type Question } from "@skillcheck/engine";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -46,7 +47,7 @@ export function QuestionDialog({
   const [code, setCode] = useState(question.code ?? "");
   const [type, setType] = useState<Question["type"]>(question.type);
   const [lines, setLines] = useState(formatOptionLines(question));
-  const [points, setPoints] = useState(String(question.points));
+  const [points, setPoints] = useState<string | number>(String(question.points));
   const [explanation, setExplanation] = useState(question.answerExplanation ?? "");
   const [message, setMessage] = useState<string>();
   const [errors, setErrors] = useState<string[]>();
@@ -67,7 +68,7 @@ export function QuestionDialog({
     const { options, correctAnswers } = parseOptionLines(lines);
     if (correctAnswers.length === 0) return setMessage("Mark at least one correct option with * at the start of its line.");
     const pts = Number(points);
-    if (points.trim() === "" || !Number.isInteger(pts) || pts < 0) return setMessage("Points must be a whole number, 0 or more.");
+    if (String(points).trim() === "" || !Number.isInteger(pts) || pts < 0) return setMessage("Points must be a whole number, 0 or more.");
     const edit: QuestionEdit = { title: title.trim(), type, options, correctAnswers, points: pts };
     if (code.trim()) edit.code = code.replace(/\s+$/, "");
     if (explanation.trim()) edit.answerExplanation = explanation.trim();
@@ -79,48 +80,50 @@ export function QuestionDialog({
   return (
     <Dialog open title={`Edit question ${question.id}`} onClose={onClose}>
       <form onSubmit={submit} noValidate>
-        <p className="muted small">{sectionLabel}. Changes apply to attempts that start after you save. Attempts already started or submitted keep the version they started with and are not re-scored.</p>
-        <label className="tf">
-          <span>Question</span>
-          <textarea rows={4} value={title} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        <label className="tf">
-          <span>Code (optional, shown in a monospace block with its indentation)</span>
-          <textarea className="mono" rows={5} spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} />
-        </label>
-        <div className="tf" role="radiogroup" aria-label="Type">
-          <span>Type</span>
-          <div className="seg">
-            <label>
-              <input type="radio" name="type" checked={type === "RADIO"} onChange={() => setType("RADIO")} />
-              <span><Icon name="radio_button_checked" />Single choice</span>
-            </label>
-            <label>
-              <input type="radio" name="type" checked={type === "CHECKBOX"} onChange={() => setType("CHECKBOX")} />
-              <span><Icon name="check_box" />Select all that apply</span>
-            </label>
-          </div>
-        </div>
-        <label className="tf">
-          <span>Options, one per line. Start the correct ones with *</span>
-          <textarea className="mono" rows={5} spellCheck={false} value={lines} onChange={(e) => setLines(e.target.value)} />
-        </label>
-        <div className="row qrow">
-          <label className="tf pts-f">
-            <span>Points</span>
-            <input type="number" min={0} step={1} value={points} onChange={(e) => setPoints(e.target.value)} />
-          </label>
-          <label className="tf grow">
-            <span>Explanation for reviewers</span>
-            <input value={explanation} onChange={(e) => setExplanation(e.target.value)} />
-          </label>
-        </div>
-        <FormError message={message} />
-        {errors && <ProblemList errors={errors} />}
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled" type="submit" disabled={save.isPending}>Save question</button>
-        </div>
+        <Stack gap="md">
+          <Text size="sm" c="dimmed">{sectionLabel}. Changes apply to attempts that start after you save. Attempts already started or submitted keep the version they started with and are not re-scored.</Text>
+          <Textarea label="Question" autosize minRows={4} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Textarea
+            label="Code (optional, shown in a monospace block with its indentation)"
+            autosize
+            minRows={5}
+            spellCheck={false}
+            styles={{ input: { fontFamily: "var(--mantine-font-family-monospace)" } }}
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <Stack gap={4}>
+            <Text id="question-type" size="sm" fw={500}>Type</Text>
+            <SegmentedControl
+              aria-labelledby="question-type"
+              value={type}
+              onChange={(v) => setType(v as Question["type"])}
+              data={[
+                { value: "RADIO", label: <Group gap={6} wrap="nowrap" justify="center"><Icon name="radio_button_checked" size={18} />Single choice</Group> },
+                { value: "CHECKBOX", label: <Group gap={6} wrap="nowrap" justify="center"><Icon name="check_box" size={18} />Select all that apply</Group> },
+              ]}
+            />
+          </Stack>
+          <Textarea
+            label="Options, one per line. Start the correct ones with *"
+            autosize
+            minRows={5}
+            spellCheck={false}
+            styles={{ input: { fontFamily: "var(--mantine-font-family-monospace)" } }}
+            value={lines}
+            onChange={(e) => setLines(e.target.value)}
+          />
+          <Group align="flex-start" gap="md" grow preventGrowOverflow={false}>
+            <NumberInput label="Points" min={0} step={1} allowDecimal={false} value={points} onChange={setPoints} style={{ flex: "0 0 140px" }} />
+            <TextInput label="Explanation for reviewers" value={explanation} onChange={(e) => setExplanation(e.target.value)} />
+          </Group>
+          <FormError message={message} />
+          {errors && <ProblemList errors={errors} />}
+          <Group justify="flex-end" gap="xs">
+            <Button variant="default" type="button" onClick={onClose}>Cancel</Button>
+            <Button type="submit" loading={save.isPending}>Save question</Button>
+          </Group>
+        </Stack>
       </form>
     </Dialog>
   );
