@@ -100,7 +100,13 @@ it("is the app's home: greets, says what needs attention and links to it", async
 
 it("shows the key numbers, the waiting list, the week and the projects", async () => {
   setup(dashboard(), referrals());
-  await screen.findByText("Active projects", { selector: ".dk-t span:last-child" });
+  const tiles = await screen.findAllByTestId("stat");
+  expect(tiles.map((s) => s.firstElementChild!.textContent)).toEqual([
+    "Active projects",
+    "Candidates in progress",
+    "Waiting for your decision",
+    "Average score this month",
+  ]);
   expect(screen.getByText("+1 this month")).toBeVisible();
   expect(screen.getByText("3 started today")).toBeVisible();
   expect(screen.getByText("Oldest 2 days ago")).toBeVisible();

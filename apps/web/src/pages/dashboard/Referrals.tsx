@@ -1,9 +1,11 @@
+import { Title } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { getReferrals, sendReferral, type ReferralStatus } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { writeClipboardText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
+import "./dashboard.css";
 
 const STATUS: Record<ReferralStatus, string> = { invited: "Invited", signed_up: "Signed up", earned: "Earned" };
 const date = (t: number) => new Date(t).toLocaleDateString("en", { month: "short", day: "numeric" });
@@ -45,7 +47,9 @@ export function Referrals() {
           <Icon name="gift" />
           Give {r.perReferral}, get {r.perReferral}
         </span>
-        <h2 id="rf-h">Know a team that hires? Invite them to Vettora.</h2>
+        <Title order={2} id="rf-h" className="rf-title">
+          Know a team that hires? Invite them to Vettora.
+        </Title>
         <p>
           When a company you invite has its first candidate assessed, you <b>both get {r.perReferral} credits</b>: {r.perReferral}{" "}
           extra candidates, used automatically once your monthly limit runs out. Credits never expire.
@@ -77,6 +81,7 @@ export function Referrals() {
           </label>
           <input
             id="rf-email"
+            className="rf-input"
             type="email"
             required
             maxLength={254}

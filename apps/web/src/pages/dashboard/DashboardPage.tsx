@@ -1,8 +1,14 @@
+import { Anchor, Avatar, Button, Group, Paper, Progress, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { getDashboard, type Dashboard } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { Icon, type IconName } from "../../ui/Icon";
+import { Figure, Stat } from "../../ui/Stat";
+import { StateError, StateLoading } from "../../ui/StateCard";
+import { ProjectStateBadge } from "../projects/ProjectStateBadge";
+import "./dashboard.css";
 import { Referrals } from "./Referrals";
 
 const DAY_MS = 86_400_000;
@@ -33,7 +39,7 @@ function greeting(now: Date): string {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** Score colour by band: the percentage is always written beside it. */
-const band = (pct: number) => (pct >= 70 ? "ok" : pct >= 50 ? "wn" : "err");
+const band = (pct: number) => (pct >= 70 ? "green" : pct >= 50 ? "orange" : "red");
 
 function Ring({ usage }: { usage: Dashboard["usage"] }) {
   const r = 52;
@@ -43,13 +49,13 @@ function Ring({ usage }: { usage: Dashboard["usage"] }) {
   return (
     <div className="dh-ring" role="img" aria-label={label}>
       <svg width="140" height="140" viewBox="0 0 140 140" aria-hidden="true">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="rgb(255 255 255 / .22)" strokeWidth="12" />
+        <circle className="dh-ring-track" cx="70" cy="70" r={r} fill="none" strokeWidth="12" />
         <circle
+          className="dh-ring-val"
           cx="70"
           cy="70"
           r={r}
           fill="none"
-          stroke="#fff"
           strokeWidth="12"
           strokeLinecap="round"
           strokeDasharray={`${(c * used).toFixed(1)} ${c.toFixed(1)}`}
@@ -71,19 +77,33 @@ function Ring({ usage }: { usage: Dashboard["usage"] }) {
   );
 }
 
+/** The solid white button, and the outline-on-gradient one (a translucent white fill and border). */
+const WHITE = { variant: "white" } as const;
+const GHOST = {
+  variant: "outline",
+  color: "white",
+  style: {
+    "--button-bg": "color-mix(in srgb, var(--mantine-color-white) 14%, transparent)",
+    "--button-hover": "color-mix(in srgb, var(--mantine-color-white) 24%, transparent)",
+    "--button-bd": "1px solid color-mix(in srgb, var(--mantine-color-white) 60%, transparent)",
+  } as CSSProperties,
+} as const;
+
 function Hero({ d, name }: { d: Dashboard; name: string }) {
   const now = new Date();
   const first = name.split(/\s+/)[0] || name;
   const fresh = d.projects.active + d.projects.ready + d.projects.draft === 0;
   const waiting = d.waiting.items[0];
   return (
-    <section className="dh" aria-labelledby="dh-h">
+    <Paper component="section" className="dh" aria-labelledby="dh-h">
       <div className="dh-main">
-        <span className="dh-date">
-          <Icon name="auto_awesome" />
+        <Text component="span" className="dh-date" size="sm" fw={500}>
+          <Icon name="auto_awesome" size={15} />
           {dateLong(now.getTime())}
-        </span>
-        <h1 id="dh-h">{fresh ? `Welcome to Vettora, ${first}` : `${greeting(now)}, ${first}`}</h1>
+        </Text>
+        <Title order={1} id="dh-h" className="dh-title">
+          {fresh ? `Welcome to Vettora, ${first}` : `${greeting(now)}, ${first}`}
+        </Title>
         {fresh ? (
           <ol className="dh-steps">
             <li>Create a project for the role you're hiring for.</li>
@@ -91,7 +111,7 @@ function Hero({ d, name }: { d: Dashboard; name: string }) {
             <li>Invite candidates by email and see each score as they submit.</li>
           </ol>
         ) : (
-          <p>
+          <Text component="p" className="dh-text" m={0}>
             <b>{plural(d.submittedToday, "candidate")} submitted</b> today and{" "}
             {d.waiting.count === 0 ? (
               <>nothing is waiting for your decision.</>
@@ -100,42 +120,50 @@ function Hero({ d, name }: { d: Dashboard; name: string }) {
                 {d.waiting.count} {d.waiting.count === 1 ? "is" : "are"} waiting for your decision.
               </b>
             )}
-          </p>
+          </Text>
         )}
-        <div className="dh-actions">
+        <Group className="dh-actions" gap="sm">
           {waiting && (
-            <Link className="dh-b w" to={`/app/evaluations/${waiting.attemptId}`}>
-              <Icon name="check" />
+            <Button component={Link} to={`/app/evaluations/${waiting.attemptId}`} {...WHITE} leftSection={<Icon name="check" size={18} />}>
               Review {plural(d.waiting.count, "candidate")}
-            </Link>
+            </Button>
           )}
           {!fresh && (
-            <Link className={`dh-b ${waiting ? "g" : "w"}`} to="/app/candidates">
-              <Icon name="send" />
+            <Button component={Link} to="/app/candidates" {...(waiting ? GHOST : WHITE)} leftSection={<Icon name="send" size={18} />}>
               Invite candidates
-            </Link>
+            </Button>
           )}
-          <Link className={`dh-b ${fresh ? "w" : "g"}`} to="/app/projects" state={{ create: true }}>
-            <Icon name="add" />
+          <Button
+            component={Link}
+            to="/app/projects"
+            state={{ create: true }}
+            {...(fresh ? WHITE : GHOST)}
+            leftSection={<Icon name="add" size={18} />}
+          >
             New project
-          </Link>
-        </div>
+          </Button>
+        </Group>
       </div>
       <Ring usage={d.usage} />
-    </section>
+    </Paper>
   );
 }
 
-function Kpi({ icon, tone, title, value, note }: { icon: IconName; tone: string; title: string; value: string; note: string }) {
+function Kpi({ icon, color, title, value, note }: { icon: IconName; color?: string; title: string; value: string; note: string }) {
   return (
-    <div className={`dk dk-${tone}`}>
-      <div className="dk-t">
-        <span className="dk-i"><Icon name={icon} /></span>
-        <span>{title}</span>
-      </div>
-      <b className="dk-n">{value}</b>
-      <span className="dk-d">{note}</span>
-    </div>
+    <Stat
+      label={title}
+      icon={
+        <ThemeIcon variant="light" size={36} radius="md" color={color}>
+          <Icon name={icon} size={20} />
+        </ThemeIcon>
+      }
+    >
+      <Figure value={value} size={40} />
+      <Text size="sm" c="dimmed">
+        {note}
+      </Text>
+    </Stat>
   );
 }
 
@@ -145,10 +173,9 @@ function Kpis({ d }: { d: Dashboard }) {
   const { thisMonth, lastMonth } = d.score;
   const diff = thisMonth !== null && lastMonth !== null ? thisMonth - lastMonth : null;
   return (
-    <div className="dks">
+    <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md">
       <Kpi
         icon="folder"
-        tone="pr"
         title="Active projects"
         value={String(d.projects.active)}
         note={
@@ -161,14 +188,14 @@ function Kpis({ d }: { d: Dashboard }) {
       />
       <Kpi
         icon="hourglass_top"
-        tone="ter"
+        color="blue"
         title="Candidates in progress"
         value={String(d.inProgress.count)}
         note={`${d.inProgress.startedToday} started today`}
       />
       <Kpi
         icon="fact_check"
-        tone="wn"
+        color="orange"
         title="Waiting for your decision"
         value={String(d.waiting.count)}
         note={
@@ -181,7 +208,7 @@ function Kpis({ d }: { d: Dashboard }) {
       />
       <Kpi
         icon="gauge"
-        tone="ok"
+        color="green"
         title="Average score this month"
         value={thisMonth === null ? "—" : `${thisMonth}%`}
         note={
@@ -192,46 +219,73 @@ function Kpis({ d }: { d: Dashboard }) {
             : `${diff >= 0 ? "+" : "−"}${Math.abs(diff)} pts vs last month`
         }
       />
-    </div>
+    </SimpleGrid>
+  );
+}
+
+/** A card with a heading (and, at the right, a link or a note). */
+function Card({ id, title, aside, children }: { id: string; title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <Paper component="section" p="lg" aria-labelledby={id}>
+      <Group justify="space-between" gap="sm" mb="sm">
+        <Title order={2} id={id} fz={18} fw={600}>
+          {title}
+        </Title>
+        {aside}
+      </Group>
+      {children}
+    </Paper>
+  );
+}
+
+function More({ to, children }: { to: string; children: string }) {
+  return (
+    <Anchor component={Link} to={to} className="dc-more" size="sm" fw={500}>
+      {children} <Icon name="arrow_forward" size={16} />
+    </Anchor>
   );
 }
 
 function Waiting({ d }: { d: Dashboard }) {
   return (
-    <section className="dc" aria-labelledby="dw-h">
-      <div className="dc-h">
-        <h2 id="dw-h">Waiting for your decision</h2>
-        <Link className="dc-more" to="/app/candidates">
-          All candidates <Icon name="arrow_forward" />
-        </Link>
-      </div>
+    <Card id="dw-h" title="Waiting for your decision" aside={<More to="/app/candidates">All candidates</More>}>
       {d.waiting.items.length === 0 ? (
-        <p className="muted dc-empty">Nothing to review. New submissions show up here.</p>
+        <Text component="p" c="dimmed" my="xs">
+          Nothing to review. New submissions show up here.
+        </Text>
       ) : (
         <ul className="dw">
           {d.waiting.items.map((w) => (
             <li key={w.attemptId}>
-              <span className="dw-av" aria-hidden="true">{initials(w.candidateName)}</span>
+              <Avatar size={36} aria-hidden="true">
+                {initials(w.candidateName)}
+              </Avatar>
               <span className="dw-n">
-                <b>{w.candidateName}</b>
-                <small className="muted">
+                <Text component="b" fw={500}>
+                  {w.candidateName}
+                </Text>
+                <Text component="small" size="xs" c="dimmed">
                   {w.projectName} · {when(w.submittedAt)}
-                </small>
+                </Text>
               </span>
               <span className="dw-s">
-                <span className="dw-bar" aria-hidden="true">
-                  <i className={band(w.percent)} style={{ width: `${Math.max(2, w.percent)}%` }} />
-                </span>
+                <Progress value={Math.max(2, w.percent)} color={band(w.percent)} size={8} flex={1} aria-hidden="true" />
                 <b>{w.percent}%</b>
               </span>
-              <Link className="btn outlined dw-o" to={`/app/evaluations/${w.attemptId}`} aria-label={`Open ${w.candidateName}'s result`}>
+              <Button
+                component={Link}
+                to={`/app/evaluations/${w.attemptId}`}
+                variant="default"
+                size="xs"
+                aria-label={`Open ${w.candidateName}'s result`}
+              >
                 Open
-              </Link>
+              </Button>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -245,17 +299,21 @@ function Week({ d }: { d: Dashboard }) {
   const total = d.week.submitted.reduce((s, v) => s + v, 0);
   const f = d.funnel;
   const steps: Array<[string, number, string]> = [
-    ["Invited", f.invited, "inv"],
-    ["Started", f.started, "sta"],
-    ["Submitted", f.submitted, "sub"],
-    ["Decided", f.decided, "dec"],
+    ["Invited", f.invited, "var(--mantine-primary-color-8)"],
+    ["Started", f.started, "var(--mantine-primary-color-6)"],
+    ["Submitted", f.submitted, "var(--mantine-primary-color-4)"],
+    ["Decided", f.decided, "teal"],
   ];
   return (
-    <section className="dc" aria-labelledby="dwk-h">
-      <div className="dc-h">
-        <h2 id="dwk-h">This week</h2>
-        <span className="muted small">{plural(total, "submission")} in 7 days</span>
-      </div>
+    <Card
+      id="dwk-h"
+      title="This week"
+      aside={
+        <Text size="sm" c="dimmed">
+          {plural(total, "submission")} in 7 days
+        </Text>
+      }
+    >
       <ul
         className="lw-cols dwk"
         role="img"
@@ -270,56 +328,66 @@ function Week({ d }: { d: Dashboard }) {
           </li>
         ))}
       </ul>
-      <h3 className="dfn-h">Invitations sent this month</h3>
+      <Title order={3} fz={14} fw={600} mt={28} mb={6}>
+        Invitations sent this month
+      </Title>
       {f.invited === 0 ? (
-        <p className="muted small">No invitations sent yet this month.</p>
+        <Text component="p" size="sm" c="dimmed" m={0}>
+          No invitations sent yet this month.
+        </Text>
       ) : (
         <dl className="dfn">
-          {steps.map(([label, v, cls]) => (
+          {steps.map(([label, v, color]) => (
             <div key={label}>
               <dt>{label}</dt>
               <dd>
-                <span className="dfn-bar" aria-hidden="true">
-                  <i className={cls} style={{ width: `${(v / f.invited) * 100}%` }} />
-                </span>
+                <Progress value={(v / f.invited) * 100} color={color} size={14} flex={1} aria-hidden="true" />
                 <b>{v}</b>
               </dd>
             </div>
           ))}
         </dl>
       )}
-    </section>
+    </Card>
   );
 }
 
 function Projects({ d }: { d: Dashboard }) {
   if (d.activeProjects.length === 0) return null;
   return (
-    <section aria-labelledby="dp-h" className="dps-wrap">
-      <div className="dc-h">
-        <h2 id="dp-h">Active projects</h2>
-        <Link className="dc-more" to="/app/projects">
-          All projects <Icon name="arrow_forward" />
-        </Link>
-      </div>
+    <section aria-labelledby="dp-h">
+      <Group justify="space-between" gap="sm" mb="sm">
+        <Title order={2} id="dp-h" fz={18} fw={600}>
+          Active projects
+        </Title>
+        <More to="/app/projects">All projects</More>
+      </Group>
       <div className="dps">
         {d.activeProjects.map((p) => (
-          <Link key={p.id} className="dp" to={`/app/projects/${p.id}`}>
-            <span className="dp-t">
-              <b>{p.name}</b>
-              <span className={`chip ${p.status === "active" ? "ok" : "pri"}`}>{p.status === "active" ? "Active" : "Ready"}</span>
-            </span>
-            <span className="dp-bar" aria-hidden="true">
-              <i className="sub" style={{ width: `${p.invited ? (p.submitted / p.invited) * 100 : 0}%` }} />
-              <i className="sta" style={{ width: `${p.invited ? ((p.started - p.submitted) / p.invited) * 100 : 0}%` }} />
-            </span>
-            <span className="muted small">
-              <b className="dp-n">{p.submitted}</b> submitted · {p.started} started · {p.invited} invited
-            </span>
-            <span className="muted small">
+          <Paper key={p.id} component={Link} to={`/app/projects/${p.id}`} className="dp" p="md">
+            <Group justify="space-between" align="flex-start" wrap="nowrap" gap="xs">
+              <Text component="b" fw={500} fz={16}>
+                {p.name}
+              </Text>
+              <ProjectStateBadge status={p.status === "active" ? "active" : "ready"} />
+            </Group>
+            <Progress.Root size={10} aria-hidden="true">
+              <Progress.Section value={p.invited ? (p.submitted / p.invited) * 100 : 0} color="var(--mantine-primary-color-6)" />
+              <Progress.Section
+                value={p.invited ? ((p.started - p.submitted) / p.invited) * 100 : 0}
+                color="var(--mantine-primary-color-3)"
+              />
+            </Progress.Root>
+            <Text component="span" size="sm" c="dimmed">
+              <Text component="b" fw={500} c="var(--mantine-color-text)">
+                {p.submitted}
+              </Text>{" "}
+              submitted · {p.started} started · {p.invited} invited
+            </Text>
+            <Text component="span" size="sm" c="dimmed">
               {p.status === "active" ? "Active" : "Ready"} since {dateShort(p.since)}
-            </span>
-          </Link>
+            </Text>
+          </Paper>
         ))}
       </div>
     </section>
@@ -328,29 +396,33 @@ function Projects({ d }: { d: Dashboard }) {
 
 function Decisions({ d }: { d: Dashboard }) {
   return (
-    <section className="dc" aria-labelledby="dd-h">
-      <div className="dc-h">
-        <h2 id="dd-h">Recent decisions</h2>
-      </div>
+    <Card id="dd-h" title="Recent decisions">
       {d.decisions.length === 0 ? (
-        <p className="muted dc-empty">Decisions your team makes on results show up here.</p>
+        <Text component="p" c="dimmed" my="xs">
+          Decisions your team makes on results show up here.
+        </Text>
       ) : (
         <ul className="dd">
           {d.decisions.map((x) => (
             <li key={x.attemptId}>
-              <span className="dw-av sm" aria-hidden="true">{initials(x.by)}</span>
+              <Avatar size={30} aria-hidden="true">
+                {initials(x.by)}
+              </Avatar>
               <span>
-                <b>{x.by}</b> marked <Link to={`/app/evaluations/${x.attemptId}`}>{x.candidateName}</Link> as{" "}
-                <b>{DECISION[x.decision]}</b>
-                <small className="muted">
+                <b>{x.by}</b> marked{" "}
+                <Anchor component={Link} to={`/app/evaluations/${x.attemptId}`} inherit>
+                  {x.candidateName}
+                </Anchor>{" "}
+                as <b>{DECISION[x.decision]}</b>
+                <Text component="small" c="dimmed" size="sm">
                   {x.projectName} · {when(x.at)}
-                </small>
+                </Text>
               </span>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -360,11 +432,11 @@ export function DashboardPage() {
   const workspaceId = me?.currentWorkspaceId;
   const q = useQuery({ queryKey: ["dashboard", workspaceId], queryFn: getDashboard, enabled: !!workspaceId });
 
-  if (q.isError) return <p className="alert" role="alert">{q.error.message}</p>;
-  if (!q.data || !me) return <p role="status">Loading…</p>;
+  if (q.isError) return <StateError message={q.error.message} />;
+  if (!q.data || !me) return <StateLoading text="Loading…" />;
   const d = q.data;
   return (
-    <div className="dash">
+    <Stack className="dash" gap="lg">
       <Hero d={d} name={me.user.name} />
       <Kpis d={d} />
       <div className="dg2">
@@ -374,6 +446,6 @@ export function DashboardPage() {
       <Projects d={d} />
       <Referrals />
       <Decisions d={d} />
-    </div>
+    </Stack>
   );
 }
