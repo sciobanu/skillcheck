@@ -33,6 +33,10 @@
   margin: 0 0 6px;
 }
 
+.fig-unit {
+  color: var(--mantine-color-dimmed);
+}
+
 .fig-legend {
   display: flex;
   flex-wrap: wrap;

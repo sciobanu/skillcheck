@@ -315,7 +315,7 @@ function Week({ d }: { d: Dashboard }) {
       }
     >
       <ul
-        className="lw-cols dwk"
+        className="lw-cols"
         role="img"
         aria-label={`Submissions per day: ${d.week.days.map((day, i) => `${dayLabel(day)} ${d.week.submitted[i]}`).join(", ")}`}
       >

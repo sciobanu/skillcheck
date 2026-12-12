@@ -312,7 +312,7 @@ it("applies the workspace brand colour; the rail always shows the Vettora mark",
   const home = await screen.findByRole("link", { name: "Home" });
   expect(home).toHaveAttribute("href", "/app");
   expect(home.querySelector("img")).toHaveAttribute("src", "/brand/vettora-icon.svg");
-  expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette("#d81b60").pr.join(",")})`);
+  expect(document.getElementById("brandcss")?.textContent).toContain(`--hero1:light-dark(${palette("#d81b60").hero1.join(",")})`);
   expect(screen.getByRole("link", { name: /Settings/ })).toHaveAttribute("href", "/app/settings");
   // With a logo, the header shows it in place of the company name.
   expect(screen.getByRole("img", { name: "Acme" })).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");

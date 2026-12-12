@@ -1,7 +1,7 @@
 module.exports = {
   plugins: {
     // The browser's own light-dark() follows the color-scheme Mantine sets on :root; the preset's rewrite would put
-    // the :root variables of tokens.css under "[data-mantine-color-scheme=dark] :root", which never matches.
+    // the :root variables of the brand style under "[data-mantine-color-scheme=dark] :root", which never matches.
     "postcss-preset-mantine": { features: { lightDarkFunction: false } },
     "postcss-simple-vars": {
       variables: {

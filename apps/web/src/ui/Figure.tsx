@@ -47,7 +47,7 @@ function Chart({ figure }: { figure: ChartFigure }) {
     <figure className="fig">
       <figcaption className="fig-t">
         {figure.title}
-        {figure.unit && <span className="muted"> ({figure.unit})</span>}
+        {figure.unit && <span className="fig-unit"> ({figure.unit})</span>}
       </figcaption>
       {figure.chart !== "pie" && figure.series.length > 1 && (
         <ul className="fig-legend" aria-hidden="true">

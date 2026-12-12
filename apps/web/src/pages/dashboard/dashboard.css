@@ -177,8 +177,44 @@
     grid-row: 2;
   }
 }
-.dwk {
+/* This week: submissions per day */
+.lw-cols {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   height: 120px;
+}
+.lw-cols li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border-radius: 6px;
+}
+.lw-cols li:hover {
+  background: var(--mantine-color-default-hover);
+}
+.lw-bw {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+.lw-bar {
+  display: block;
+  width: 60%;
+  min-height: 2px;
+  background: var(--mantine-primary-color-filled);
+  border-radius: 4px 4px 0 0;
+}
+.lw-dl {
+  font-size: 12px;
+  color: var(--mantine-color-dimmed);
 }
 .dfn {
   margin: 0;

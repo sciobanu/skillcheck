@@ -4,9 +4,9 @@ import { contrast } from "./contrast";
 import { vettora } from "./mantine";
 
 // Brand colour: one seed -> tonal palette (OKLCH). Ported from the prototype (index.html).
-export type PaletteKey =
-  | "pr" | "onpr" | "prc" | "onprc" | "sec" | "onsec" | "ter" | "terc" | "onterc"
-  | "bg" | "sf" | "sc" | "sch" | "hero1" | "hero2";
+// `pr` and `sc` are read by the PDF; `hero1 hero2 ter terc onterc` are the CSS variables (BRAND_VARS).
+export type PaletteKey = "pr" | "sc" | "ter" | "terc" | "onterc" | "hero1" | "hero2";
+const BRAND_VARS = ["ter", "terc", "onterc", "hero1", "hero2"] as const;
 
 type Pair = [light: string, dark: string];
 
@@ -58,18 +58,10 @@ export function palette(hex: string): Record<PaletteKey, Pair> {
   const T = (l: number, x: number) => fromOklch(l, c ? x : 0, t);
   return {
     pr: [P(0.5, 0.21), P(0.82, 0.13)],
-    onpr: ["#ffffff", P(0.27, 0.08)],
-    prc: [P(0.92, 0.06), P(0.36, 0.12)],
-    onprc: [P(0.26, 0.1), P(0.93, 0.04)],
-    sec: [P(0.9, 0.05), P(0.36, 0.07)],
-    onsec: [P(0.26, 0.06), P(0.92, 0.04)],
     ter: [T(0.55, 0.17), T(0.8, 0.12)],
     terc: [T(0.93, 0.05), T(0.36, 0.1)],
     onterc: [T(0.27, 0.08), T(0.93, 0.04)],
-    bg: [P(0.985, 0.006), P(0.17, 0.008)],
-    sf: ["#ffffff", P(0.21, 0.01)],
     sc: [P(0.955, 0.014), P(0.25, 0.012)],
-    sch: [P(0.925, 0.018), P(0.29, 0.014)],
     hero1: [P(0.47, 0.2), P(0.42, 0.16)],
     hero2: [T(0.5, 0.19), T(0.44, 0.15)],
   };
@@ -97,11 +89,13 @@ export function readableShade(t: MantineColorsTuple): number {
   return 9;
 }
 
-/** The palette as CSS custom properties, e.g. `--pr: light-dark(…)`; "" means the default brand. */
-export function brandVars(hex: string): Record<`--${PaletteKey}`, string> {
-  return Object.fromEntries(
-    Object.entries(palette(hex || DEFAULT_BRAND)).map(([k, [a, b]]) => [`--${k}`, `light-dark(${a},${b})`]),
-  ) as Record<`--${PaletteKey}`, string>;
+/** The brand's CSS custom properties, e.g. `--hero1: light-dark(…)`; "" means the default brand. */
+export function brandVars(hex: string): Record<`--${(typeof BRAND_VARS)[number]}`, string> {
+  const p = palette(hex || DEFAULT_BRAND);
+  return Object.fromEntries(BRAND_VARS.map((k) => [`--${k}`, `light-dark(${p[k][0]},${p[k][1]})`])) as Record<
+    `--${(typeof BRAND_VARS)[number]}`,
+    string
+  >;
 }
 
 export function applyBrand(hex: string): void {

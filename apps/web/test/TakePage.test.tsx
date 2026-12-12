@@ -263,14 +263,14 @@ it("the intro shows the workspace logo and colour", async () => {
   open(json(available({ brandColor: "#2e7d32", logoUrl: "/api/logos/w1/0123456789abcdef" })));
   await screen.findByRole("heading", { name: "Backend screening" });
   expect(screen.getByTestId("company-mark").querySelector("img")).toHaveAttribute("src", "/api/logos/w1/0123456789abcdef");
-  expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette("#2e7d32").pr.join(",")})`);
+  expect(document.getElementById("brandcss")?.textContent).toContain(`--hero1:light-dark(${palette("#2e7d32").hero1.join(",")})`);
 });
 
 it("an empty brand colour means the default brand", async () => {
   open(json(available({ brandColor: "" })));
   await screen.findByRole("heading", { name: "Backend screening" });
   expect(screen.getByTestId("company-mark").querySelector("img")).toBeNull();
-  expect(document.getElementById("brandcss")?.textContent).toContain(`--pr:light-dark(${palette(DEFAULT_BRAND).pr.join(",")})`);
+  expect(document.getElementById("brandcss")?.textContent).toContain(`--hero1:light-dark(${palette(DEFAULT_BRAND).hero1.join(",")})`);
 });
 
 it("the link state pages show the company's logo and name, and Vettora only in the footer", async () => {
