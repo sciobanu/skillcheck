@@ -1,3 +1,4 @@
+import { Button, Group, Text, TextInput } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { transferOwnership } from "../../api";
@@ -29,16 +30,21 @@ export function HandOverDialog({
   return (
     <Dialog open title="Make owner" onClose={onClose}>
       <form onSubmit={submit}>
-        <p className="muted">{`Make ${member.name} the owner? You will become an admin.`}</p>
-        <label className="tf">
-          <span>Your password</span>
-          <input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </label>
+        <Text c="dimmed" mb="md">{`Make ${member.name} the owner? You will become an admin.`}</Text>
+        <TextInput
+          type="password"
+          label="Your password"
+          autoComplete="current-password"
+          data-autofocus
+          mb="md"
+          value={password}
+          onChange={(e) => setPassword(e.currentTarget.value)}
+        />
         <FormError message={handOver.error?.message} />
-        <div className="dlg-act">
-          <button type="button" className="btn text" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn filled" disabled={!password || handOver.isPending}>Make owner</button>
-        </div>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={!password} loading={handOver.isPending}>Make owner</Button>
+        </Group>
       </form>
     </Dialog>
   );

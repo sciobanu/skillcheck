@@ -95,16 +95,7 @@ fieldset.tf{border:0;padding:0;min-width:0}fieldset.tf legend{padding:0;margin-b
 .ab{display:inline-flex;gap:4px;justify-content:flex-end}.tb{position:relative;width:36px;height:36px;border:0;border-radius:18px;background:none;color:var(--ink2);display:inline-grid;place-items:center;cursor:pointer;flex:none}.tb:hover{background:var(--sc)}.tb.dz{color:var(--err)}.tb.ok{color:var(--ok)}.tb.gap{visibility:hidden}.tb:disabled{opacity:.5;cursor:default}
 .tb::after{content:attr(aria-label);position:absolute;bottom:calc(100% + 6px);right:50%;transform:translateX(50%);padding:5px 8px;border-radius:6px;background:#121a33;color:#f5f7ff;font:500 12px "Inter Variable",sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:5}.tb:hover::after,.tb:focus-visible::after{opacity:1}.tb[data-tip]::after{content:attr(data-tip)}.tb.pri{color:var(--pr)}
 td.act,th.act{text-align:right;white-space:nowrap}
-.card.flush{padding:0;overflow-x:auto}.card.flush table{min-width:560px}.card.flush th,.card.flush td{padding:12px 16px}.card.flush tr:last-child td{border-bottom:0}
-.mh{margin:0 0 12px;font:500 16px "Inter Variable",sans-serif}.mh .muted{font-weight:400}.mem-name{font-weight:500}.mem-mail{font-size:13px}
-.role-pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:12px;font-size:12px;font-weight:500;background:#f0f4f9;color:#444746}
-.role-pill.owner{background:#f1e3ff;color:#2c0b4d}.role-pill.admin{background:#c2e7ff;color:#001d35}
 .visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.av.dashed{background:none;border:1px dashed var(--ol);color:var(--ink2);width:36px;height:36px}.av.dashed .ic{width:18px;height:18px}
-.mem-sec{margin-bottom:32px}.inv-hint{margin:-8px 0 12px}.inv-resend{height:32px;padding:0 14px;font-size:13px}.inv-hint+.card{margin-top:0}
-.role-card{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid var(--olv);margin-bottom:8px;cursor:pointer}.role-card.on{border:2px solid var(--pr);padding:11px 13px;background:var(--sc)}
-.role-card input{margin:2px 0 0;width:18px;height:18px;accent-color:var(--pr)}.role-card span{display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.45;color:var(--ink2)}.role-card b{font:500 15px "Inter Variable",sans-serif;color:var(--ink)}
-.invite-until{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);margin:12px 0 0}.invite-until .ic{width:16px;height:16px}
 /* workspace pages: aligned with the design (Task 9) */
 .filters .search{border:0;background:var(--sc);color:var(--ink2)}
 .card>table th,.card>table td{padding-inline:16px}

@@ -211,3 +211,20 @@ it("the invite dialog gives a member no role choice", async () => {
   expect(screen.queryByRole("radio")).toBeNull();
   expect(screen.getByText("They join as a member.")).toBeVisible();
 });
+
+it("explains the unconfirmed email in a tooltip on hover", async () => {
+  setup("u2", [], [...MEMBERS, UNCONFIRMED]);
+  await userEvent.hover(await screen.findByText("Email not confirmed"));
+  expect(await screen.findByRole("tooltip")).toHaveTextContent("They can't use Vettora until they open the confirmation link.");
+});
+
+it("the invite dialog puts focus in the Email field and sends the chosen role", async () => {
+  const writes = setup("u1");
+  await userEvent.click(await screen.findByRole("button", { name: "Invite member" }));
+  const dialog = await screen.findByRole("dialog");
+  await waitFor(() => expect(within(dialog).getByLabelText("Email")).toHaveFocus());
+  await userEvent.type(within(dialog).getByLabelText("Email"), "new@example.com");
+  await userEvent.click(within(dialog).getByRole("radio", { name: /Admin/ }));
+  await userEvent.click(within(dialog).getByRole("button", { name: "Send invitation" }));
+  await waitFor(() => expect(writes).toEqual([{ method: "POST", url: "/api/members/invite", body: { email: "new@example.com", role: "admin" } }]));
+});

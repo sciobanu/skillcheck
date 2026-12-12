@@ -1,3 +1,4 @@
+import { Avatar, Badge, Box, Button, Group, Paper, ScrollArea, Table, Text, Title, Tooltip, VisuallyHidden, type MantineColor } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -11,6 +12,7 @@ import {
   resendMemberInvitation,
   type Member,
   type MemberInvitation,
+  type Role,
 } from "../api";
 import { useMe } from "../shell/useMe";
 import { ConfirmDialog } from "../ui/ConfirmDialog";
@@ -24,6 +26,8 @@ import { InvitationsTable } from "./members/InvitationsTable";
 import { HandOverDialog } from "./members/HandOverDialog";
 import { InviteDialog, type Sent } from "./members/InviteDialog";
 import { ROLE_LABEL } from "./roles";
+
+const ROLE_COLOR: Record<Role, MantineColor | undefined> = { owner: undefined, admin: "blue", member: "gray" };
 
 const joined = (iso: string) => dmy(new Date(iso));
 
@@ -145,68 +149,81 @@ export function Members() {
 
   return (
     <>
-      <div className="ph">
-        <div>
-          <h1>Members</h1>
-          <p className="muted">People who can manage projects and candidates in {workspace?.name}.</p>
-        </div>
-        <button type="button" className="btn filled" onClick={() => setInviting(true)}>
-          <Icon name="person_add" />
+      <Group justify="space-between" align="flex-end" gap="md" mt="xs" mb="xl">
+        <Box>
+          <Title order={1} fz={28}>Members</Title>
+          <Text c="dimmed">People who can manage projects and candidates in {workspace?.name}.</Text>
+        </Box>
+        <Button leftSection={<Icon name="person_add" />} onClick={() => setInviting(true)}>
           Invite member
-        </button>
-      </div>
+        </Button>
+      </Group>
       <FormError message={error?.message} />
-      <section aria-labelledby="members-h" className="mem-sec">
-        <h2 id="members-h" className="mh">
-          Members <span className="muted">· {members.data?.length ?? 0}</span>
-        </h2>
-        <div className="card flush">
-          <table>
-            <caption className="visually-hidden">Organization members</caption>
-            <thead>
-              <tr>
-                <th>Member</th>
-                <th>Role</th>
-                {showTwoFactor && <th>2FA</th>}
-                <th>Joined</th>
-                <th className="act"><span className="visually-hidden">Actions</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {members.data?.map((m) => {
-                const items = menuFor(m);
-                return (
-                  <tr key={m.userId}>
-                    <td>
-                      <div className="row">
-                        <span className="av s" aria-hidden="true">{initials(m.name)}</span>
-                        <div>
-                          <div className="mem-name">
-                            {m.name}
-                            {m.userId === me.user.id && <span className="muted"> (you)</span>}
+      <Box component="section" aria-labelledby="members-h" mb={32}>
+        <Title order={2} fz={18} id="members-h" mb="sm">
+          Members <Text span c="dimmed" fw={400} inherit>· {members.data?.length ?? 0}</Text>
+        </Title>
+        <Paper withBorder radius="lg" style={{ overflow: "hidden" }}>
+          <ScrollArea type="auto">
+            <Table miw={640}>
+              <VisuallyHidden component="caption">Organization members</VisuallyHidden>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th scope="col">Member</Table.Th>
+                  <Table.Th scope="col">Role</Table.Th>
+                  {showTwoFactor && <Table.Th scope="col">2FA</Table.Th>}
+                  <Table.Th scope="col">Joined</Table.Th>
+                  <Table.Th scope="col" ta="right"><VisuallyHidden component="span">Actions</VisuallyHidden></Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {members.data?.map((m) => {
+                  const items = menuFor(m);
+                  return (
+                    <Table.Tr key={m.userId}>
+                      <Table.Td>
+                        <Group gap="sm" wrap="nowrap">
+                          <Avatar size={32} radius="xl" aria-hidden="true">{initials(m.name)}</Avatar>
+                          <div>
+                            <Text fw={600}>
+                              {m.name}
+                              {m.userId === me.user.id && <Text span c="dimmed" inherit fw={400}> (you)</Text>}
+                            </Text>
+                            <Text size="sm" c="dimmed">{m.email}</Text>
                           </div>
-                          <div className="muted mem-mail">{m.email}</div>
-                        </div>
-                      </div>
-                    </td>
-                    <td>
-                      <span className={`role-pill ${m.role}`}>{ROLE_LABEL[m.role]}</span>
-                      {!m.emailConfirmed && <span className="chip warn s" title="They can't use Vettora until they open the confirmation link.">Email not confirmed</span>}
-                    </td>
-                    {showTwoFactor && (
-                      <td>{m.twoFactor ? <span className="chip ok s">On</span> : <span className="chip warn s">Off</span>}</td>
-                    )}
-                    <td className="muted">{joined(m.joinedAt)}</td>
-                    <td className="act">
-                      {items.length > 0 && <MenuButton variant="icon" icon="more_vert" label={`Actions for ${m.name}`} items={items} align="end" />}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                        </Group>
+                      </Table.Td>
+                      <Table.Td>
+                        <Group gap={6} wrap="nowrap">
+                          <Badge color={ROLE_COLOR[m.role]}>{ROLE_LABEL[m.role]}</Badge>
+                          {!m.emailConfirmed && (
+                            <Tooltip label="They can't use Vettora until they open the confirmation link.">
+                              <Badge color="yellow">Email not confirmed</Badge>
+                            </Tooltip>
+                          )}
+                        </Group>
+                      </Table.Td>
+                      {showTwoFactor && (
+                        <Table.Td>
+                          {m.twoFactor ? (
+                            <Badge color="green" leftSection={<Icon name="check" size={12} />}>On</Badge>
+                          ) : (
+                            <Badge color="yellow">Off</Badge>
+                          )}
+                        </Table.Td>
+                      )}
+                      <Table.Td c="dimmed">{joined(m.joinedAt)}</Table.Td>
+                      <Table.Td ta="right">
+                        {items.length > 0 && <MenuButton variant="icon" icon="more_vert" label={`Actions for ${m.name}`} items={items} align="end" withinPortal />}
+                      </Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
+        </Paper>
+      </Box>
       {invitations.data && invitations.data.length > 0 && (
         <InvitationsTable
           invitations={invitations.data}

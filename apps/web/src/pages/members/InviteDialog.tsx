@@ -1,3 +1,4 @@
+import { Button, Group, Radio, Stack, Text } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { inviteMember } from "../../api";
@@ -45,38 +46,38 @@ export function InviteDialog({
   };
 
   return (
-    <Dialog open title="Invite a member" onClose={onClose}>
+    <Dialog open title="Invite a member" size={512} onClose={onClose}>
       <form onSubmit={submit}>
-        <p className="muted">They get an email with a link to join {organization}.</p>
+        <Text c="dimmed" mb="md">They get an email with a link to join {organization}.</Text>
         <FormError message={send.error?.message} />
-        <Field label="Email" type="email" autoComplete="off" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Field label="Email" type="email" autoComplete="off" required data-autofocus value={email} onChange={(e) => setEmail(e.currentTarget.value)} />
         {canInviteAdmins ? (
-          <fieldset className="tf">
-            <legend>Role</legend>
-            {ROLES.map((r) => (
-              <label key={r.id} className={`role-card${role === r.id ? " on" : ""}`}>
-                <input type="radio" name="role" value={r.id} checked={role === r.id} onChange={() => setRole(r.id)} />
-                <span>
-                  <b>{r.name}</b>
-                  <span>{r.text}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
+          <Radio.Group name="role" label="Role" value={role} onChange={(v) => setRole(v as "member" | "admin")} mb="md">
+            <Stack gap="xs" mt="xs">
+              {ROLES.map((r) => (
+                <Radio.Card key={r.id} value={r.id} p="sm" tabIndex={role === r.id ? 0 : -1}>
+                  <Group wrap="nowrap" align="flex-start" gap="sm">
+                    <Radio.Indicator mt={2} />
+                    <div>
+                      <Text fw={500} size="sm">{r.name}</Text>
+                      <Text c="dimmed" size="sm">{r.text}</Text>
+                    </div>
+                  </Group>
+                </Radio.Card>
+              ))}
+            </Stack>
+          </Radio.Group>
         ) : (
-          <p className="muted">They join as a member.</p>
+          <Text c="dimmed" mb="md">They join as a member.</Text>
         )}
-        <p className="invite-until">
-          <Icon name="timer" />
-          The link works for 7 days, until {until}.
-        </p>
-        <div className="dlg-act">
-          <button type="button" className="btn text" onClick={onClose}>Cancel</button>
-          <button type="submit" className="btn filled" disabled={send.isPending}>
-            <Icon name="send" />
-            Send invitation
-          </button>
-        </div>
+        <Group gap={8} wrap="nowrap" align="center">
+          <Icon name="timer" size={16} />
+          <Text size="sm" c="dimmed">The link works for 7 days, until {until}.</Text>
+        </Group>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={onClose}>Cancel</Button>
+          <Button type="submit" leftSection={<Icon name="send" size={18} />} loading={send.isPending}>Send invitation</Button>
+        </Group>
       </form>
     </Dialog>
   );

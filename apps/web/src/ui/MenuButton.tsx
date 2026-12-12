@@ -45,6 +45,7 @@ export function MenuButton({
   align = "start",
   ariaLabel,
   dot,
+  withinPortal = false,
 }: {
   label: string;
   icon?: IconName;
@@ -54,6 +55,8 @@ export function MenuButton({
   ariaLabel?: string;
   /** For the profile variant: a small dot on the avatar, with this text as its tooltip (e.g. "2FA is off"). */
   dot?: string;
+  /** Render the dropdown in a portal, for a button inside a scrolling area that would clip it. */
+  withinPortal?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -74,7 +77,7 @@ export function MenuButton({
   const chevron = <Icon name="chevron_down" size={18} />;
 
   return (
-    <Menu opened={open} onChange={setOpen} position={align === "end" ? "bottom-end" : "bottom-start"} withinPortal={false} hideDetached={false} transitionProps={{ duration: 0 }} withInitialFocusPlaceholder={false} loop>
+    <Menu opened={open} onChange={setOpen} position={align === "end" ? "bottom-end" : "bottom-start"} withinPortal={withinPortal} hideDetached={false} transitionProps={{ duration: 0 }} withInitialFocusPlaceholder={false} loop>
       <Menu.Target>
         {variant === "icon" ? (
           <ActionIcon ref={target} onKeyDown={onTargetKey} variant="subtle" size="lg" radius="xl" aria-label={ariaLabel ?? label}>
