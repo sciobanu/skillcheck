@@ -8,6 +8,7 @@ import {
   getEvaluations,
   getInvitationLink,
   resendInvitation,
+  startInvitation,
   type CandidateView,
   type InvitationView,
 } from "../../api";
@@ -21,19 +22,37 @@ import { csvCell, csvValue, downloadCsv, today } from "../evaluations/csv";
 import { DECISION_LABEL } from "../evaluations/labels";
 import { dmy } from "../members/dates";
 import { slug } from "./download";
+import { ChangeStartDialog } from "./ChangeStartDialog";
 import { InviteToProjectDialog } from "./InviteToProjectDialog";
 
 /** Where a candidate is in this project. A cancelled invitation is deleted, so it has no status of its own. */
-export type ProjectCandidateStatus = "not_started" | "in_progress" | "submitted" | "expired";
+export type ProjectCandidateStatus = "not_started" | "scheduled" | "waiting" | "in_progress" | "submitted" | "expired";
 
 export const PROJECT_STATUS_LABEL: Record<ProjectCandidateStatus, string> = {
   not_started: "Not started",
+  scheduled: "Scheduled",
+  waiting: "Waiting for start",
   in_progress: "In progress",
   submitted: "Submitted",
   expired: "Expired",
 };
-const ORDER: ProjectCandidateStatus[] = ["not_started", "in_progress", "submitted", "expired"];
-const PILL: Record<ProjectCandidateStatus, string> = { not_started: "s-inv", in_progress: "s-prog", submitted: "s-rev", expired: "s-exp" };
+/** The filter's chips: "Waiting for start" also holds the scheduled ones. */
+const ORDER: ProjectCandidateStatus[] = ["not_started", "waiting", "in_progress", "submitted", "expired"];
+const PILL: Record<ProjectCandidateStatus, string> = {
+  not_started: "s-inv",
+  scheduled: "s-wait",
+  waiting: "s-wait",
+  in_progress: "s-prog",
+  submitted: "s-rev",
+  expired: "s-exp",
+};
+/** Not open yet: a set time ahead, or a manual start nobody has pressed. */
+export const unopened = (s: ProjectCandidateStatus) => s === "scheduled" || s === "waiting";
+const inFilter = (s: ProjectCandidateStatus, f: ProjectCandidateStatus) => (f === "waiting" ? unopened(s) : s === f);
+/** "15 Dec, 09:00" in the user's own time. */
+export const openingText = (t: number) =>
+  new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 export const projectStatus = (i: InvitationView): ProjectCandidateStatus =>
   i.state === "invited" || i.state === "not_sent" ? "not_started" : i.state;
@@ -55,7 +74,8 @@ const linkText = (r: ProjectCandidateRow): string =>
         : `Expires ${day(r.invitation.expiresAt)}`;
 
 const statusText = (r: ProjectCandidateRow): string => {
-  const { score, decision } = r.invitation;
+  const { score, decision, opensAt } = r.invitation;
+  if (r.status === "scheduled" && opensAt) return `${PROJECT_STATUS_LABEL.scheduled} · ${openingText(opensAt)}`;
   if (r.status !== "submitted") return PROJECT_STATUS_LABEL[r.status];
   return [PROJECT_STATUS_LABEL.submitted, score ? `${score.total}/${score.max}` : "", decision ? DECISION_LABEL[decision] : ""]
     .filter(Boolean)
@@ -85,7 +105,8 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ProjectCandidateStatus | "">("");
   const [inviting, setInviting] = useState(false);
-  const [asking, setAsking] = useState<{ title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null>(null);
+  const [asking, setAsking] = useState<{ title: string; text: string; confirmLabel: string; danger?: boolean; go?: boolean; onConfirm: () => void } | null>(null);
+  const [changing, setChanging] = useState<ProjectCandidateRow | null>(null);
   const [message, setMessage] = useState<ToastMessage | null>(null);
   const [actionError, setActionError] = useState<string>();
 
@@ -134,7 +155,29 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
     },
     onError: failed,
   });
-  const busy = copy.isPending || resend.isPending || remove.isPending || retake.isPending;
+  const start = useMutation({
+    mutationFn: (r: ProjectCandidateRow) => startInvitation(r.invitation.id),
+    onSuccess: (_, r) => {
+      done(`Started. ${firstName(r.candidate.name)} can begin now.`);
+      refresh();
+    },
+    onError: failed,
+  });
+  const busy = copy.isPending || resend.isPending || remove.isPending || retake.isPending || start.isPending;
+
+  const askStart = (r: ProjectCandidateRow) => {
+    const first = firstName(r.candidate.name);
+    setAsking({
+      title: "Start the assessment",
+      text:
+        `Start the assessment for ${r.candidate.name}? ${first} can begin as soon as they refresh their page. ` +
+        `Vettora doesn't send an email: tell ${first} yourself that the assessment has started. ` +
+        `The link expires on ${day(r.invitation.expiresAt)}, as set in the invite.`,
+      confirmLabel: "Start",
+      go: true,
+      onConfirm: () => start.mutate(r),
+    });
+  };
 
   const all: ProjectCandidateRow[] = (candidates.data ?? []).flatMap((c) =>
     c.invitations.filter((i) => i.projectId === projectId).map((i) => ({ candidate: c, invitation: i, status: projectStatus(i) })),
@@ -143,13 +186,16 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
   const shown = all.filter(
     (r) =>
       (!needle || r.candidate.name.toLowerCase().includes(needle) || r.candidate.email.toLowerCase().includes(needle)) &&
-      (!filter || r.status === filter),
+      (!filter || inFilter(r.status, filter)),
   );
   const invitedIds = new Set(all.map((r) => r.candidate.id));
 
   const rowItems = (r: ProjectCandidateRow): MenuItem[] => {
     const attemptId = attemptOf.get(r.invitation.id);
     return [
+      ...(unopened(r.status)
+        ? [{ label: "Change when they can start", icon: "calendar" as const, disabled: busy, onSelect: () => setChanging(r) }]
+        : []),
       ...(r.status === "submitted" && r.invitation.retakesLeft === 0
         ? [
             {
@@ -187,7 +233,7 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
     ];
   };
 
-  const live = (r: ProjectCandidateRow) => r.status === "not_started" || r.status === "in_progress";
+  const live = (r: ProjectCandidateRow) => r.status === "not_started" || r.status === "in_progress" || unopened(r.status);
 
   return (
     <>
@@ -229,7 +275,7 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
           </button>
           {ORDER.map((s) => (
             <button key={s} type="button" className="fc" aria-pressed={filter === s} onClick={() => setFilter(filter === s ? "" : s)}>
-              {PROJECT_STATUS_LABEL[s]} {all.filter((r) => r.status === s).length}
+              {PROJECT_STATUS_LABEL[s]} {all.filter((r) => inFilter(r.status, s)).length}
             </button>
           ))}
         </span>
@@ -272,13 +318,27 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
                     </div>
                   </td>
                   <td>
-                    <span className={`st ${PILL[r.status]}`}>{statusText(r)}</span>
+                    <span className={`st ${PILL[r.status]}`}>
+                      {unopened(r.status) && <Icon name={r.status === "scheduled" ? "calendar" : "pause_circle"} />}
+                      {statusText(r)}
+                    </span>
                   </td>
                   <td>{r.invitation.sentAt ? day(r.invitation.sentAt) : <span className="chip warn s">Not sent</span>}</td>
                   <td className="muted">{linkText(r)}</td>
                   <td>{r.candidate.extraTime ? `+${r.candidate.extraTime}%` : <span className="muted">—</span>}</td>
                   <td>
                     <div className="ra">
+                      {unopened(r.status) && (
+                        <button
+                          type="button"
+                          className="btn filled go s"
+                          aria-label={`Start the assessment for ${r.candidate.name}`}
+                          disabled={busy}
+                          onClick={() => askStart(r)}
+                        >
+                          {r.status === "scheduled" ? "Start now" : "Start"}
+                        </button>
+                      )}
                       {live(r) && (
                         <button
                           type="button"
@@ -321,6 +381,18 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
       )}
       {canInvite && <p className="muted small">Inviting here adds the candidate to this project only.</p>}
       {asking && <ConfirmDialog {...asking} onClose={() => setAsking(null)} />}
+      {changing && (
+        <ChangeStartDialog
+          invitation={changing.invitation}
+          candidateName={changing.candidate.name}
+          onClose={() => setChanging(null)}
+          onDone={(text) => {
+            setChanging(null);
+            done(text);
+            refresh();
+          }}
+        />
+      )}
       {inviting && (
         <InviteToProjectDialog
           projectId={projectId}

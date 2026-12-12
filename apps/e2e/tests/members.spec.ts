@@ -116,7 +116,7 @@ test("owner, admin and member see different things on the members page and in se
 
   await test.step("the owner sees the delete section", async () => {
     await page.goto("/app/settings");
-    await expect(page.getByRole("heading", { name: "Delete organization" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Danger area" })).toBeVisible();
   });
 });
 

@@ -82,6 +82,7 @@ test("2FA: a user turns it on, the owner requires it, a member without it can on
 
   await test.step("the owner requires 2FA with a backup code", async () => {
     await page.goto("/app/settings");
+    await page.getByText("Two-step verification not required · 1 of 2 people have it on").click();
     await expect(page.getByText("1 of 2 people have 2FA on")).toBeVisible();
     await page.getByRole("checkbox", { name: "Require two-step verification" }).click();
     const dialog = page.getByRole("dialog", { name: "Require 2FA in Northwind Hiring?" });

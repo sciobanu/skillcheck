@@ -18,6 +18,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 const invitation = (over: Partial<InvitationView> & { id: string; projectId: string; projectName: string }): InvitationView => ({
+  opensAt: null,
+  coordinator: null,
   state: "invited",
   sentAt: 1,
   expiresAt: 2,
@@ -86,6 +88,8 @@ function setup(opts: {
         return json(opts.candidates);
       }
       if (method === "GET" && url === "/api/projects") return json(opts.projects ?? []);
+      if (method === "GET" && url === "/api/members")
+        return json([{ userId: "u1", name: "Ada Owner", email: "ada@example.com", role: "owner", joinedAt: 1, emailConfirmed: true }]);
       const call: Call = { method, url, body: init?.body ? JSON.parse(String(init.body)) : undefined };
       calls.push(call);
       return opts.respond?.(call) ?? json({ error: "unexpected " + method + " " + url }, 500);
@@ -206,6 +210,7 @@ it("the status filter is a menu button and filters rows", async () => {
     "All4",
     "Not invited1",
     "Invited0",
+    "Waiting for start0",
     "In progress0",
     "Expired2",
     "To review0",
@@ -463,7 +468,7 @@ it("new candidate creates and invites the ticked projects", async () => {
   await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(calls).toEqual([
     { method: "POST", url: "/api/candidates", body: { name: "Cora Dima", email: "cora@example.test", extraTime: 50 } },
-    { method: "POST", url: "/api/candidates/c9/invitations", body: { projectId: "p2" } },
+    { method: "POST", url: "/api/candidates/c9/invitations", body: { projectId: "p2", start: { mode: "manual" }, coordinatorId: "u1" } },
   ]);
 });
 
@@ -494,7 +499,7 @@ it("editing unticks a project and cancels that invitation", async () => {
   expect(calls).toEqual([
     { method: "PATCH", url: "/api/candidates/c1", body: { name: "Ana Popescu", email: "ana@example.test", extraTime: 25 } },
     { method: "DELETE", url: "/api/invitations/i2" },
-    { method: "POST", url: "/api/candidates/c1/invitations", body: { projectId: "p5" } },
+    { method: "POST", url: "/api/candidates/c1/invitations", body: { projectId: "p5", start: { mode: "manual" }, coordinatorId: "u1" } },
   ]);
 });
 

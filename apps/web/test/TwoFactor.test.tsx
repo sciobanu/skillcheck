@@ -139,7 +139,12 @@ it("Settings › Security: an owner with 2FA requires it with a code", async () 
     "GET /api/settings/two-factor": () => json(policy),
     "PUT /api/settings/two-factor": () => json({ ...policy, required: true, since: "2026-12-11T12:00:00Z", byName: "Maya Lind" }),
   });
-  expect(await screen.findByText("1 of 2 people have 2FA on")).toBeVisible();
+  // The card is closed; its summary says how things stand.
+  const summary = await screen.findByText("Two-step verification not required · 1 of 2 people have it on");
+  expect(summary).toBeVisible();
+  expect(screen.getByText("1 of 2 people have 2FA on")).not.toBeVisible();
+  await userEvent.click(summary);
+  expect(screen.getByText("1 of 2 people have 2FA on")).toBeVisible();
   await userEvent.click(screen.getByRole("checkbox", { name: "Require two-step verification" }));
   const dialog = await screen.findByRole("dialog", { name: "Require 2FA in Northwind Hiring?" });
   expect(within(dialog).getByText("Lisa Park")).toBeVisible();
@@ -156,7 +161,8 @@ it("Settings › Security: an admin without 2FA is asked to turn on their own fi
       json({ name: "Northwind Hiring", brandColor: "#0b57d0", logoUrl: null, privacyNotice: "", defaultPrivacyNotice: "", retentionMonths: 6, isOwner: true, role: "owner", notifySubmissions: true }),
     "GET /api/settings/two-factor": () => json({ required: false, since: null, byName: null, people: [{ userId: "u1", name: "Maya Lind", role: "owner", on: false }] }),
   });
-  await userEvent.click(await screen.findByRole("checkbox", { name: "Require two-step verification" }));
+  await userEvent.click(await screen.findByText(/^Two-step verification not required/));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Require two-step verification" }));
   expect(await screen.findByRole("dialog", { name: "Turn on your own 2FA first" })).toBeVisible();
 });
 

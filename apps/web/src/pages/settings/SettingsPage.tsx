@@ -290,8 +290,16 @@ function DeleteWorkspace({ name }: { name: string }) {
     remove.mutate();
   };
   return (
-    <section className="card settings-card danger-zone" style={{ marginTop: 16 }}>
-      <h2>Delete organization</h2>
+    <details className="card settings-card danger-zone fold" style={{ marginTop: 16 }}>
+      <summary>
+        <Icon name="chevron_down" className="fold-chev" />
+        <span className="fold-t">
+          <h2>Danger area</h2>
+          <span className="muted small">Delete the organization</span>
+        </span>
+        <Icon name="warning" className="fold-ic danger" />
+      </summary>
+      <h3>Delete organization</h3>
       <form onSubmit={submit}>
         <p className="muted small">Deletes all projects, candidates, results and members of {name}. This can't be undone.</p>
         <label className="tf">
@@ -310,6 +318,6 @@ function DeleteWorkspace({ name }: { name: string }) {
           </button>
         </div>
       </form>
-    </section>
+    </details>
   );
 }

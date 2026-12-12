@@ -5,7 +5,7 @@ import { email } from "../auth/routes.js";
 import { withWorkspace, type Tx } from "../db/client.js";
 import { requireMember } from "../http/session.js";
 import { recordEvent } from "../platform/events.js";
-import { allowRetake, cancel, copyLink, invite, resend } from "./invitations.js";
+import { allowRetake, cancel, changeStart, copyLink, invite, resend, startNow } from "./invitations.js";
 import {
   createCandidate,
   deleteCandidate,
@@ -28,6 +28,17 @@ const extraTime = z.union([z.literal(0), z.literal(25), z.literal(50), z.literal
 // Any string: a malformed id is answered 404 by the service, like a missing candidate.
 const params = z.object({ candidateId: z.string() });
 const invitationParams = z.object({ invitationId: z.string() });
+const startChoice = z.discriminatedUnion("mode", [
+  z.object({ mode: z.literal("now") }),
+  z.object({ mode: z.literal("at"), at: z.number().int() }),
+  z.object({ mode: z.literal("manual") }),
+]);
+const inviteBody = z.object({
+  projectId: z.string(),
+  start: startChoice.optional(),
+  expiresAt: z.number().int().optional(),
+  coordinatorId: z.string().nullable().optional(),
+});
 
 export function registerCandidateRoutes(app: FastifyInstance): void {
   const r = app.withTypeProvider<ZodTypeProvider>();
@@ -86,9 +97,10 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
 
   r.post(
     "/api/candidates/:candidateId/invitations",
-    { ...member, schema: { params, body: z.object({ projectId: z.string() }) } },
+    { ...member, schema: { params, body: inviteBody } },
     async (req, reply) => {
-      const view = await invite(app, req.user!.id, req.workspaceId!, req.params.candidateId, req.body.projectId);
+      const { projectId, ...options } = req.body;
+      const view = await invite(app, req.user!.id, req.workspaceId!, req.params.candidateId, projectId, options);
       await recordEvent(app.db, req.log, {
         kind: "candidate.invited",
         at: app.now(),
@@ -102,6 +114,17 @@ export function registerCandidateRoutes(app: FastifyInstance): void {
 
   r.post("/api/invitations/:invitationId/resend", { ...member, schema: { params: invitationParams } }, async (req) =>
     resend(app, req.user!.id, req.workspaceId!, req.params.invitationId),
+  );
+
+  // Any member, admin or owner can open a waiting invitation, or change when it opens.
+  r.post("/api/invitations/:invitationId/start", { ...member, schema: { params: invitationParams } }, async (req) =>
+    startNow(app, req.workspaceId!, req.params.invitationId),
+  );
+
+  r.put(
+    "/api/invitations/:invitationId/start",
+    { ...member, schema: { params: invitationParams, body: startChoice } },
+    async (req) => changeStart(app, req.workspaceId!, req.params.invitationId, req.body),
   );
 
   r.post("/api/invitations/:invitationId/retake", { ...member, schema: { params: invitationParams } }, async (req) =>

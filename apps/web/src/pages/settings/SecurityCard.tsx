@@ -22,8 +22,18 @@ export function SecurityCard({ workspace }: { workspace: string }) {
   const since = p.since ? new Date(p.since).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
 
   return (
-    <section className="card settings-card" style={{ marginTop: 16 }}>
-      <h2>Security</h2>
+    <details className="card settings-card fold" style={{ marginTop: 16 }}>
+      <summary>
+        <Icon name="chevron_down" className="fold-chev" />
+        <span className="fold-t">
+          <h2>Security</h2>
+          <span className="muted small">
+            Two-step verification {p.required ? "required" : "not required"} · {onCount} of {p.people.length}{" "}
+            {p.people.length === 1 ? "person has" : "people have"} it on
+          </span>
+        </span>
+        <Icon name="shield" className="fold-ic" />
+      </summary>
       <div className="row spread" style={{ alignItems: "flex-start", marginTop: 12 }}>
         <div>
           <p style={{ margin: 0, fontWeight: 500 }}>Require two-step verification (2FA)</p>
@@ -75,7 +85,7 @@ export function SecurityCard({ workspace }: { workspace: string }) {
         </Dialog>
       )}
       {dialog === "setup" && <TwoFactorDialog twoFactor={me.twoFactor} onClose={() => setDialog(null)} />}
-    </section>
+    </details>
   );
 }
 

@@ -37,7 +37,8 @@ export const DEFAULT_PRIVACY_NOTICE =
   "Your answers and the time you spend are recorded, and so is what you do on this page during the assessment: leaving or closing it, copying, pasting, selecting text and pressing a screen capture key. They are shared only with the hiring team for this role, used only to evaluate your application, and kept for the period the company has set, then deleted. You can ask the hiring team for a copy or for deletion at any time.";
 
 export type AttemptRow = typeof attempts.$inferSelect;
-export type TakeState = "available" | "in_progress" | "submitted" | "paused" | "expired" | "closed" | "unavailable";
+/** `waiting`: not open yet, at a set time (`opensAt`) or until the hiring team starts it (`opensAt` null). */
+export type TakeState = "available" | "waiting" | "in_progress" | "submitted" | "paused" | "expired" | "closed" | "unavailable";
 
 export type TakeView = {
   workspaceName: string;
@@ -54,12 +55,17 @@ export type TakeView = {
   autoSubmitted: boolean;
   /** When the submitted attempt started: names it, so the page can send answers still on the device to the right one. */
   startedAt: number | null;
+  /** While waiting: when it opens, or null when the hiring team starts it by hand. */
+  opensAt: number | null;
+  /** The server's time, so a countdown doesn't depend on the candidate's clock. */
+  now: number;
 };
 
 type ExtraTime = 0 | 25 | 50 | 100;
 
 /** What a candidate is told when the link can't start an attempt. */
 const REFUSAL: Record<Exclude<TakeState, "available">, string> = {
+  waiting: "This assessment hasn't opened yet.",
   in_progress: "You have already started this assessment. Open your link again to continue.",
   submitted: "You have already submitted this assessment.",
   paused: "This assessment is paused. Try again later.",
@@ -153,6 +159,9 @@ async function resolve(
   else if (project.status === "suspended") state = "paused";
   else if (project.status !== "active" || !file) state = "closed";
   else if (invitation.expiresAt.getTime() <= now) state = "expired";
+  else if ((invitation.manualStart && invitation.opensAt === null) || (invitation.opensAt && invitation.opensAt.getTime() > now)) {
+    state = "waiting";
+  }
   else if ((await getUsage(tx, workspaceId, now)).reached) state = "unavailable";
   else state = "available";
 
@@ -171,10 +180,12 @@ async function resolve(
       brandColor: w?.brandColor ?? "",
       logoUrl: logoUrl(workspaceId, (w?.logo ?? null) as StoredLogo | null),
       timeFactor: timeFactorOf(candidate.extraTime as ExtraTime),
-      intro: state === "available" && file ? publicIntro(file) : null,
+      intro: (state === "available" || state === "waiting") && file ? publicIntro(file) : null,
       submittedAt: done?.submittedAt ?? null,
       autoSubmitted: done?.autoSubmitted ?? false,
       startedAt: done?.startedAt ?? null,
+      opensAt: state === "waiting" ? (invitation.opensAt?.getTime() ?? null) : null,
+      now,
     },
   };
 }

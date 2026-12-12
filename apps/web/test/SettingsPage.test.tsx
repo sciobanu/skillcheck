@@ -207,7 +207,13 @@ it("the notification switch saves", async () => {
 
 it("deleting the workspace needs its name and the owner's password", async () => {
   const calls = setup(settings());
-  const section = (await screen.findByRole("heading", { name: "Delete organization" })).closest("section")!;
+  // The danger area is closed until opened.
+  const area = (await screen.findByRole("heading", { name: "Danger area" })).closest("details")!;
+  expect(area).not.toHaveAttribute("open");
+  expect(within(area).getByText("Delete the organization")).toBeVisible();
+  await userEvent.click(within(area).getByText("Delete the organization"));
+  expect(area).toHaveAttribute("open");
+  const section = area;
   expect(
     within(section).getByText("Deletes all projects, candidates, results and members of Acme. This can't be undone."),
   ).toBeVisible();

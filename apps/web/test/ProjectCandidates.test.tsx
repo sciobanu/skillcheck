@@ -45,6 +45,8 @@ const project = (over: Partial<ProjectDetail> = {}): ProjectDetail =>
   }) as ProjectDetail;
 
 const inv = (over: Partial<InvitationView>): InvitationView => ({
+  opensAt: null,
+  coordinator: null,
   id: "i?",
   projectId: "p1",
   projectName: "Backend round",
@@ -97,6 +99,8 @@ function setup(p: ProjectDetail = project(), routes: Record<string, (body: unkno
           twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (method === "GET" && url === "/api/candidates") return json(CANDIDATES);
+      if (method === "GET" && url === "/api/members")
+        return json([{ userId: "u1", name: "Ada Owner", email: "ada@example.com", role: "owner", joinedAt: 1, emailConfirmed: true }]);
       if (method === "GET" && url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 50, reached: false, invitesSent: 0, inviteLimit: 500 });
       if (method === "GET" && url.endsWith("/evaluations"))
         return json({
@@ -234,8 +238,8 @@ it("invites an existing candidate and a new one to this project only", async () 
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(calls.filter((c) => c.method === "POST")).toEqual([
     { method: "POST", url: "/api/candidates", body: { name: "Noor Haddad", email: "noor@example.com", extraTime: 0 } },
-    { method: "POST", url: "/api/candidates/c5/invitations", body: { projectId: "p1" } },
-    { method: "POST", url: "/api/candidates/c6/invitations", body: { projectId: "p1" } },
+    { method: "POST", url: "/api/candidates/c5/invitations", body: { projectId: "p1", start: { mode: "manual" }, coordinatorId: "u1" } },
+    { method: "POST", url: "/api/candidates/c6/invitations", body: { projectId: "p1", start: { mode: "manual" }, coordinatorId: "u1" } },
   ]);
   expect(await screen.findByText("2 candidates invited to Backend round.")).toBeVisible();
 });
@@ -297,4 +301,33 @@ it("the CSV has one line per candidate in this project", () => {
   expect(lines).toHaveLength(5);
   expect(lines[1]).toBe("Maya Lind,maya@example.com,Not started,8 Dec 2026,Expires 22 Dec 2026,+25%");
   expect(lines[2]).toBe("Daniel Okoro,daniel@example.com,Submitted · 34/40 · Advance,8 Dec 2026,Submitted 9 Dec 2026,");
+});
+
+it("waiting and scheduled rows show their status and a green Start that opens the test after a confirm", async () => {
+  const user = userEvent.setup();
+  CANDIDATES.push(
+    cand("c7", "Ben Okafor", [inv({ id: "i7", state: "waiting" })]),
+    cand("c8", "Ada Vance", [inv({ id: "i8", state: "scheduled", opensAt: NOON(15) })]),
+  );
+  try {
+    const calls = setup(project(), { "POST /api/invitations/i7/start": () => json(inv({ id: "i7", state: "invited", opensAt: NOON(12) })) });
+    const t = await table();
+    const ben = rowOf(t, "Ben Okafor");
+    expect(within(ben).getByText("Waiting for start")).toBeVisible();
+    const ada = rowOf(t, "Ada Vance");
+    expect(within(ada).getByText(/^Scheduled · 15 Dec, \d\d:\d\d$/)).toBeVisible();
+    expect(within(ada).getByRole("button", { name: "Start the assessment for Ada Vance" })).toHaveTextContent("Start now");
+    expect(within(ben).getByRole("button", { name: "Start the assessment for Ben Okafor" })).toHaveTextContent(/^Start$/);
+    // The filter's "Waiting for start" holds both.
+    expect(screen.getByRole("button", { name: "Waiting for start 2" })).toBeVisible();
+
+    await user.click(within(ben).getByRole("button", { name: "Start the assessment for Ben Okafor" }));
+    const dialog = screen.getByRole("dialog", { name: "Start the assessment" });
+    expect(dialog).toHaveTextContent("Vettora doesn't send an email: tell Ben yourself that the assessment has started.");
+    await user.click(within(dialog).getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(calls).toContainEqual({ method: "POST", url: "/api/invitations/i7/start", body: undefined }));
+    expect(await screen.findByText("Started. Ben can begin now.")).toBeVisible();
+  } finally {
+    CANDIDATES.splice(-2);
+  }
 });

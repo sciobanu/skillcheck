@@ -2,12 +2,18 @@ import type { InvitationView } from "../../api";
 import { Icon } from "../../ui/Icon";
 
 /** One invitation: the project name with its state. Its actions are in the row menu. */
+import { openingText } from "../projects/ProjectCandidates";
+
 export function InvitationChip({ invitation }: { invitation: InvitationView }) {
   const { state, score, attempts } = invitation;
   const total = score ? `${score.total}/${score.max}` : "";
   // A retake waiting makes the state link-based, but the view still carries the last score.
   const stateLabel =
-    state === "not_sent"
+    state === "scheduled" && invitation.opensAt
+      ? `Scheduled · ${openingText(invitation.opensAt)}`
+      : state === "waiting"
+        ? "Waiting for start"
+        : state === "not_sent"
       ? "Not sent"
       : state === "expired"
         ? "Expired"

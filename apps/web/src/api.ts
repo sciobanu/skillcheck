@@ -265,9 +265,13 @@ export type InvitationView = {
   id: string;
   projectId: string;
   projectName: string;
-  state: "invited" | "not_sent" | "expired" | "in_progress" | "submitted";
+  /** `scheduled`: opens by itself at `opensAt`; `waiting`: a manual start nobody has pressed yet. */
+  state: "scheduled" | "waiting" | "invited" | "not_sent" | "expired" | "in_progress" | "submitted";
   sentAt: number | null;
   expiresAt: number;
+  /** A set time, or when a manual start was pressed; null when it opened at once or still waits. */
+  opensAt: number | null;
+  coordinator: { id: string; name: string } | null;
   attempts: number;
   retakesLeft: number;
   score: { total: number; max: number; result: "ok" | "warn" | "fail" | null } | null;
@@ -286,7 +290,8 @@ export type TakeView = {
   workspaceName: string;
   projectName: string;
   candidateName: string;
-  state: "available" | "in_progress" | "submitted" | "paused" | "expired" | "closed" | "unavailable";
+  /** `waiting`: not open yet, at `opensAt` or (null) when the hiring team starts it. */
+  state: "available" | "waiting" | "in_progress" | "submitted" | "paused" | "expired" | "closed" | "unavailable";
   welcome: string;
   privacyNotice: string;
   /** "" means the default brand. */
@@ -298,6 +303,9 @@ export type TakeView = {
   autoSubmitted: boolean;
   /** When the submitted attempt started: names it among the invitation's attempts. */
   startedAt: number | null;
+  opensAt: number | null;
+  /** The server's time when the view was made. */
+  now: number;
 };
 
 export const getUsage = () => request<Usage>("GET", "/api/usage");
@@ -362,8 +370,15 @@ export const eraseCandidate = (email: string) => request<{ ok: true }>("POST", "
 /** The same, for the owner of a blocked company. */
 export const eraseCandidateInBlocked = (workspaceId: string, email: string) =>
   request<{ ok: true }>("POST", `/api/workspaces/${encodeURIComponent(workspaceId)}/erase-candidate`, { email });
-export const inviteCandidate = (candidateId: string, projectId: string) =>
-  request<InvitationView>("POST", `/api/candidates/${encodeURIComponent(candidateId)}/invitations`, { projectId });
+/** When the candidate may begin: at once, at a set time, or when a member presses Start. */
+export type StartChoice = { mode: "now" } | { mode: "at"; at: number } | { mode: "manual" };
+export type InviteOptions = { start?: StartChoice; expiresAt?: number; coordinatorId?: string | null };
+export const inviteCandidate = (candidateId: string, projectId: string, options: InviteOptions = {}) =>
+  request<InvitationView>("POST", `/api/candidates/${encodeURIComponent(candidateId)}/invitations`, { projectId, ...options });
+export const startInvitation = (id: string) =>
+  request<InvitationView>("POST", `/api/invitations/${encodeURIComponent(id)}/start`);
+export const changeInvitationStart = (id: string, start: StartChoice) =>
+  request<InvitationView>("PUT", `/api/invitations/${encodeURIComponent(id)}/start`, start);
 export const resendInvitation = (id: string) =>
   request<InvitationView>("POST", `/api/invitations/${encodeURIComponent(id)}/resend`);
 export const getInvitationLink = (id: string) =>

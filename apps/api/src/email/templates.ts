@@ -73,6 +73,7 @@ export const twoFactorRequirement = (workspaceName: string, actorName: string, r
       );
 
 const inviteDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const inviteDateTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
 
 /** An owner or admin sends this again to a member who joined but hasn't confirmed their email yet. */
 export const memberConfirm = (workspaceName: string, inviterName: string, link: string): EmailContent =>
@@ -107,10 +108,19 @@ export const candidateInvite = (
   expiresAt: number,
   /** Absolute: mail clients block data URLs and can't resolve relative ones. */
   logoUrl: string | null,
+  /** Null: the hiring team starts it by hand. Undefined or past: it is open already. */
+  opensAt?: number | null,
+  now = 0,
 ): EmailContent => {
+  const opening =
+    opensAt === null
+      ? ` The hiring team will tell you when you can begin.`
+      : opensAt !== undefined && opensAt > now
+        ? ` It opens on ${inviteDateTime.format(opensAt)} (UTC).`
+        : "";
   const mail = build(
     `${workspaceName} invited you to an assessment`,
-    `Hello ${candidateName}, ${workspaceName} invited you to take the ${projectName} assessment on Vettora.`,
+    `Hello ${candidateName}, ${workspaceName} invited you to take the ${projectName} assessment on Vettora.${opening}`,
     "Open the assessment",
     link,
     `This link is personal, so please don't share it. It works until ${inviteDate.format(expiresAt)} (UTC).`,

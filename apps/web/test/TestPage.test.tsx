@@ -41,6 +41,8 @@ const attempt = (over: Partial<AttemptView> = {}): AttemptView => ({
 });
 
 const take: TakeView = {
+  opensAt: null,
+  now: 0,
   workspaceName: "Acme",
   projectName: "Backend round",
   candidateName: "Ana Popescu",

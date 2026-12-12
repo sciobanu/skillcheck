@@ -10,6 +10,7 @@ import { markStarted } from "./activity";
 import { forgetStored } from "./useAttempt";
 import { Icon } from "../../ui/Icon";
 import { PoweredBy } from "../../ui/PoweredBy";
+import { Waiting } from "./Waiting";
 
 const PRACTICE = {
   title: "Practice: which of these is a day of the week?",
@@ -134,6 +135,10 @@ export function Intro({ token, take, preview }: Props) {
           </table>
         </div>
 
+        {take.state === "waiting" ? (
+          <Waiting token={token} opensAt={take.opensAt} serverNow={take.now} />
+        ) : (
+          <>
         <fieldset className="card q practice">
           <legend>
             <span className="qn"><Icon name="school" /></span>
@@ -189,6 +194,8 @@ export function Intro({ token, take, preview }: Props) {
             </button>
           </div>
         </form>
+          </>
+        )}
       </main>
       <PoweredBy />
     </>

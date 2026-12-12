@@ -68,11 +68,12 @@ export function TakePage() {
       />
     );
   }
-  if (state === "available" && view.intro) return <Intro token={token} take={{ ...view, intro: view.intro }} />;
+  if ((state === "available" || state === "waiting") && view.intro) return <Intro token={token} take={{ ...view, intro: view.intro }} />;
 
   // `available` without an intro has nothing to start.
   const text = {
     available: UNAVAILABLE,
+    waiting: "This assessment hasn't opened yet. Come back to the same link later.",
     paused: `${workspaceName} has paused this assessment for now. Your link stays valid, so try again later.`,
     expired: `This link has expired. Ask ${workspaceName} for a new one.`,
     closed: "This assessment is closed.",

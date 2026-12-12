@@ -92,6 +92,8 @@ export function PreviewPage() {
           logoUrl,
           timeFactor: 1,
           intro,
+          opensAt: null,
+          now: Date.now(),
           submittedAt: null,
           autoSubmitted: false,
           startedAt: null,

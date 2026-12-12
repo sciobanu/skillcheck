@@ -6,6 +6,7 @@ export function ConfirmDialog({
   text,
   confirmLabel,
   danger,
+  go,
   onConfirm,
   onClose,
 }: {
@@ -13,6 +14,8 @@ export function ConfirmDialog({
   text: string;
   confirmLabel: string;
   danger?: boolean;
+  /** A green confirm button, for starting something. */
+  go?: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
@@ -23,7 +26,7 @@ export function ConfirmDialog({
         <button type="button" className="btn text" onClick={onClose}>Cancel</button>
         <button
           type="button"
-          className={`btn filled${danger ? " danger" : ""}`}
+          className={`btn filled${danger ? " danger" : ""}${go ? " go" : ""}`}
           onClick={() => {
             onConfirm();
             onClose();

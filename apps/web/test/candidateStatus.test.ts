@@ -3,6 +3,8 @@ import type { CandidateView, InvitationView } from "../src/api";
 import { candidateStatus, invitationStatus } from "../src/pages/candidates/status";
 
 const inv = (over: Partial<InvitationView> = {}): InvitationView => ({
+  opensAt: null,
+  coordinator: null,
   id: "i",
   projectId: "p",
   projectName: "Backend round",

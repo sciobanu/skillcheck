@@ -9,6 +9,7 @@ import {
   getProjects,
   getUsage,
   resendInvitation,
+  startInvitation,
   type CandidateView,
   type InvitationView,
   type Usage,
@@ -24,12 +25,16 @@ import { writeClipboardText } from "../../ui/clipboard";
 import { Icon } from "../../ui/Icon";
 import { Toast, type ToastMessage } from "../../ui/Toast";
 import { initials, MenuButton, type MenuItem } from "../../ui/MenuButton";
+import { dmy } from "../members/dates";
+
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 const PILL: Record<CandidateStatus, string> = {
   not_invited: "s-not",
   invited: "s-inv",
   in_progress: "s-prog",
   expired: "s-exp",
+  waiting: "s-wait",
   to_review: "s-rev",
   advance: "s-adv",
   hold: "s-hold",
@@ -37,10 +42,11 @@ const PILL: Record<CandidateStatus, string> = {
 };
 
 /** The filter's choices, in the order a candidate moves through them. */
-const FILTER_ORDER: CandidateStatus[] = ["not_invited", "invited", "in_progress", "expired", "to_review", "advance", "hold", "reject"];
+const FILTER_ORDER: CandidateStatus[] = ["not_invited", "invited", "waiting", "in_progress", "expired", "to_review", "advance", "hold", "reject"];
 
 /** An invitation whose link works: not expired and not submitted. */
-const live = (i: InvitationView) => i.state === "invited" || i.state === "not_sent" || i.state === "in_progress";
+const unopened = (i: InvitationView) => i.state === "scheduled" || i.state === "waiting";
+const live = (i: InvitationView) => i.state === "invited" || i.state === "not_sent" || i.state === "in_progress" || unopened(i);
 
 const monthName = (year: number, monthIndex: number) =>
   new Date(Date.UTC(year, monthIndex, 1)).toLocaleString("en", { month: "long", timeZone: "UTC" });
@@ -78,7 +84,7 @@ export function CandidatesPage() {
   const workspaceId = useMe().data?.currentWorkspaceId;
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<CandidateStatus | "">("");
-  const [asking, setAsking] = useState<{ title: string; text: string; confirmLabel: string; danger?: boolean; onConfirm: () => void } | null>(null);
+  const [asking, setAsking] = useState<{ title: string; text: string; confirmLabel: string; danger?: boolean; go?: boolean; onConfirm: () => void } | null>(null);
   const [dialog, setDialog] = useState<{ candidate?: CandidateView } | null>(null);
   const [erasing, setErasing] = useState(false);
   const [message, setMessage] = useState<ToastMessage | null>(null);
@@ -139,7 +145,15 @@ export function CandidatesPage() {
     },
     onError: failed,
   });
-  const busy = remove.isPending || copy.isPending || resend.isPending || cancel.isPending || retake.isPending;
+  const start = useMutation({
+    mutationFn: ({ invitation }: { invitation: InvitationView; candidate: CandidateView }) => startInvitation(invitation.id),
+    onSuccess: (_, { candidate }) => {
+      done(`Started. ${firstName(candidate.name)} can begin now.`);
+      void refresh();
+    },
+    onError: failed,
+  });
+  const busy = remove.isPending || copy.isPending || resend.isPending || cancel.isPending || retake.isPending || start.isPending;
 
   const needle = search.trim().toLowerCase();
   const all = candidates.data ?? [];
@@ -166,6 +180,24 @@ export function CandidatesPage() {
     const many = c.invitations.length > 1;
     return [
       ...(c.invitations.length ? [{ label: "Invite to another project", icon: "send" as const, onSelect: () => setDialog({ candidate: c }) }] : []),
+      ...c.invitations.filter(unopened).map((i) => ({
+        label: `${i.state === "scheduled" ? "Start now" : "Start"}${many ? `: ${i.projectName}` : ""}`,
+        icon: "play_arrow" as const,
+        disabled: busy,
+        onSelect: () => {
+          const first = firstName(c.name);
+          setAsking({
+            title: "Start the assessment",
+            text:
+              `Start the ${i.projectName} assessment for ${c.name}? ${first} can begin as soon as they refresh their page. ` +
+              `Vettora doesn't send an email: tell ${first} yourself that the assessment has started. ` +
+              `The link expires on ${dmy(new Date(i.expiresAt))}, as set in the invite.`,
+            confirmLabel: "Start",
+            go: true,
+            onConfirm: () => start.mutate({ invitation: i, candidate: c }),
+          });
+        },
+      })),
       ...c.invitations.map((i) => ({
         label: many ? `Resend invitation for ${i.projectName}` : "Resend invitation",
         icon: "mail" as const,

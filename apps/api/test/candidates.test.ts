@@ -9,7 +9,7 @@ type T = Awaited<ReturnType<typeof testApp>>;
 
 const PASSWORD = "correct horse battery";
 const NOT_FOUND = { error: "Candidate not found." };
-const NO_ATTEMPTS = { attempts: 0, retakesLeft: 1, score: null, submittedAt: null, decision: null };
+const NO_ATTEMPTS = { opensAt: null, coordinator: null, attempts: 0, retakesLeft: 1, score: null, submittedAt: null, decision: null };
 const TAKEN = { error: "A candidate with this email already exists." };
 
 describe("candidates", () => {

@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { createCandidate, deleteCandidate, inviteCandidate, type CandidateView, type ExtraTime } from "../../api";
+import { createCandidate, deleteCandidate, inviteCandidate, type CandidateView, type ExtraTime, type InviteOptions } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { FormError } from "../AuthCard";
+import { inviteOptionsOf, StartOptions, useStartForm } from "../candidates/StartOptions";
 
 const EXTRA_TIME: { value: ExtraTime; label: string }[] = [
   { value: 0, label: "None" },
@@ -38,11 +39,12 @@ export function InviteToProjectDialog({
   const [email, setEmail] = useState("");
   const [extraTime, setExtraTime] = useState<ExtraTime>(0);
   const [error, setError] = useState<string>();
+  const [start, setStart] = useStartForm();
 
   const adding = name.trim() !== "" || email.trim() !== "";
 
   const send = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (options: InviteOptions) => {
       const ids = [...ticked];
       // The new candidate first: a taken email stops everything before any invitation goes out.
       const added = adding ? (await createCandidate({ name: name.trim(), email: email.trim(), extraTime })).id : undefined;
@@ -50,7 +52,7 @@ export function InviteToProjectDialog({
       let sent = 0;
       try {
         for (const id of ids) {
-          await inviteCandidate(id, projectId);
+          await inviteCandidate(id, projectId, options);
           sent++;
         }
       } catch (e) {
@@ -70,8 +72,10 @@ export function InviteToProjectDialog({
     if (adding && !name.trim()) return setError("Enter the new candidate's name.");
     if (adding && !email.trim()) return setError("Enter the new candidate's email.");
     if (!adding && ticked.size === 0) return setError("Tick a candidate or add a new one.");
+    const options = inviteOptionsOf(start);
+    if (typeof options === "string") return setError(options);
     setError(undefined);
-    send.mutate();
+    send.mutate(options);
   };
 
   const toggle = (id: string) =>
@@ -125,6 +129,7 @@ export function InviteToProjectDialog({
             </select>
           </label>
         </fieldset>
+        <StartOptions form={start} onChange={setStart} />
         <p className="hint">Each candidate gets an email with a personal link to this project only.</p>
         <FormError message={error} />
         <div className="dlg-act">

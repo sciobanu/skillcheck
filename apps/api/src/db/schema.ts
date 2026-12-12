@@ -253,6 +253,12 @@ export const invitations = pgTable(
     attemptsAllowed: integer("attempts_allowed").notNull().default(1),
     /** Signed into the candidate's link; a resend raises it, so the previous link stops working. */
     linkVersion: integer("link_version").notNull().default(0),
+    /** When the candidate may begin: a set time, or when a manual start was pressed. Null: no wait (see manualStart). */
+    opensAt: timestamp("opens_at", { withTimezone: true }),
+    /** Waits for a member to press Start; until then opensAt is null. */
+    manualStart: boolean("manual_start").notNull().default(false),
+    /** The member who keeps in contact with the candidate, sets up the meeting and supervises the test. */
+    coordinatorId: uuid("coordinator_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
   (t) => [

@@ -4,6 +4,7 @@ export type CandidateStatus =
   | "in_progress"
   | "to_review"
   | "expired"
+  | "waiting"
   | "invited"
   | "advance"
   | "hold"
@@ -15,6 +16,7 @@ export const STATUS_ORDER: CandidateStatus[] = [
   "in_progress",
   "to_review",
   "expired",
+  "waiting",
   "invited",
   "advance",
   "hold",
@@ -26,6 +28,7 @@ export const STATUS_LABEL: Record<CandidateStatus, string> = {
   in_progress: "In progress",
   to_review: "To review",
   expired: "Expired",
+  waiting: "Waiting for start",
   invited: "Invited",
   advance: "Advanced",
   hold: "On hold",
@@ -41,6 +44,9 @@ export function invitationStatus(i: InvitationView): Exclude<CandidateStatus, "n
       return i.decision ?? "to_review";
     case "expired":
       return "expired";
+    case "scheduled":
+    case "waiting":
+      return "waiting";
     default:
       return "invited";
   }

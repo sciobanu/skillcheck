@@ -4,6 +4,7 @@ import {
   cancelInvitation,
   createCandidate,
   inviteCandidate,
+  type InviteOptions,
   updateCandidate,
   type CandidateView,
   type ExtraTime,
@@ -11,6 +12,7 @@ import {
 } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { FormError } from "../AuthCard";
+import { inviteOptionsOf, StartOptions, useStartForm } from "./StartOptions";
 
 const EXTRA_TIME: { value: ExtraTime; label: string }[] = [
   { value: 0, label: "None" },
@@ -38,15 +40,18 @@ export function CandidateDialog({
   const [extraTime, setExtraTime] = useState<ExtraTime>(candidate?.extraTime ?? 0);
   const [ticked, setTicked] = useState(() => new Set(candidate?.invitations.map((i) => i.projectId)));
   const [error, setError] = useState<string>();
+  const [start, setStart] = useStartForm();
+  // Projects ticked now that weren't before: each sends an invitation with the start options.
+  const inviting = projects.some((p) => ticked.has(p.id) && !candidate?.invitations.some((i) => i.projectId === p.id));
 
   const save = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (options: InviteOptions) => {
       const b = { name: name.trim(), email: email.trim(), extraTime };
       const saved = candidate ? await updateCandidate(candidate.id, b) : await createCandidate(b);
       try {
         for (const p of projects) {
           const existing = candidate?.invitations.find((i) => i.projectId === p.id);
-          if (ticked.has(p.id) && !existing) await inviteCandidate(saved.id, p.id);
+          if (ticked.has(p.id) && !existing) await inviteCandidate(saved.id, p.id, options);
           if (!ticked.has(p.id) && existing) await cancelInvitation(existing.id);
         }
       } catch (e) {
@@ -62,8 +67,10 @@ export function CandidateDialog({
     e.preventDefault();
     if (!name.trim()) return setError("Enter the candidate's name.");
     if (!email.trim()) return setError("Enter the candidate's email.");
+    const options = inviting ? inviteOptionsOf(start) : {};
+    if (typeof options === "string") return setError(options);
     setError(undefined);
-    save.mutate();
+    save.mutate(options);
   };
 
   const toggle = (id: string) =>
@@ -103,6 +110,7 @@ export function CandidateDialog({
           ))}
         </fieldset>
         <p className="hint">Unticking a project cancels that invitation; its link stops working.</p>
+        {inviting && <StartOptions form={start} onChange={setStart} />}
         <FormError message={error} />
         <div className="dlg-act">
           <button className="btn text" type="button" onClick={onClose}>Cancel</button>

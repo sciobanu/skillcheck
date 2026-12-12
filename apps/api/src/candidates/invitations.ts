@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import { withWorkspace, type Tx } from "../db/client.js";
-import { attempts, candidates, invitations, projects, users, workspaces } from "../db/schema.js";
+import { attempts, candidates, invitations, memberships, projects, users, workspaces } from "../db/schema.js";
 import { candidateInvite } from "../email/templates.js";
 import { HttpError } from "../http/errors.js";
 import { markMilestone } from "../usage/milestones.js";
@@ -14,6 +14,14 @@ import { invitationViews, selectInvitations, type InvitationView } from "./servi
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY_MS = 24 * 3600 * 1000;
+/** A set start must leave the candidate this long after the invitation goes out. */
+export const MIN_LEAD_MS = 5 * 60 * 1000;
+/** The furthest a link's expiry can be set. */
+const MAX_EXPIRY_MS = 365 * DAY_MS;
+
+/** When the candidate may begin: at once, at a set time, or when a member presses Start. */
+export type StartChoice = { mode: "now" } | { mode: "at"; at: number } | { mode: "manual" };
+export type InviteOptions = { start?: StartChoice; expiresAt?: number; coordinatorId?: string | null };
 
 const noInvitation = () => new HttpError(404, "Invitation not found.");
 const noCandidate = () => new HttpError(404, "Candidate not found.");
@@ -57,6 +65,37 @@ function requireActiveProject(p: { status: string; assessment: unknown }): void 
     default:
       throw new HttpError(409, "Activate the project to invite candidates.");
   }
+}
+
+/** The columns a start choice sets, checked against `now`. */
+function openingOf(start: StartChoice, now: number): { opensAt: Date | null; manualStart: boolean } {
+  if (start.mode === "now") return { opensAt: null, manualStart: false };
+  if (start.mode === "manual") return { opensAt: null, manualStart: true };
+  if (!Number.isFinite(start.at) || start.at < now + MIN_LEAD_MS) {
+    throw new HttpError(400, "Pick a start time at least 5 minutes from now.");
+  }
+  return { opensAt: new Date(start.at), manualStart: false };
+}
+
+/** The link's expiry: the one asked for, or `linkDays` after the opening (after now for a manual start). */
+function expiryOf(asked: number | undefined, opensAt: Date | null, linkDays: number, now: number): Date {
+  const from = Math.max(now, opensAt?.getTime() ?? now);
+  if (asked === undefined) return new Date(from + linkDays * DAY_MS);
+  if (!Number.isFinite(asked) || asked <= from) throw new HttpError(400, "The link can't expire before the assessment opens.");
+  if (asked > now + MAX_EXPIRY_MS) throw new HttpError(400, "The link can expire at most a year from now.");
+  return new Date(asked);
+}
+
+/** A coordinator must be a member of this workspace. */
+async function checkCoordinator(tx: Tx, workspaceId: string, id: string | null | undefined): Promise<string | null> {
+  if (!id) return null;
+  if (!UUID.test(id)) throw new HttpError(400, "Pick a coordinator from your organization.");
+  const [m] = await tx
+    .select({ userId: memberships.userId })
+    .from(memberships)
+    .where(and(eq(memberships.workspaceId, workspaceId), eq(memberships.userId, id)));
+  if (!m) throw new HttpError(400, "Pick a coordinator from your organization.");
+  return id;
 }
 
 /** The workspace's name and logo path, as the invitation email shows them. */
@@ -113,6 +152,8 @@ function prepare(
       link,
       view.expiresAt,
       names.logoPath ? app.config.appUrl + names.logoPath : null,
+      view.state === "waiting" ? null : view.opensAt ?? undefined,
+      app.now(),
     ),
   };
 }
@@ -123,6 +164,7 @@ export async function invite(
   workspaceId: string,
   candidateId: string,
   projectId: string,
+  options: InviteOptions = {},
 ): Promise<InvitationView> {
   await requireVerifiedEmail(app, userId);
   const prepared = await withWorkspace(app.db, workspaceId, async (tx) => {
@@ -136,6 +178,9 @@ export async function invite(
     requireActiveProject(project);
 
     const now = app.now();
+    const opening = openingOf(options.start ?? { mode: "now" }, now);
+    const expiresAt = expiryOf(options.expiresAt, opening.opensAt, project.linkDays, now);
+    const coordinatorId = await checkCoordinator(tx, workspaceId, options.coordinatorId);
     let id: string;
     try {
       const [row] = await tx
@@ -144,7 +189,9 @@ export async function invite(
           workspaceId,
           projectId,
           candidateId,
-          expiresAt: new Date(now + project.linkDays * DAY_MS),
+          expiresAt,
+          ...opening,
+          coordinatorId,
           createdAt: new Date(now),
         })
         .returning({ id: invitations.id });
@@ -180,7 +227,13 @@ export async function resend(
   const prepared = await withWorkspace(app.db, workspaceId, async (tx) => {
     if (!UUID.test(invitationId)) throw noInvitation();
     const [row] = await tx
-      .select({ candidate: candidates, project: projects, linkVersion: invitations.linkVersion })
+      .select({
+        candidate: candidates,
+        project: projects,
+        linkVersion: invitations.linkVersion,
+        opensAt: invitations.opensAt,
+        expiresAt: invitations.expiresAt,
+      })
       .from(invitations)
       .innerJoin(candidates, eq(candidates.id, invitations.candidateId))
       .innerJoin(projects, eq(projects.id, invitations.projectId))
@@ -197,10 +250,13 @@ export async function resend(
       .where(and(eq(attempts.invitationId, invitationId), eq(attempts.status, "in_progress")))
       .limit(1);
     const linkVersion = running ? row.linkVersion : row.linkVersion + 1;
-    // The new expiry counts from this email; "sent" is set again only once the mail has gone out.
+    // The new expiry counts from this email, or from the opening if that is later, and never shortens one set by
+    // hand; "sent" is set again only once the mail has gone out.
+    const from = Math.max(now, row.opensAt?.getTime() ?? now);
+    const expiresAt = new Date(Math.max(row.expiresAt.getTime(), from + row.project.linkDays * DAY_MS));
     await tx
       .update(invitations)
-      .set({ expiresAt: new Date(now + row.project.linkDays * DAY_MS), sentAt: null, linkVersion })
+      .set({ expiresAt, sentAt: null, linkVersion })
       .where(eq(invitations.id, invitationId));
     await countInviteEmail(tx, workspaceId, now);
     return prepare(
@@ -278,6 +334,61 @@ export async function allowRetake(app: FastifyInstance, workspaceId: string, inv
       .update(invitations)
       .set({ attemptsAllowed: row.invitation.attemptsAllowed + 1, expiresAt: new Date(now + row.project.linkDays * DAY_MS) })
       .where(eq(invitations.id, invitationId));
+    return viewOf(tx, invitationId, now);
+  });
+}
+
+/** Locks an invitation that hasn't opened yet (no attempt, opening unset or still ahead) with its project. */
+async function lockUnopened(tx: Tx, invitationId: string, now: number) {
+  if (!UUID.test(invitationId)) throw noInvitation();
+  const [row] = await tx
+    .select({ invitation: invitations, project: projects })
+    .from(invitations)
+    .innerJoin(projects, eq(projects.id, invitations.projectId))
+    .where(and(eq(invitations.id, invitationId), ne(projects.status, "deleted")))
+    .for("update", { of: invitations });
+  if (!row) throw noInvitation();
+  const { opensAt, manualStart } = row.invitation;
+  const waiting = manualStart && opensAt === null;
+  if (!waiting && !(opensAt && opensAt.getTime() > now)) throw new HttpError(409, "This assessment has already started.");
+  return row;
+}
+
+/**
+ * Start now: the candidate can begin from this moment. The expiry stays as set, unless it has passed; then it moves
+ * to the project's usual number of days from now.
+ */
+export async function startNow(app: FastifyInstance, workspaceId: string, invitationId: string): Promise<InvitationView> {
+  return withWorkspace(app.db, workspaceId, async (tx) => {
+    const now = app.now();
+    const row = await lockUnopened(tx, invitationId, now);
+    requireActiveProject(row.project);
+    const expiresAt =
+      row.invitation.expiresAt.getTime() > now ? row.invitation.expiresAt : new Date(now + row.project.linkDays * DAY_MS);
+    await tx.update(invitations).set({ opensAt: new Date(now), expiresAt }).where(eq(invitations.id, invitationId));
+    return viewOf(tx, invitationId, now);
+  });
+}
+
+/** Changes when an invitation that hasn't opened yet opens. No email goes out; Resend sends one. */
+export async function changeStart(
+  app: FastifyInstance,
+  workspaceId: string,
+  invitationId: string,
+  start: StartChoice,
+): Promise<InvitationView> {
+  return withWorkspace(app.db, workspaceId, async (tx) => {
+    const now = app.now();
+    const row = await lockUnopened(tx, invitationId, now);
+    if (start.mode === "now") requireActiveProject(row.project);
+    const opening = openingOf(start, now);
+    // Opening at once is a start pressed now; it is recorded like one.
+    if (start.mode === "now") opening.opensAt = new Date(now);
+    // An expiry that would now come before the opening moves to the usual number of days after it.
+    const from = Math.max(now, opening.opensAt?.getTime() ?? now);
+    const expiresAt =
+      row.invitation.expiresAt.getTime() > from ? row.invitation.expiresAt : new Date(from + row.project.linkDays * DAY_MS);
+    await tx.update(invitations).set({ ...opening, expiresAt }).where(eq(invitations.id, invitationId));
     return viewOf(tx, invitationId, now);
   });
 }

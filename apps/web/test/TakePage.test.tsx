@@ -34,6 +34,8 @@ function open(res: Response | ((url: string, init?: RequestInit) => Response | P
 }
 
 const view = (state: TakeView["state"]): TakeView => ({
+  opensAt: null,
+  now: 0,
   workspaceName: "Acme",
   projectName: "Backend round",
   candidateName: "Ana Popescu",
@@ -423,4 +425,22 @@ it("a retake forgets the earlier attempt's answers when the server refuses the a
   });
   expect(await screen.findByRole("heading", { name: "Backend screening" })).toBeVisible();
   expect(localStorage.getItem("vettora-answers:tok123")).toBeNull();
+});
+
+it("a manual start shows the instructions, but no practice, details or Begin until the team starts it", async () => {
+  open(json(available({ state: "waiting", opensAt: null })));
+  expect(await screen.findByRole("heading", { name: "The hiring team will start your assessment" })).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Before you start" })).toBeVisible();
+  expect(screen.queryByText("Practice: which of these is a day of the week?")).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Your details" })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Begin assessment/ })).toBeNull();
+  expect(screen.getByRole("button", { name: "Refresh" })).toBeVisible();
+});
+
+it("a set time counts down on the server's clock", async () => {
+  const now = Date.now() + 3600 * 1000; // the server is an hour ahead of this device
+  open(json(available({ state: "waiting", now, opensAt: now + ((2 * 24 + 3) * 60 + 4) * 60 * 1000 + 5500 })));
+  expect(await screen.findByRole("heading", { name: "The assessment opens in" })).toBeVisible();
+  expect(screen.getByRole("timer")).toHaveTextContent(/^02days03hours04minutes0[56]seconds$/);
+  expect(screen.queryByRole("button", { name: /Begin assessment/ })).toBeNull();
 });

@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, ne, notExists, sql } from "drizzle-orm";
 import { catchUp } from "../attempts/service.js";
 import { isUniqueViolation } from "../auth/service.js";
 import type { Tx } from "../db/client.js";
-import { attempts, candidates, invitations, projects, reviews } from "../db/schema.js";
+import { attempts, candidates, invitations, projects, reviews, users } from "../db/schema.js";
 import { HttpError } from "../http/errors.js";
 import type { Decision } from "../evaluations/service.js";
 
@@ -12,9 +12,13 @@ export type InvitationView = {
   id: string;
   projectId: string;
   projectName: string;
-  state: "invited" | "not_sent" | "expired" | "in_progress" | "submitted";
+  /** `scheduled`: opens by itself at `opensAt`; `waiting`: a manual start nobody has pressed yet. */
+  state: "scheduled" | "waiting" | "invited" | "not_sent" | "expired" | "in_progress" | "submitted";
   sentAt: number | null;
   expiresAt: number;
+  /** When the candidate may begin: a set time, or when a manual start was pressed. Null: at once, or still waiting. */
+  opensAt: number | null;
+  coordinator: { id: string; name: string } | null;
   attempts: number;
   retakesLeft: number;
   /** The latest submitted attempt. */
@@ -40,6 +44,10 @@ type InvitationRow = {
   projectName: string;
   sentAt: Date | null;
   expiresAt: Date;
+  opensAt: Date | null;
+  manualStart: boolean;
+  coordinatorId: string | null;
+  coordinatorName: string | null;
   attemptsAllowed: number;
 };
 /** The few attempt columns an invitation's view needs (never the drawn questions or answers). */
@@ -64,7 +72,10 @@ export function toInvitationView(
   let state: InvitationView["state"];
   if (mine.some((a) => a.status === "in_progress")) state = "in_progress";
   else if (mine.length > 0 && mine.length >= row.attemptsAllowed) state = "submitted";
-  else state = expiresAt <= now ? "expired" : row.sentAt === null ? "not_sent" : "invited";
+  else if (expiresAt <= now) state = "expired";
+  else if (row.manualStart && row.opensAt === null) state = "waiting";
+  else if (row.opensAt && row.opensAt.getTime() > now) state = "scheduled";
+  else state = row.sentAt === null ? "not_sent" : "invited";
   return {
     id: row.id,
     projectId: row.projectId,
@@ -72,6 +83,8 @@ export function toInvitationView(
     state,
     sentAt: row.sentAt ? row.sentAt.getTime() : null,
     expiresAt,
+    opensAt: row.opensAt ? row.opensAt.getTime() : null,
+    coordinator: row.coordinatorId ? { id: row.coordinatorId, name: row.coordinatorName ?? "" } : null,
     attempts: mine.length,
     retakesLeft: Math.max(0, row.attemptsAllowed - mine.length),
     score: lastSubmitted?.score ?? null,
@@ -141,11 +154,16 @@ export function selectInvitations(tx: Tx) {
       projectName: projects.name,
       sentAt: invitations.sentAt,
       expiresAt: invitations.expiresAt,
+      opensAt: invitations.opensAt,
+      manualStart: invitations.manualStart,
+      coordinatorId: invitations.coordinatorId,
+      coordinatorName: users.name,
       attemptsAllowed: invitations.attemptsAllowed,
     })
     .from(invitations)
     // A deleted project's invitations are hidden with it.
-    .innerJoin(projects, and(eq(projects.id, invitations.projectId), ne(projects.status, "deleted")));
+    .innerJoin(projects, and(eq(projects.id, invitations.projectId), ne(projects.status, "deleted")))
+    .leftJoin(users, eq(users.id, invitations.coordinatorId));
 }
 
 const byProject = [asc(projects.name), asc(invitations.id)] as const;

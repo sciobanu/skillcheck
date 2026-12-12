@@ -80,15 +80,31 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await dialog.getByLabel("Full name").fill("Bea Lane");
     await dialog.getByLabel("Email").fill(CANDIDATE);
     await dialog.getByRole("checkbox", { name: TEMPLATE }).check();
+    // Manual start is the default: the link stays closed until someone on the team presses Start.
+    await expect(dialog.getByRole("radio", { name: /Manual start/ })).toBeChecked();
+    await page.screenshot({ path: "test-results/start-invite-dialog.png", fullPage: true });
     await dialog.getByRole("button", { name: "Create" }).click();
-    await expect(statusOf(page, "Bea Lane")).toHaveText("Invited");
+    await expect(statusOf(page, "Bea Lane")).toHaveText("Waiting for start");
   });
 
   await test.step("Bea takes the test from her email", async () => {
     const mail = await mailTo(request, CANDIDATE, /^Acme Hiring invited you to an assessment$/);
     const context = await browser.newContext();
     const bea = await context.newPage();
+    expect(mail.text).toContain("The hiring team will tell you when you can begin.");
     await bea.goto(linkIn(mail.text));
+    await expect(bea.getByRole("heading", { name: "The hiring team will start your assessment" })).toBeVisible();
+    await expect(bea.getByRole("button", { name: "Begin assessment" })).toHaveCount(0);
+    await bea.screenshot({ path: "test-results/start-waiting-manual.png", fullPage: true });
+
+    // The owner starts it from the candidate list; Bea refreshes.
+    await page.getByRole("button", { name: "Actions for Bea Lane" }).click();
+    await page.getByRole("menuitem", { name: "Start" }).click();
+    await page.screenshot({ path: "test-results/start-confirm.png" });
+    await page.getByRole("dialog", { name: "Start the assessment" }).getByRole("button", { name: "Start" }).click();
+    await expect(page.getByText("Started. Bea can begin now.")).toBeVisible();
+    await expect(statusOf(page, "Bea Lane")).toHaveText("Invited");
+    await bea.reload();
     await expect(bea.getByLabel("Candidate name")).toHaveValue("Bea Lane");
     await bea.getByRole("checkbox", { name: /I have read the privacy notice/ }).check();
     await bea.getByRole("button", { name: "Begin assessment" }).click();

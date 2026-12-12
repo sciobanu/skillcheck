@@ -81,6 +81,8 @@ describe("invitations", () => {
       state: "invited",
       sentAt: t.clock.now,
       expiresAt: t.clock.now + 14 * DAY,
+      opensAt: null,
+      coordinator: null,
       attempts: 0,
       retakesLeft: 1,
       score: null,
