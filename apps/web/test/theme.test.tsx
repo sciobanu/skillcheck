@@ -57,6 +57,28 @@ describe("Mantine theme", () => {
     it.each(["light", "dark"] as const)("primary text on a white button reads in %s", (scheme) => {
       expect(contrast(v[scheme]["--brand-on-white"]!, "#ffffff")).toBeGreaterThanOrEqual(4.5);
     });
+    // Checkbox and Radio work out their tick colour themselves (from the light shade), not through the variant resolver.
+    const iconVars = [
+      ["Checkbox", "--checkbox-icon-color"],
+      ["CheckboxIndicator", "--checkbox-icon-color"],
+      ["Radio", "--radio-icon-color"],
+      ["RadioIndicator", "--radio-icon-color"],
+    ] as const;
+    const resolveVar = (value: string | undefined, scheme: "light" | "dark") =>
+      value === "var(--mantine-primary-color-contrast)" ? v[scheme]["--mantine-primary-color-contrast"]! : String(value);
+    it.each(iconVars.flatMap(([c, key]) => (["light", "dark"] as const).map((s) => [c, key, s] as const)))(
+      "%s tick reads on the filled colour in %s",
+      (component, key, scheme) => {
+        const vars = (scoped.components[component]!.vars as (t: unknown, p: object) => { root: Record<string, string> })(scoped, {});
+        expect(contrast(resolveVar(vars.root[key], scheme), shade[scheme])).toBeGreaterThanOrEqual(4.5);
+      },
+    );
+    it("a Checkbox with its own colour or the light variant keeps Mantine's tick colour", () => {
+      const vars = scoped.components.Checkbox!.vars as (t: unknown, p: object) => { root: Record<string, string> };
+      expect(vars(scoped, { color: "red" }).root["--checkbox-icon-color"]).toBeUndefined();
+      expect(vars(scoped, { iconColor: "red" }).root["--checkbox-icon-color"]).toBeUndefined();
+      expect(vars(scoped, { variant: "light" }).root["--checkbox-icon-color"]).toBeUndefined();
+    });
     it("filled primary parts take their text colour from the per-scheme variable", () => {
       // Components pass `color || theme.primaryColor`.
       expect(scoped.variantColorResolver({ color: "brand", theme: scoped, variant: "filled" }).color).toBe("var(--mantine-primary-color-contrast)");
