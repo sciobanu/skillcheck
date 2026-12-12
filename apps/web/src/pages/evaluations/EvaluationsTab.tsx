@@ -1,6 +1,6 @@
 import { Badge, Box, Button, Group, Paper, ScrollArea, Select, Table, Text, TextInput, Title, UnstyledButton } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { getEvaluations, type Decision, type EvaluationRow } from "../../api";
 import { dur } from "../take/format";
@@ -72,9 +72,23 @@ export function DecisionChip({ decision }: { decision: Decision }) {
   return <StatusBadge status={decision} color={color} icon={<Icon name={icon} size={14} />}>{DECISION_LABEL[decision]}</StatusBadge>;
 }
 
-function Stat({ label, children }: { label: string; children: ReactNode }) {
+/** A tile with a small label; `hero` paints it on the brand gradient, with the dimmed text turned light. */
+export function Stat({ label, hero, children }: { label: string; hero?: boolean; children: ReactNode }) {
   return (
-    <Paper data-testid="stat" p="md">
+    <Paper
+      data-testid="stat"
+      p="md"
+      style={
+        hero
+          ? ({
+              background: "linear-gradient(120deg, var(--hero1), var(--hero2))",
+              color: "#fff",
+              borderColor: "transparent",
+              "--mantine-color-dimmed": "rgb(255 255 255 / 0.85)",
+            } as CSSProperties)
+          : undefined
+      }
+    >
       <Text size="sm" fw={500} c="dimmed">{label}</Text>
       {children}
     </Paper>
@@ -82,7 +96,7 @@ function Stat({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** The big number of a tile; `of` is the smaller "/ total" after it. */
-const Figure = ({ value, of }: { value: ReactNode; of?: ReactNode }) => (
+export const Figure = ({ value, of }: { value: ReactNode; of?: ReactNode }) => (
   <Text fz={32} lh={1.15} style={{ fontVariantNumeric: "tabular-nums" }}>
     {value}
     {of !== undefined && <Text component="span" fz={18} c="dimmed" ml={4}>{of}</Text>}

@@ -1,7 +1,9 @@
+import { Badge, Text } from "@mantine/core";
 import { activityLog } from "@skillcheck/engine";
 import type { EvaluationDetail } from "../../api";
 import { Icon } from "../../ui/Icon";
 import { dur } from "../take/format";
+import "./charts.css";
 
 type Graded = EvaluationDetail & { grade: NonNullable<EvaluationDetail["grade"]> };
 
@@ -16,7 +18,7 @@ export function SectionPoints({ e }: { e: Graded }) {
     <figure className="ch-fig" aria-label="Points by section, each bar out of the section's maximum">
       <figcaption>
         <b>Points by section</b>
-        <span className="muted small">Points out of each section's maximum. The line marks a section's minimum.</span>
+        <Text component="span" size="sm" c="dimmed">Points out of each section's maximum. The line marks a section's minimum.</Text>
       </figcaption>
       {e.grade.sections.map((s) => {
         const min = minimums[s.id];
@@ -35,7 +37,7 @@ export function SectionPoints({ e }: { e: Graded }) {
               )}
             </span>
             <span className="ch-val">
-              <b>{s.points}</b> <span className="muted">/ {s.max}</span>
+              <b>{s.points}</b> <Text component="span" c="dimmed" fz="inherit">/ {s.max}</Text>
               {below && (
                 <span role="img" aria-label="Below the minimum" className="ch-below"><Icon name="cancel" size={16} /></span>
               )}
@@ -54,7 +56,7 @@ export function SectionTime({ e }: { e: Graded }) {
     <figure className="ch-fig" aria-label="Time used of the limit, per section">
       <figcaption>
         <b>Time used of the limit</b>
-        <span className="muted small">The full track is the section's time limit.</span>
+        <Text component="span" size="sm" c="dimmed">The full track is the section's time limit.</Text>
       </figcaption>
       {e.drawn.sections.map((s) => {
         const used = e.clock.sectionTimes[s.id];
@@ -72,8 +74,8 @@ export function SectionTime({ e }: { e: Graded }) {
             </span>
             <span className="ch-val">
               {used === undefined ? "—" : dur(used)}
-              {limit !== undefined && <span className="muted"> of {dur(limit)}</span>}
-              {out && <span className="chip warn s">time out</span>}
+              {limit !== undefined && <Text component="span" c="dimmed" fz="inherit"> of {dur(limit)}</Text>}
+              {out && <Badge size="sm" color="yellow">time out</Badge>}
             </span>
           </div>
         );

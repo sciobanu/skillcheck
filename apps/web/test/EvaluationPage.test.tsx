@@ -139,7 +139,9 @@ function setup(
 
 /** An element's text (icons are SVGs and add none). */
 const text = (el: Element) => el.textContent ?? "";
-const tile = (label: string) => text(screen.getByText(label, { selector: ".stat small" }).closest(".stat")!);
+const tile = (label: string) => text(screen.getAllByTestId("stat").find((t) => within(t).queryByText(label))!);
+/** The panel a Fold button controls. */
+const panel = (name: string) => document.getElementById(screen.getByRole("button", { name }).getAttribute("aria-controls")!)!;
 
 it("shows score, time, result, sections and answers with the key", async () => {
   setup(detail({ previous: [{ attemptId: "att0", startedAt: start - 86_400_000, submittedAt: start - 86_000_000, score: { total: 1, max: 4, result: "fail" } }] }));
@@ -165,12 +167,13 @@ it("shows score, time, result, sections and answers with the key", async () => {
   expect(within(a).getAllByRole("cell").map((c) => c.textContent)).toEqual(["A · Reading", "2 / 2", "1 of 1", "3:45 time out", "3:45"]);
   expect(within(b).getAllByRole("cell").map((c) => c.textContent)).toEqual(["B · Design", "0 / 2", "0 of 1", "2:15", "—"]);
 
-  const answersA = screen.getByText("A · Reading", { selector: "summary *" }).closest("details")!;
-  expect(within(answersA).getByText("Correct", { selector: ".vh" })).toBeInTheDocument();
+  const answersA = panel("A · Reading");
+  // Folded answers render after the page (Mantine keeps them in a hidden Activity).
+  expect(await within(answersA).findByText("Correct")).toBeInTheDocument();
   expect(within(answersA).getByText("time on question 1:15")).toBeInTheDocument();
   expect(answersA).toHaveTextContent("Because x is true.");
-  const answersB = screen.getByText("B · Design", { selector: "summary *" }).closest("details")!;
-  expect(within(answersB).getByText("Incorrect", { selector: ".vh" })).toBeInTheDocument();
+  const answersB = panel("B · Design");
+  expect(await within(answersB).findByText("Incorrect")).toBeInTheDocument();
   expect(text(answersB)).toContain("Flagged");
   expect(answersB).toHaveTextContent("Answer x");
   expect(answersB).toHaveTextContent("Correct y");
@@ -248,7 +251,7 @@ it("allow retake shows only while the project is active", async () => {
 
 it("activity lists the events with their section", async () => {
   setup(detail());
-  const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
+  const card = await screen.findByTestId("activity-card");
   expect(text(card)).toContain("The candidate left the page 1 time (0:30 away), pasted 1 time.");
   expect([...card.querySelectorAll(".evlist li")].map((li) => li.textContent)).toEqual([
     "1:00Left the page · section A",
@@ -265,13 +268,13 @@ it("activity lists the events with their section", async () => {
 
 it("activity says how many answers came in after time on an offline report", async () => {
   setup(detail({ offlineLateAnswers: 2 }));
-  const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
+  const card = await screen.findByTestId("activity-card");
   expect(card).toHaveTextContent("2 answers were received after time, allowed because the candidate's page reported a lost connection.");
 });
 
 it("a candidate who stayed on the page", async () => {
   setup(detail({ events: [] }));
-  const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
+  const card = await screen.findByTestId("activity-card");
   expect(text(card)).toContain("The candidate stayed on the page the whole time.");
   expect(card.querySelector(".evlist")).toBeNull();
 });
@@ -286,7 +289,7 @@ it("closing the page is listed in red with the time until it was opened again", 
       ],
     }),
   );
-  const card = (await screen.findByRole("heading", { name: "Activity during the assessment" })).closest(".card")!;
+  const card = await screen.findByTestId("activity-card");
   expect(text(card)).toContain("The candidate closed the page 1 time (1:30 until it was opened again).");
   expect([...card.querySelectorAll(".evlist li")].map((li) => li.textContent)).toEqual([
     "1:00Closed or reloaded the page · section A",

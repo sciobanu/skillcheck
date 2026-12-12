@@ -170,7 +170,7 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await page.getByRole("tab", { name: "Evaluations" }).click();
     await page.getByRole("row").filter({ hasText: "Bea Lane" }).click();
     await expect(page.getByRole("heading", { name: "Bea Lane", exact: true })).toBeVisible();
-    const activity = page.locator(".card").filter({ has: page.getByRole("heading", { name: "Activity during the assessment" }) });
+    const activity = page.getByTestId("activity-card");
     await expect(activity.getByText("Closed or reloaded the page")).toBeVisible();
     await expect(activity.getByText("Opened the test again")).toBeVisible();
     await expect(activity.getByText(/selected text 1 time\.$/)).toBeVisible();
