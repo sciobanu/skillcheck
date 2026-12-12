@@ -147,12 +147,12 @@ export function StartOptions({ form, onChange }: { form: StartForm; onChange: (f
         data={data}
         value={form.coordinatorId || null}
         onChange={(v) => set({ coordinatorId: v ?? "" })}
-        // Find by name or email, as the separate box did.
+        // Find by name or email, as the separate box did, which also kept the chosen person listed.
         filter={({ options, search }) => {
           const q = search.trim().toLowerCase();
           return (options as { value: string; label: string }[]).filter((o) => {
             const m = byId.get(o.value);
-            return !q || o.label.toLowerCase().includes(q) || !!m?.email.toLowerCase().includes(q);
+            return !q || o.value === form.coordinatorId || !!m?.name.toLowerCase().includes(q) || !!m?.email.toLowerCase().includes(q);
           });
         }}
         renderOption={({ option }) => {

@@ -84,6 +84,10 @@ const CANDIDATES: CandidateView[] = [
   cand("c5", "Lea Brandt", [inv({ id: "i5", projectId: "p2", projectName: "Frontend round" })]),
 ];
 
+const member = (userId: string, name: string, role: string) =>
+  ({ userId, name, email: `${name.split(" ")[0]!.toLowerCase()}@example.com`, role, joinedAt: 1, emailConfirmed: true });
+const MEMBERS = [member("u1", "Ada Owner", "owner")];
+
 type Call = { method: string; url: string; body: unknown };
 
 function setup(p: ProjectDetail = project(), routes: Record<string, (body: unknown) => Response> = {}) {
@@ -101,8 +105,7 @@ function setup(p: ProjectDetail = project(), routes: Record<string, (body: unkno
           twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
       if (method === "GET" && url === "/api/candidates") return json(CANDIDATES);
-      if (method === "GET" && url === "/api/members")
-        return json([{ userId: "u1", name: "Ada Owner", email: "ada@example.com", role: "owner", joinedAt: 1, emailConfirmed: true }]);
+      if (method === "GET" && url === "/api/members") return json(MEMBERS);
       if (method === "GET" && url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 50, reached: false, invitesSent: 0, inviteLimit: 500 });
       if (method === "GET" && url.endsWith("/evaluations"))
         return json({
@@ -409,9 +412,60 @@ it("the coordinator is one searchable field that finds people by name or email, 
   await user.clear(field);
   await user.type(field, "ada@ex");
   expect(await screen.findByRole("option", { name: /Ada Owner/ })).toBeVisible();
-  await user.clear(field);
-  await user.type(field, "zzz");
-  expect(await screen.findByText("No one found")).toBeVisible();
+});
+
+it("the coordinator search looks at names and emails only, and keeps the chosen person listed", async () => {
+  const user = userEvent.setup();
+  MEMBERS.push(member("u2", "Ben Ross", "owner"), member("u3", "Cara Diaz", "admin"));
+  try {
+    setup();
+    await table();
+    await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+    const dialog = screen.getByRole("dialog");
+    const field = within(dialog).getByRole("combobox", { name: "Coordinator" });
+    // The text of each offered person (initials, name, role).
+    const listed = () => within(screen.getByRole("listbox")).getAllByRole("option").map((o) => o.textContent);
+    await user.clear(field);
+    await user.type(field, "ben@");
+    expect(await screen.findByRole("option", { name: /Ben Ross/ })).toBeVisible();
+    // "Owner" is Ben's role, not his name: only Ada, whose name has it, is offered.
+    await user.clear(field);
+    await user.type(field, "owner");
+    await waitFor(() => expect(listed()).toEqual(["AOAda Owner (you)Owner"]));
+    await user.clear(field);
+    await user.click(await screen.findByRole("option", { name: /Cara Diaz/ }));
+    expect(field).toHaveValue("Cara Diaz · Admin");
+    // "(you)" is not part of anyone's name; Cara stays listed as the one chosen.
+    await user.clear(field);
+    await user.type(field, "you");
+    await waitFor(() => expect(listed()).toEqual(["CDCara DiazAdmin"]));
+    await user.clear(field);
+    await user.type(field, "zzz");
+    await waitFor(() => expect(listed()).toEqual(["CDCara DiazAdmin"]));
+  } finally {
+    MEMBERS.splice(1);
+  }
+});
+
+it("the start choices are one tab stop, and the arrow keys move and choose", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  const radio = (name: RegExp) => within(dialog).getByRole("radio", { name });
+  const stops = () => within(dialog).getAllByRole("radio").filter((r) => r.getAttribute("tabindex") === "0");
+  for (let i = 0; i < 20 && document.activeElement?.getAttribute("role") !== "radio"; i++) await user.tab();
+  expect(radio(/^Manual start/)).toHaveFocus();
+  expect(stops()).toEqual([radio(/^Manual start/)]);
+  await user.keyboard("{ArrowDown}");
+  expect(radio(/^Anytime/)).toHaveFocus();
+  expect(radio(/^Anytime/)).toBeChecked();
+  expect(stops()).toEqual([radio(/^Anytime/)]);
+  await user.keyboard("{ArrowDown}");
+  expect(radio(/^At a set time/)).toHaveFocus();
+  expect(radio(/^At a set time/)).toBeChecked();
+  expect(stops()).toEqual([radio(/^At a set time/)]);
 });
 
 it("changing the start of a scheduled candidate opens the same options", async () => {
