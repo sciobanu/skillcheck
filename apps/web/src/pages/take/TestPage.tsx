@@ -93,6 +93,8 @@ function Test({
   useActivity(a.view?.status === "in_progress", driver.events, a.serverNow, reopenKey);
   const [large, setLarge] = useLargeText();
   const [confirm, setConfirm] = useState<{ last: boolean; text: string } | null>(null);
+  // While the answers are sent, the page is covered and can't be used, so the button can't be pressed twice.
+  const [busy, setBusy] = useState<"submit" | "next" | null>(null);
   // Time can move the attempt on while the confirm is open: the question no longer applies.
   useEffect(() => setConfirm(null), [a.view?.sectionIndex, a.view?.status]);
 
@@ -147,8 +149,13 @@ function Test({
   const go = async () => {
     const c = confirm;
     setConfirm(null);
-    if (!c) return;
-    await (c.last ? a.submit() : a.next());
+    if (!c || busy) return;
+    setBusy(c.last ? "submit" : "next");
+    try {
+      await (c.last ? a.submit() : a.next());
+    } finally {
+      setBusy(null);
+    }
     document.documentElement.scrollTop = 0;
   };
 
@@ -174,7 +181,18 @@ function Test({
   };
 
   return (
-    <div className="quiz">
+    <div className="quiz" aria-busy={busy !== null}>
+      {busy && (
+        <div className="busy-ov" role="status" aria-live="assertive">
+          <div className="busy-card">
+            <span className="uc-spin m" aria-hidden="true" />
+            <b>{busy === "submit" ? "Submitting your answers…" : "Opening the next section…"}</b>
+            <span className="muted small">Please wait and don't close this page.</span>
+          </div>
+        </div>
+      )}
+      {/* React 18 has no inert prop: the attribute is passed as text. Blocks keys and focus under the overlay. */}
+      <div className="busy-under" {...(busy ? { inert: "" } : {})}>
       <header className="qbar">
         <div className="qbar-in">
           {logoUrl && (
@@ -306,13 +324,14 @@ function Test({
         </form>
         <div className="qfoot">
           <span className="muted">{`${answered} of ${s.questions.length} answered${flagged ? ` · ${flagged} flagged` : ""}`}</span>
-          <button type="button" className="btn filled" onClick={ask}>
+          <button type="button" className="btn filled" disabled={busy !== null} onClick={ask}>
             {last ? "Submit assessment" : "Next section"}
             <Icon name={last ? "send" : "arrow_forward"} className="trail" />
           </button>
         </div>
       </main>
       <PoweredBy />
+      </div>
       <Dialog
         open={confirm !== null}
         title={confirm?.last ? "Submit your answers?" : "Go to the next section?"}

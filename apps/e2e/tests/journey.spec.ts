@@ -108,7 +108,20 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
       await bea.locator("#q-0 input").first().check();
       await expect(bea.getByRole("button", { name: "Question 1, answered" })).toBeVisible();
       await bea.getByRole("button", { name: last ? "Submit assessment" : "Next section" }).click();
+      if (last) {
+        // A slow submit: the page is covered by a spinner until the server answers.
+        await bea.route("**/submit", async (route) => {
+          await new Promise((r) => setTimeout(r, 1500));
+          await route.continue();
+        });
+      }
       await bea.getByRole("dialog").getByRole("button", { name: last ? "Submit" : "Next section" }).click();
+      if (last) {
+        await expect(bea.getByRole("status").filter({ hasText: "Submitting your answers…" })).toBeVisible();
+        await expect(bea.getByRole("button", { name: "Submit assessment" })).toBeDisabled();
+        await bea.waitForTimeout(300); // after the fade-in
+        await bea.screenshot({ path: "test-results/submit-busy.png" });
+      }
     }
     await expect(bea.getByRole("heading", { name: "Thank you, Bea!" })).toBeVisible();
     await context.close();

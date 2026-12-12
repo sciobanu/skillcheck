@@ -229,6 +229,38 @@ it("submit goes to the thank-you screen", async () => {
   expect(s.calls.find((c) => c.url.endsWith("/submit"))?.body).toEqual({ sectionIndex: 1 });
 });
 
+it("while the answers are sent, a spinner covers the page and Submit can't be pressed again", async () => {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  const s = open(attempt({ sectionIndex: 1, section: section(1), answers: { q1: ["7"], q2: ["2"], q3: ["No"] } }), (c) =>
+    c.url.endsWith("/submit") ? (held.then(() => json(s.view)) as unknown as Response) : undefined,
+  );
+  const u = user();
+  await u.click(await screen.findByRole("button", { name: /Submit assessment/ }));
+  await u.click(within(screen.getByRole("dialog", { name: "Submit your answers?" })).getByRole("button", { name: "Submit" }));
+  expect(await screen.findByText("Submitting your answers…")).toBeVisible();
+  expect(screen.getByText("Please wait and don't close this page.")).toBeVisible();
+  const under = document.querySelector<HTMLElement>(".busy-under")!;
+  expect(under).toHaveAttribute("inert");
+  expect(within(under).getByRole("button", { name: /Submit assessment/, hidden: true })).toBeDisabled();
+  s.view = { ...attempt(), status: "submitted", section: null, deadlines: null, submittedAt: NOW };
+  release();
+  expect(await screen.findByRole("heading", { name: "Thank you, Ana!" })).toBeVisible();
+  expect(s.calls.filter((c) => c.url.endsWith("/submit"))).toHaveLength(1);
+});
+
+it("a failed submit removes the spinner and the page can be used again", async () => {
+  open(attempt({ sectionIndex: 1, section: section(1) }), (c) =>
+    c.url.endsWith("/submit") ? json({ error: "Something went wrong. Try again." }, 500) : undefined,
+  );
+  const u = user();
+  await u.click(await screen.findByRole("button", { name: /Submit assessment/ }));
+  await u.click(within(screen.getByRole("dialog", { name: "Submit your answers?" })).getByRole("button", { name: "Submit" }));
+  await waitFor(() => expect(screen.queryByText("Submitting your answers…")).not.toBeInTheDocument());
+  expect(document.querySelector(".busy-under")).not.toHaveAttribute("inert");
+  expect(screen.getByRole("button", { name: /Submit assessment/ })).toBeEnabled();
+});
+
 it("shows the offline bar and the late-answer notice", async () => {
   let late = false;
   const s = open(attempt(), (c) => {
