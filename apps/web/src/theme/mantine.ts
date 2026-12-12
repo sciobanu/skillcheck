@@ -26,7 +26,7 @@ export const theme: MantineThemeOverride = {
   // Plain objects (not Component.extend) so the theme does not pull @mantine/dates into the entry chunk.
   components: {
     Button: { defaultProps: { radius: "xl", size: "md" } },
-    Badge: { defaultProps: { variant: "light", radius: "xl" } },
+    Badge: { defaultProps: { variant: "light", radius: "xl", tt: "none" } },
     TextInput: inputs,
     Textarea: inputs,
     Select: inputs,

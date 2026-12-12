@@ -94,7 +94,7 @@ export function AssessmentGuide({ project }: { project: Pick<ProjectDetail, "fil
           <Group component="ul" aria-label="For example" gap={6} p={0} m={0} className="ag-list">
             {AIS.map((ai) => (
               <li key={ai}>
-                <Badge variant="outline" color="gray" tt="none">{ai}</Badge>
+                <Badge variant="outline" color="gray">{ai}</Badge>
               </li>
             ))}
           </Group>

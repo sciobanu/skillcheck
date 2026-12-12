@@ -45,9 +45,9 @@ export function AssessmentView({ project, onEdit }: { project: WithFile; onEdit?
         </Group>
         {file.description && <Text c="dimmed" style={{ whiteSpace: "pre-wrap" }}>{file.description}</Text>}
         <Group gap={6} mt="sm">
-          {file.shuffleQuestions && <Badge color="gray" tt="none" leftSection={<Icon name="shuffle" size={14} />}>Questions shuffled</Badge>}
-          {file.shuffleOptions && <Badge color="gray" tt="none" leftSection={<Icon name="shuffle" size={14} />}>Options shuffled</Badge>}
-          {summary.pooled && <Badge color="gray" tt="none" leftSection={<Icon name="casino" size={14} />}>Random question pools</Badge>}
+          {file.shuffleQuestions && <Badge color="gray" leftSection={<Icon name="shuffle" size={14} />}>Questions shuffled</Badge>}
+          {file.shuffleOptions && <Badge color="gray" leftSection={<Icon name="shuffle" size={14} />}>Options shuffled</Badge>}
+          {summary.pooled && <Badge color="gray" leftSection={<Icon name="casino" size={14} />}>Random question pools</Badge>}
         </Group>
         <SimpleGrid cols={{ base: 1, xs: 2, md: 4 }} spacing="md" mt="md">
           <Fact label="Time limit">{file.totalTimeMinutes} min</Fact>

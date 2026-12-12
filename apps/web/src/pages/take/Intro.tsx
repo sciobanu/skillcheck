@@ -245,7 +245,6 @@ function Fact({ icon, children }: { icon: IconName; children: ReactNode }) {
       variant="white"
       color="dark"
       size="lg"
-      tt="none"
       fw={600}
       leftSection={
         <Box component="span" display="flex" c="var(--mantine-primary-color-filled)">

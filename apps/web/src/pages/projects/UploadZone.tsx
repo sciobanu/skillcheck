@@ -160,7 +160,7 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
           <Group component="ul" aria-label="Summary" justify="center" gap={6} p={0} m={0} className="uc-list">
             {facts.map((f) => (
               <li key={f}>
-                <Badge color="gray" tt="none">{f}</Badge>
+                <Badge color="gray">{f}</Badge>
               </li>
             ))}
           </Group>

@@ -1,9 +1,16 @@
-import { DEFAULT_THEME, mergeMantineTheme } from "@mantine/core";
+import { Badge, DEFAULT_THEME, mergeMantineTheme } from "@mantine/core";
+import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { contrast } from "../src/theme/contrast";
 import { cssVariablesResolver, darkLightBg, theme, vettora } from "../src/theme/mantine";
+import { renderWithTheme } from "./render";
 
 describe("Mantine theme", () => {
+  it("keeps badge text in sentence case", () => {
+    renderWithTheme(<Badge data-testid="badge">Sentence case</Badge>);
+    expect(screen.getByTestId("badge")).toHaveStyle({ textTransform: "none" });
+  });
+
   it("uses the Vettora brand values", () => {
     expect(theme.primaryColor).toBe("brand");
     expect(theme.colors!.brand).toEqual(vettora);
