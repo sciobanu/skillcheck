@@ -18,7 +18,9 @@ export type MenuItem =
   | { separator: true }
   | { heading: string; sub?: string };
 
-export const initials = (name: string) =>
+const DANGER = "light-dark(var(--mantine-color-red-9), var(--mantine-color-red-3))";
+
+export const initials =(name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
 /** On open focus goes to the checked choice, else the first enabled item (Mantine would stop on a placeholder). */
@@ -139,7 +141,9 @@ export function MenuButton({
                       : undefined
               }
               disabled={item.disabled}
-              color={item.danger ? "red" : undefined}
+              // Not `color="red"`: Mantine's red item text (red.6, 3.28:1 on the white dropdown) and its red focus wash
+              // fail 4.5:1. A darker red on the plain grey focus reads in both schemes.
+              c={item.danger && !item.disabled ? DANGER : undefined}
               leftSection={
                 radio ? (
                   item.checked ? <Icon name="check" size={18} /> : <span style={{ width: 18 }} />

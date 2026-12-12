@@ -2,7 +2,10 @@ import { screen } from "@testing-library/react";
 import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
+import { contrast } from "../src/theme/contrast";
+import { theme } from "../src/theme/mantine";
 import { MenuButton, type MenuItem } from "../src/ui/MenuButton";
+import { resolveColor, schemeVars } from "./cssVars";
 
 function setup(items: MenuItem[], label = "Actions") {
   const user = userEvent.setup();
@@ -164,4 +167,20 @@ it("the profile button shows initials and a titled dot only when asked", () => {
   unmount();
   renderWithTheme(<MenuButton label="Ada Example" variant="profile" ariaLabel="Account: Ada Example" items={[]} />);
   expect(screen.queryByTitle("2FA is off")).toBeNull();
+});
+
+// Menu.css: an item's text is `var(--menu-item-color)` (unless set inline), on the white or dark.6 dropdown, and on
+// `--menu-item-hover` (else gray.1 or dark.4) when it is hovered or focused.
+it.each(["light", "dark"] as const)("a danger item's text reads on the dropdown and when focused in %s", async (scheme) => {
+  const { user, button } = setup([{ label: "Delete", icon: "trash", danger: true, onSelect: () => {} }]);
+  await user.click(button);
+  const style = screen.getByRole("menuitem", { name: "Delete" }).style;
+  const shown = style.color || style.getPropertyValue("--menu-item-color");
+  expect(shown).not.toBe("var(--mantine-color-red-6)");
+  const vars = schemeVars(theme);
+  const text = resolveColor(shown, vars, scheme);
+  const dropdown = scheme === "light" ? "var(--mantine-color-white)" : "var(--mantine-color-dark-6)";
+  const focus = style.getPropertyValue("--menu-item-hover") || (scheme === "light" ? "var(--mantine-color-gray-1)" : "var(--mantine-color-dark-4)");
+  for (const bg of [dropdown, focus])
+    expect(contrast(text, resolveColor(bg, vars, scheme)), bg).toBeGreaterThanOrEqual(4.5);
 });
