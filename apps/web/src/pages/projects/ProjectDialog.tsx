@@ -1,8 +1,9 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useId, useState, type FormEvent } from "react";
+import { Badge, Button, Divider, Group, NumberInput, Paper, Stack, Text, TextInput, Textarea, Title } from "@mantine/core";
+import { useState, type FormEvent } from "react";
 import { createFromTemplate, createProject, getTemplates, updateProject, type ProjectDetail } from "../../api";
 import { Dialog } from "../../ui/Dialog";
-import { Icon } from "../../ui/Icon";
+import { Fold } from "../../ui/Fold";
 import { FormError } from "../AuthCard";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -22,9 +23,6 @@ export function ProjectDialog({
   const [welcome, setWelcome] = useState(project?.welcome ?? "");
   const [linkDays, setLinkDays] = useState(String(project?.linkDays ?? 14));
   const [error, setError] = useState<string>();
-  const [tplOpen, setTplOpen] = useState(false);
-  const descId = useId();
-  const hintId = useId();
 
   const save = useMutation({
     mutationFn: (b: { name: string; description: string; welcome: string; linkDays?: number }) =>
@@ -53,64 +51,68 @@ export function ProjectDialog({
   return (
     <Dialog open title={project ? "Edit project" : "New project"} onClose={onClose}>
       {!project && templates.data && templates.data.length > 0 && (
-        <section aria-labelledby="tpl-h" className="tpl">
-          <h3 id="tpl-h">
-            <button type="button" className="tpl-toggle" aria-expanded={tplOpen} aria-controls="tpl-list" onClick={() => setTplOpen((o) => !o)}>
-              <span>Start from a template</span>
-              <small>{plural(templates.data.length, "template")}</small>
-              <Icon name="chevron_down" size={20} className={tplOpen ? "open" : ""} />
-            </button>
-          </h3>
-          {tplOpen && (
-            <ul id="tpl-list" className="tpl-list">
+        <Stack gap="md" mb="md">
+          <Fold
+            order={3}
+            title="Start from a template"
+            summary={<Badge color="gray" variant="light">{plural(templates.data.length, "template")}</Badge>}
+          >
+            <Stack gap="xs">
               {templates.data.map((t) => (
-                <li key={t.id} className="tpl-row">
-                  <span className="tpl-t">
-                    <b>{t.title}</b>
-                    <small className="muted">{plural(t.questionCount, "question")} · {t.totalTimeMinutes} min</small>
-                    <small className="muted tpl-d">{t.description}</small>
-                  </span>
-                  <button className="btn tonal" type="button" disabled={busy} aria-label={`Use template ${t.title}`} onClick={() => fromTemplate.mutate(t.id)}>
-                    Use
-                  </button>
-                </li>
+                <Paper key={t.id} p="sm">
+                  <Group justify="space-between" wrap="nowrap" align="flex-start">
+                    <Stack gap={2}>
+                      <Text fw={600}>{t.title}</Text>
+                      <Text size="xs" c="dimmed">{plural(t.questionCount, "question")} · {t.totalTimeMinutes} min</Text>
+                      <Text size="xs" c="dimmed" lineClamp={2}>{t.description}</Text>
+                    </Stack>
+                    <Button variant="light" size="sm" disabled={busy} aria-label={`Use template ${t.title}`} onClick={() => fromTemplate.mutate(t.id)}>
+                      Use
+                    </Button>
+                  </Group>
+                </Paper>
               ))}
-            </ul>
-          )}
-          <h3 className="tpl-or">Or start with a blank project</h3>
-        </section>
+            </Stack>
+          </Fold>
+          <Divider label={<Title order={3} size="sm" fw={500}>Or start with a blank project</Title>} labelPosition="center" />
+        </Stack>
       )}
       <form onSubmit={submit} noValidate>
-        <label className="tf">
-          <span>Name</span>
-          <input value={name} maxLength={80} placeholder="e.g. Backend developer, spring round" onChange={(e) => setName(e.target.value)} />
-        </label>
-        <div className="tf">
-          <label htmlFor={descId}>Description (internal)</label>
-          <input id={descId} aria-describedby={hintId} value={description} maxLength={300} onChange={(e) => setDescription(e.target.value)} />
-          <small id={hintId} className="tf-hint">Only members of your organization see this, never candidates.</small>
-        </div>
-        <label className="tf">
-          <span>Welcome message for candidates</span>
-          <textarea
-            rows={3}
+        <Stack gap="md">
+          <TextInput label="Name" value={name} maxLength={80} placeholder="e.g. Backend developer, spring round" onChange={(e) => setName(e.target.value)} />
+          <TextInput
+            label="Description (internal)"
+            description="Only members of your organization see this, never candidates."
+            value={description}
+            maxLength={300}
+            onChange={(e) => setDescription(e.target.value)}
+          />
+          <Textarea
+            label="Welcome message for candidates"
+            autosize
+            minRows={3}
             value={welcome}
             maxLength={600}
             placeholder="Shown on the candidate's assessment card and before they start"
             onChange={(e) => setWelcome(e.target.value)}
           />
-        </label>
-        {project && (
-          <label className="tf">
-            <span>Links expire after (days)</span>
-            <input type="number" min={1} max={90} value={linkDays} onChange={(e) => setLinkDays(e.target.value)} />
-          </label>
-        )}
+          {project && (
+            <NumberInput
+              label="Links expire after (days)"
+              min={1}
+              max={90}
+              allowDecimal={false}
+              clampBehavior="none"
+              value={linkDays}
+              onChange={(v) => setLinkDays(String(v))}
+            />
+          )}
+        </Stack>
         <FormError message={error} />
-        <div className="dlg-act">
-          <button className="btn text" type="button" onClick={onClose}>Cancel</button>
-          <button className="btn filled" type="submit" disabled={busy}>{project ? "Save" : "Create"}</button>
-        </div>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={busy}>{project ? "Save" : "Create"}</Button>
+        </Group>
       </form>
     </Dialog>
   );

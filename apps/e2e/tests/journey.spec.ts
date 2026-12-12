@@ -67,7 +67,6 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
   await test.step("activate the project from the All projects list", async () => {
     // A template project starts ready; only an active one takes invitations.
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
-    await page.locator("summary", { hasText: "All projects" }).click();
     await page.getByRole("button", { name: `Activate ${TEMPLATE}` }).click();
     await expect(page.getByText("Project activated")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Active · 1" })).toBeVisible();

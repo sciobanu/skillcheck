@@ -1,12 +1,23 @@
-import { MantineProvider } from "@mantine/core";
+import { MantineProvider, type MantineThemeOverride } from "@mantine/core";
 import { render, screen, type RenderOptions, type RenderResult } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import type { ReactElement, ReactNode } from "react";
 import { theme } from "../src/theme/mantine";
 
+// jsdom measures every box as 0x0, so Mantine would hide a dropdown or tooltip as "detached"; keep them shown (Select and Tooltip).
+const testTheme: MantineThemeOverride = {
+  ...theme,
+  components: {
+    ...theme.components,
+    Select: { defaultProps: { size: "md", comboboxProps: { hideDetached: false } } },
+    MultiSelect: { defaultProps: { size: "md", comboboxProps: { hideDetached: false } } },
+    Tooltip: { defaultProps: { hideDetached: false } },
+  },
+};
+
 function Wrapper({ children }: { children: ReactNode }) {
   return (
-    <MantineProvider theme={theme} env="test">
+    <MantineProvider theme={testTheme} env="test">
       {children}
     </MantineProvider>
   );

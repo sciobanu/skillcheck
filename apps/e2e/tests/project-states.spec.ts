@@ -19,7 +19,7 @@ async function verificationLink(request: APIRequestContext, to: string): Promise
 }
 
 const rowOf = (page: Page) => page.getByRole("row").filter({ hasText: TEMPLATE });
-const stateOf = (page: Page) => rowOf(page).locator(".st");
+const stateOf = (page: Page) => rowOf(page).getByTestId("status");
 
 /** Picks `action` in the row's ⋮ menu and confirms it in the dialog. */
 async function fromMenu(page: Page, action: string) {
@@ -53,7 +53,6 @@ test("an owner moves a project through its states from the All projects list", a
     await expect(page.getByRole("heading", { name: TEMPLATE, exact: true })).toBeVisible();
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Projects" }).click();
     await expect(page.getByText("No active projects. Activate a ready project from the list below.")).toBeVisible();
-    await page.locator("summary", { hasText: "All projects" }).click();
     await expect(stateOf(page)).toHaveText("Ready");
   });
 

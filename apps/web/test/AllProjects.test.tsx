@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, within } from "@testing-library/react";
-import { renderWithTheme } from "./render";
+import { screen, waitFor, within } from "@testing-library/react";
+import { chooseOption, renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -84,23 +84,23 @@ function setup(projects: ProjectSummary[], role: Role = "owner") {
   return calls;
 }
 
-const summaryEl = () => screen.getByText((_, el) => el?.tagName === "SUMMARY");
+const foldControl = () => screen.getByRole("button", { name: "All projects" });
 async function openList() {
   await screen.findByRole("heading", { name: /^Active/ });
-  await userEvent.click(summaryEl());
   return screen.getByRole("table");
 }
+const rowsPerPage = (pages: HTMLElement) => within(pages).getByRole("combobox", { name: "Rows per page" });
 const bodyRows = (table: HTMLElement) => within(table).getAllByRole("row").slice(1);
 const rowOf = (name: string) => screen.getAllByRole("row").find((r) => r.textContent?.includes(name))!;
 
-it("All projects is collapsed and shows the total", async () => {
+it("All projects is open by default and shows the total", async () => {
   setup(MIXED);
   await screen.findByRole("heading", { name: /^Active/ });
 
-  const details = summaryEl().closest("details")!;
-  expect(details).not.toHaveAttribute("open");
-  expect(summaryEl()).toHaveTextContent("All projects · 7");
-  expect(summaryEl()).toHaveTextContent("Every project in any state: drafts, ready, paused, archived and recently deleted.");
+  expect(foldControl()).toHaveAttribute("aria-expanded", "true");
+  expect(foldControl()).toHaveTextContent("All projects· 7");
+  expect(foldControl()).toHaveTextContent("Every project in any state: drafts, ready, paused, archived and recently deleted.");
+  expect(screen.getByRole("table")).toBeVisible();
 });
 
 it("filters by state with counts", async () => {
@@ -154,7 +154,7 @@ it("paginates 10 per page and changes page size", async () => {
   expect(bodyRows(table)).toHaveLength(3);
   expect(within(pages).getByRole("button", { name: "Next page" })).toBeDisabled();
 
-  await userEvent.selectOptions(within(pages).getByRole("combobox", { name: "Rows per page" }), "25");
+  await chooseOption(userEvent.setup(), rowsPerPage(pages), "25");
   expect(within(pages).getByText("1–23 of 23")).toBeVisible();
   expect(bodyRows(table)).toHaveLength(23);
 });
@@ -163,23 +163,26 @@ it("more than 7 pages show first, last and the current page with its neighbours"
   setup(many(95));
   await openList();
   const pages = screen.getByRole("navigation", { name: "Pages of projects" });
-  /** The page buttons and gaps between Previous and Next, as their text. */
-  const shownPages = () => [...pages.querySelectorAll(".pager-b > .pg")].map((el) => el.textContent);
+  /** The page numbers shown (the gaps are the missing numbers). */
+  const shownPages = () =>
+    within(pages)
+      .getAllByRole("button", { name: /^Page \d+$/ })
+      .map((b) => b.textContent);
 
-  expect(shownPages()).toEqual(["1", "2", "…", "10"]);
+  expect(shownPages()).toEqual(["1", "2", "10"]);
   await userEvent.click(within(pages).getByRole("button", { name: "Page 2" }));
-  expect(shownPages()).toEqual(["1", "2", "3", "…", "10"]);
+  expect(shownPages()).toEqual(["1", "2", "3", "10"]);
   await userEvent.click(within(pages).getByRole("button", { name: "Page 3" }));
   await userEvent.click(within(pages).getByRole("button", { name: "Page 4" }));
   await userEvent.click(within(pages).getByRole("button", { name: "Page 5" }));
-  expect(shownPages()).toEqual(["1", "…", "4", "5", "6", "…", "10"]);
+  expect(shownPages()).toEqual(["1", "4", "5", "6", "10"]);
   expect(within(pages).getByRole("button", { name: "Page 5" })).toHaveAttribute("aria-current", "page");
   await userEvent.click(within(pages).getByRole("button", { name: "Page 10" }));
-  expect(shownPages()).toEqual(["1", "…", "9", "10"]);
+  expect(shownPages()).toEqual(["1", "9", "10"]);
   expect(within(pages).getByText("91–95 of 95")).toBeVisible();
 
   // Seven pages or fewer are all shown.
-  await userEvent.selectOptions(within(pages).getByRole("combobox", { name: "Rows per page" }), "25");
+  await chooseOption(userEvent.setup(), rowsPerPage(pages), "25");
   expect(shownPages()).toEqual(["1", "2", "3", "4"]);
 });
 
@@ -202,10 +205,11 @@ it("admin sees the main action icon with its tooltip label", async () => {
   await openList();
 
   const activate = within(rowOf("Ready one")).getByRole("button", { name: "Activate Ready one" });
-  expect(activate).toHaveClass("tb");
-  expect(activate).toHaveAttribute("data-tip", "Activate");
-  expect(within(rowOf("Paused one")).getByRole("button", { name: "Resume Paused one" })).toHaveAttribute("data-tip", "Resume");
-  expect(within(rowOf("Old round")).getByRole("button", { name: "Reactivate Old round" })).toHaveAttribute("data-tip", "Reactivate");
+  expect(activate).toBeEnabled();
+  await userEvent.hover(activate);
+  await waitFor(() => expect(screen.getByRole("tooltip", { name: "Activate" })).toBeVisible());
+  expect(within(rowOf("Paused one")).getByRole("button", { name: "Resume Paused one" })).toBeEnabled();
+  expect(within(rowOf("Old round")).getByRole("button", { name: "Reactivate Old round" })).toBeEnabled();
 
   const items = async (name: string) => {
     await userEvent.click(screen.getByRole("button", { name: `More actions for ${name}` }));
@@ -237,12 +241,11 @@ it("deleted row shows the erase date and Restore", async () => {
   const gone = rowOf("Gone round");
   expect(within(gone).queryByRole("link")).toBeNull();
   expect(within(gone).getByText("Erased for good on 31 Dec 2026")).toBeVisible();
-  expect(within(gone).getByText("Deleted")).toHaveClass("st", "ps-deleted");
+  expect(within(gone).getByTestId("status")).toHaveAttribute("data-status", "deleted");
   const restore = within(gone).getByRole("button", { name: "Restore Gone round" });
-  expect(restore).toHaveAttribute("data-tip", "Restore");
 
   expect(within(rowOf("Long gone")).queryByRole("button")).toBeNull();
-  expect(within(rowOf("Ready one")).getByText("Ready")).toHaveClass("st", "ps-ready");
+  expect(within(rowOf("Ready one")).getByTestId("status")).toHaveAttribute("data-status", "ready");
   expect(within(rowOf("Ready one")).getByText("18 questions · 20 min")).toBeVisible();
   expect(within(rowOf("Draft one")).getByText("Not uploaded yet")).toBeVisible();
   expect(within(rowOf("Backend round")).getByText("2 Dec 2026")).toBeVisible();

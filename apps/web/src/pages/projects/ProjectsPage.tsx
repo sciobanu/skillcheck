@@ -1,32 +1,45 @@
+import { Alert, Button, Group, Loader, Paper, SimpleGrid, Stack, Text, ThemeIcon, Title } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getProjects, type ProjectSummary } from "../../api";
 import { useMe } from "../../shell/useMe";
-import { ProjectDialog } from "./ProjectDialog";
+import { EmptyState } from "../../ui/EmptyState";
 import { Icon } from "../../ui/Icon";
 import { AllProjects } from "./AllProjects";
+import { ProjectDialog } from "./ProjectDialog";
 import { canChangeState } from "./states";
+import "./projects.css";
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 function ProjectCard({ project, onOpen }: { project: ProjectSummary; onOpen: () => void }) {
   const a = project.assessment;
   return (
-    <button type="button" className="card pcard" onClick={onOpen}>
-      <span className="pc-ic"><Icon name="assignment" /></span>
-      <span className="pc-t">{project.name}</span>
-      {project.description && <span className="muted pc-d">{project.description}</span>}
-      <span className="pc-a">
-        <Icon name={a ? "quiz" : "upload_file"} />
-        {a ? a.title : "No assessment uploaded yet"}
-      </span>
-      <span className="pc-s">
-        {a && <span><b>{plural(a.questionCount, "question")}</b></span>}
-        {a && <span><b>{a.totalTimeMinutes}</b> min</span>}
-        <span><b>{project.candidateCount}</b> {project.candidateCount === 1 ? "candidate" : "candidates"}</span>
-      </span>
-    </button>
+    <Paper component="button" type="button" className="project-card" p="md" onClick={onOpen}>
+      <Stack component="span" gap="xs" align="stretch">
+        <ThemeIcon component="span" variant="light" size="lg" radius="md" aria-hidden>
+          <Icon name="assignment" />
+        </ThemeIcon>
+        <Text component="span" fz="lg" fw={500}>{project.name}</Text>
+        {project.description && <Text component="span" size="sm" c="dimmed">{project.description}</Text>}
+        <Text component="span" size="sm" c="dimmed" style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <Icon name={a ? "quiz" : "upload_file"} size={18} />
+          {a ? a.title : "No assessment uploaded yet"}
+        </Text>
+        <Text
+          component="span"
+          size="sm"
+          c="dimmed"
+          pt="sm"
+          style={{ display: "flex", flexWrap: "wrap", gap: 16, borderTop: "1px solid var(--mantine-color-default-border)" }}
+        >
+          {a && <span><b>{plural(a.questionCount, "question")}</b></span>}
+          {a && <span><b>{a.totalTimeMinutes}</b> min</span>}
+          <span><b>{project.candidateCount}</b> {project.candidateCount === 1 ? "candidate" : "candidates"}</span>
+        </Text>
+      </Stack>
+    </Paper>
   );
 }
 
@@ -52,41 +65,54 @@ export function ProjectsPage() {
 
   return (
     <>
-      <div className="ph">
+      <Group justify="space-between" align="flex-end" mb="lg">
         <div>
-          <h1>Projects</h1>
-          <p className="muted">Each project holds one assessment, its candidates and their evaluations.</p>
+          <Title order={1}>Projects</Title>
+          <Text c="dimmed">Each project holds one assessment, its candidates and their evaluations.</Text>
         </div>
-        <button className="fab" type="button" onClick={() => setCreating(true)}>
-          <Icon name="add" />New project
-        </button>
+        <Button leftSection={<Icon name="add" size={18} />} onClick={() => setCreating(true)}>
+          New project
+        </Button>
+      </Group>
+      <div role="status">
+        {notice && (
+          <Alert color="green" variant="light" role="presentation" mb="md">
+            {notice}
+          </Alert>
+        )}
       </div>
-      <p role="status" className="notice">{notice}</p>
-      {projects.isError && <p className="alert" role="alert">{projects.error.message}</p>}
+      {projects.isError && (
+        <Alert color="red" variant="light" role="alert" mb="md">
+          {projects.error.message}
+        </Alert>
+      )}
       {projects.isPending ? (
-        <p role="status">Loading…</p>
+        <Group role="status" gap="xs">
+          <Loader size="sm" />
+          <Text>Loading…</Text>
+        </Group>
       ) : all.length > 0 ? (
-        <>
-          <h2 className="act-h">Active <span className="muted">· {active.length}</span></h2>
-          <p className="muted act-d">Open to candidates: you can invite people and they can take the test.</p>
+        <Stack gap="sm">
+          <Title order={2} size="h4">
+            Active <Text span c="dimmed" inherit>· {active.length}</Text>
+          </Title>
+          <Text c="dimmed" size="sm">Open to candidates: you can invite people and they can take the test.</Text>
           {active.length > 0 ? (
-            <div className="grid act-g">
+            <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} mb="xl">
               {active.map((p) => (
                 <ProjectCard key={p.id} project={p} onOpen={() => open(p.id)} />
               ))}
-            </div>
+            </SimpleGrid>
           ) : (
-            <p className="muted act-g">No active projects. Activate a ready project from the list below.</p>
+            <Text c="dimmed" mb="xl">No active projects. Activate a ready project from the list below.</Text>
           )}
           <AllProjects projects={all} canAct={canChangeState(role)} />
-        </>
+        </Stack>
       ) : (
         !projects.isError && (
-          <div className="empty">
-            <Icon name="folder_open" />
-            <h2>No projects yet</h2>
-            <p className="muted">Choose New project to start from a template or upload your own assessment JSON, then assign candidates.</p>
-          </div>
+          <EmptyState icon={<Icon name="folder_open" size={28} />} title="No projects yet">
+            Choose New project to start from a template or upload your own assessment JSON, then assign candidates.
+          </EmptyState>
         )
       )}
 

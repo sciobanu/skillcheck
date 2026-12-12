@@ -154,9 +154,11 @@ it("new project dialog hides templates until \"Start from a template\" is expand
   const toggle = await within(dialog).findByRole("button", { name: /Start from a template/ });
   expect(toggle).toHaveAttribute("aria-expanded", "false");
   expect(toggle).toHaveTextContent("1 template");
-  expect(within(dialog).queryByText("Customer support")).toBeNull();
+  // A closed Fold mounts its content lazily (React's Activity), so the closed state is "no Use button yet".
+  expect(within(dialog).queryByRole("button", { name: "Use template Customer support" })).toBeNull();
   await userEvent.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(await within(dialog).findByRole("button", { name: "Use template Customer support" })).toBeVisible();
   expect(within(dialog).getByText("Customer support")).toBeVisible();
   expect(within(dialog).getByText("For support agents.")).toBeVisible();
   expect(within(dialog).getByText("20 questions · 45 min")).toBeVisible();

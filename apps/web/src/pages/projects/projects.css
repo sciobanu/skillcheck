@@ -1,0 +1,27 @@
+/* The active-project cards lift a little on hover. */
+.project-card {
+  text-align: left;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    border-color 120ms ease;
+}
+
+.project-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--mantine-primary-color-3);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card {
+    transition: none;
+  }
+
+  .project-card:hover {
+    transform: none;
+  }
+}

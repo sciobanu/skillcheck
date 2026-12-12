@@ -1,22 +1,22 @@
+import { ActionIcon, Anchor, Box, Button, Group, ScrollArea, Table, Text, TextInput, Tooltip } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { changeProjectStatus, type ProjectAction, type ProjectStatus, type ProjectSummary } from "../../api";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
+import { Fold } from "../../ui/Fold";
 import { Icon } from "../../ui/Icon";
 import { MenuButton } from "../../ui/MenuButton";
+import { Pager } from "../../ui/Pager";
 import { Toast, type ToastMessage } from "../../ui/Toast";
 import { dmy } from "../members/dates";
-import { ACTIONS, MENU_ACTIONS, STATES, STATE_CHIP, STATE_LABEL, erasedAt, mainAction } from "./states";
+import { ProjectStateBadge } from "./ProjectStateBadge";
+import { ACTIONS, MENU_ACTIONS, STATES, STATE_LABEL, erasedAt, mainAction } from "./states";
 
 const PAGE_SIZES = [10, 25, 50];
 
-/** The page numbers the pager shows: all up to 7 pages, else the first, the last and the current ±1, gaps as null. */
-export function pageWindow(pages: number, current: number): Array<number | null> {
-  if (pages <= 7) return Array.from({ length: pages }, (_, i) => i + 1);
-  const keep = [...new Set([1, current - 1, current, current + 1, pages])].filter((n) => n >= 1 && n <= pages);
-  return keep.flatMap((n, i) => (i > 0 && n - keep[i - 1]! > 1 ? [null, n] : [n]));
-}
+export { pageWindow } from "../../ui/Pager";
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const day = (t: number) => dmy(new Date(t));
 
@@ -56,10 +56,11 @@ export function AllProjects({ projects, canAct }: { projects: ProjectSummary[]; 
   const rows = shown.slice(from, from + size);
 
   const chip = (state: ProjectStatus | null, label: string, count: number) => (
-    <button
+    <Button
       key={label}
-      type="button"
-      className="fc"
+      size="xs"
+      radius="xl"
+      variant={filter === state ? "light" : "default"}
       aria-pressed={filter === state}
       onClick={() => {
         setFilter(state);
@@ -67,105 +68,73 @@ export function AllProjects({ projects, canAct }: { projects: ProjectSummary[]; 
       }}
     >
       {label} {count}
-    </button>
+    </Button>
   );
 
   return (
     <>
-      <details className="card allp">
-        <summary>
-          <span className="allp-ic"><Icon name="folder" /></span>
-          <span className="allp-t">
-            <span className="allp-h">All projects <span className="muted">· {projects.length}</span></span>
-            <span className="muted">Every project in any state: drafts, ready, paused, archived and recently deleted.</span>
-          </span>
-        </summary>
-        <div className="allp-body">
-          <div className="filters allp-f">
-            <label className="search">
-              <Icon name="search" />
-              <input
-                type="search"
-                placeholder="Search projects"
-                aria-label="Search projects"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
-            </label>
-            <span className="allp-sp" />
-            {chip(null, "All", projects.length)}
-            {STATES.map((s) => chip(s, STATE_LABEL[s], projects.filter((p) => p.status === s).length))}
-          </div>
-          <div className="allp-tw">
-            <table className="ctable allp-table">
-              <thead>
-                <tr>
-                  <th scope="col">Project</th>
-                  <th scope="col">State</th>
-                  <th scope="col">Assessment</th>
-                  <th scope="col">Candidates</th>
-                  <th scope="col">Last change</th>
-                  <th scope="col" className="act">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((p) => (
-                  <Row key={p.id} project={p} canAct={canAct} onAction={(a) => run(p, a)} busy={change.isPending} />
-                ))}
-                {rows.length === 0 && (
-                  <tr>
-                    <td colSpan={6} className="muted">No projects match.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          <nav aria-label="Pages of projects" className="pager">
-            <label>
-              Rows per page
-              <select
-                value={size}
-                onChange={(e) => {
-                  setSize(Number(e.target.value));
-                  setPage(1);
-                }}
-              >
-                {PAGE_SIZES.map((n) => (
-                  <option key={n} value={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-            <span>{shown.length === 0 ? "0 of 0" : `${from + 1}–${from + rows.length} of ${shown.length}`}</span>
-            <span className="pager-b">
-              <button type="button" className="icon-btn" aria-label="Previous page" disabled={current === 1} onClick={() => setPage(current - 1)}>
-                <Icon name="arrow_back" />
-              </button>
-              {pageWindow(pages, current).map((n, i) =>
-                n === null ? (
-                  <span key={`gap${i}`} className="pg pg-gap" aria-hidden="true">…</span>
-                ) : (
-                  <button
-                    key={n}
-                    type="button"
-                    className="pg"
-                    aria-label={`Page ${n}`}
-                    aria-current={n === current ? "page" : undefined}
-                    onClick={() => setPage(n)}
-                  >
-                    {n}
-                  </button>
-                ),
+      <Fold
+        defaultOpen
+        icon={<Icon name="folder" />}
+        title="All projects"
+        summary={`· ${projects.length} Every project in any state: drafts, ready, paused, archived and recently deleted.`}
+      >
+        <Group gap="xs" mb="md">
+          <TextInput
+            type="search"
+            placeholder="Search projects"
+            aria-label="Search projects"
+            leftSection={<Icon name="search" size={18} />}
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+          />
+          <Box flex={1} />
+          {chip(null, "All", projects.length)}
+          {STATES.map((s) => chip(s, STATE_LABEL[s], projects.filter((p) => p.status === s).length))}
+        </Group>
+        <ScrollArea type="auto">
+          <Table highlightOnHover verticalSpacing="sm" miw={720}>
+            <Table.Thead>
+              <Table.Tr>
+                <Table.Th scope="col">Project</Table.Th>
+                <Table.Th scope="col">State</Table.Th>
+                <Table.Th scope="col">Assessment</Table.Th>
+                <Table.Th scope="col">Candidates</Table.Th>
+                <Table.Th scope="col">Last change</Table.Th>
+                <Table.Th scope="col" ta="right">Actions</Table.Th>
+              </Table.Tr>
+            </Table.Thead>
+            <Table.Tbody>
+              {rows.map((p) => (
+                <Row key={p.id} project={p} canAct={canAct} onAction={(a) => run(p, a)} busy={change.isPending} />
+              ))}
+              {rows.length === 0 && (
+                <Table.Tr>
+                  <Table.Td colSpan={6}>
+                    <Text c="dimmed" ta="center" py="md">No projects match.</Text>
+                  </Table.Td>
+                </Table.Tr>
               )}
-              <button type="button" className="icon-btn" aria-label="Next page" disabled={current === pages} onClick={() => setPage(current + 1)}>
-                <Icon name="arrow_forward" />
-              </button>
-            </span>
-          </nav>
-        </div>
-      </details>
+            </Table.Tbody>
+          </Table>
+        </ScrollArea>
+        <Pager
+          label="Pages of projects"
+          page={current}
+          pages={pages}
+          onPage={setPage}
+          perPage={size}
+          perPageOptions={PAGE_SIZES}
+          onPerPage={(n) => {
+            setSize(n);
+            setPage(1);
+          }}
+          summary={shown.length === 0 ? "0 of 0" : `${from + 1}–${from + rows.length} of ${shown.length}`}
+        />
+      </Fold>
       {asking && (
         <ConfirmDialog
           title={ACTIONS[asking.action].confirm!.title}
@@ -197,33 +166,35 @@ function Row({
   const menu = MENU_ACTIONS[p.status];
   const a = p.assessment;
   return (
-    <tr>
-      <th scope="row" className="allp-name">
-        {deleted ? <span className="allp-gone">{p.name}</span> : <Link to={`/app/projects/${p.id}`}>{p.name}</Link>}
+    <Table.Tr>
+      <Table.Th scope="row" fw={400}>
+        {deleted ? <Text fw={500} c="dimmed">{p.name}</Text> : <Anchor component={Link} to={`/app/projects/${p.id}`} fw={500}>{p.name}</Anchor>}
         {deleted && p.deletedAt !== null ? (
-          <span className="muted">Erased for good on {day(erasedAt(p.deletedAt))}</span>
+          <Text size="xs" c="dimmed">Erased for good on {day(erasedAt(p.deletedAt))}</Text>
         ) : (
-          p.description && <span className="muted">{p.description}</span>
+          p.description && <Text size="xs" c="dimmed">{p.description}</Text>
         )}
-      </th>
-      <td><span className={STATE_CHIP[p.status]}>{STATE_LABEL[p.status]}</span></td>
-      <td className="muted">{a ? `${plural(a.questionCount, "question")} · ${a.totalTimeMinutes} min` : "Not uploaded yet"}</td>
-      <td>{p.candidateCount}</td>
-      <td className="muted">{day(p.lastChangeAt)}</td>
-      <td className="act">
+      </Table.Th>
+      <Table.Td><ProjectStateBadge status={p.status} /></Table.Td>
+      <Table.Td c="dimmed">{a ? `${plural(a.questionCount, "question")} · ${a.totalTimeMinutes} min` : "Not uploaded yet"}</Table.Td>
+      <Table.Td>{p.candidateCount}</Table.Td>
+      <Table.Td c="dimmed">{day(p.lastChangeAt)}</Table.Td>
+      <Table.Td>
         {canAct && (
-          <span className="ab">
+          <Group gap={4} justify="flex-end" wrap="nowrap">
             {main && (
-              <button
-                type="button"
-                className="tb pri"
-                aria-label={`${ACTIONS[main].label} ${p.name}`}
-                data-tip={ACTIONS[main].label}
-                disabled={busy}
-                onClick={() => onAction(main)}
-              >
-                <Icon name={ACTIONS[main].icon} />
-              </button>
+              <Tooltip label={ACTIONS[main].label}>
+                <ActionIcon
+                  variant="subtle"
+                  size="lg"
+                  radius="xl"
+                  aria-label={`${ACTIONS[main].label} ${p.name}`}
+                  disabled={busy}
+                  onClick={() => onAction(main)}
+                >
+                  <Icon name={ACTIONS[main].icon} />
+                </ActionIcon>
+              </Tooltip>
             )}
             {menu.length > 0 && (
               <MenuButton
@@ -240,9 +211,9 @@ function Row({
                 }))}
               />
             )}
-          </span>
+          </Group>
         )}
-      </td>
-    </tr>
+      </Table.Td>
+    </Table.Tr>
   );
 }

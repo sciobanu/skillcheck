@@ -332,7 +332,7 @@ it("sends the link expiry days", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
   const dialog = await screen.findByRole("dialog", { name: "Edit project" });
   const days = within(dialog).getByLabelText("Links expire after (days)");
-  expect(days).toHaveValue(14);
+  expect(days).toHaveValue("14");
   await userEvent.clear(days);
   await userEvent.type(days, "30");
   await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
