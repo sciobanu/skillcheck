@@ -187,6 +187,7 @@ it("shows the limit notice when the cap is reached", async () => {
       "This month's free limit of 25 candidates is reached. Invited candidates can't start until 1 January; anyone who already started can finish.",
     ),
   ).toBeVisible();
+  expect(await screen.findByRole("alert")).toHaveTextContent("This month's free limit of 25 candidates is reached.");
 });
 
 it("search filters by name and email", async () => {

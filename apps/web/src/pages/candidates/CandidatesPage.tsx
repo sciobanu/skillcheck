@@ -61,7 +61,7 @@ function UsageMeter({ usage }: { usage: Usage }) {
 function LimitNotice({ usage }: { usage: Usage }) {
   const [y, m] = usage.month.split("-").map(Number) as [number, number];
   return (
-    <Alert color="yellow" variant="light" role="note" mb="md" icon={<Icon name="error" size={18} />}>
+    <Alert color="yellow" variant="light" mb="md" icon={<Icon name="error" size={18} />}>
       This month's free limit of {usage.cap} candidates is reached{usage.creditsUsed > 0 && " and your credits are used up"}. Invited
       candidates can't start until 1 {monthName(y, m)};
       anyone who already started can finish.
