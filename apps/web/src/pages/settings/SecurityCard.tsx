@@ -24,7 +24,7 @@ export function SecurityCard({ workspace }: { workspace: string }) {
   const since = p.since ? new Date(p.since).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : "";
 
   return (
-    <Box mt="md">
+    <Box>
       <Fold
         title="Security"
         icon={<Icon name="shield" />}

@@ -84,9 +84,11 @@ it("the owner saves name, colour, notice and retention", async () => {
   await userEvent.type(name, "Acme Hiring");
   await userEvent.click(screen.getByRole("button", { name: "Colour #00897b" }));
   await userEvent.type(screen.getByLabelText("Notice text"), "We keep your answers for a year.");
-  await userEvent.selectOptions(screen.getByLabelText("Keep candidate data for"), "12 months after their last activity");
-  expect(screen.getByRole("option", { name: "1 month after their last activity" })).toBeInTheDocument();
+  const retention = screen.getByRole("combobox", { name: "Keep candidate data for" });
+  await userEvent.click(retention);
+  expect(await screen.findByRole("option", { name: "1 month after their last activity" })).toBeInTheDocument();
   expect(screen.getAllByRole("option")).toHaveLength(24);
+  await userEvent.click(screen.getByRole("option", { name: "12 months after their last activity" }));
   await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
 
   expect(await screen.findByText("Settings saved.")).toBeVisible();
@@ -103,6 +105,22 @@ it("the owner saves name, colour, notice and retention", async () => {
     },
   ]);
   expect(screen.getByLabelText("Organization name")).toHaveValue("Acme Hiring");
+});
+
+it("a typed custom colour becomes the brand only once it is a full colour", async () => {
+  const calls = setup(settings());
+  const preview = await screen.findByRole("group", { name: "Preview" });
+  const custom = screen.getByLabelText("Custom colour");
+  await userEvent.clear(custom);
+  await userEvent.type(custom, "#12");
+  expect(preview.style.getPropertyValue("--hero1")).toBe(`light-dark(${palette("#0b57d0").hero1.join(",")})`);
+
+  await userEvent.type(custom, "3456");
+  expect(preview.style.getPropertyValue("--hero1")).toBe(`light-dark(${palette("#123456").hero1.join(",")})`);
+  expect(screen.getByRole("button", { name: "Colour #0b57d0" })).toHaveAttribute("aria-pressed", "false");
+
+  await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
+  await waitFor(() => expect(calls.find((c) => c.method === "PATCH")?.body).toMatchObject({ brandColor: "#123456" }));
 });
 
 it("discard puts the saved values back", async () => {
@@ -175,7 +193,7 @@ it("a member sees read-only settings", async () => {
   expect(screen.getByLabelText("Organization name")).toBeDisabled();
   expect(screen.getByLabelText("Notice text")).toHaveValue("Our own notice.");
   expect(screen.getByLabelText("Notice text")).toBeDisabled();
-  expect(screen.getByLabelText("Keep candidate data for")).toBeDisabled();
+  expect(screen.getByRole("combobox", { name: "Keep candidate data for" })).toBeDisabled();
   expect(screen.getByLabelText("Custom colour")).toBeDisabled();
   expect(screen.getByRole("button", { name: "Colour #0b57d0" })).toBeDisabled();
   expect(screen.getByRole("img", { name: "Logo preview" })).toHaveAttribute("src", LOGO);
@@ -192,7 +210,7 @@ it("says older candidate data is deleted every hour", async () => {
 
 it("the notification switch saves", async () => {
   const calls = setup(settings({ role: "member" }));
-  const box = await screen.findByRole("checkbox", { name: "Email me when a candidate submits" });
+  const box = await screen.findByRole("switch", { name: "Email me when a candidate submits" });
   expect(screen.getByRole("heading", { name: "Your notifications" })).toBeVisible();
   expect(box).toBeChecked();
   expect(box).toBeEnabled();
@@ -209,12 +227,14 @@ it("the notification switch saves", async () => {
 it("deleting the workspace needs its name and the owner's password", async () => {
   const calls = setup(settings());
   // The danger area is closed until opened.
-  const area = (await screen.findByRole("heading", { name: "Danger area" })).closest("details")!;
-  expect(area).not.toHaveAttribute("open");
-  expect(within(area).getByText("Delete the organization")).toBeVisible();
-  await userEvent.click(within(area).getByText("Delete the organization"));
-  expect(area).toHaveAttribute("open");
-  const section = area;
+  const heading = await screen.findByRole("heading", { name: "Danger area" });
+  const toggle = within(heading).getByRole("button");
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(toggle).toHaveAccessibleDescription("Delete the organization");
+  await userEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const section = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+  await waitFor(() => expect(section).toBeVisible());
   expect(
     within(section).getByText("Deletes all projects, candidates, results and members of Acme. This can't be undone."),
   ).toBeVisible();
@@ -258,7 +278,7 @@ it("a member has no delete section", async () => {
 it("every input has a label", async () => {
   setup(settings());
   const form = (await screen.findByLabelText("Organization name")).closest("form")!;
-  const controls = form.querySelectorAll(":is(input, select, textarea, button):not([hidden])");
+  const controls = form.querySelectorAll(":is(input:not([type=hidden], [type=file]), select, textarea, button):not([hidden])");
   expect(controls.length).toBeGreaterThan(10);
   for (const c of controls) expect(c).toHaveAccessibleName();
 });
