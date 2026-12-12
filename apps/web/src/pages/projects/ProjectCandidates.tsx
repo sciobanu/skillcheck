@@ -1,4 +1,4 @@
-import { ActionIcon, Avatar, Badge, Box, Button, Group, Paper, ScrollArea, Table, Text, TextInput, Title, Tooltip, type MantineColor } from "@mantine/core";
+import { ActionIcon, Avatar, Badge, Box, Button, CloseButton, Group, Paper, ScrollArea, Table, Text, TextInput, Title, Tooltip, type MantineColor } from "@mantine/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -24,8 +24,10 @@ import { StatusBadge } from "../../ui/StatusBadge";
 import { Toast, type ToastMessage } from "../../ui/Toast";
 import { csvCell, csvValue, downloadCsv, today } from "../evaluations/csv";
 import { DECISION_LABEL } from "../evaluations/labels";
-import { dmy } from "../members/dates";
+import { dm, dmy } from "../members/dates";
 import { slug } from "./download";
+import { calendarEvents, type CalendarEventKind } from "./calendarEvents";
+import { CandidatesCalendar } from "./CandidatesCalendar";
 import { ChangeStartDialog } from "./ChangeStartDialog";
 import { InviteToProjectDialog } from "./InviteToProjectDialog";
 
@@ -64,6 +66,14 @@ export const projectStatus = (i: InvitationView): ProjectCandidateStatus =>
 export type ProjectCandidateRow = { candidate: CandidateView; invitation: InvitationView; status: ProjectCandidateStatus };
 
 const day = (t: number) => dmy(new Date(t));
+
+/** How the line under the filters names a day's events: "2 invited, 1 submitted". */
+const DAY_WORDS: [CalendarEventKind, (n: number) => string][] = [
+  ["invited", (n) => `${n} invited`],
+  ["opens", (n) => `${n} opening`],
+  ["submitted", (n) => `${n} submitted`],
+  ["expires", (n) => `${n} link ${n === 1 ? "expiry" : "expiries"}`],
+];
 
 /** The link column: when the link stops working, or what the candidate did with it. */
 const linkText = (r: ProjectCandidateRow): string =>
@@ -108,6 +118,8 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
   const workspaceId = useMe().data?.currentWorkspaceId;
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ProjectCandidateStatus | "">("");
+  /** A day picked on the calendar (yyyy-mm-dd): the list shows only the candidates with an event that day. */
+  const [picked, setPicked] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
   const [asking, setAsking] = useState<{ title: string; text: string; confirmLabel: string; danger?: boolean; go?: boolean; onConfirm: () => void } | null>(null);
   const [changing, setChanging] = useState<ProjectCandidateRow | null>(null);
@@ -186,8 +198,21 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
   const all: ProjectCandidateRow[] = (candidates.data ?? []).flatMap((c) =>
     c.invitations.filter((i) => i.projectId === projectId).map((i) => ({ candidate: c, invitation: i, status: projectStatus(i) })),
   );
+  const events = calendarEvents(
+    all.map((r) => ({ name: r.candidate.name, invitation: r.invitation })),
+    Date.now(),
+  );
+  const dayEvents = picked ? events.filter((e) => e.day === picked) : [];
+  const dayIds = new Set(dayEvents.map((e) => e.invitationId));
+  // The day, the search and the status chip combine; the chips count within the day.
+  const inDay = picked ? all.filter((r) => dayIds.has(r.invitation.id)) : all;
+  const dayText = picked ? dm(new Date(`${picked}T00:00`)) : "";
+  const dayLine = DAY_WORDS.map(([kind, words]) => [dayEvents.filter((e) => e.kind === kind).length, words] as const)
+    .filter(([n]) => n > 0)
+    .map(([n, words]) => words(n))
+    .join(", ");
   const needle = search.trim().toLowerCase();
-  const shown = all.filter(
+  const shown = inDay.filter(
     (r) =>
       (!needle || r.candidate.name.toLowerCase().includes(needle) || r.candidate.email.toLowerCase().includes(needle)) &&
       (!filter || inFilter(r.status, filter)),
@@ -262,6 +287,7 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
           )}
         </Group>
       </Group>
+      {all.length > 0 && <CandidatesCalendar events={events} day={picked} onDay={setPicked} />}
       <Group gap="sm" mb="md">
         <TextInput
           type="search"
@@ -271,9 +297,18 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
+        {picked && (
+          <Badge
+            size="lg"
+            variant="light"
+            rightSection={<CloseButton size="xs" variant="transparent" aria-label={`Remove the day filter ${dayText}`} onClick={() => setPicked(null)} />}
+          >
+            {dayText}
+          </Badge>
+        )}
         <Group gap="xs" role="group" aria-label="Status">
           <Button size="xs" variant={filter ? "default" : "light"} aria-pressed={!filter} onClick={() => setFilter("")}>
-            All {all.length}
+            All {inDay.length}
           </Button>
           {ORDER.map((s) => (
             <Button
@@ -283,11 +318,16 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
               aria-pressed={filter === s}
               onClick={() => setFilter(filter === s ? "" : s)}
             >
-              {PROJECT_STATUS_LABEL[s]} {all.filter((r) => inFilter(r.status, s)).length}
+              {PROJECT_STATUS_LABEL[s]} {inDay.filter((r) => inFilter(r.status, s)).length}
             </Button>
           ))}
         </Group>
       </Group>
+      {picked && (
+        <Text size="sm" c="dimmed" mt={-8} mb="md">
+          {`${inDay.length} ${inDay.length === 1 ? "candidate" : "candidates"} with something on ${dayText}: ${dayLine}.`}
+        </Text>
+      )}
       <Toast message={message} />
       {actionError && <Box mb="md"><StateError message={actionError} /></Box>}
       {candidates.isError && <Box mb="md"><StateError message={candidates.error.message} /></Box>}

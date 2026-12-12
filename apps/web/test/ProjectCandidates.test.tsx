@@ -1,9 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { chooseOption, renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { CandidateView, InvitationView, ProjectDetail } from "../src/api";
 import { inviteOptionsOf, initialStart, startChoiceOf } from "../src/pages/candidates/StartOptions";
@@ -90,7 +90,7 @@ const MEMBERS = [member("u1", "Ada Owner", "owner")];
 
 type Call = { method: string; url: string; body: unknown };
 
-function setup(p: ProjectDetail = project(), routes: Record<string, (body: unknown) => Response> = {}) {
+function setup(p: ProjectDetail = project(), routes: Record<string, (body: unknown) => Response> = {}, candidates: CandidateView[] = CANDIDATES) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -104,7 +104,7 @@ function setup(p: ProjectDetail = project(), routes: Record<string, (body: unkno
           blockedOwned: [],
           twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
         });
-      if (method === "GET" && url === "/api/candidates") return json(CANDIDATES);
+      if (method === "GET" && url === "/api/candidates") return json(candidates);
       if (method === "GET" && url === "/api/members") return json(MEMBERS);
       if (method === "GET" && url === "/api/usage") return json({ month: "2026-12", started: 0, cap: 50, reached: false, invitesSent: 0, inviteLimit: 500 });
       if (method === "GET" && url.endsWith("/evaluations"))
@@ -585,4 +585,209 @@ it("a set start must be 5 minutes ahead, also across midnight, and the link can'
   } finally {
     vi.useRealTimers();
   }
+});
+
+describe("the month calendar", () => {
+  // Today is Saturday 12 Dec 2026, 10:00 in the browser's own time; the fixture's times are local too.
+  const L = (month: number, d: number, h = 12, m = 0) => new Date(2026, month, d, h, m).getTime();
+  const DEC = (d: number, h?: number, m?: number) => L(11, d, h, m);
+  const person = (id: string, name: string, over: Partial<InvitationView>): CandidateView => ({
+    id,
+    name,
+    email: `${name.toLowerCase().replace(" ", ".")}@mail.example`,
+    extraTime: 0,
+    createdAt: 1,
+    invitations: [inv({ id: `i-${id}`, ...over })],
+  });
+  const done = (sent: number, submitted: number): Partial<InvitationView> => ({ state: "submitted", sentAt: DEC(sent), submittedAt: DEC(submitted), attempts: 1 });
+  // The board's project: invited 10, opens 1, submitted 6, link expires 4 in December.
+  const MONTH: CandidateView[] = [
+    person("b", "Ben Okafor", { state: "scheduled", sentAt: DEC(12, 9), opensAt: DEC(15, 9), expiresAt: DEC(29, 23, 59) }),
+    person("k", "Kofi Mensah", { sentAt: DEC(8, 9), expiresAt: DEC(22, 23, 59) }),
+    person("l", "Lucia Fontaine", { sentAt: DEC(8, 9, 30), expiresAt: DEC(22, 23, 59) }),
+    person("t", "Tomas Berg", { state: "in_progress", sentAt: DEC(7), attempts: 1 }),
+    person("e", "Elena Marsh", done(4, 9)),
+    person("d", "Daniel Okoro", done(4, 8)),
+    person("s", "Sofia Lindqvist", done(3, 7)),
+    person("m", "Mateo Ruiz", done(3, 6)),
+    person("n", "Noor Haddad", done(2, 5)),
+    person("h", "Hannah Weiss", done(2, 4)),
+    person("r", "Ravi Menon", { state: "expired", sentAt: L(10, 18), expiresAt: DEC(2, 23, 59) }),
+  ];
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 11, 12, 10, 0));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    localStorage.clear();
+  });
+
+  const calendar = () => screen.findByRole("heading", { name: "Calendar · December 2026" });
+
+  it("shows this month's events and filters the list to a picked day", async () => {
+    const user = userEvent.setup();
+    setup(project(), {}, MONTH);
+    await calendar();
+    const t = await table();
+    const eighth = screen.getByRole("button", { name: "8 December, 3 events" });
+    expect(eighth).toHaveAttribute("aria-pressed", "false");
+    expect(eighth).toHaveAccessibleDescription("Kofi Mensah invited, Lucia Fontaine invited, Daniel Okoro submitted");
+    expect(screen.getByRole("button", { name: "12 December, 1 event, today" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "15 December, 1 event" })).toHaveAccessibleDescription("09:00 Ben Okafor opens");
+    expect(screen.getByRole("button", { name: "2 December, 3 events" })).toHaveAccessibleDescription(
+      "Hannah Weiss invited, Noor Haddad invited, Ravi Menon link expired",
+    );
+    expect(screen.getByText("Kofi M. invited")).toBeVisible();
+    expect(screen.getByText("Manual starts have no date, so they are not shown. Click a day to list only its candidates.")).toBeVisible();
+    expect(within(t).getAllByRole("row")).toHaveLength(12);
+
+    await user.click(eighth);
+    expect(eighth).toHaveAttribute("aria-pressed", "true");
+    expect(within(t).getAllByRole("row")).toHaveLength(4);
+    for (const name of ["Kofi Mensah", "Lucia Fontaine", "Daniel Okoro"]) expect(within(t).getByText(name)).toBeVisible();
+    expect(screen.getByText("8 Dec")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Remove the day filter 8 Dec" })).toBeVisible();
+    expect(screen.getByText("3 candidates with something on 8 Dec: 2 invited, 1 submitted.")).toBeVisible();
+    const status = screen.getByRole("group", { name: "Status" });
+    expect(within(status).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "All 3",
+      "Not started 2",
+      "Waiting for start 0",
+      "In progress 0",
+      "Submitted 1",
+      "Expired 0",
+    ]);
+
+    // The day, the status and the search combine.
+    await user.click(within(status).getByRole("button", { name: "Not started 2" }));
+    await user.type(screen.getByRole("searchbox", { name: "Search this project's candidates" }), "kofi");
+    expect(within(t).getAllByRole("row")).toHaveLength(2);
+    await user.clear(screen.getByRole("searchbox", { name: "Search this project's candidates" }));
+    await user.click(within(status).getByRole("button", { name: "Not started 2" }));
+
+    // Cleared by the day again, by the chip's × and by moving to another month.
+    await user.click(eighth);
+    expect(eighth).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByRole("button", { name: "Remove the day filter 8 Dec" })).toBeNull();
+    expect(within(t).getAllByRole("row")).toHaveLength(12);
+
+    await user.click(eighth);
+    await user.click(screen.getByRole("button", { name: "Remove the day filter 8 Dec" }));
+    expect(eighth).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("3 candidates with something on 8 Dec: 2 invited, 1 submitted.")).toBeNull();
+    expect(within(t).getAllByRole("row")).toHaveLength(12);
+
+    await user.click(eighth);
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.getByRole("heading", { name: "Calendar · January 2027" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Remove the day filter 8 Dec" })).toBeNull();
+    expect(within(t).getAllByRole("row")).toHaveLength(12);
+  });
+
+  it('a day with more events than fit shows two and "+3 more", which lists them all', async () => {
+    const user = userEvent.setup();
+    const group = ["Amara Nwosu", "Jonas Keller", "Priya Shah", "Lukas Weber", "Mei Chen"].map((name, i) =>
+      person(`g${i}`, name, { state: "scheduled", sentAt: DEC(10, 9, i), opensAt: L(12, 15, 10), expiresAt: L(12, 29, 23, 59) }),
+    );
+    setup(project(), {}, [...group, MONTH[1]!]);
+    await calendar();
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.getByRole("button", { name: "15 January, 5 events" })).toBeVisible();
+    expect(screen.getByText("10:00 Amara N. opens")).toBeVisible();
+    expect(screen.getByText("10:00 Jonas K. opens")).toBeVisible();
+    expect(screen.queryByText("10:00 Priya S. opens")).toBeNull();
+
+    await user.click(screen.getAllByRole("button", { name: "+3 more" })[0]!);
+    const popover = await screen.findByRole("dialog", { name: "Fri, 15 Jan 2027" });
+    await waitFor(() => expect(popover).toBeVisible());
+    for (const name of ["Amara Nwosu", "Jonas Keller", "Priya Shah", "Lukas Weber", "Mei Chen"]) expect(within(popover).getByText(name)).toBeVisible();
+    expect(within(popover).getAllByText("Opens 10:00")).toHaveLength(5);
+    await user.click(within(popover).getByRole("button", { name: "List these candidates" }));
+
+    const t = await table();
+    expect(within(t).getAllByRole("row")).toHaveLength(6);
+    expect(within(t).queryByText("Kofi Mensah")).toBeNull();
+    expect(screen.getByRole("button", { name: "15 January, 5 events" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Remove the day filter 15 Jan" })).toBeVisible();
+  });
+
+  it("an empty month keeps its grid and says what would show; Back to today returns", async () => {
+    const user = userEvent.setup();
+    setup(project(), {}, MONTH);
+    await calendar();
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    expect(screen.getByRole("heading", { name: "Calendar · February 2027" })).toBeVisible();
+    expect(screen.getByText("Nothing in February 2027")).toBeVisible();
+    expect(screen.getByText("Invitations sent, set-time starts, submissions and link expiries show up here.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "14 February, no events" })).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Back to today" }));
+    expect(screen.getByRole("heading", { name: "Calendar · December 2026" })).toBeVisible();
+  });
+
+  it("hiding the calendar leaves the month's counts, and the choice is remembered", async () => {
+    const user = userEvent.setup();
+    setup(project(), {}, MONTH);
+    await calendar();
+    const hide = screen.getByRole("button", { name: "Hide calendar" });
+    expect(hide).toHaveAttribute("aria-expanded", "true");
+    await user.click(hide);
+    const show = screen.getByRole("button", { name: "Show calendar" });
+    expect(show).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Invited 10 · Opens 1 · Submitted 6 · Link expires 4")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Next month" })).toBeNull();
+
+    cleanup();
+    setup(project(), {}, MONTH);
+    await calendar();
+    expect(screen.getByRole("button", { name: "Show calendar" })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByText("Invited 10 · Opens 1 · Submitted 6 · Link expires 4")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show calendar" }));
+    expect(screen.getByRole("button", { name: "8 December, 3 events" })).toBeVisible();
+  });
+
+  it("a manual start waiting has no opening on the calendar", async () => {
+    const user = userEvent.setup();
+    setup(project(), {}, [person("w", "Ines Costa", { state: "waiting", sentAt: DEC(10, 9), opensAt: null, expiresAt: DEC(24, 23, 59) })]);
+    await calendar();
+    expect(screen.getByRole("button", { name: "10 December, 1 event" })).toHaveAccessibleDescription("Ines Costa invited");
+    expect(screen.getByRole("button", { name: "24 December, 1 event" })).toHaveAccessibleDescription("Ines Costa link expires");
+    await user.click(screen.getByRole("button", { name: "Hide calendar" }));
+    expect(screen.getByText("Invited 1 · Opens 0 · Submitted 0 · Link expires 1")).toBeVisible();
+  });
+
+  it("on a narrow screen a week agenda lists the days with events", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q === "(max-width: 700px)",
+      media: q,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    }));
+    setup(project(), {}, MONTH);
+    expect(await screen.findByRole("heading", { name: "7 – 13 Dec 2026" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "8 December, 3 events" })).toBeNull();
+    const agenda = screen.getByRole("list", { name: "7 – 13 Dec 2026" });
+    expect(within(agenda).getAllByRole("button").map((b) => b.textContent)).toEqual(["Mon, 7 Dec", "Tue, 8 Dec", "Wed, 9 Dec", "Sat, 12 Dec"]);
+    expect(within(agenda).getByText("Today")).toBeVisible();
+    expect(within(agenda).getByText("Tomas Berg")).toBeVisible();
+
+    await user.click(within(agenda).getByRole("button", { name: "Tue, 8 Dec" }));
+    expect(screen.getByText("3 candidates with something on 8 Dec: 2 invited, 1 submitted.")).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Next week" }));
+    expect(screen.getByRole("heading", { name: "14 – 20 Dec 2026" })).toBeVisible();
+    expect(screen.queryByText("3 candidates with something on 8 Dec: 2 invited, 1 submitted.")).toBeNull();
+    const next = screen.getByRole("list", { name: "14 – 20 Dec 2026" });
+    expect(within(next).getAllByRole("button").map((b) => b.textContent)).toEqual(["Tue, 15 Dec"]);
+    expect(within(next).getByText("Opens 09:00")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Previous week" }));
+    expect(screen.getByRole("heading", { name: "7 – 13 Dec 2026" })).toBeVisible();
+  });
 });

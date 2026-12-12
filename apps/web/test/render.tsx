@@ -12,6 +12,7 @@ const testTheme: MantineThemeOverride = {
     Select: { defaultProps: { size: "md", comboboxProps: { hideDetached: false } } },
     MultiSelect: { defaultProps: { size: "md", comboboxProps: { hideDetached: false } } },
     Tooltip: { defaultProps: { hideDetached: false } },
+    Popover: { defaultProps: { hideDetached: false } },
   },
 };
 

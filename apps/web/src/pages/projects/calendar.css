@@ -1,0 +1,81 @@
+/* The Candidates tab calendar (MonthView from @mantine/schedule, with our chips). */
+
+/* Weekends in a red that keeps 4.5:1 on the day's background. */
+.cal-day[data-weekend] {
+  color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4));
+}
+
+/* Today is outlined in the primary colour; the picked day is filled light primary. */
+.cal-day[data-today] {
+  outline: 2px solid var(--mantine-primary-color-filled);
+  outline-offset: -2px;
+}
+
+.cal-label[data-today] {
+  background: none;
+  color: var(--mantine-primary-color-light-color);
+  font-weight: 700;
+}
+
+.cal-day[data-picked],
+.cal-day[data-picked]:hover {
+  background-color: var(--mantine-primary-color-light);
+}
+
+/* An event slot: the chip lets clicks through to its day; "+N more" takes its own. */
+.cal-slot {
+  display: flex;
+  align-items: center;
+  padding-inline: 4px;
+  box-sizing: border-box;
+}
+
+.cal-chip {
+  pointer-events: none;
+}
+
+.cal-more {
+  pointer-events: auto;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  padding-inline: 6px;
+  border-radius: var(--mantine-radius-xl);
+}
+
+.cal-more:hover {
+  background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+}
+
+/* The empty month's note sits over the grid, which keeps its shape (in the week agenda it is in the flow). */
+.cal-empty {
+  max-width: 360px;
+  margin: var(--mantine-spacing-md) auto 0;
+}
+
+.cal-empty-over {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  margin: 0;
+  border-radius: var(--mantine-radius-md);
+  background: var(--mantine-color-body);
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.cal-agenda-day {
+  border-radius: var(--mantine-radius-sm);
+  padding: 2px 6px;
+}
+
+.cal-agenda-day[aria-pressed="true"] {
+  background-color: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.cal-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
