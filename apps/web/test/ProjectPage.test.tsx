@@ -593,7 +593,7 @@ it("the upload dialog draws every drawing, pool questions included, before savin
   expect([...ready.querySelectorAll(".uc-step")].map((l) => l.textContent)).toEqual([
     "Reading the file: done",
     "Checking questions, answers and points: done",
-    "Drawing the pictures: done",
+    "Checking the visuals: done",
     "Saving the assessment: done",
   ]);
   expect(vi.mocked(drawSvg).mock.calls.map(([svg]) => svg)).toEqual([
@@ -610,7 +610,7 @@ it("a file with a drawing that can't be drawn is refused as not compatible, and 
   await userEvent.upload(fileInput(), jsonFile(JSON.stringify(drawn()), "pics.json"));
 
   const failed = await screen.findByRole("dialog", { name: "This file can't be used" });
-  expect(failed.querySelector(".uc-step.fail")).toHaveTextContent("Drawing the pictures: failed");
+  expect(failed.querySelector(".uc-step.fail")).toHaveTextContent("Checking the visuals: failed");
   const alert = within(failed).getByRole("alert");
   expect(alert).toHaveTextContent("This test is not compatible with Vettora: some drawings can't be shown on this platform.");
   expect(within(alert).getByText("1 problem to fix")).toBeVisible();

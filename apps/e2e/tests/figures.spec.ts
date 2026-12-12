@@ -50,7 +50,7 @@ test("an assessment with a chart and a drawing uploads, and the preview shows bo
   const refused = page.getByRole("dialog", { name: "This file can't be used" });
   await expect(refused.getByText("This test is not compatible with Vettora: some drawings can't be shown on this platform.")).toBeVisible();
   await expect(refused.getByText(`Question ${q.id}: the drawing can't be shown.`)).toBeVisible();
-  await expect(refused.locator(".uc-step.fail")).toHaveText("Drawing the pictures: failed");
+  await expect(refused.locator(".uc-step.fail")).toHaveText("Checking the visuals: failed");
   await page.screenshot({ path: "test-results/upload-not-compatible.png" });
   await refused.getByRole("button", { name: "Close" }).click();
   await expect(page.getByText("Upload the assessment")).toBeVisible(); // nothing was saved

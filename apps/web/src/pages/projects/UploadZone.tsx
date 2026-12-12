@@ -58,7 +58,7 @@ type Step = "read" | "check" | "draw" | "save";
 const LABELS: Record<Step, string> = {
   read: "Reading the file",
   check: "Checking questions, answers and points",
-  draw: "Drawing the pictures",
+  draw: "Checking the visuals",
   save: "Saving the assessment",
 };
 /** The drawing being tried: its picture once drawn, its place in the list and its question. */
