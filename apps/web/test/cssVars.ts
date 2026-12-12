@@ -38,6 +38,9 @@ export function resolveColor(value: string, vars: SchemeVars, scheme: Scheme): s
     if (next === undefined) throw new Error(`${a} is not set in ${scheme}`);
     return resolveColor(next, vars, scheme);
   }
+  // Mantine's darken() writes rgba(r, g, b, 1).
+  const rgb = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*1)?\)$/.exec(v);
+  if (rgb) return `#${rgb.slice(1, 4).map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`;
   const short = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(v);
   if (short) return `#${short[1]}${short[1]}${short[2]}${short[2]}${short[3]}${short[3]}`.toLowerCase();
   if (!/^#[0-9a-f]{6}$/i.test(v)) throw new Error(`not a #rrggbb colour: ${v}`);

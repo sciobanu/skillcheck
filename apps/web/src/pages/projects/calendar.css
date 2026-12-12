@@ -1,8 +1,8 @@
 /* The Candidates tab calendar (MonthView from @mantine/schedule, with our chips). */
 
-/* Weekends in a red that keeps 4.5:1 on the day's background. */
+/* Weekends in a red that keeps 4.5:1 on the day's background, also on a picked day's light primary wash. */
 .cal-day[data-weekend] {
-  color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4));
+  color: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-4));
 }
 
 /* Today is outlined in the primary colour; the picked day is filled light primary. */
