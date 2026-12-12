@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { MantineProvider } from "@mantine/core";
 import { renderWithTheme } from "./render";
+import { theme } from "../src/theme/mantine";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -126,6 +128,7 @@ async function setup(
   platformAdmin = true,
   lastWeek: PlatformLastWeek = quietWeek,
   activity: (url: URL) => PlatformActivity = noActivity,
+  realTransitions = false,
 ) {
   const calls: Call[] = [];
   activityCalls = [];
@@ -199,13 +202,15 @@ async function setup(
       return json({ error: "unexpected " + method + " " + url }, 500);
     }),
   );
-  renderWithTheme(
+  const page = (
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={["/app/platform"]}>
         <App />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  if (realTransitions) render(<MantineProvider theme={theme}>{page}</MantineProvider>);
+  else renderWithTheme(page);
   if (platformAdmin && autoOpen) {
     // The sections below the charts start closed; open them all so each test sees its content.
     for (const name of ["Activity", "Company invitations", "Companies", "All users"]) {
@@ -264,7 +269,10 @@ it("shows last week's new organizations, projects and candidates, and no funnel"
   expect(within(card).getByText("Dec 4 – Dec 10, across all companies. Hover a bar for that day.")).toBeVisible();
   const orgs = within(card).getByRole("figure", { name: /^New organizations: 4 in the last 7 days, \+3 vs the 7 days before/ });
   expect(orgs).toHaveAccessibleName(expect.stringContaining("Sat, Dec 5 1"));
-  expect(within(orgs).getByTitle("Tue, Dec 8: 2 organizations signed up")).toBeInTheDocument();
+  // Hovering a day's column shows that day's figure (the first "T" is the Tuesday).
+  await userEvent.hover(within(orgs).getAllByText("T")[0]!);
+  const tip = await screen.findByText("Tue, Dec 8: 2 organizations signed up");
+  await waitFor(() => expect(tip).toBeVisible());
   expect(within(card).getByRole("figure", { name: /^New projects: 3 in the last 7 days, −2 vs the 7 days before/ })).toBeVisible();
   expect(within(card).getByRole("figure", { name: /^New candidates: 0 in the last 7 days, \+0/ })).toBeVisible();
   expect(screen.queryByRole("heading", { name: "Funnel by sign-up week" })).toBeNull();
@@ -642,8 +650,21 @@ it("the activity log says what the platform admin did to a user, naming no one",
 
 it("companies use the lock to block and the open lock to unblock", async () => {
   await setup([acme, { ...globex, blocked: true }]);
-  const rowOf = (name: string) => screen.getAllByText(name).map((el) => el.closest("tr")!).find((tr) => tr?.closest("table")?.className === "pc-table")!;
+  const rowOf = (name: string) => screen.getAllByText(name).map((el) => el.closest("tr")!).find((tr) => tr?.closest("table")?.getAttribute("data-testid") === "companies-table")!;
   await screen.findByRole("button", { name: "Block company" });
   expect(rowOf("Acme").querySelector("svg.lucide-lock")).not.toBeNull();
   expect(rowOf("Globex").querySelector("svg.lucide-lock-keyhole-open")).not.toBeNull();
+});
+
+it("the block dialog keeps the company's name while it animates closed", async () => {
+  // Real transitions (the shared render turns them off), so the dialog is still on screen just after Cancel.
+  await setup([acme, globex], true, quietWeek, noActivity, true);
+  const row = (await screen.findByText("Globex")).closest("tr")!;
+  await userEvent.click(within(row).getByRole("button", { name: "Block company" }));
+  const dlg = await screen.findByRole("dialog", { name: "Block Globex?" });
+  await userEvent.click(within(dlg).getByRole("button", { name: "Cancel" }));
+  // Still closing: the title has not lost the name.
+  expect(screen.queryByText("Block ?")).toBeNull();
+  expect(screen.getByText("Block Globex?")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });

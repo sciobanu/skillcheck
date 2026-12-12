@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { getPlatformActivity, PLATFORM_EVENT_TYPES, type Decision, type PlatformEvent, type PlatformEventType } from "../../api";
+import { Avatar, Badge, Box, Button, Group, Loader, ScrollArea, Table, Text, TextInput } from "@mantine/core";
 import { Icon } from "../../ui/Icon";
+import { Pager } from "../../ui/Pager";
+import { FormError } from "../AuthCard";
 import { DECISION_LABEL } from "../evaluations/labels";
-import { pageWindow } from "../projects/AllProjects";
 import { Section } from "./Section";
 
 const TYPE_LABEL: Record<PlatformEventType, string> = {
@@ -15,14 +17,14 @@ const TYPE_LABEL: Record<PlatformEventType, string> = {
   referral: "Referrals",
   platform: "Platform",
 };
-const TYPE_CHIP: Record<PlatformEventType, string> = {
-  account: "",
-  member: "warn",
-  project: "pri",
-  candidate: "ter",
-  evaluation: "ok",
-  referral: "pri",
-  platform: "fail",
+const TYPE_COLOR: Record<PlatformEventType, string> = {
+  account: "gray",
+  member: "yellow",
+  project: "vettora",
+  candidate: "teal",
+  evaluation: "green",
+  referral: "vettora",
+  platform: "red",
 };
 const STATUS_VERB: Record<string, string> = {
   activate: "Activated",
@@ -143,10 +145,11 @@ export function Activity() {
   const from = data ? (data.page - 1) * data.pageSize : 0;
 
   const chip = (value: PlatformEventType | null, label: string) => (
-    <button
+    <Button
       key={label}
-      type="button"
-      className="fc"
+      size="xs"
+      radius="xl"
+      variant={type === value ? "light" : "default"}
       aria-pressed={type === value}
       onClick={() => {
         setType(value);
@@ -154,103 +157,91 @@ export function Activity() {
       }}
     >
       {label}
-    </button>
+    </Button>
   );
 
   return (
     <Section title="Activity" summary={summary}>
-      <div className="act-bar">
-        <label className="tf act-search">
-          <input
-            type="search"
-            aria-label="Search activity"
-            placeholder="Search by person, email or company"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </label>
-        <span className="fcs" role="group" aria-label="Activity type">
+      <Group gap="sm" mb="md">
+        <TextInput
+          type="search"
+          aria-label="Search activity"
+          placeholder="Search by person, email or company"
+          leftSection={<Icon name="search" size={18} />}
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          flex="1 1 320px"
+          maw={480}
+        />
+        <Group gap="xs" role="group" aria-label="Activity type">
           {chip(null, "All")}
           {PLATFORM_EVENT_TYPES.map((t) => chip(t, TYPE_LABEL[t]))}
-        </span>
-      </div>
-      {activity.isError && <p className="alert" role="alert">{activity.error.message}</p>}
+        </Group>
+      </Group>
+      <FormError message={activity.error?.message} />
       {activity.isPending ? (
-        <p role="status">Loading…</p>
+        <Group role="status" gap="sm">
+          <Loader size="sm" />
+          <Text>Loading…</Text>
+        </Group>
       ) : (
         data && (
           <>
-            <table className="ctable act-table">
-              <thead>
-                <tr>
-                  <th>When</th>
-                  <th>Person</th>
-                  <th>Company</th>
-                  <th>Type</th>
-                  <th>Activity</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.rows.map((e) => {
-                  const t = e.kind.split(".")[0] as PlatformEventType;
-                  return (
-                    <tr key={e.id}>
-                      <td className="muted act-when">{when(e.at)}</td>
-                      <td>
-                        {e.userEmail ? (
-                          <span className="who">
-                            <span className="av act-av" aria-hidden="true">{initials(e.userName ?? e.userEmail)}</span>
-                            <span>
-                              <b>{e.userName}</b>
-                              <span className="muted">{e.userEmail}</span>
-                            </span>
-                          </span>
-                        ) : (
-                          <span className="muted">—</span>
-                        )}
-                      </td>
-                      <td>{e.companyName ?? <span className="muted">—</span>}</td>
-                      <td>
-                        <span className={`chip s ${TYPE_CHIP[t] ?? ""}`}>{TYPE_LABEL[t] ?? t}</span>
-                      </td>
-                      <td>{describe(e)}</td>
-                    </tr>
-                  );
-                })}
-                {data.rows.length === 0 && (
-                  <tr>
-                    <td colSpan={5} className="muted">No activity matches.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-            <nav aria-label="Pages of activity" className="pager">
-              <span>{data.total === 0 ? "0 of 0" : `${from + 1}–${from + data.rows.length} of ${data.total}`}</span>
-              <span className="pager-b">
-                <button type="button" className="icon-btn" aria-label="Previous page" disabled={page === 1} onClick={() => setPage(page - 1)}>
-                  <Icon name="arrow_back" />
-                </button>
-                {pageWindow(pages, page).map((n, i) =>
-                  n === null ? (
-                    <span key={`gap${i}`} className="pg pg-gap" aria-hidden="true">…</span>
-                  ) : (
-                    <button
-                      key={n}
-                      type="button"
-                      className="pg"
-                      aria-label={`Page ${n}`}
-                      aria-current={n === page ? "page" : undefined}
-                      onClick={() => setPage(n)}
-                    >
-                      {n}
-                    </button>
-                  ),
-                )}
-                <button type="button" className="icon-btn" aria-label="Next page" disabled={page >= pages} onClick={() => setPage(page + 1)}>
-                  <Icon name="arrow_forward" />
-                </button>
-              </span>
-            </nav>
+            <ScrollArea type="auto">
+              <Table miw={860}>
+                <Table.Thead>
+                  <Table.Tr>
+                    <Table.Th scope="col">When</Table.Th>
+                    <Table.Th scope="col">Person</Table.Th>
+                    <Table.Th scope="col">Company</Table.Th>
+                    <Table.Th scope="col">Type</Table.Th>
+                    <Table.Th scope="col">Activity</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {data.rows.map((e) => {
+                    const t = e.kind.split(".")[0] as PlatformEventType;
+                    return (
+                      <Table.Tr key={e.id}>
+                        <Table.Td c="dimmed" style={{ whiteSpace: "nowrap" }}>{when(e.at)}</Table.Td>
+                        <Table.Td>
+                          {e.userEmail ? (
+                            <Group gap="sm" wrap="nowrap">
+                              <Avatar size={32} radius="xl" aria-hidden="true">{initials(e.userName ?? e.userEmail)}</Avatar>
+                              <Box>
+                                <Text fw={600}>{e.userName}</Text>
+                                <Text size="sm" c="dimmed">{e.userEmail}</Text>
+                              </Box>
+                            </Group>
+                          ) : (
+                            <Text c="dimmed">—</Text>
+                          )}
+                        </Table.Td>
+                        <Table.Td>{e.companyName ?? <Text span c="dimmed">—</Text>}</Table.Td>
+                        <Table.Td>
+                          <Badge color={TYPE_COLOR[t] ?? "gray"}>{TYPE_LABEL[t] ?? t}</Badge>
+                        </Table.Td>
+                        <Table.Td>{describe(e)}</Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                  {data.rows.length === 0 && (
+                    <Table.Tr>
+                      <Table.Td colSpan={5}>
+                        <Text c="dimmed" ta="center" py="md">No activity matches.</Text>
+                      </Table.Td>
+                    </Table.Tr>
+                  )}
+                </Table.Tbody>
+              </Table>
+            </ScrollArea>
+            <Pager
+              label="Pages of activity"
+              page={page}
+              pages={pages}
+              onPage={setPage}
+              summary={data.total === 0 ? "0 of 0" : `${from + 1}–${from + data.rows.length} of ${data.total}`}
+            />
           </>
         )
       )}

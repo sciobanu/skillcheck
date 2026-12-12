@@ -42,7 +42,7 @@ button,input,select,textarea{font-family:inherit}
 .av.s{width:32px;height:32px;font-size:13px;background:var(--prc);color:var(--onprc)}
 .who{display:flex;align-items:center;gap:12px}.who>span:last-child{display:grid;line-height:1.3}
 .page{max-width:calc(1120px + 2 * max(3vw,16px));margin:0 auto;padding:12px max(3vw,16px) 48px}.narrow{max-width:760px;padding-inline:16px}
-.ph{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin:8px 0 24px}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}
 .note{text-align:center;font-size:13px;color:var(--ink2);padding:8px 16px 24px;margin:0}
 .card{background:var(--sf);border:1px solid var(--olv);border-radius:16px;padding:20px;margin:0 0 16px}
 @media(max-width:700px){
@@ -56,8 +56,6 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 8px
 /* dialog */
 .dlg-act{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
 /* project page */
-.notice{background:var(--okc);color:var(--onokc);border-radius:12px;padding:12px 16px;margin:0 0 16px}.notice:empty{display:none}
-.ph h1+.chip{margin-top:6px}
 .btn.left{margin-right:auto}.btn.push{margin-left:auto}
 .alert ul{margin:6px 0 0;padding-left:18px;font-size:14px}
 details.card>summary{cursor:pointer;display:flex;gap:12px;justify-content:space-between;align-items:center;list-style:none;font-weight:500}
@@ -97,12 +95,6 @@ td.act,th.act{text-align:right;white-space:nowrap}
 
 
 /* Platform: last week's charts and the activity log */
-.lw-card{background:var(--sf);border:1px solid var(--olv);border-radius:16px;padding:20px 24px 24px;margin:0 0 32px}
-.lw-card h2{margin:0 0 2px}.lw-card>p{margin:0 0 18px;font-size:14px}
-.lw-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
-.lw{margin:0;padding:16px;border:1px solid var(--olv);border-radius:12px;display:flex;flex-direction:column;gap:14px}
-.lw figcaption{display:flex;flex-direction:column;gap:4px;font-size:14px}
-.lw-num{display:flex;align-items:baseline;gap:8px}.lw-num b{font:400 32px/1.1 "Inter Variable",sans-serif;color:var(--ink)}.lw-num .muted{font-size:13px}
 .lw-cols{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:0;padding:0;list-style:none;height:120px}
 .lw-cols li{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:6px}.lw-cols li:hover{background:var(--sc)}
 .lw-bw{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--ol)}
@@ -112,20 +104,12 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .act-search{flex:1 1 320px;max-width:480px;margin:0}
 .fcs{display:inline-flex;flex-wrap:wrap;gap:8px}
 .act-table .av.act-av{width:32px;height:32px;font-size:12px}
-.act-when{white-space:nowrap}
 /* Invite dialog: the candidate picker */
 /* Platform: the sections below the charts open and close (closed at first) */
-.cs{background:var(--sf);border:1px solid var(--olv);border-radius:16px;margin:0 0 12px}
-.cs-hd{margin:0;font:inherit}
-.cs-hd>button{width:100%;display:flex;align-items:center;gap:16px;padding:16px 20px;border:0;background:none;color:var(--ink);text-align:left;cursor:pointer;border-radius:16px}
-.cs-hd>button:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.cs-t{font:400 22px/1.3 "Inter Variable",sans-serif}.cs-s{flex:1;color:var(--ink2);font-size:14px}
-.cs-hd svg{flex:none;transition:transform .15s}.cs.open .cs-hd svg{transform:rotate(180deg)}
-.cs-b{padding:0 20px 20px}.cs-b>.ctable,.cs-b table.ctable{margin-bottom:0}
 .cs-intro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}.cs-intro p{margin:0}
 /* Companies and All users fit without sideways scrolling: dates and counts stay on one line, emails wrap */
-.pc-table td,.pu-table td{white-space:nowrap}
-.pc-table td:nth-child(3),.pu-table td:first-child,.pu-table td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
+.pu-table td{white-space:nowrap}
+.pu-table td:first-child,.pu-table td:nth-child(2){white-space:normal;overflow-wrap:anywhere}
 .pu-cos{display:flex;flex-wrap:wrap;gap:6px}
 
 /* Start later: the amber "not open yet" pill. */

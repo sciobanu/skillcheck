@@ -1,7 +1,9 @@
+import { Anchor, Button, Code, Group, Paper, Stack, Text, Title } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { setupPlatformMfa, verifyPlatformMfa } from "../../api";
 import { FormError } from "../AuthCard";
+import { CodeField } from "../twofactor/TwoFactorSetup";
 
 /**
  * In front of the platform: the operator sets up an authenticator app once, then enters a code from it in each
@@ -22,45 +24,46 @@ export function PlatformUnlock({ state }: { state: "setup" | "code" }) {
   const askCode = state === "code" || setup.isSuccess;
 
   return (
-    <section className="card settings-card" style={{ maxWidth: 520 }}>
-      <h2>{state === "setup" ? "Set up an authenticator" : "Enter your code"}</h2>
-      {state === "setup" && (
-        <>
-          <p className="muted small">
-            The platform needs a code from an authenticator app on your phone, such as Google Authenticator, Microsoft
-            Authenticator or 1Password.
-          </p>
-          {setup.data ? (
-            <>
-              <p className="small">Add this key to the app, then type the code it shows.</p>
-              <p style={{ font: "18px/1.5 'Roboto Mono',ui-monospace,monospace", letterSpacing: 1 }}>{setup.data.secret.match(/.{1,4}/g)!.join(" ")}</p>
-              <p className="small">
-                <a href={setup.data.uri}>Open in authenticator app</a>
-              </p>
-            </>
-          ) : (
-            <div className="row">
-              <button type="button" className="btn filled" disabled={setup.isPending} onClick={() => setup.mutate()}>
-                Set up authenticator
-              </button>
-            </div>
-          )}
-          <FormError message={setup.error?.message} />
-        </>
-      )}
-      {askCode && (
-        <form onSubmit={submit}>
-          {state === "code" && <p className="muted small">Enter the 6-digit code from your authenticator app.</p>}
-          <label className="tf">
-            <span>Code</span>
-            <input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} />
-          </label>
-          <FormError message={verify.error?.message} />
-          <div className="row end">
-            <button type="submit" className="btn filled" disabled={!code.trim() || verify.isPending}>Continue</button>
-          </div>
-        </form>
-      )}
-    </section>
+    <Paper p="xl" maw={520}>
+      <Stack gap="md">
+        <Title order={2}>{state === "setup" ? "Set up an authenticator" : "Enter your code"}</Title>
+        {state === "setup" && (
+          <>
+            <Text c="dimmed" size="sm">
+              The platform needs a code from an authenticator app on your phone, such as Google Authenticator, Microsoft
+              Authenticator or 1Password.
+            </Text>
+            {setup.data ? (
+              <>
+                <Text size="sm">Add this key to the app, then type the code it shows.</Text>
+                <Code fz="lg" fw={500}>{setup.data.secret.match(/.{1,4}/g)!.join(" ")}</Code>
+                <Text size="sm">
+                  <Anchor href={setup.data.uri}>Open in authenticator app</Anchor>
+                </Text>
+              </>
+            ) : (
+              <Group>
+                <Button loading={setup.isPending} onClick={() => setup.mutate()}>
+                  Set up authenticator
+                </Button>
+              </Group>
+            )}
+            <FormError message={setup.error?.message} />
+          </>
+        )}
+        {askCode && (
+          <form onSubmit={submit}>
+            <Stack gap="md">
+              {state === "code" && <Text c="dimmed" size="sm">Enter the 6-digit code from your authenticator app.</Text>}
+              <CodeField value={code} onChange={setCode} />
+              <FormError message={verify.error?.message} />
+              <Group justify="flex-end">
+                <Button type="submit" disabled={!code.trim()} loading={verify.isPending}>Continue</Button>
+              </Group>
+            </Stack>
+          </form>
+        )}
+      </Stack>
+    </Paper>
   );
 }

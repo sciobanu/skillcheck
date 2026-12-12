@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { ActionIcon, Alert, Box, Button, Group, Loader, ScrollArea, Table, Text, TextInput, Title, Tooltip } from "@mantine/core";
+import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import { useMe } from "../../shell/useMe";
 import { ApiError, getPlatformCompanies, getPlatformLastWeek, resetCompanyUsage, setCompanyBlocked, type PlatformCompany } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
+import { StatusBadge } from "../../ui/StatusBadge";
+import { FormError } from "../AuthCard";
 import { Activity } from "./Activity";
 import { CompanyInvites } from "./CompanyInvites";
 import { LastWeek } from "./LastWeek";
@@ -34,11 +37,7 @@ export function PlatformPage() {
   if (state === "setup" || state === "code") {
     return (
       <>
-        <div className="ph">
-          <div>
-            <h1>Platform</h1>
-          </div>
-        </div>
+        <Title order={1} fz={28} mt="xs" mb="xl">Platform</Title>
         <PlatformUnlock state={state} />
       </>
     );
@@ -68,6 +67,10 @@ function Dashboard() {
     },
   });
   const [toBlock, setToBlock] = useState<PlatformCompany | null>(null);
+  // The dialog animates closed after `toBlock` is cleared; its title and text keep the last company until it is gone.
+  const lastToBlock = useRef<PlatformCompany | null>(null);
+  if (toBlock) lastToBlock.current = toBlock;
+  const blockSubject = toBlock ?? lastToBlock.current;
   const blocking = useMutation({
     mutationFn: ({ c, blocked }: { c: PlatformCompany; blocked: boolean }) => setCompanyBlocked(c.id, blocked),
     onSuccess: (_, { c, blocked }) => {
@@ -114,130 +117,153 @@ function Dashboard() {
 
   return (
     <>
-      <div className="ph">
-        <div>
-          <h1>Platform</h1>
-          <p className="muted">What happened on Vettora lately, and every company with its usage this month.</p>
-        </div>
+      <Box mt="xs" mb="xl">
+        <Title order={1} fz={28}>Platform</Title>
+        <Text c="dimmed">What happened on Vettora lately, and every company with its usage this month.</Text>
+      </Box>
+      <div role="status">
+        {message && (
+          <Alert color="green" variant="light" role="presentation" mb="md">
+            {message}
+          </Alert>
+        )}
       </div>
-      <p role="status" className="notice">{message}</p>
-      {actionError && <p className="alert" role="alert">{actionError}</p>}
-      {lastWeek.isError && <p className="alert" role="alert">{lastWeek.error.message}</p>}
+      <FormError message={actionError} />
+      <FormError message={lastWeek.error?.message} />
       {lastWeek.data && <LastWeek data={lastWeek.data} />}
       <Activity />
       <CompanyInvites onMessage={say} onError={fail} />
       <Section title="Companies" summary={companySummary}>
-      {companies.isError && <p className="alert" role="alert">{companies.error.message}</p>}
-      {companies.isPending ? (
-        <p role="status">Loading…</p>
-      ) : (
-        companies.data && (
-          <>
-            <label className="tf">
-              <input
+        <FormError message={companies.error?.message} />
+        {companies.isPending ? (
+          <Group role="status" gap="sm">
+            <Loader size="sm" />
+            <Text>Loading…</Text>
+          </Group>
+        ) : (
+          companies.data && (
+            <>
+              <TextInput
                 type="search"
                 aria-label="Search companies"
                 placeholder="Search by company name or owner email"
+                leftSection={<Icon name="search" size={18} />}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                maw={480}
+                mb="md"
               />
-            </label>
-            <table className="pc-table">
-              <thead>
-                <tr>
-                  <th>Company</th>
-                  <th>Status</th>
-                  <th>Owner</th>
-                  <th>Created</th>
-                  <th>Candidates</th>
-                  <th>Emails</th>
-                  <th>Last active</th>
-                  <th className="act">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((c) => (
-                  <tr key={c.id}>
-                    <td>{c.name}</td>
-                    <td>
-                      {c.deleted ? (
-                        <span className="chip s">Deleted</span>
-                      ) : c.blocked ? (
-                        <span className="chip fail s">Blocked</span>
-                      ) : (
-                        <span className="chip ok s">Active</span>
-                      )}
-                    </td>
-                    <td>{c.ownerEmail ?? "—"}</td>
-                    <td>{day(c.createdAt)}</td>
-                    <td>{c.started} / {c.cap}</td>
-                    <td>{c.invitesSent} / {c.inviteLimit}</td>
-                    <td>{c.lastActiveAt === null ? "—" : utcDay(c.lastActiveAt)}</td>
-                    <td className="act">
-                      <span className="ab">
-                        {c.deleted ? (
-                          <span className="tb gap" aria-hidden="true" />
-                        ) : (
-                          <button
-                            className="tb dz"
-                            type="button"
-                            aria-label="Reset usage"
-                            disabled={reset.isPending}
-                            onClick={() =>
-                              window.confirm(
-                                `Reset ${c.name}'s counts for ${monthLabel(c.month)}? Candidates started and invitation emails go back to 0.`,
-                              ) && reset.mutate(c)
-                            }
-                          >
-                            <Icon name="restart_alt" />
-                          </button>
-                        )}
-                        {c.deleted ? (
-                          <span className="tb gap" aria-hidden="true" />
-                        ) : c.blocked ? (
-                          <button
-                            className="tb ok"
-                            type="button"
-                            aria-label="Unblock company"
-                            disabled={blocking.isPending}
-                            onClick={() => blocking.mutate({ c, blocked: false })}
-                          >
-                            <Icon name="unlock" />
-                          </button>
-                        ) : (
-                          <button className="tb dz" type="button" aria-label="Block company" disabled={blocking.isPending} onClick={() => setToBlock(c)}>
-                            <Icon name="lock" />
-                          </button>
-                        )}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
-        )
-      )}
+              <ScrollArea type="auto">
+                <Table data-testid="companies-table" miw={860}>
+                  <Table.Thead>
+                    <Table.Tr>
+                      <Table.Th scope="col">Company</Table.Th>
+                      <Table.Th scope="col">Status</Table.Th>
+                      <Table.Th scope="col">Owner</Table.Th>
+                      <Table.Th scope="col">Created</Table.Th>
+                      <Table.Th scope="col">Candidates</Table.Th>
+                      <Table.Th scope="col">Emails</Table.Th>
+                      <Table.Th scope="col">Last active</Table.Th>
+                      <Table.Th scope="col" ta="right">Actions</Table.Th>
+                    </Table.Tr>
+                  </Table.Thead>
+                  <Table.Tbody>
+                    {shown.map((c) => (
+                      <Table.Tr key={c.id}>
+                        <Table.Td>{c.name}</Table.Td>
+                        <Table.Td>
+                          {c.deleted ? (
+                            <StatusBadge status="deleted" color="gray">Deleted</StatusBadge>
+                          ) : c.blocked ? (
+                            <StatusBadge status="blocked" color="red">Blocked</StatusBadge>
+                          ) : (
+                            <StatusBadge status="active" color="green">Active</StatusBadge>
+                          )}
+                        </Table.Td>
+                        <Table.Td style={{ overflowWrap: "anywhere" }}>{c.ownerEmail ?? "—"}</Table.Td>
+                        <Table.Td style={{ whiteSpace: "nowrap" }}>{day(c.createdAt)}</Table.Td>
+                        <Table.Td style={{ whiteSpace: "nowrap" }}>{c.started} / {c.cap}</Table.Td>
+                        <Table.Td style={{ whiteSpace: "nowrap" }}>{c.invitesSent} / {c.inviteLimit}</Table.Td>
+                        <Table.Td style={{ whiteSpace: "nowrap" }}>{c.lastActiveAt === null ? "—" : utcDay(c.lastActiveAt)}</Table.Td>
+                        <Table.Td>
+                          <Group gap={2} justify="flex-end" wrap="nowrap">
+                            {c.deleted ? (
+                              <Box w={34} aria-hidden="true" />
+                            ) : (
+                              <Tooltip label="Reset usage">
+                                <ActionIcon
+                                  variant="light"
+                                  color="red"
+                                  size="lg"
+                                  radius="xl"
+                                  aria-label="Reset usage"
+                                  disabled={reset.isPending}
+                                  onClick={() =>
+                                    window.confirm(
+                                      `Reset ${c.name}'s counts for ${monthLabel(c.month)}? Candidates started and invitation emails go back to 0.`,
+                                    ) && reset.mutate(c)
+                                  }
+                                >
+                                  <Icon name="restart_alt" size={18} />
+                                </ActionIcon>
+                              </Tooltip>
+                            )}
+                            {c.deleted ? (
+                              <Box w={34} aria-hidden="true" />
+                            ) : c.blocked ? (
+                              <Tooltip label="Unblock company">
+                                <ActionIcon
+                                  variant="light"
+                                  color="green"
+                                  size="lg"
+                                  radius="xl"
+                                  aria-label="Unblock company"
+                                  disabled={blocking.isPending}
+                                  onClick={() => blocking.mutate({ c, blocked: false })}
+                                >
+                                  <Icon name="unlock" size={18} />
+                                </ActionIcon>
+                              </Tooltip>
+                            ) : (
+                              <Tooltip label="Block company">
+                                <ActionIcon
+                                  variant="light"
+                                  color="red"
+                                  size="lg"
+                                  radius="xl"
+                                  aria-label="Block company"
+                                  disabled={blocking.isPending}
+                                  onClick={() => setToBlock(c)}
+                                >
+                                  <Icon name="lock" size={18} />
+                                </ActionIcon>
+                              </Tooltip>
+                            )}
+                          </Group>
+                        </Table.Td>
+                      </Table.Tr>
+                    ))}
+                  </Table.Tbody>
+                </Table>
+              </ScrollArea>
+            </>
+          )
+        )}
       </Section>
       <AllUsers onMessage={say} onError={fail} />
-      <Dialog open={toBlock !== null} title={`Block ${toBlock?.name ?? ""}?`} onClose={() => setToBlock(null)}>
-        <p>
-          No member of {toBlock?.name} can use it while it is blocked. Candidates can still take their
+      <Dialog open={toBlock !== null} title={`Block ${blockSubject?.name ?? ""}?`} onClose={() => setToBlock(null)}>
+        <Text c="dimmed">
+          No member of {blockSubject?.name} can use it while it is blocked. Candidates can still take their
           assessments. Nothing is deleted: unblock it to restore access.
-        </p>
-        <div className="dlg-act">
-          <button type="button" className="btn text" onClick={() => setToBlock(null)}>
+        </Text>
+        <Group justify="flex-end" gap="xs" mt="lg">
+          <Button variant="default" onClick={() => setToBlock(null)}>
             Cancel
-          </button>
-          <button
-            type="button"
-            className="btn filled danger"
-            disabled={blocking.isPending}
-            onClick={() => toBlock && blocking.mutate({ c: toBlock, blocked: true })}
-          >
+          </Button>
+          <Button color="red" loading={blocking.isPending} onClick={() => toBlock && blocking.mutate({ c: toBlock, blocked: true })}>
             Block
-          </button>
-        </div>
+          </Button>
+        </Group>
       </Dialog>
     </>
   );
