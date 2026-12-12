@@ -176,6 +176,13 @@
       "when": 1797065565753,
       "tag": "0024_invitation_start",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797072904077,
+      "tag": "0025_brand_default_violet",
+      "breakpoints": true
     }
   ]
 }

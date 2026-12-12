@@ -49,7 +49,7 @@ describe("auth", () => {
           isOwner: true,
           role: "owner",
           privacyNotice: DEFAULT_PRIVACY_NOTICE,
-          brandColor: "#0b57d0",
+          brandColor: "#4430f4",
           logoUrl: null,
           dpaAccepted: true,
         },

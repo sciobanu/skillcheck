@@ -1,0 +1,1 @@
+ALTER TABLE "workspaces" ALTER COLUMN "brand_color" SET DEFAULT '#4430f4';

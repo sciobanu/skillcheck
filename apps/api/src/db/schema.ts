@@ -31,7 +31,7 @@ export const workspaces = pgTable("workspaces", {
   plan: text("plan").notNull().default("free"),
   status: text("status").notNull().default("active"),
   monthlyCap: integer("monthly_cap").notNull().default(25),
-  brandColor: text("brand_color").notNull().default("#0b57d0"),
+  brandColor: text("brand_color").notNull().default("#4430f4"),
   logo: jsonb("logo"),
   privacyNotice: text("privacy_notice").notNull().default(""),
   retentionMonths: integer("retention_months").notNull().default(6),

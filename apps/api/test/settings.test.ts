@@ -60,7 +60,7 @@ describe("workspace settings", () => {
     const o = await owner();
     const expected = {
       name: "Acme",
-      brandColor: "#0b57d0",
+      brandColor: "#4430f4",
       logoUrl: null,
       privacyNotice: "",
       defaultPrivacyNotice: DEFAULT_PRIVACY_NOTICE,
@@ -139,7 +139,7 @@ describe("workspace settings", () => {
     ]) {
       expect((await call("PATCH", "/api/settings", o.cookie, body)).statusCode, JSON.stringify(body)).toBe(400);
     }
-    expect((await call("GET", "/api/settings", o.cookie)).json()).toMatchObject({ brandColor: "#0b57d0", retentionMonths: 6 });
+    expect((await call("GET", "/api/settings", o.cookie)).json()).toMatchObject({ brandColor: "#4430f4", retentionMonths: 6 });
   });
 
   it("the owner uploads a logo and it is served with a long cache", async () => {
@@ -228,7 +228,7 @@ describe("workspace settings", () => {
     await uploadLogo(a.cookie, dataUrl("image/png", PNG));
     expect((await call("GET", "/api/settings", b.cookie)).json()).toMatchObject({
       name: "Acme",
-      brandColor: "#0b57d0",
+      brandColor: "#4430f4",
       logoUrl: null,
       retentionMonths: 6,
     });

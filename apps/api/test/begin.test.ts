@@ -44,7 +44,7 @@ describe("take view and begin", () => {
 
   it("the take view carries the brand", async () => {
     const s = await setup();
-    expect((await take(s.token)).json()).toMatchObject({ brandColor: "#0b57d0", logoUrl: null });
+    expect((await take(s.token)).json()).toMatchObject({ brandColor: "#4430f4", logoUrl: null });
     const logo = { type: "image/png", data: "iVBORw0KGgo=", width: 120, height: 40, hash: "0123456789abcdef" };
     await t.adminDb.update(workspaces).set({ brandColor: "#aa3300", logo }).where(eq(workspaces.id, s.workspaceId));
     expect((await take(s.token)).json()).toMatchObject({
