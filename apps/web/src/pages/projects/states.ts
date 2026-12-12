@@ -1,3 +1,4 @@
+import type { MantineColor } from "@mantine/core";
 import type { ProjectAction, ProjectStatus, Role } from "../../api";
 import type { IconName } from "../../ui/Icon";
 
@@ -13,14 +14,14 @@ export const STATE_LABEL: Record<ProjectStatus, string> = {
   deleted: "Deleted",
 };
 
-/** Classes of the state pill (`.st` plus its colour). */
-export const STATE_CHIP: Record<ProjectStatus, string> = {
-  draft: "st ps-draft",
-  ready: "st ps-ready",
-  active: "st ps-active",
-  suspended: "st ps-suspended",
-  archived: "st ps-archived",
-  deleted: "st ps-deleted",
+/** The Mantine colour of a state's badge and banner. */
+export const STATE_COLOR: Record<ProjectStatus, MantineColor> = {
+  draft: "gray",
+  ready: "blue",
+  active: "green",
+  suspended: "yellow",
+  archived: "gray",
+  deleted: "red",
 };
 
 /** A deleted project can be restored for this many days; then it is erased (the API's RESTORE_DAYS). */

@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, screen, within } from "@testing-library/react";
-import { renderWithTheme } from "./render";
+import { chooseOption, renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -54,7 +54,7 @@ it("shows the empty states", async () => {
 it("shows the tiles and one row per candidate", async () => {
   setup();
   await screen.findByRole("table");
-  const tiles = [...document.querySelectorAll(".stat")].map((t) => t.textContent);
+  const tiles = screen.getAllByTestId("stat").map(text);
   expect(tiles).toEqual([
     "Submitted2/ 4",
     "Average score60%",
@@ -70,7 +70,7 @@ it("shows the tiles and one row per candidate", async () => {
   ]);
   const [bogdan, ana, carla, dan] = bodyRows().map(text) as [string, string, string, string];
   expect(ana).toMatch(/^Ana Popana@example\.testSubmitted8 \/ 10 80%Meets thresholdsAdvance6:002× left.+$/);
-  expect(bodyRows()[1]!.querySelector(".chip[title^=left]")).toHaveAttribute("title", "left the page 2 times (0:45 away), pasted 1 time");
+  expect(within(bodyRows()[1]!).getByTitle(/^left the page/)).toHaveAttribute("title", "left the page 2 times (0:45 away), pasted 1 time");
   expect(bogdan).toContain("Below thresholds");
   expect(bogdan).toContain("10:00 time out +25% time");
   expect(carla).toBe("Carla Dinucarla@example.testIn progress");
@@ -88,17 +88,17 @@ it("search and the three filters narrow the rows", async () => {
   expect(names()).toEqual(["Carla Dinucarla@example.test"]);
   await user.clear(screen.getByRole("searchbox", { name: "Search candidates" }));
 
-  await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "Not started");
+  await chooseOption(user, screen.getByRole("combobox", { name: "Status" }), "Not started");
   expect(names()).toEqual(["Dan Radudan@example.test"]);
-  await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "Any status");
+  await chooseOption(user, screen.getByRole("combobox", { name: "Status" }), "Any status");
 
-  await user.selectOptions(screen.getByRole("combobox", { name: "Result" }), "Meets thresholds");
+  await chooseOption(user, screen.getByRole("combobox", { name: "Result" }), "Meets thresholds");
   expect(names()).toEqual(["Ana Popana@example.test"]);
-  await user.selectOptions(screen.getByRole("combobox", { name: "Result" }), "Any result");
+  await chooseOption(user, screen.getByRole("combobox", { name: "Result" }), "Any result");
 
-  await user.selectOptions(screen.getByRole("combobox", { name: "Decision" }), "Not decided");
+  await chooseOption(user, screen.getByRole("combobox", { name: "Decision" }), "Not decided");
   expect(names()).toEqual(["Bogdan Ionescubogdan@example.test"]);
-  await user.selectOptions(screen.getByRole("combobox", { name: "Decision" }), "Hold");
+  await chooseOption(user, screen.getByRole("combobox", { name: "Decision" }), "Hold");
   expect(screen.queryByRole("table")).toBeNull();
   expect(screen.getByText("No candidates match")).toBeVisible();
 });

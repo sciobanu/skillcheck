@@ -1,6 +1,7 @@
 import { activityLog, type ActivitySummary } from "@skillcheck/engine";
 import type { Decision, EvaluationDetail } from "../../api";
 import { dur, plural } from "../take/format";
+import type { MantineColor } from "@mantine/core";
 import type { IconName } from "../../ui/Icon";
 
 export type Result = "ok" | "warn" | "fail";
@@ -8,12 +9,12 @@ export type Result = "ok" | "warn" | "fail";
 export const RESULT_LABEL: Record<Result, string> = { ok: "Meets thresholds", warn: "Review", fail: "Below thresholds" };
 export const DECISION_LABEL: Record<Decision, string> = { advance: "Advance", hold: "Hold", reject: "Reject" };
 
-/** Chip class and icon, as in the prototype. */
-export const RESULT_CHIP: Record<Result, [string, IconName]> = { ok: ["ok", "verified"], warn: ["warn", "warning"], fail: ["fail", "cancel"] };
-export const DECISION_CHIP: Record<Decision, [string, IconName]> = {
-  advance: ["ok", "thumb_up"],
-  hold: ["warn", "pause_circle"],
-  reject: ["fail", "thumb_down"],
+/** Badge colour and icon. */
+export const RESULT_CHIP: Record<Result, [MantineColor, IconName]> = { ok: ["green", "verified"], warn: ["yellow", "warning"], fail: ["red", "cancel"] };
+export const DECISION_CHIP: Record<Decision, [MantineColor, IconName]> = {
+  advance: ["green", "thumb_up"],
+  hold: ["orange", "pause_circle"],
+  reject: ["red", "thumb_down"],
 };
 
 export const percent = (total: number, max: number): number => (max ? Math.round((total / max) * 100) : 0);

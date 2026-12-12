@@ -110,9 +110,6 @@ pre.code{font:14px/1.55 'Roboto Mono',ui-monospace,monospace;background:var(--sf
 .ra{display:flex;gap:2px;justify-content:flex-end;align-items:center}.ra .icon-btn{width:34px;height:34px}.ra .icon-btn .ic{width:18px;height:18px}
 fieldset.tf{border:0;padding:0;min-width:0}fieldset.tf legend{padding:0;margin-bottom:6px;font:500 13px "Inter Variable",sans-serif;color:var(--ink2)}
 /* evaluations (prototype) */
-.tabs{display:flex;border-bottom:1px solid var(--olv);overflow-x:auto;margin-bottom:20px}
-.tab{flex:none;height:48px;padding:0 20px;border:0;background:none;font:500 14px "Inter Variable",sans-serif;color:var(--ink2);position:relative;cursor:pointer;white-space:nowrap}
-.tab.on{color:var(--pr)}.tab.on::after{content:'';position:absolute;left:12px;right:12px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--pr)}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin-bottom:8px}
 .stat{background:var(--sc);border-radius:16px;padding:16px 20px;display:grid;gap:2px;align-content:start}.stat small{color:inherit;opacity:.8;font-weight:500}
 .stat b{font:400 32px/1.15 "Inter Variable",sans-serif;font-variant-numeric:tabular-nums}.stat b span{font-size:18px;opacity:.7;margin-left:4px}.stat b.sm{font-size:20px;padding:6px 0}
@@ -123,8 +120,6 @@ fieldset.tf{border:0;padding:0;min-width:0}fieldset.tf legend{padding:0;margin-b
 .filters .search input{border:0;background:none;color:var(--ink);font:15px "Inter Variable",sans-serif;outline:0;width:100%}.filters .search .ic{width:20px;height:20px;color:var(--ink2)}
 .tbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 12px;flex-wrap:wrap}
 .tablewrap{background:var(--sf);border:1px solid var(--olv);border-radius:16px;overflow:hidden}
-.sortb{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;display:inline-flex;align-items:center;gap:2px}.sortb .ic{width:16px;height:16px}
-tr.click{cursor:pointer}tr.click:hover{background:var(--sc)}
 .evlist{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:4px;font-size:14px;max-height:260px;overflow:auto}.evlist li{display:flex;gap:10px}.evlist time{font-variant-numeric:tabular-nums;color:var(--ink2);min-width:56px}.evlist .ev-inc{color:var(--tl-away-ink);font-weight:700}
 .qh .ic{width:20px;height:20px}.qa .ok .qh>.ic{color:var(--ok)}.qa .bad .qh>.ic{color:var(--err)}.pts{margin-left:auto;font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
 /* settings */
@@ -152,10 +147,6 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .tablewrap th,.tablewrap td,.card>table th,.card>table td{padding-inline:16px}
 .settings-card{max-width:810px;padding:24px}
 .danger-zone{border-color:color-mix(in srgb,var(--err) 35%,var(--olv))}
-/* projects by state */
-.ps-draft{background:light-dark(#e3e3e3,#474747);color:light-dark(#1f1f1f,#e3e3e3)}.ps-ready{background:light-dark(#d3e3fd,#0842a0);color:light-dark(#041e49,#d3e3fd)}
-.ps-active{background:light-dark(#c4eed0,#0f5223);color:light-dark(#0d3818,#c4eed0)}.ps-suspended{background:light-dark(#ffdfa8,#5c3a00);color:light-dark(#4a2800,#ffdfa8)}
-.ps-archived{background:light-dark(#e9eef6,#333537);color:light-dark(#444746,#c4c7c5)}.ps-deleted{background:light-dark(#ffdad6,#8c1d18);color:light-dark(#8c1d18,#ffdad6)}
 .fc{display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--ol);background:var(--sf);font:500 13px "Inter Variable",sans-serif;color:var(--ink2);cursor:pointer}
 .fc[aria-pressed=true]{background:var(--sec);border-color:var(--sec);color:var(--onsec)}
 .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:20px;padding:12px 0 8px;border-top:1px solid var(--olv);font-size:14px;color:var(--ink2)}
@@ -164,8 +155,6 @@ td.act,th.act{text-align:right;white-space:nowrap}
 .pg{width:36px;height:36px;border:0;border-radius:18px;background:none;color:var(--ink);font:14px "Inter Variable",sans-serif;cursor:pointer}.pg:hover{background:var(--sc)}.pg[aria-current=page]{background:var(--sec);color:var(--onsec);font-weight:500}
 .pg-gap{display:inline-grid;place-items:center;cursor:default}.pg-gap:hover{background:none}
 
-.ph-t{display:flex;flex-wrap:wrap;align-items:center;gap:12px}.ph-t h1{margin:0}
-.pbanner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;margin:0 0 16px;font-size:14px}.pbanner .ic{flex:none}
 
 .ch-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;margin-top:12px}
 /* Platform: last week's charts and the activity log */

@@ -121,6 +121,8 @@ function setup(
 }
 
 const OPEN = "More project actions";
+/** The status region (live region) that holds this text. */
+const notice = (text: RegExp) => screen.getAllByRole("status").find((el) => text.test(el.textContent ?? ""));
 const fileInput = () => document.querySelector<HTMLInputElement>("input[type=file]")!;
 const jsonFile = (content: string, name = "q.json") => new File([content], name, { type: "application/json" });
 
@@ -220,7 +222,7 @@ it("uploads a valid file", async () => {
   await userEvent.upload(fileInput(), jsonFile(JSON.stringify({ ...assessment, title: "New title" }), "new.json"));
 
   expect(await screen.findByText("Uploaded “New title”: 2 questions")).toBeVisible();
-  expect(document.querySelector(".notice")).toHaveTextContent("Uploaded “New title”: 2 questions");
+  expect(notice(/^Uploaded “New title”: 2 questions$/)).toBeVisible();
   expect(calls).toEqual([
     { method: "PUT", url: "/api/projects/p1/assessment", body: { fileName: "new.json", assessment: { ...assessment, title: "New title" } } },
   ]);
@@ -404,8 +406,7 @@ it("a missing project shows the error and a way back", async () => {
     </QueryClientProvider>,
   );
   expect(await screen.findByRole("alert")).toHaveTextContent("Not found.");
-  const back = document.querySelector<HTMLAnchorElement>("a.back")!;
-  expect(back).toHaveTextContent("Projects");
+  const back = within(screen.getByRole("main")).getByRole("link", { name: "Projects" });
   await userEvent.click(back);
   await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent(/^\/app\/projects$/));
 });
@@ -414,6 +415,13 @@ it("preview is offered when a file exists", async () => {
   setup(detail());
   const link = await screen.findByRole("link", { name: "Preview test" });
   expect(link).toHaveAttribute("href", "/app/projects/p1/preview");
+});
+
+it("only the open tab is mounted", async () => {
+  setup(detail({ assessment: null, fileName: null, uploadedAt: null }));
+  await screen.findByRole("tab", { name: "Assessment", selected: true });
+  expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
+  expect(screen.queryByText("Upload the assessment first")).toBeNull();
 });
 
 it("preview is not offered without a file", async () => {
@@ -426,8 +434,10 @@ const menuNames = () => within(screen.getByRole("menu")).getAllByRole("menuitem"
 
 it("shows the state chip next to the name", async () => {
   setup(detail({ status: "active" }));
-  const h1 = await screen.findByRole("heading", { name: "Backend round" });
-  expect(within(h1.parentElement!).getByText("Active")).toHaveClass("st", "ps-active");
+  await screen.findByRole("heading", { name: "Backend round" });
+  const state = screen.getByTestId("project-state");
+  expect(state).toHaveAttribute("data-status", "active");
+  expect(state).toHaveTextContent("Active");
 });
 
 it("draft shows the upload banner", async () => {
@@ -445,8 +455,9 @@ it("a draft that already has an assessment shows Activate", async () => {
 it("the state banner is not a live region; the notice is", async () => {
   setup(detail({ status: "ready" }));
   const banner = await screen.findByText(/The assessment is uploaded and checked/);
-  expect(banner.closest("p")).not.toHaveAttribute("role");
-  expect(document.querySelector("p.notice")).toHaveAttribute("role", "status");
+  expect(banner.closest("[role=alert]")).toBeNull();
+  // The notice's live region is there before any notice (the toast region is the other status and has aria-live).
+  expect(screen.getAllByRole("status").find((el) => !el.hasAttribute("aria-live"))).toBeEmptyDOMElement();
 });
 
 it("ready shows Activate and the ready banner", async () => {
