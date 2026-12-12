@@ -28,12 +28,16 @@ export function ticks(lo: number, hi: number): number[] {
   const min = Math.min(0, lo);
   const max = Math.max(0, hi);
   if (min === max) return [0, 1];
-  const raw = (max - min) / 5;
+  // Divided before subtracting, so values near the largest number don't overflow; at most 20 ticks whatever the input.
+  const raw = max / 5 - min / 5;
   const pow = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw)!;
+  const step = [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? 10 * pow;
   const out: number[] = [];
-  for (let v = Math.floor(min / step) * step; v < max + step - 1e-9; v += step) out.push(Math.round(v * 1e9) / 1e9);
-  return out;
+  for (let k = Math.floor(min / step), last = Math.ceil(max / step); k <= last && out.length < 20; k++) {
+    const v = Number((k * step).toPrecision(12));
+    if (Number.isFinite(v)) out.push(v);
+  }
+  return out.length > 1 ? out : [0, 1];
 }
 
 function Chart({ figure }: { figure: ChartFigure }) {

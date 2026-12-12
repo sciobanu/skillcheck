@@ -298,3 +298,11 @@ it("the pdf marks a screen capture key as capture, in the summary, on the timeli
   ])
     expect(pdf).toContain(s);
 });
+
+it("a picture the PDF can't take is left out, and the report is still made with its description", () => {
+  const d = detail();
+  d.drawn.sections[0]!.questions[0]!.figure = { type: "svg", svg: '<svg viewBox="0 0 1 100000"></svg>', alt: "A very tall drawing." };
+  const pdf = buildEvaluationPdf(jspdf, d, brand, null, now, new Map([["A1", { dataUrl: "data:,", width: 1200, height: 0 }]])).output();
+  expect(pdf).not.toContain("/Subtype /Image");
+  expect(pdf).toContain("(Figure: A very tall drawing.)");
+});

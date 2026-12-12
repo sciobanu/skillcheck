@@ -645,11 +645,15 @@ export function buildEvaluationPdf(
       put(tl, 9.5, "normal", C.ink, M + 5);
       if (cl.length) codeBlock(cl, M + 5, w);
       if (pic) {
-        doc.addImage(pic.dataUrl, "PNG", M + 5, y + 1, picW, picH);
-        doc.setDrawColor(...C.line);
-        doc.setLineWidth(0.2);
-        doc.rect(M + 5, y + 1, picW, picH);
-        y += picH + 3;
+        try {
+          doc.addImage(pic.dataUrl, "PNG", M + 5, y + 1, picW, picH);
+          doc.setDrawColor(...C.line);
+          doc.setLineWidth(0.2);
+          doc.rect(M + 5, y + 1, picW, picH);
+          y += picH + 3;
+        } catch {
+          // A picture the PDF can't take is left out; its description below still shows.
+        }
       }
       put(fl, 8.5, "normal", C.mut, M + 5);
       put(al, 9, "normal", r.correct ? C.ok : C.fail, M + 5);
@@ -754,8 +758,16 @@ async function svgToPng(svg: string): Promise<PdfImage | null> {
     await img.decode();
     const size = viewBoxSize(svg) ?? { width: img.naturalWidth, height: img.naturalHeight };
     if (!size.width || !size.height) return null;
-    const width = 1200;
-    const height = Math.round((width * size.height) / size.width);
+    // 1200 px wide, at most 3600 px high (a very tall drawing is narrower), never 0: a browser can't draw a canvas
+    // beyond its limits and returns an empty picture, which would stop the whole report.
+    let width = 1200;
+    let height = Math.round((width * size.height) / size.width);
+    if (height > 3600) {
+      width = Math.round((3600 * size.width) / size.height);
+      height = 3600;
+    }
+    width = Math.max(1, width);
+    height = Math.max(1, height);
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
@@ -764,7 +776,8 @@ async function svgToPng(svg: string): Promise<PdfImage | null> {
     ctx.fillStyle = "#fff";
     ctx.fillRect(0, 0, width, height);
     ctx.drawImage(img, 0, 0, width, height);
-    return { dataUrl: canvas.toDataURL("image/png"), width, height };
+    const dataUrl = canvas.toDataURL("image/png");
+    return dataUrl.startsWith("data:image/png;base64,") && dataUrl.length > 100 ? { dataUrl, width, height } : null;
   } catch {
     return null;
   }

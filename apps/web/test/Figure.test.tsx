@@ -74,3 +74,12 @@ it("reads a drawing's size from its viewBox", () => {
   expect(viewBoxSize("<svg width='10'>")).toBeNull();
   expect(viewBoxSize('<svg viewBox="0 0 0 10">')).toBeNull();
 });
+
+it("draws a few axis ticks even for extreme numbers", () => {
+  for (const [lo, hi] of [[0, 1.7e308], [-1.7e308, 0], [1e-300, 2e-300], [-5, 1e15]] as const) {
+    const t = ticks(lo, hi);
+    expect(t.length).toBeGreaterThan(1);
+    expect(t.length).toBeLessThan(15);
+    expect(t.every(Number.isFinite)).toBe(true);
+  }
+});
