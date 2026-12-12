@@ -1,4 +1,4 @@
-import { Badge, Checkbox, DEFAULT_THEME, MantineProvider, Radio, mergeMantineTheme, mergeThemeOverrides } from "@mantine/core";
+import { Badge, Button, Checkbox, DEFAULT_THEME, MantineProvider, Radio, mergeMantineTheme, mergeThemeOverrides } from "@mantine/core";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { contrast } from "../src/theme/contrast";
@@ -99,6 +99,42 @@ describe("Mantine theme", () => {
       expect(scoped.variantColorResolver({ color: "brand", theme: scoped, variant: "filled" }).hoverColor).toBe("var(--mantine-primary-color-contrast)");
       expect(scoped.variantColorResolver({ color: "brand", theme: scoped, variant: "white" }).color).toBe("var(--brand-on-white)");
       expect(scoped.variantColorResolver({ color: "red", theme: scoped, variant: "filled" }).color).not.toContain("primary");
+    });
+    // Every theme colour as a filled and an outline Button, as rendered: the vars it carries, resolved per scheme.
+    // Outline text sits on a card or the page.
+    const colours = Object.keys(scoped.colors).filter((n) => n !== "dark");
+    const surfaces = { light: ["#ffffff", "#f8f9fa"], dark: ["var(--mantine-color-dark-6)", "var(--mantine-color-dark-7)"] };
+    it.each(["light", "dark"] as const)("filled and outline buttons of every colour read in %s", (scheme) => {
+      render(
+        <MantineProvider theme={scopedOverride} env="test">
+          {colours.map((c) => (
+            <Button key={`f-${c}`} color={c} data-testid={`filled-${c}`}>
+              {c}
+            </Button>
+          ))}
+          {colours.map((c) => (
+            <Button key={`o-${c}`} color={c} variant="outline" data-testid={`outline-${c}`}>
+              {c}
+            </Button>
+          ))}
+        </MantineProvider>,
+      );
+      const low: string[] = [];
+      const check = (what: string, fg: string, bg: string) => {
+        const ratio = contrast(fg, bg);
+        if (ratio < 4.5) low.push(`${what}: ${fg} on ${bg} = ${ratio.toFixed(2)}`);
+      };
+      for (const c of colours) {
+        const filled = screen.getByTestId(`filled-${c}`).style;
+        const outline = screen.getByTestId(`outline-${c}`).style;
+        const get = (s: CSSStyleDeclaration, key: string) => resolveColor(s.getPropertyValue(key), all, scheme);
+        check(`filled ${c}`, get(filled, "--button-color"), get(filled, "--button-bg"));
+        // Button.css: `color: var(--button-hover-color, var(--button-color))` on hover.
+        const hoverText = filled.getPropertyValue("--button-hover-color") ? get(filled, "--button-hover-color") : get(filled, "--button-color");
+        check(`filled ${c} hover`, hoverText, get(filled, "--button-hover"));
+        for (const bg of surfaces[scheme]) check(`outline ${c}`, get(outline, "--button-color"), resolveColor(bg, all, scheme));
+      }
+      expect(low).toEqual([]);
     });
   });
 });

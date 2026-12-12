@@ -1,6 +1,7 @@
 import {
   defaultVariantColorsResolver,
   getPrimaryShade,
+  parseThemeColor,
   type CSSVariablesResolver,
   type MantineColorsTuple,
   type MantineThemeOverride,
@@ -16,14 +17,22 @@ export const vettora: MantineColorsTuple = [
 const inputs = { defaultProps: { size: "md" } };
 
 /**
- * Mantine picks the text of a filled primary part once, from the light scheme's shade; the filled colour itself
- * follows the scheme. Filled primary parts take the per-scheme `--mantine-primary-color-contrast` instead, and the
- * white variant the primary shade that reads on white (see cssVariablesResolver).
+ * Mantine picks the text of a filled part once, from the light scheme's shade (white for most colours, even where it
+ * fails 4.5:1); the filled colour itself follows the scheme. Filled parts take the per-scheme contrast variable
+ * instead (`--mantine-primary-color-contrast`, `--mantine-color-<name>-contrast`), and the white variant the primary
+ * shade that reads on white (see cssVariablesResolver).
  */
 const variantColorResolver: VariantColorsResolver = (input) => {
   const out = defaultVariantColorsResolver(input);
   // Components pass `color || theme.primaryColor`; an explicit gradient is left alone.
-  if (input.color !== input.theme.primaryColor || input.variant === "gradient") return out;
+  if (input.color !== input.theme.primaryColor || input.variant === "gradient") {
+    const parsed = input.variant === "filled" && input.color ? parseThemeColor({ color: input.color, theme: input.theme }) : undefined;
+    // A theme colour without its own shade (`red`, not `red.9`) fills with the scheme's primary shade.
+    if (parsed?.isThemeColor && parsed.shade === undefined && parsed.color !== "dark") {
+      return { ...out, color: `var(--mantine-color-${parsed.color}-contrast)`, hoverColor: `var(--mantine-color-${parsed.color}-contrast-hover)` };
+    }
+    return out;
+  }
   if (input.variant === "filled") return { ...out, color: "var(--mantine-primary-color-contrast)", hoverColor: "var(--mantine-primary-color-contrast)" };
   if (input.variant === "white") return { ...out, color: "var(--brand-on-white)", hoverColor: "var(--brand-on-white)" };
   return out;
@@ -100,14 +109,23 @@ export const darkLightBg = (c: MantineColorsTuple): string => mix(c[9], "#000000
 export const cssVariablesResolver: CSSVariablesResolver = (t) => {
   const light: Record<string, string> = { "--mantine-color-dimmed": "#495057", "--mantine-color-body": "#f8f9fa" };
   const dark: Record<string, string> = { "--mantine-color-dimmed": t.colors.dark[1] };
+  // Text on a filled colour: black or white, whichever reads better (one always reaches 4.5).
+  const onFilled = (bg: string) => (contrast("#ffffff", bg) >= contrast("#000000", bg) ? "#ffffff" : "#000000");
+  const shade = { light: getPrimaryShade(t, "light"), dark: getPrimaryShade(t, "dark") };
   for (const [name, c] of Object.entries(t.colors)) {
     if (name === "dark") continue;
     light[`--mantine-color-${name}-light-color`] = readableOn(c[9], c[1], "#000000");
     dark[`--mantine-color-${name}-light-color`] = readableOn(c[0], darkLightBg(c), "#ffffff");
+    // The filled variant's text, per scheme, and on its hover shade (the next one; variantColorResolver).
+    for (const [vars, s] of [[light, shade.light], [dark, shade.dark]] as const) {
+      vars[`--mantine-color-${name}-contrast`] = onFilled(c[s]!);
+      vars[`--mantine-color-${name}-contrast-hover`] = onFilled(c[s === 9 ? 8 : s + 1]!);
+    }
+    // Outline text in light is the primary shade, under 4.5 on the page for most colours (dark uses shade 0, which reads).
+    light[`--mantine-color-${name}-outline`] = readableOn(c[shade.light]!, "#f8f9fa", "#000000");
   }
-  // Text on the filled primary colour of each scheme: black or white, whichever reads better (one always reaches 4.5).
+  // Text on the filled primary colour of each scheme.
   const primary = t.colors[t.primaryColor]!;
-  const onFilled = (bg: string) => (contrast("#ffffff", bg) >= contrast("#000000", bg) ? "#ffffff" : "#000000");
   light["--mantine-primary-color-contrast"] = onFilled(primary[getPrimaryShade(t, "light")]!);
   dark["--mantine-primary-color-contrast"] = onFilled(primary[getPrimaryShade(t, "dark")]!);
   // Primary text on a white surface (the white button) in both schemes: the light scheme's shade, made readable.
