@@ -43,3 +43,10 @@ test("at 1024 px the form sits to the right of the brand panel", async ({ page }
   expect(email).not.toBeNull();
   expect(email!.x).toBeGreaterThanOrEqual(headline!.x + headline!.width);
 });
+
+test("a candidate link's state card fits a 360 px phone without sideways scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/a/not-a-real-link");
+  await expect(page.getByTestId("state-card").getByRole("alert")).toBeVisible();
+  expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBeLessThanOrEqual(360);
+});

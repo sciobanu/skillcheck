@@ -133,6 +133,8 @@
   min-height: 100vh;
   display: grid;
   grid-template-rows: 1fr auto;
+  /* A column no wider than the page, so the card's max-width: 100% can shrink it on a phone. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   align-items: center;
   padding: 24px 16px 0;
