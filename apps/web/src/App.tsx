@@ -1,6 +1,7 @@
 import { Center, Loader, VisuallyHidden } from "@mantine/core";
 import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { ErrorBoundary } from "./ui/ErrorBoundary";
 
 // Every route is its own chunk: candidate pages do not load the workspace pages (and their date, dropzone and
 // schedule components).
@@ -35,34 +36,37 @@ function RouteLoader() {
 }
 
 export function App() {
+  // A page that fails to render (or whose chunk fails to load) shows a Reload card rather than a blank page.
   return (
-    <Suspense fallback={<RouteLoader />}>
-      <Routes>
-        {/* The landing page is a separate static site (src/site); the app starts at /app. */}
-        <Route path="/" element={<Navigate to="/app" replace />} />
-        <Route path="/signup" element={<SignUp />} />
-        <Route path="/signin" element={<SignIn />} />
-        <Route path="/choose" element={<ChooseWorkspace />} />
-        <Route path="/verify" element={<Verify />} />
-        <Route path="/reset" element={<ResetRequest />} />
-        <Route path="/reset/confirm" element={<ResetConfirm />} />
-        <Route path="/join" element={<Join />} />
-        <Route path="/legal/:doc" element={<LegalRoute />} />
-        <Route path="/a/:token" element={<TakePage />} />
-        <Route path="/a/:token/test" element={<TestPage />} />
-        <Route path="/app/projects/:projectId/preview" element={<PreviewPage />} />
-        <Route path="/app" element={<AppShell />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="projects" element={<ProjectsPage />} />
-          <Route path="projects/:projectId" element={<ProjectPage />} />
-          <Route path="evaluations/:attemptId" element={<EvaluationPage />} />
-          <Route path="candidates" element={<CandidatesPage />} />
-          <Route path="members" element={<Members />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="platform" element={<PlatformPage />} />
-        </Route>
-        <Route path="*" element={<Navigate to="/app" replace />} />
-      </Routes>
-    </Suspense>
+    <ErrorBoundary>
+      <Suspense fallback={<RouteLoader />}>
+        <Routes>
+          {/* The landing page is a separate static site (src/site); the app starts at /app. */}
+          <Route path="/" element={<Navigate to="/app" replace />} />
+          <Route path="/signup" element={<SignUp />} />
+          <Route path="/signin" element={<SignIn />} />
+          <Route path="/choose" element={<ChooseWorkspace />} />
+          <Route path="/verify" element={<Verify />} />
+          <Route path="/reset" element={<ResetRequest />} />
+          <Route path="/reset/confirm" element={<ResetConfirm />} />
+          <Route path="/join" element={<Join />} />
+          <Route path="/legal/:doc" element={<LegalRoute />} />
+          <Route path="/a/:token" element={<TakePage />} />
+          <Route path="/a/:token/test" element={<TestPage />} />
+          <Route path="/app/projects/:projectId/preview" element={<PreviewPage />} />
+          <Route path="/app" element={<AppShell />}>
+            <Route index element={<DashboardPage />} />
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:projectId" element={<ProjectPage />} />
+            <Route path="evaluations/:attemptId" element={<EvaluationPage />} />
+            <Route path="candidates" element={<CandidatesPage />} />
+            <Route path="members" element={<Members />} />
+            <Route path="settings" element={<SettingsPage />} />
+            <Route path="platform" element={<PlatformPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/app" replace />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
   );
 }

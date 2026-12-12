@@ -1,6 +1,6 @@
 import { Accordion, Alert, Badge, Box, Button, Checkbox, Group, List, Paper, Radio, Stack, Table, Text, TextInput, ThemeIcon, Title } from "@mantine/core";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { dayOf, isDateField } from "@skillcheck/engine";
 import { ApiError, beginAttempt, type TakeView } from "../../api";
@@ -36,6 +36,11 @@ export function Intro({ token, take, preview }: Props) {
   const [consent, setConsent] = useState(false);
   const [practice, setPractice] = useState<string | null>(null);
   const [consentError, setConsentError] = useState("");
+  // Begin starts the timer before the test page opens: fetch its chunk now, while the candidate reads. A failure here
+  // is left to the route (and its error boundary) to report.
+  useEffect(() => {
+    if (!preview) void import("./TestPage").catch(() => {});
+  }, [preview]);
 
   const begin = useMutation({
     mutationFn: () => beginAttempt(token, { fields: values, consent: true }),
