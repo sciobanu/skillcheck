@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { contrast } from "../src/theme/contrast";
+import { theme } from "../src/theme/mantine";
 import { Fold } from "../src/ui/Fold";
+import { resolveColor, schemeVars } from "./cssVars";
 import { renderWithTheme } from "./render";
 
 describe("Fold", () => {
@@ -79,5 +82,18 @@ describe("Fold", () => {
     expect(button).toHaveAttribute("aria-expanded", "false");
     await user.click(button);
     expect(screen.getByLabelText("Note")).toHaveValue("kept");
+  });
+
+  // Accordion.css: a contained item is the page colour, gray.0 or white (open) in light; dark.6 or dark.7 in dark.
+  it.each(["light", "dark"] as const)("a danger title reads on every background of the fold in %s", (scheme) => {
+    renderWithTheme(
+      <Fold title="Danger area" danger>
+        <p>Body</p>
+      </Fold>,
+    );
+    const vars = schemeVars(theme);
+    const title = resolveColor(screen.getByText("Danger area").style.color, vars, scheme);
+    const backgrounds = scheme === "light" ? ["#f8f9fa", "var(--mantine-color-gray-0)", "var(--mantine-color-white)"] : ["var(--mantine-color-dark-6)", "var(--mantine-color-dark-7)"];
+    for (const bg of backgrounds) expect(contrast(title, resolveColor(bg, vars, scheme)), bg).toBeGreaterThanOrEqual(4.5);
   });
 });

@@ -36,7 +36,7 @@ export function Fold({
         <Accordion.Control icon={icon} aria-describedby={describedBy} {...(id ? { "aria-controls": id } : {})}>
           {/* On a phone the summary goes under the title rather than squeezing it. */}
           <Group gap="sm" style={{ rowGap: 2 }}>
-            <Text fw={600} component="span" c={danger ? "light-dark(var(--mantine-color-red-8), var(--mantine-color-red-4))" : undefined}>
+            <Text fw={600} component="span" c={danger ? "light-dark(var(--mantine-color-red-9), var(--mantine-color-red-4))" : undefined}>
               {title}
             </Text>
             {summary != null && (
