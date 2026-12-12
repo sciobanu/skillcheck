@@ -278,6 +278,50 @@ it("a picked candidate's chip is removed with the keyboard", async () => {
   await user.keyboard("{Enter}");
   expect(within(dialog).queryByRole("button", { name: "Remove Lea Brandt" })).toBeNull();
   expect(within(dialog).getByRole("button", { name: "Invite" })).toBeVisible();
+  // Backspace in the empty search field takes back the last chip.
+  await chooseOption(user, picker, /Lea Brandt/);
+  await user.keyboard("{Escape}");
+  expect(within(dialog).getByRole("button", { name: "Invite 1" })).toBeVisible();
+  expect(picker).toHaveFocus();
+  await user.keyboard("{Backspace}");
+  expect(within(dialog).queryByRole("button", { name: "Remove Lea Brandt" })).toBeNull();
+  expect(within(dialog).getByRole("button", { name: "Invite" })).toBeVisible();
+});
+
+it("the candidate picker says when no one matches", async () => {
+  const user = userEvent.setup();
+  setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  await user.type(within(dialog).getByRole("combobox", { name: "Your candidates" }), "zzz");
+  expect(await screen.findByText("No one found")).toBeVisible();
+});
+
+it("a new candidate's missing field opens the folded section and takes the focus", async () => {
+  const user = userEvent.setup();
+  const calls = setup();
+  await table();
+  await user.click(screen.getByRole("button", { name: "Invite candidates" }));
+  const dialog = screen.getByRole("dialog");
+  const add = within(dialog).getByRole("button", { name: "Add a new candidate" });
+  await user.click(add);
+  await user.type(await within(dialog).findByLabelText("Full name"), "Noor Haddad");
+  await user.click(add);
+  await waitFor(() => expect(within(dialog).queryByLabelText("Full name")).toBeNull());
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
+  expect(within(dialog).getByText("Enter the new candidate's email.")).toBeVisible();
+  expect(add).toHaveAttribute("aria-expanded", "true");
+  await waitFor(() => expect(within(dialog).getByLabelText("Email")).toHaveFocus());
+  // Only an email typed: the name is asked for, with its field focused.
+  await user.clear(within(dialog).getByLabelText("Full name"));
+  await user.type(within(dialog).getByLabelText("Email"), "noor@example.com");
+  await user.click(add);
+  await waitFor(() => expect(within(dialog).queryByLabelText("Full name")).toBeNull());
+  await user.click(within(dialog).getByRole("button", { name: "Invite 1" }));
+  expect(within(dialog).getByText("Enter the new candidate's name.")).toBeVisible();
+  await waitFor(() => expect(within(dialog).getByLabelText("Full name")).toHaveFocus());
+  expect(calls).toEqual([]);
 });
 
 it("a refused invitation takes back the candidate the dialog just added, so trying again works", async () => {

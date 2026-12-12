@@ -1,6 +1,6 @@
 import { Button, Collapse, Group, MultiSelect, Pill, Select, Text, TextInput } from "@mantine/core";
 import { useMutation } from "@tanstack/react-query";
-import { useId, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { createCandidate, deleteCandidate, inviteCandidate, type CandidateView, type ExtraTime, type InviteOptions } from "../../api";
 import { Dialog } from "../../ui/Dialog";
 import { Icon } from "../../ui/Icon";
@@ -43,6 +43,14 @@ export function InviteToProjectDialog({
   const [error, setError] = useState<string>();
   const [start, setStart] = useStartForm();
   const newId = useId();
+  // The new-candidate field an error is about. The section may still be unfolding, so the field takes the focus
+  // from its ref as soon as it is in the page.
+  const missing = useRef<"name" | "email">(undefined);
+  const focusWhenShown = (field: "name" | "email") => (el: HTMLInputElement | null) => {
+    if (!el || missing.current !== field) return;
+    missing.current = undefined;
+    el.focus();
+  };
 
   // Typed values count even while the section is folded away: folding it doesn't clear them.
   const withNew = name.trim() !== "" || email.trim() !== "";
@@ -73,8 +81,14 @@ export function InviteToProjectDialog({
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (withNew && !name.trim()) return setError("Enter the new candidate's name.");
-    if (withNew && !email.trim()) return setError("Enter the new candidate's email.");
+    // A field the error is about may be folded away: open the section and go to it.
+    const ask = (field: "name" | "email", text: string) => {
+      setAdding(true);
+      missing.current = field;
+      setError(text);
+    };
+    if (withNew && !name.trim()) return ask("name", "Enter the new candidate's name.");
+    if (withNew && !email.trim()) return ask("email", "Enter the new candidate's email.");
     if (!withNew && picked.length === 0) return setError("Tick a candidate or add a new one.");
     const options = inviteOptionsOf(start);
     if (typeof options === "string") return setError(options);
@@ -133,7 +147,7 @@ export function InviteToProjectDialog({
           leftSection={<Icon name="person_add" size={18} />}
           rightSection={<Icon name="chevron_down" size={16} />}
           aria-expanded={adding}
-          aria-controls={newId}
+          aria-controls={adding ? newId : undefined}
           onClick={() => setAdding((a) => !a)}
           mb="xs"
           {...(candidates.length === 0 ? { "data-autofocus": true } : {})}
@@ -141,8 +155,8 @@ export function InviteToProjectDialog({
           Add a new candidate
         </Button>
         <Collapse expanded={adding} keepMounted={false} id={newId}>
-          <TextInput label="Full name" value={name} maxLength={80} onChange={(e) => setName(e.currentTarget.value)} mb="md" />
-          <TextInput label="Email" type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.currentTarget.value)} mb="md" />
+          <TextInput ref={focusWhenShown("name")} label="Full name" value={name} maxLength={80} onChange={(e) => setName(e.currentTarget.value)} mb="md" />
+          <TextInput ref={focusWhenShown("email")} label="Email" type="email" value={email} maxLength={254} onChange={(e) => setEmail(e.currentTarget.value)} mb="md" />
           <Select
             label="Extra time"
             allowDeselect={false}
