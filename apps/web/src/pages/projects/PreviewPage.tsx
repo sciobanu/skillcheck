@@ -6,7 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { getProject } from "../../api";
 import { useMe } from "../../shell/useMe";
 import { BrandScope } from "../../theme/BrandScope";
-import { AuthCard, FormError } from "../AuthCard";
+import { StateCard, StateError, StateLoading } from "../../ui/StateCard";
 import { Hero } from "../take/Hero";
 import { Intro } from "../take/Intro";
 import { dur } from "../take/format";
@@ -74,21 +74,21 @@ function PreviewBody() {
   let body;
   if (project.isError) {
     body = (
-      <AuthCard title="Preview">
-        <FormError message={project.error.message} />
-      </AuthCard>
+      <StateCard title="Preview">
+        <StateError message={project.error.message} />
+      </StateCard>
     );
   } else if (!project.data) {
     body = (
-      <AuthCard title="Preview">
-        <p role="status">Loading…</p>
-      </AuthCard>
+      <StateCard title="Preview">
+        <StateLoading text="Loading…" />
+      </StateCard>
     );
   } else if (!file || !intro) {
     body = (
-      <AuthCard title="Preview">
+      <StateCard title="Preview">
         <p>Upload an assessment file to preview this project.</p>
-      </AuthCard>
+      </StateCard>
     );
   } else if (!attempt) {
     body = (

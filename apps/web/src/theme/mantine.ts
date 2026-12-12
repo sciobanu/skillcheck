@@ -1,4 +1,5 @@
 import type { CSSVariablesResolver, MantineColorsTuple, MantineThemeOverride } from "@mantine/core";
+import { mix, readableOn } from "./contrast";
 
 // Vettora violet; shade 6 is the brand colour #4430f4.
 export const vettora: MantineColorsTuple = [
@@ -41,8 +42,20 @@ export const theme: MantineThemeOverride = {
   },
 };
 
-export const cssVariablesResolver: CSSVariablesResolver = (t) => ({
-  variables: {},
-  light: { "--mantine-color-dimmed": "#495057", "--mantine-color-body": "#f8f9fa" },
-  dark: { "--mantine-color-dimmed": t.colors.dark[1] },
-});
+/** Mantine's dark-scheme background of a light-variant element: the darkest shade, darkened by half. */
+export const darkLightBg = (c: MantineColorsTuple): string => mix(c[9], "#000000", 0.5);
+
+/**
+ * Text of the `light` variant (Alert, Badge, ...) is shade 9 on shade 1 (light scheme) or shade 0 on a dark wash
+ * (dark scheme); yellow, orange and green fall below 4.5:1, so every colour is nudged until it reaches it.
+ */
+export const cssVariablesResolver: CSSVariablesResolver = (t) => {
+  const light: Record<string, string> = { "--mantine-color-dimmed": "#495057", "--mantine-color-body": "#f8f9fa" };
+  const dark: Record<string, string> = { "--mantine-color-dimmed": t.colors.dark[1] };
+  for (const [name, c] of Object.entries(t.colors)) {
+    if (name === "dark") continue;
+    light[`--mantine-color-${name}-light-color`] = readableOn(c[9], c[1], "#000000");
+    dark[`--mantine-color-${name}-light-color`] = readableOn(c[0], darkLightBg(c), "#ffffff");
+  }
+  return { variables: {}, light, dark };
+};

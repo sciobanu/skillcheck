@@ -25,7 +25,7 @@ import { useParams } from "react-router-dom";
 import { getTake, type AttemptView } from "../../api";
 import { BrandScope } from "../../theme/BrandScope";
 import { Dialog } from "../../ui/Dialog";
-import { AuthCard, FormError } from "../AuthCard";
+import { StateCard, StateError, StateLoading } from "../../ui/StateCard";
 import { reopenKeyFor, useActivity } from "./activity";
 import { clock, plural } from "./format";
 import { ThankYou } from "./ThankYou";
@@ -74,9 +74,9 @@ function ServerTest() {
         autoSubmitted={v.autoSubmitted}
       />
     ) : (
-      <AuthCard title="Assessment">
-        {failed ? <p>Your answers were submitted. You can close this page.</p> : <p role="status">Loading…</p>}
-      </AuthCard>
+      <StateCard title="Assessment">
+        {failed ? <p>Your answers were submitted. You can close this page.</p> : <StateLoading text="Loading…" />}
+      </StateCard>
     );
   return (
     <BrandScope brand={take.data?.brandColor}>
@@ -136,16 +136,16 @@ function Test({
 
   if (a.error) {
     return (
-      <AuthCard title="Assessment">
-        <FormError message={a.error} />
-      </AuthCard>
+      <StateCard title="Assessment">
+        <StateError message={a.error} />
+      </StateCard>
     );
   }
   if (!a.view) {
     return (
-      <AuthCard title="Assessment">
-        <p role="status">Loading your test…</p>
-      </AuthCard>
+      <StateCard title="Assessment">
+        <StateLoading text="Loading your test…" />
+      </StateCard>
     );
   }
   if (a.view.status === "submitted" || !a.view.section) {

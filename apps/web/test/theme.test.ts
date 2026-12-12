@@ -1,6 +1,7 @@
+import { DEFAULT_THEME, mergeMantineTheme } from "@mantine/core";
 import { describe, expect, it } from "vitest";
 import { contrast } from "../src/theme/contrast";
-import { theme, vettora } from "../src/theme/mantine";
+import { cssVariablesResolver, darkLightBg, theme, vettora } from "../src/theme/mantine";
 
 describe("Mantine theme", () => {
   it("uses the Vettora brand values", () => {
@@ -19,5 +20,16 @@ describe("Mantine theme", () => {
     expect(contrast("#495057", "#ffffff")).toBeGreaterThanOrEqual(4.5); // dimmed text, light
     expect(contrast("#495057", "#f8f9fa")).toBeGreaterThanOrEqual(4.5); // dimmed text on the page background
     expect(contrast(vettora[4], "#242424")).toBeGreaterThanOrEqual(4.5); // primary text on the dark body
+  });
+
+  // Mantine's light variant: shade 1 behind shade 9 (light scheme); a dark wash behind shade 0 (dark scheme).
+  // A variable the theme sets wins over those defaults.
+  const full = mergeMantineTheme(DEFAULT_THEME, theme);
+  const vars = cssVariablesResolver(full);
+  it.each(["gray", "yellow", "blue", "grape", "red", "green", "orange", "brand"])("%s light-variant text is readable in both schemes", (name) => {
+    const c = full.colors[name]!;
+    const key = `--mantine-color-${name}-light-color`;
+    expect(contrast((vars.light as Record<string, string>)[key] ?? c[9], c[1]), "light").toBeGreaterThanOrEqual(4.5);
+    expect(contrast((vars.dark as Record<string, string>)[key] ?? c[0], darkLightBg(c)), "dark").toBeGreaterThanOrEqual(4.5);
   });
 });
