@@ -154,6 +154,17 @@ it("minimum marker comes from hrOnly.minimumSectionPoints and a below-minimum ic
   expect(within(a).queryByLabelText("Below the minimum")).toBeNull();
 });
 
+it("a minimum in the right half of the track has its label left of the line, clear of the points", async () => {
+  const high = { ...drawn, hrOnly: { ...drawn.hrOnly, minimumSectionPoints: { A: 1, B: 2 } } } as AssessmentFile;
+  setup(detail({ drawn: high, grade: gradeAttempt(high, answers) }));
+  const fig = await screen.findByRole("figure", { name: /^Points by section/ });
+  const atEnd = within(within(fig).getByTitle(/^B · Design: .*minimum 2$/)).getByText("min 2");
+  expect(atEnd.style.right).toBe("calc(0% + 6px)");
+  expect(atEnd.style.left).toBe("");
+  const atHalf = within(within(fig).getByTitle(/^A · Reading: .*minimum 1$/)).getByText("min 1");
+  expect(atHalf.style.left).toBe("calc(50% + 6px)");
+});
+
 it("time bars use sectionTimes against the section limit scaled by timeFactor", async () => {
   setup(detail({ clock: { ...detail().clock, sectionTimes: { A: 112_500, B: 135_000 } } }));
   const fig = await screen.findByRole("figure", { name: /^Time used of the limit/ });

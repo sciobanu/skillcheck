@@ -32,7 +32,13 @@ export function SectionPoints({ e }: { e: Graded }) {
               {min !== undefined && (
                 <>
                   <span className="ch-min" style={{ left: `${pct(min, s.max)}%` }} />
-                  <span className="ch-minlbl" style={{ left: `calc(${pct(min, s.max)}% + 6px)` }}>min {min}</span>
+                  {/* Past the middle the label goes left of the line, so it stays off the points next to the track. */}
+                  <span
+                    className="ch-minlbl"
+                    style={pct(min, s.max) > 50 ? { right: `calc(${100 - pct(min, s.max)}% + 6px)` } : { left: `calc(${pct(min, s.max)}% + 6px)` }}
+                  >
+                    min {min}
+                  </span>
                 </>
               )}
             </span>
