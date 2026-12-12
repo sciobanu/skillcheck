@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { App } from "../src/App";
 import type { Me } from "../src/api";
 import { Landing } from "../src/pages/landing/Landing";
+import { renderWithTheme } from "./render";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -17,7 +18,7 @@ function Probe() {
 }
 
 function renderAt(path: string) {
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[path]}>
         <App />

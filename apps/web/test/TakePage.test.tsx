@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -22,7 +23,7 @@ function Probe() {
 function open(res: Response | ((url: string, init?: RequestInit) => Response | Promise<Response>), path = "/a/tok123") {
   const fetchMock = vi.fn(async (url: string, init?: RequestInit) => (typeof res === "function" ? res(url, init) : res));
   vi.stubGlobal("fetch", fetchMock);
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[path]}>
         <App />

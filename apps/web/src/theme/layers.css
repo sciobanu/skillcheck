@@ -1,0 +1,4 @@
+/* Mantine beats the legacy rules; @mantine/dates, dropzone and schedule styles are imported by the components that use them. */
+@layer legacy, mantine;
+@import "@mantine/core/styles.layer.css";
+@import "./tokens.css" layer(legacy);

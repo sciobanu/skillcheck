@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { Verify } from "../src/pages/Verify";
@@ -11,7 +12,7 @@ afterEach(() => {
 
 function open(status: number, body: object) {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })));
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/verify?token=abc"]}>
         <Verify />

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -89,7 +90,7 @@ function setup(projects: ProjectSummary[], templates: TemplateSummary[] = [], st
     return json({ error: "unexpected " + url }, 500);
   });
   vi.stubGlobal("fetch", fetchMock);
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={[{ pathname: "/app/projects", state }]}>
         <App />
@@ -123,7 +124,7 @@ it("only active projects are cards", async () => {
   expect(screen.queryByRole("checkbox")).toBeNull();
 
   await userEvent.click(card);
-  expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p1");
+  await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/app/projects/p1"));
 });
 
 it("no active projects shows the hint", async () => {

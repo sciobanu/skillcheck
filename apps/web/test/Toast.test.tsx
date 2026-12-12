@@ -1,9 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Toast } from "../src/ui/Toast";
 
 it("the same text again is announced again", () => {
-  const { rerender } = render(<Toast message={{ text: "Invitation link copied", at: 1 }} />);
+  const { rerender } = renderWithTheme(<Toast message={{ text: "Invitation link copied", at: 1 }} />);
   const region = screen.getByRole("status");
   expect(region).toHaveAttribute("aria-live", "polite");
   const first = screen.getByText("Invitation link copied");
@@ -15,14 +16,14 @@ it("the same text again is announced again", () => {
 });
 
 it("clearing the message hides the toast", () => {
-  const { rerender } = render(<Toast message={{ text: "Email sent.", at: 1 }} />);
+  const { rerender } = renderWithTheme(<Toast message={{ text: "Email sent.", at: 1 }} />);
   expect(screen.getByRole("status")).toHaveClass("toast", "on");
   rerender(<Toast message={null} />);
   expect(screen.getByRole("status")).not.toHaveClass("on");
 });
 
 it("no message shows nothing", () => {
-  render(<Toast message={null} />);
+  renderWithTheme(<Toast message={null} />);
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
 });
 
@@ -32,13 +33,13 @@ describe("timing, focus and action", () => {
 
   it("renders an action button that calls onClick", () => {
     const onClick = vi.fn();
-    render(<Toast message={{ text: "Invitation sent", at: 1, tone: "success", action: { label: "Undo", onClick } }} />);
+    renderWithTheme(<Toast message={{ text: "Invitation sent", at: 1, tone: "success", action: { label: "Undo", onClick } }} />);
     fireEvent.click(screen.getByRole("button", { name: "Undo" }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
   it("stays while focused and hides 6 s after blur", () => {
-    render(<Toast message={{ text: "Saved", at: 1, action: { label: "Undo", onClick: () => {} } }} />);
+    renderWithTheme(<Toast message={{ text: "Saved", at: 1, action: { label: "Undo", onClick: () => {} } }} />);
     const region = screen.getByRole("status");
     const button = screen.getByRole("button", { name: "Undo" });
     act(() => button.focus());
@@ -52,7 +53,7 @@ describe("timing, focus and action", () => {
   });
 
   it("hides itself 6 s after it appears", () => {
-    render(<Toast message={{ text: "Saved", at: 1 }} />);
+    renderWithTheme(<Toast message={{ text: "Saved", at: 1 }} />);
     act(() => void vi.advanceTimersByTime(5_900));
     expect(screen.getByRole("status")).toHaveClass("on");
     act(() => void vi.advanceTimersByTime(200));
@@ -60,7 +61,7 @@ describe("timing, focus and action", () => {
   });
 
   it("stays while hovered", () => {
-    render(<Toast message={{ text: "Saved", at: 1 }} />);
+    renderWithTheme(<Toast message={{ text: "Saved", at: 1 }} />);
     const region = screen.getByRole("status");
     fireEvent.mouseEnter(region);
     act(() => void vi.advanceTimersByTime(20_000));

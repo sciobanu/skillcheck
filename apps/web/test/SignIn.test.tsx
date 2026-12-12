@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -16,7 +17,7 @@ it("sign-in shows the server error message", async () => {
   );
   vi.stubGlobal("fetch", fetchMock);
 
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <SignIn />

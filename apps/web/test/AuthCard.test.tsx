@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import { expect, it } from "vitest";
 import { AuthCard } from "../src/pages/AuthCard";
 
 it("renders the Vettora mark and the brand panel copy beside the form", () => {
-  render(
+  renderWithTheme(
     <AuthCard title="Sign in">
       <p>form</p>
     </AuthCard>,
@@ -15,7 +16,7 @@ it("renders the Vettora mark and the brand panel copy beside the form", () => {
 });
 
 it("keeps the plain card without the brand panel when brand is off", () => {
-  render(
+  renderWithTheme(
     <AuthCard title="Assessment" brand={false}>
       <p>form</p>
     </AuthCard>,

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -73,7 +74,7 @@ function setup(projects: ProjectSummary[], role: Role = "owner") {
     return json({ error: "unexpected " + url }, 500);
   });
   vi.stubGlobal("fetch", fetchMock);
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={["/app/projects"]}>
         <App />

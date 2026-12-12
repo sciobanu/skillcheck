@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, screen, waitFor } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { PlatformUnlock } from "../src/pages/platform/PlatformUnlock";
@@ -25,7 +26,7 @@ function setup(state: "setup" | "code", verify: () => Response = () => json({ ok
   );
   const qc = new QueryClient();
   const invalidate = vi.spyOn(qc, "invalidateQueries");
-  render(
+  renderWithTheme(
     <QueryClientProvider client={qc}>
       <PlatformUnlock state={state} />
     </QueryClientProvider>,

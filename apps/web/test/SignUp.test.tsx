@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -10,7 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 it("sign-up waits until both passwords match", async () => {
   const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <SignUp />
@@ -37,7 +38,7 @@ it("sign-up needs the agreement box", async () => {
     }),
   );
   vi.stubGlobal("fetch", fetchMock);
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter>
         <SignUp />
@@ -84,7 +85,7 @@ function openInvite(preview: Response) {
     url.startsWith("/api/company-invite/preview") ? preview.clone() : json({ userId: "u1", workspaceId: "w1" }, 201),
   );
   vi.stubGlobal("fetch", fetchMock);
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/signup?invite=tok_123"]}>
         <SignUp />
@@ -132,7 +133,7 @@ it("a referral link names the inviting company and sends its code", async () => 
     url === "/api/referrals/code/abc123def0" ? json({ companyName: "Northwind Hiring" }) : json({ userId: "u1", workspaceId: "w1" }, 201),
   );
   vi.stubGlobal("fetch", fetchMock);
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={["/signup?ref=abc123def0"]}>
         <SignUp />

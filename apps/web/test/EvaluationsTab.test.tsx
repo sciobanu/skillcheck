@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -23,7 +24,7 @@ function setup(data: EvaluationsView = view(), hasFile = true) {
       url === "/api/projects/p1/evaluations" ? json(data) : json({ error: "unexpected " + url }, 500),
     ),
   );
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={["/app/projects/p1"]}>
         <Routes>

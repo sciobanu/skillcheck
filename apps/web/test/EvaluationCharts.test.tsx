@@ -1,6 +1,7 @@
 import { gradeAttempt, type AssessmentFile } from "@skillcheck/engine";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
@@ -119,7 +120,7 @@ function setup(
       return res;
     }),
   );
-  render(
+  renderWithTheme(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <MemoryRouter initialEntries={["/app/evaluations/att1"]}>
         <App />

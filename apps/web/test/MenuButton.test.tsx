@@ -1,11 +1,12 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { MenuButton, type MenuItem } from "../src/ui/MenuButton";
 
 function setup(items: MenuItem[], label = "Actions") {
   const user = userEvent.setup();
-  render(<MenuButton label={label} items={items} />);
+  renderWithTheme(<MenuButton label={label} items={items} />);
   return { user, button: screen.getByRole("button", { name: label }) };
 }
 
@@ -107,7 +108,7 @@ it("checked items are menuitemradio with aria-checked", async () => {
 });
 
 it("an icon-only button is named by ariaLabel", () => {
-  render(<MenuButton label="" variant="icon" icon="more_vert" ariaLabel="More actions" items={[]} />);
+  renderWithTheme(<MenuButton label="" variant="icon" icon="more_vert" ariaLabel="More actions" items={[]} />);
   expect(screen.getByRole("button", { name: "More actions" })).toBeInTheDocument();
 });
 
@@ -119,7 +120,7 @@ it("the menu is labelled by its button", async () => {
 });
 
 it("an icon-only button without ariaLabel is named by its label", () => {
-  render(<MenuButton label="More" variant="icon" icon="more_vert" items={[]} />);
+  renderWithTheme(<MenuButton label="More" variant="icon" icon="more_vert" items={[]} />);
   expect(screen.getByRole("button", { name: "More" })).toBeInTheDocument();
 });
 

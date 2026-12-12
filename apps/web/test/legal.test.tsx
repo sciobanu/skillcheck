@@ -7,6 +7,7 @@ import { PrivacyPolicy } from "../src/legal/PrivacyPolicy";
 import { regionLabel } from "../src/legal/region";
 import { SubProcessors } from "../src/legal/SubProcessors";
 import { TermsOfService } from "../src/legal/TermsOfService";
+import { renderWithTheme } from "./render";
 
 const WARNING = "Placeholder. This text has not been reviewed by a lawyer and is not in force yet.";
 
@@ -28,15 +29,15 @@ it("on the public site a legal page links back to the home page", () => {
   expect(screen.getByRole("link", { name: "Vettora" })).toHaveAttribute("href", "/");
 });
 
-it("in the app a legal page links back to the app", () => {
+it("in the app a legal page links back to the app", async () => {
   vi.stubGlobal("fetch", vi.fn());
-  render(
+  renderWithTheme(
     <MemoryRouter initialEntries={["/legal/terms"]}>
       <App />
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole("link", { name: "Vettora" })).toHaveAttribute("href", "/app");
+  expect(await screen.findByRole("link", { name: "Vettora" })).toHaveAttribute("href", "/app");
   vi.unstubAllGlobals();
 });
 
@@ -61,15 +62,15 @@ it("an unknown region is named as it is", () => {
   expect(regionLabel("us-central1")).toBe("Google Cloud region us-central1");
 });
 
-it("/legal/dpa renders the agreement in the app", () => {
+it("/legal/dpa renders the agreement in the app", async () => {
   vi.stubGlobal("fetch", vi.fn());
-  render(
+  renderWithTheme(
     <MemoryRouter initialEntries={["/legal/dpa"]}>
       <App />
     </MemoryRouter>,
   );
 
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Data-processing agreement");
+  expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("Data-processing agreement");
   expect(screen.getByRole("link", { name: "listed sub-processors" })).toHaveAttribute("href", "/legal/subprocessors");
   vi.unstubAllGlobals();
 });
