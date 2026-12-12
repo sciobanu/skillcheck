@@ -53,6 +53,23 @@ it("a page chunk that fails to load (after a deploy or a dropped connection) rel
   expect(screen.getByRole("button", { name: "Reload" })).toBeVisible();
 });
 
+it("with storage blocked, a failed chunk shows the card and never reloads in a loop", () => {
+  const reload = vi.fn();
+  vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+    throw new DOMException("blocked", "SecurityError");
+  });
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+    throw new DOMException("blocked", "SecurityError");
+  });
+  renderWithTheme(
+    <ErrorBoundary reload={reload}>
+      <Throws error={new TypeError("Failed to fetch dynamically imported module: https://app.example/assets/x.js")} />
+    </ErrorBoundary>,
+  );
+  expect(reload).not.toHaveBeenCalled();
+  expect(screen.getByRole("heading", { name: "Something went wrong" })).toBeVisible();
+});
+
 it("renders its children when nothing fails", () => {
   renderWithTheme(
     <ErrorBoundary reload={vi.fn()}>

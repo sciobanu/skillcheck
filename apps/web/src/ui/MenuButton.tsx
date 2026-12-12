@@ -20,7 +20,7 @@ export type MenuItem =
 
 const DANGER = "light-dark(var(--mantine-color-red-9), var(--mantine-color-red-3))";
 
-export const initials =(name: string) =>
+export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
 /** On open focus goes to the checked choice, else the first enabled item (Mantine would stop on a placeholder). */

@@ -22,8 +22,14 @@ export class ErrorBoundary extends Component<{ children: ReactNode; reload?: () 
   }
 
   componentDidCatch(error: unknown) {
-    if (!isChunkError(error) || sessionStorage.getItem(RELOADED)) return;
-    sessionStorage.setItem(RELOADED, "1");
+    if (!isChunkError(error)) return;
+    // Without storage there is no guard against a reload loop: show the card.
+    try {
+      if (sessionStorage.getItem(RELOADED)) return;
+      sessionStorage.setItem(RELOADED, "1");
+    } catch {
+      return;
+    }
     (this.props.reload ?? reloadPage)();
   }
 
