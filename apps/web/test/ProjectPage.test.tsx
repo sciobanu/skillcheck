@@ -340,6 +340,23 @@ it("sends the link expiry days", async () => {
   expect(calls[0]).toMatchObject({ method: "PATCH", body: { linkDays: 30 } });
 });
 
+it("refuses link expiry days outside 1 to 90 instead of clamping them", async () => {
+  const calls = setup(detail(), {
+    "PATCH /api/projects/p1": (b) => json(detail({ ...(b as object) })),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Edit project" }));
+  const dialog = await screen.findByRole("dialog", { name: "Edit project" });
+  const days = within(dialog).getByLabelText("Links expire after (days)");
+  for (const value of ["100", "0"]) {
+    await userEvent.clear(days);
+    await userEvent.type(days, value);
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect(await within(dialog).findByText("Links expire after 1 to 90 days.")).toBeVisible();
+    expect(days).toHaveValue(value);
+  }
+  expect(calls).toEqual([]);
+});
+
 it("reactivates an archived project", async () => {
   const calls = setup(detail({ status: "archived" }), {
     "POST /api/projects/p1/status": () => json(detail()),

@@ -100,6 +100,9 @@ it("All projects is open by default and shows the total", async () => {
   expect(foldControl()).toHaveAttribute("aria-expanded", "true");
   expect(foldControl()).toHaveTextContent("All projects· 7");
   expect(foldControl()).toHaveTextContent("Every project in any state: drafts, ready, paused, archived and recently deleted.");
+  expect(foldControl()).toHaveAccessibleDescription(
+    "· 7 Every project in any state: drafts, ready, paused, archived and recently deleted.",
+  );
   expect(screen.getByRole("table")).toBeVisible();
 });
 
