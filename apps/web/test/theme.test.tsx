@@ -1,8 +1,9 @@
-import { Badge, DEFAULT_THEME, mergeMantineTheme } from "@mantine/core";
+import { Badge, DEFAULT_THEME, mergeMantineTheme, mergeThemeOverrides } from "@mantine/core";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { contrast } from "../src/theme/contrast";
 import { cssVariablesResolver, darkLightBg, theme, vettora } from "../src/theme/mantine";
+import { brandTuple, readableShade } from "../src/theme/palette";
 import { renderWithTheme } from "./render";
 
 describe("Mantine theme", () => {
@@ -38,5 +39,30 @@ describe("Mantine theme", () => {
     const key = `--mantine-color-${name}-light-color`;
     expect(contrast((vars.light as Record<string, string>)[key] ?? c[9], c[1]), "light").toBeGreaterThanOrEqual(4.5);
     expect(contrast((vars.dark as Record<string, string>)[key] ?? c[0], darkLightBg(c)), "dark").toBeGreaterThanOrEqual(4.5);
+  });
+
+  // Filled primary parts (Button, ActionIcon, Badge, ThemeIcon) and the white button's text, for pale, mid and dark
+  // company colours, in the theme BrandScope builds.
+  describe.each(["#ffd43b", "#4430f4", "#1a1b1e"])("brand %s", (brand) => {
+    const t = brandTuple(brand);
+    const scoped = mergeMantineTheme(
+      DEFAULT_THEME,
+      mergeThemeOverrides(theme, { colors: { brand: t }, primaryShade: { light: readableShade(t) as 6 | 7 | 8 | 9, dark: 4 } }),
+    );
+    const v = cssVariablesResolver(scoped) as { light: Record<string, string>; dark: Record<string, string> };
+    const shade = { light: t[readableShade(t)]!, dark: t[4]! };
+    it.each(["light", "dark"] as const)("filled text reads on the filled colour in %s", (scheme) => {
+      expect(contrast(v[scheme]["--mantine-primary-color-contrast"]!, shade[scheme])).toBeGreaterThanOrEqual(4.5);
+    });
+    it.each(["light", "dark"] as const)("primary text on a white button reads in %s", (scheme) => {
+      expect(contrast(v[scheme]["--brand-on-white"]!, "#ffffff")).toBeGreaterThanOrEqual(4.5);
+    });
+    it("filled primary parts take their text colour from the per-scheme variable", () => {
+      // Components pass `color || theme.primaryColor`.
+      expect(scoped.variantColorResolver({ color: "brand", theme: scoped, variant: "filled" }).color).toBe("var(--mantine-primary-color-contrast)");
+      expect(scoped.variantColorResolver({ color: "brand", theme: scoped, variant: "filled" }).hoverColor).toBe("var(--mantine-primary-color-contrast)");
+      expect(scoped.variantColorResolver({ color: "brand", theme: scoped, variant: "white" }).color).toBe("var(--brand-on-white)");
+      expect(scoped.variantColorResolver({ color: "red", theme: scoped, variant: "filled" }).color).not.toContain("primary");
+    });
   });
 });

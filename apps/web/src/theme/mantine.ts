@@ -1,5 +1,12 @@
-import type { CSSVariablesResolver, MantineColorsTuple, MantineThemeOverride } from "@mantine/core";
-import { mix, readableOn } from "./contrast";
+import {
+  defaultVariantColorsResolver,
+  getPrimaryShade,
+  type CSSVariablesResolver,
+  type MantineColorsTuple,
+  type MantineThemeOverride,
+  type VariantColorsResolver,
+} from "@mantine/core";
+import { contrast, mix, readableOn } from "./contrast";
 
 // Vettora violet; shade 6 is the brand colour #4430f4.
 export const vettora: MantineColorsTuple = [
@@ -8,11 +15,26 @@ export const vettora: MantineColorsTuple = [
 
 const inputs = { defaultProps: { size: "md" } };
 
+/**
+ * Mantine picks the text of a filled primary part once, from the light scheme's shade; the filled colour itself
+ * follows the scheme. Filled primary parts take the per-scheme `--mantine-primary-color-contrast` instead, and the
+ * white variant the primary shade that reads on white (see cssVariablesResolver).
+ */
+const variantColorResolver: VariantColorsResolver = (input) => {
+  const out = defaultVariantColorsResolver(input);
+  // Components pass `color || theme.primaryColor`; an explicit gradient is left alone.
+  if (input.color !== input.theme.primaryColor || input.variant === "gradient") return out;
+  if (input.variant === "filled") return { ...out, color: "var(--mantine-primary-color-contrast)", hoverColor: "var(--mantine-primary-color-contrast)" };
+  if (input.variant === "white") return { ...out, color: "var(--brand-on-white)", hoverColor: "var(--brand-on-white)" };
+  return out;
+};
+
 export const theme: MantineThemeOverride = {
   primaryColor: "brand",
   primaryShade: { light: 6, dark: 4 },
   colors: { brand: vettora, vettora },
   autoContrast: true,
+  variantColorResolver,
   fontFamily: '"Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif',
   headings: {
     fontWeight: "700",
@@ -39,6 +61,13 @@ export const theme: MantineThemeOverride = {
     Menu: { defaultProps: { radius: "md", shadow: "md" } },
     Table: { defaultProps: { verticalSpacing: "sm", highlightOnHover: true } },
     Tabs: { defaultProps: { variant: "default" } },
+    // The active page and step numbers sit on the filled primary colour: the per-scheme text colour, as filled parts.
+    Pagination: {
+      vars: (_t: unknown, p: { color?: string }) => (p.color ? { root: {} } : { root: { "--pagination-active-color": "var(--mantine-primary-color-contrast)" } }),
+    },
+    Stepper: {
+      vars: (_t: unknown, p: { color?: string }) => (p.color ? { root: {} } : { root: { "--stepper-icon-color": "var(--mantine-primary-color-contrast)" } }),
+    },
   },
 };
 
@@ -57,5 +86,14 @@ export const cssVariablesResolver: CSSVariablesResolver = (t) => {
     light[`--mantine-color-${name}-light-color`] = readableOn(c[9], c[1], "#000000");
     dark[`--mantine-color-${name}-light-color`] = readableOn(c[0], darkLightBg(c), "#ffffff");
   }
+  // Text on the filled primary colour of each scheme: black or white, whichever reads better (one always reaches 4.5).
+  const primary = t.colors[t.primaryColor]!;
+  const onFilled = (bg: string) => (contrast("#ffffff", bg) >= contrast("#000000", bg) ? "#ffffff" : "#000000");
+  light["--mantine-primary-color-contrast"] = onFilled(primary[getPrimaryShade(t, "light")]!);
+  dark["--mantine-primary-color-contrast"] = onFilled(primary[getPrimaryShade(t, "dark")]!);
+  // Primary text on a white surface (the white button) in both schemes: the light scheme's shade, made readable.
+  const onWhite = readableOn(primary[getPrimaryShade(t, "light")]!, "#ffffff", "#000000");
+  light["--brand-on-white"] = onWhite;
+  dark["--brand-on-white"] = onWhite;
   return { variables: {}, light, dark };
 };
