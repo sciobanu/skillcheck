@@ -8,6 +8,9 @@ import { validateAssessment } from '../src/validate.js';
 
 const fixtures = new URL('./fixtures/', import.meta.url);
 const files = ['valid', 'invalid'].flatMap(d => readdirSync(new URL(`${d}/`, fixtures)).map(f => `${d}/${f}`));
+// Files with a question `figure` (chart or drawing): the main prompt's checker knows them too.
+const figureFixtures = new URL('./fixtures-figures/', import.meta.url);
+const figureFiles = ['valid', 'invalid'].flatMap(d => readdirSync(new URL(`${d}/`, figureFixtures)).map(f => `${d}/${f}`));
 const templates = new URL('../../../apps/api/src/projects/templates/', import.meta.url);
 const templateFiles = readdirSync(templates).filter(f => f.endsWith('.json'));
 
@@ -35,6 +38,13 @@ describe.skipIf(!hasPython)('engine agrees with the Python checker in assessment
     const checker = extractChecker();
     const fixture = new URL(f, fixtures);
     const py = spawnSync('python3', ['-I', checker, fileURLToPath(fixture)], { encoding: 'utf8' });
+    const ts = validateAssessment(JSON.parse(readFileSync(fixture, 'utf8')));
+    expect(py.stdout.startsWith('COMPATIBLE')).toBe(ts.ok);
+  });
+
+  it.each(figureFiles)('figures/%s', f => {
+    const fixture = new URL(f, figureFixtures);
+    const py = spawnSync('python3', ['-I', extractChecker(), fileURLToPath(fixture)], { encoding: 'utf8' });
     const ts = validateAssessment(JSON.parse(readFileSync(fixture, 'utf8')));
     expect(py.stdout.startsWith('COMPATIBLE')).toBe(ts.ok);
   });

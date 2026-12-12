@@ -12,7 +12,7 @@ const STEPS = [
   { title: "Upload the file", text: "Save the JSON it gives you and drop it in the box below." },
 ];
 
-// The prompt is about 37 KB, so it is its own chunk, fetched when the guide is first opened.
+// The prompt is about 45 KB, so it is its own chunk, fetched when the guide is first opened.
 let prompt: Promise<string> | undefined;
 const loadPrompt = (): Promise<string> => {
   prompt ??= import("../../../../../assessment-generator-prompt.md?raw").then(
