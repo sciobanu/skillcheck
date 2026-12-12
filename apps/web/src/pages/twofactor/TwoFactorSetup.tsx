@@ -54,10 +54,10 @@ export function CodeField({ value, onChange, label = "Code", kind = "app", autoF
 
 function Steps({ at }: { at: 1 | 2 | 3 }) {
   return (
-    <Stepper active={at - 1} size="sm" allowNextStepsSelect={false} aria-label="Steps">
-      <Stepper.Step label="Scan" />
-      <Stepper.Step label="Confirm" />
-      <Stepper.Step label="Backup codes" />
+    <Stepper active={at - 1} size="sm" allowNextStepsSelect={false} role="list" aria-label="Steps">
+      {["Scan", "Confirm", "Backup codes"].map((name, i) => (
+        <Stepper.Step key={name} label={name} component="li" role="listitem" aria-current={i + 1 === at ? "step" : undefined} />
+      ))}
     </Stepper>
   );
 }

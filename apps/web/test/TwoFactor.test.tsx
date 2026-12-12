@@ -64,7 +64,11 @@ it("without 2FA the reminder shows; the profile menu sets it up: scan, confirm, 
   const dialog = await screen.findByRole("dialog", { name: "Set up two-step verification" });
   expect(await within(dialog).findByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
   expect(within(dialog).getByTestId("secret-key")).toHaveTextContent("JBSW Y3DP EHPK 3PXP 4K7Q MZ2N");
-  expect(within(dialog).getByLabelText("Steps")).toHaveTextContent(/Scan.*Confirm.*Backup codes/);
+  const steps = within(dialog).getByRole("list", { name: "Steps" });
+  const items = within(steps).getAllByRole("listitem");
+  expect(items.map((li) => li.textContent)).toEqual([expect.stringContaining("Scan"), expect.stringContaining("Confirm"), expect.stringContaining("Backup codes")]);
+  expect(items.filter((li) => li.getAttribute("aria-current") === "step")).toEqual([items[0]]);
+  expect(within(steps).queryAllByRole("button")).toHaveLength(0);
 
   await userEvent.click(within(dialog).getByRole("button", { name: "Next" }));
   await userEvent.type(within(dialog).getByLabelText("Code"), "482913");

@@ -55,20 +55,20 @@ export function TwoFactorSignIn({ me, onSignOut, signingOut }: { me: Me; onSignO
     >
       <form onSubmit={submit}>
         <Stack gap="md">
-        <Text c="dimmed">
-          {backup
-            ? "Enter one of the backup codes you saved when you turned on 2FA. Each code works once."
-            : `Open your authenticator app and enter the 6-digit code for Vettora (${me.user.email}).`}
-        </Text>
-        <CodeField value={code} onChange={setCode} label={backup ? "Backup code" : "Code"} kind={backup ? "backup" : "app"} autoFocus />
-        <FormError message={verify.error?.message} />
-        <Button type="submit" fullWidth disabled={!code.trim()} loading={verify.isPending}>Continue</Button>
-        <Text size="sm">
-          <ActionLink onClick={toggle}>{backup ? "Use the authenticator app" : "Use a backup code"}</ActionLink>
-          {" · "}
-          <ActionLink disabled={signingOut} onClick={onSignOut}>Sign in as someone else</ActionLink>
-        </Text>
-        {backup && <Text size="sm" c="dimmed">Lost your phone and your backup codes? Contact Vettora support from the email of your account.</Text>}
+          <Text c="dimmed">
+            {backup
+              ? "Enter one of the backup codes you saved when you turned on 2FA. Each code works once."
+              : `Open your authenticator app and enter the 6-digit code for Vettora (${me.user.email}).`}
+          </Text>
+          <CodeField value={code} onChange={setCode} label={backup ? "Backup code" : "Code"} kind={backup ? "backup" : "app"} autoFocus />
+          <FormError message={verify.error?.message} />
+          <Button type="submit" fullWidth disabled={!code.trim()} loading={verify.isPending}>Continue</Button>
+          <Text size="sm">
+            <ActionLink onClick={toggle}>{backup ? "Use the authenticator app" : "Use a backup code"}</ActionLink>
+            {" · "}
+            <ActionLink disabled={signingOut} onClick={onSignOut}>Sign in as someone else</ActionLink>
+          </Text>
+          {backup && <Text size="sm" c="dimmed">Lost your phone and your backup codes? Contact Vettora support from the email of your account.</Text>}
         </Stack>
       </form>
     </AuthCard>
