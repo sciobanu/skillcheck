@@ -1,0 +1,76 @@
+/* Rail item: a 56x32 icon pill over a label. The active page (aria-current set by the router link) fills the pill with the primary. */
+.rail-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 4px 0;
+  text-decoration: none;
+  color: var(--mantine-color-dimmed);
+}
+
+.rail {
+  padding-block: 12px;
+}
+
+.rail-pill {
+  width: 56px;
+  height: 32px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  transition: background 0.2s;
+}
+
+.rail-item:hover .rail-pill {
+  background: var(--mantine-color-default-hover);
+}
+
+.rail-item[aria-current="page"] {
+  color: var(--mantine-color-text);
+}
+
+.rail-item[aria-current="page"] .rail-pill {
+  background: var(--mantine-primary-color-light);
+  color: var(--mantine-primary-color-light-color);
+}
+
+.rail-home {
+  display: block;
+  border-radius: 12px;
+  margin-bottom: 16px;
+}
+
+.rail-home[aria-current="page"] {
+  box-shadow: 0 0 0 3px var(--mantine-color-body), 0 0 0 5px #7a35f0;
+}
+
+/* Below 700 px the rail is the bottom bar. */
+@media (max-width: 700px) {
+  .rail.rail {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    height: 72px;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    padding: 8px 0;
+    border-inline-end: 0;
+    border-top: 1px solid var(--mantine-color-default-border);
+  }
+
+  .rail-home {
+    display: none;
+  }
+
+  .rail-header.rail-header {
+    margin-inline-start: 0;
+  }
+
+  .rail-main.rail-main {
+    padding-inline-start: 0;
+    padding-bottom: 80px;
+  }
+}

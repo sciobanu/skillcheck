@@ -338,7 +338,7 @@ it("the owner sees the agreement banner until accepting", async () => {
   });
 
   const text = "Acme hasn't accepted the data-processing agreement yet.";
-  const banner = (await screen.findByText(text)).closest<HTMLElement>(".banner")!;
+  const banner = (await screen.findByText(text)).closest<HTMLElement>("[role=status]")!;
   expect(within(banner).getByRole("link", { name: "Read the agreement" })).toHaveAttribute("href", "/legal/dpa");
   await userEvent.click(within(banner).getByRole("button", { name: "Accept the agreement" }));
   await waitFor(() => expect(screen.queryByText(text)).toBeNull());
@@ -420,4 +420,22 @@ it("there is no separate Sign out link or Workspace select", async () => {
   await screen.findByRole("button", { name: /^Account/ });
   expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   expect(screen.queryByRole("combobox")).toBeNull();
+});
+
+it("the company-logo slot never shows the Vettora image", async () => {
+  setup("/app/projects", () => ({
+    user: { id: "u1", name: "Ada Owner", email: "ada@example.test", emailVerified: true },
+    workspaces: [ws("w1", "Acme", true)],
+    currentWorkspaceId: "w1",
+    platformAdmin: false,
+    blockedOwned: [],
+    twoFactor: { state: "ok" as const, on: true, since: null, backupCodesLeft: 10, requiredBy: [] },
+  }));
+
+  const rail = await screen.findByRole("navigation", { name: "Main" });
+  // Without a logo the top bar shows the company name as text.
+  expect(screen.getByText("Acme")).toBeVisible();
+  const marks = [...document.querySelectorAll('img[src="/brand/vettora-icon.svg"]')];
+  expect(marks.length).toBeGreaterThan(0);
+  for (const m of marks) expect(rail.contains(m)).toBe(true);
 });

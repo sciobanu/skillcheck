@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { Alert, AppShell as AppShellFrame, Box, Button, Center, Container, Group, Image, Loader, Paper, Text, Title, UnstyledButton, VisuallyHidden } from "@mantine/core";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import { Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { acceptDpa, ApiError, eraseCandidateInBlocked, resendVerification, signOut, switchWorkspace, TWO_FACTOR_EVENT, type TwoFactorEventDetail } from "../api";
 import { AuthCard } from "../pages/AuthCard";
@@ -8,8 +9,9 @@ import { TwoFactorBanner, TwoFactorGate, TwoFactorSignIn } from "../pages/twofac
 import { TwoFactorDialog } from "../pages/twofactor/TwoFactorSetup";
 import { BrandScope } from "../theme/BrandScope";
 import { useMe } from "./useMe";
-import { Icon } from "../ui/Icon";
+import { Icon, type IconName } from "../ui/Icon";
 import { MenuButton, type MenuItem } from "../ui/MenuButton";
+import "./shell.css";
 
 /** Until the email address is confirmed, this replaces the whole app (the server refuses everything else too). */
 const RESEND_WAIT_S = 60;
@@ -93,17 +95,18 @@ function DpaBanner({ workspace }: { workspace: string }) {
   const qc = useQueryClient();
   const accept = useMutation({ mutationFn: acceptDpa, onSuccess: () => qc.invalidateQueries({ queryKey: ["me"] }) });
   return (
-    <div className="banner" role="status">
-      <Icon name="gavel" />
-      <span>{workspace} hasn't accepted the data-processing agreement yet.</span>
-      <a className="btn text" href="/legal/dpa" target="_blank" rel="noopener">
-        Read the agreement
-      </a>
-      <button className="btn text" type="button" disabled={accept.isPending} onClick={() => accept.mutate()}>
-        Accept the agreement
-      </button>
-      {accept.error && <span role="alert">{accept.error.message}</span>}
-    </div>
+    <Alert color="yellow" role="status" mb="md" icon={<Icon name="gavel" />}>
+      <Group gap="sm" wrap="wrap">
+        <Text span>{workspace} hasn't accepted the data-processing agreement yet.</Text>
+        <Button component="a" variant="subtle" href="/legal/dpa" target="_blank" rel="noopener">
+          Read the agreement
+        </Button>
+        <Button variant="subtle" disabled={accept.isPending} onClick={() => accept.mutate()}>
+          Accept the agreement
+        </Button>
+        {accept.error && <Text span role="alert">{accept.error.message}</Text>}
+      </Group>
+    </Alert>
   );
 }
 
@@ -113,11 +116,11 @@ function BlockedErase({ workspace }: { workspace: { id: string; name: string } }
   const [erasing, setErasing] = useState(false);
   const [message, setMessage] = useState("");
   return (
-    <section aria-labelledby={headingId}>
-      <h2 id={headingId}>Delete candidate data for {workspace.name}</h2>
-      <p>Your organization's access is blocked, but you can still delete everything about a candidate's email address.</p>
-      <button className="btn text danger" type="button" onClick={() => setErasing(true)}>Delete by email</button>
-      <p role="status" className="notice">{message}</p>
+    <Paper component="section" withBorder p="md" mb="md" aria-labelledby={headingId}>
+      <Title order={2} size="h4" id={headingId}>Delete candidate data for {workspace.name}</Title>
+      <Text my="xs">Your organization's access is blocked, but you can still delete everything about a candidate's email address.</Text>
+      <Button variant="subtle" color="red" onClick={() => setErasing(true)}>Delete by email</Button>
+      <Text role="status" c="dimmed" mt="xs">{message}</Text>
       {erasing && (
         <EraseDialog
           erase={(email) => eraseCandidateInBlocked(workspace.id, email)}
@@ -128,7 +131,17 @@ function BlockedErase({ workspace }: { workspace: { id: string; name: string } }
           }}
         />
       )}
-    </section>
+    </Paper>
+  );
+}
+
+/** "Loading…" for screen readers, a spinner for everyone else. */
+function Loading() {
+  return (
+    <Center mih="50vh" role="status">
+      <Loader />
+      <VisuallyHidden>Loading…</VisuallyHidden>
+    </Center>
   );
 }
 
@@ -214,8 +227,8 @@ function AppShellBody() {
     : [];
 
   if (me.error instanceof ApiError && me.error.status === 401) return <Navigate to={`/signin?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
-  if (me.isError) return <p className="alert" role="alert">{me.error.message}</p>;
-  if (!data) return <p role="status" className="page">Loading…</p>;
+  if (me.isError) return <Alert color="red" m="md">{me.error.message}</Alert>;
+  if (!data) return <Loading />;
   if (!data.user.emailVerified) return <ConfirmEmail email={data.user.email} onSignOut={() => out.mutate()} signingOut={out.isPending} />;
   if (data.twoFactor.state === "code") return <TwoFactorSignIn me={data} onSignOut={() => out.mutate()} signingOut={out.isPending} />;
   if (data.twoFactor.state === "setup") {
@@ -227,66 +240,62 @@ function AppShellBody() {
   const body = current ? (
     <>
       {blockedErase}
-      <Outlet />
+      <Suspense fallback={<Loading />}>
+        <Outlet />
+      </Suspense>
     </>
   ) : first ? (
     <>
       {blockedErase}
-      <p role="status">Switching organization…</p>
+      <Text role="status">Switching organization…</Text>
     </>
   ) : (
     <>
-      <p>You don't have access to any organization. If your organization's access was blocked, contact Vettora support.</p>
+      <Text>You don't have access to any organization. If your organization's access was blocked, contact Vettora support.</Text>
       {blockedErase}
     </>
   );
 
+  const railItem = (to: string, label: string, icon: IconName) => (
+    <UnstyledButton component={NavLink} to={to} className="rail-item">
+      <span className="rail-pill"><Icon name={icon} /></span>
+      <Text size="xs" fw={600} c="inherit">{label}</Text>
+    </UnstyledButton>
+  );
+
   return (
-    <div className="shell">
-      <nav className="rail" aria-label="Main">
-        <div className="rail-logo">
-          <NavLink to="/app" end aria-label="Home">
-            <img src="/brand/vettora-icon.svg" alt="" />
-          </NavLink>
-        </div>
-        <NavLink to="/app/projects" className="rail-i">
-          <span className="ind"><Icon name="folder" /></span>
-          <span>Projects</span>
+    <AppShellFrame layout="alt" header={{ height: 64 }} navbar={{ width: 88, breakpoint: 0 }} padding={0}>
+      <AppShellFrame.Navbar component="nav" aria-label="Main" className="rail" withBorder={false} style={{ alignItems: "center", gap: 12 }}>
+        <NavLink to="/app" end aria-label="Home" className="rail-home">
+          <img src="/brand/vettora-icon.svg" alt="" width={36} height={36} style={{ display: "block" }} />
         </NavLink>
-        <NavLink to="/app/candidates" className="rail-i">
-          <span className="ind"><Icon name="users" /></span>
-          <span>Candidates</span>
-        </NavLink>
-        <NavLink to="/app/members" className="rail-i">
-          <span className="ind"><Icon name="user_cog" /></span>
-          <span>Members</span>
-        </NavLink>
-        <NavLink to="/app/settings" className="rail-i">
-          <span className="ind"><Icon name="settings" /></span>
-          <span>Settings</span>
-        </NavLink>
-        {data.platformAdmin && (
-          <NavLink to="/app/platform" className="rail-i">
-            <span className="ind"><Icon name="shield" /></span>
-            <span>Platform</span>
-          </NavLink>
-        )}
-      </nav>
-      <div className="main">
-        <header className="top">
-          <div className="tb-title">
-            {current?.logoUrl ? <img className="tb-logo" src={current.logoUrl} alt={current.name} title={current.name} /> : (current?.name ?? "Vettora")}
-          </div>
+        {railItem("/app/projects", "Projects", "folder")}
+        {railItem("/app/candidates", "Candidates", "users")}
+        {railItem("/app/members", "Members", "user_cog")}
+        {railItem("/app/settings", "Settings", "settings")}
+        {data.platformAdmin && railItem("/app/platform", "Platform", "shield")}
+      </AppShellFrame.Navbar>
+      <AppShellFrame.Header withBorder={false} className="rail-header">
+        <Group h="100%" px="max(3vw, 16px)" gap="sm" wrap="nowrap">
+          <Box flex={1} miw={0}>
+            {current?.logoUrl ? (
+              <Image src={current.logoUrl} alt={current.name} title={current.name} h={36} maw={220} w="auto" fit="contain" />
+            ) : (
+              <Text fz={{ base: 18, sm: 22 }} truncate>{current?.name ?? "Vettora"}</Text>
+            )}
+          </Box>
           <MenuButton label={data.user.name} variant="profile" align="end" ariaLabel={`Account: ${data.user.name}`} items={profileItems} dot={data.twoFactor.on ? undefined : "2FA is off"} />
-        </header>
-        <div className="page">
-          {switcher.error && <p className="alert" role="alert">{switcher.error.message}</p>}
+        </Group>
+      </AppShellFrame.Header>
+      <AppShellFrame.Main className="rail-main">
+        <Container size={1180} px="max(3vw, 16px)" pt="xs" pb={48}>
+          {switcher.error && <Alert color="red" mb="md">{switcher.error.message}</Alert>}
           {current?.role === "owner" && !current.dpaAccepted && <DpaBanner workspace={current.name} />}
           {!data.twoFactor.on && <TwoFactorBanner onSetUp={() => setTwoFactorOpen(true)} />}
           {body}
-        </div>
-      </div>
+        </Container>
+      </AppShellFrame.Main>
       {twoFactorOpen && <TwoFactorDialog twoFactor={data.twoFactor} onClose={() => setTwoFactorOpen(false)} />}
-    </div>
+    </AppShellFrame>
   );
 }
