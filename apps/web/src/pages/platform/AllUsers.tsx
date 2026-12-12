@@ -16,6 +16,8 @@ const STATUS: Record<PlatformUserStatus, [label: string, color: string]> = {
   blocked: ["Blocked", "red"],
 };
 const ROLE = { owner: "Owner", admin: "Admin", member: "Member" } as const;
+/** Company badges carry long names: they wrap onto more lines instead of cutting the text off with an ellipsis. */
+const WRAP = { root: { height: "auto", whiteSpace: "normal" }, label: { whiteSpace: "normal" } } as const;
 const day = (t: number) => new Date(t).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 
 function LeadIcon({ name }: { name: "lock" | "trash" }) {
@@ -176,7 +178,7 @@ export function AllUsers({ onMessage, onError }: { onMessage: (text: string) => 
                         <Table.Td>
                           <Group gap={6}>
                             {u.companies.map((c) => (
-                              <Badge key={c.id} color="gray" variant="light">
+                              <Badge key={c.id} color="gray" variant="light" styles={WRAP}>
                                 {c.name} · {ROLE[c.role]}
                               </Badge>
                             ))}
@@ -341,7 +343,7 @@ function DeleteUserDialog({ user, onClose, onDeleted }: { user: PlatformUser; on
             {user.companies.length > 0 && (
               <Group gap={6} my="sm">
                 {user.companies.map((c) => (
-                  <Badge key={c.id} color="gray" variant="light" leftSection={<Icon name="building" size={12} />}>
+                  <Badge key={c.id} color="gray" variant="light" styles={WRAP} leftSection={<Icon name="building" size={12} />}>
                     {c.name} ({ROLE[c.role]}){c.members === 1 && <b> — deleted with them, as its only member</b>}
                   </Badge>
                 ))}

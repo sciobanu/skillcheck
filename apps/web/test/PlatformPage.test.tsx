@@ -563,6 +563,10 @@ it("all users: lists people with their companies and status, filters and searche
   expect(row).toHaveTextContent("maya@northwind.example");
   expect(row).toHaveTextContent("Harbor & Pine · Member");
   expect(row).toHaveTextContent("Northwind Hiring · Owner");
+  // A long company name wraps inside its badge instead of being cut off with an ellipsis.
+  const pill = within(row).getByText("Northwind Hiring · Owner");
+  expect(pill).toHaveStyle({ whiteSpace: "normal" });
+  expect(pill.parentElement).toHaveStyle({ height: "auto" });
   expect(row).toHaveTextContent("Active");
   expect(within(table).getByText("Jordan Reyes").closest("tr")).toHaveTextContent("Email not verified");
   // The platform admin's own row has no actions.
@@ -608,6 +612,8 @@ it("all users: delete lists the companies, needs the typed email, and says which
   const dialog = await screen.findByRole("dialog", { name: "Delete Maya Lind?" });
   expect(dialog).toHaveTextContent("Harbor & Pine (Member)");
   expect(dialog).toHaveTextContent("Northwind Hiring (Owner) — deleted with them, as its only member");
+  const suffix = within(dialog).getByText("— deleted with them, as its only member");
+  expect(suffix.parentElement).toHaveStyle({ whiteSpace: "normal" });
   expect(dialog).toHaveTextContent(
     'Northwind Hiring is deleted with all its candidates and results. In the other companies, candidates, results and decisions stay; decisions they made show "Deleted user". This can\'t be undone.',
   );
