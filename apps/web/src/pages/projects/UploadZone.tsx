@@ -153,7 +153,7 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
       ...(visual ? [plural(visual, "visual question")] : []),
     ];
     return (
-      <Dialog open title="Your assessment is ready" className="uc" size={480} onClose={onClose} lead={<Hero color="green"><Icon name="check" size={36} /></Hero>}>
+      <Dialog open key="ok" title="Your assessment is ready" className="uc" size={480} onClose={onClose} lead={<Hero color="green"><Icon name="check" size={36} /></Hero>}>
         <Text size="sm" c="dimmed" className="uc-file">{run.fileName}</Text>
         <Paper p="md" mb="md">
           <Text component="b" fw={500} display="block" mb="xs">{a.title}</Text>
@@ -172,7 +172,7 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
         </Alert>
         <Group justify="center" gap="xs" mt="lg">
           <Button variant="default" type="button" onClick={onClose}>Later</Button>
-          <Button component={Link} autoFocus to={`/app/projects/${encodeURIComponent(projectId)}/preview`} leftSection={<Icon name="visibility" size={18} />}>
+          <Button component={Link} autoFocus data-autofocus to={`/app/projects/${encodeURIComponent(projectId)}/preview`} leftSection={<Icon name="visibility" size={18} />}>
             Preview test
           </Button>
         </Group>
@@ -181,7 +181,7 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
   }
   const p = run.problem;
   return (
-    <Dialog open title="This file can't be used" className="uc" size={480} onClose={onClose} lead={<Hero color="red"><Icon name="error" size={36} /></Hero>}>
+    <Dialog open key="fail" title="This file can't be used" className="uc" size={480} onClose={onClose} lead={<Hero color="red"><Icon name="error" size={36} /></Hero>}>
       <Text size="sm" c="dimmed" className="uc-file">{run.fileName}</Text>
       <StepList run={run} />
       <Alert color="red" role="alert" my="md" ta="left">
@@ -196,7 +196,7 @@ function UploadCheck({ run, projectId, onClose, onRetry }: { run: Run; projectId
       <Text size="sm" c="dimmed">Fix the file, or ask the AI assistant to fix these problems, then upload it again.</Text>
       <Group justify="center" gap="xs" mt="lg">
         <Button variant="default" type="button" onClick={onClose}>Close</Button>
-        <Button type="button" autoFocus leftSection={<Icon name="upload_file" size={18} />} onClick={onRetry}>
+        <Button type="button" autoFocus data-autofocus leftSection={<Icon name="upload_file" size={18} />} onClick={onRetry}>
           Choose another file
         </Button>
       </Group>

@@ -35,7 +35,9 @@ export function AssessmentGuide({ project }: { project: Pick<ProjectDetail, "fil
   const [error, setError] = useState<string>();
 
   const toggle = (open: boolean) => {
-    if (open && text === undefined) loadPrompt().then(setText, () => setError(LOAD_FAILED));
+    if (!open) return;
+    setError(undefined);
+    if (text === undefined) loadPrompt().then(setText, () => setError(LOAD_FAILED));
   };
   const download = async () => {
     setError(undefined);

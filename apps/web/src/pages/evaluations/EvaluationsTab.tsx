@@ -207,7 +207,7 @@ export function EvaluationsTab({ projectId, hasFile }: { projectId: string; hasF
           Change the search or the filters.
         </EmptyState>
       ) : (
-        <Paper withBorder>
+        <Paper withBorder style={{ overflow: "hidden" }}>
           <ScrollArea type="auto">
             <Table highlightOnHover={false} miw={960}>
               <Table.Thead>

@@ -609,6 +609,8 @@ it("the upload dialog shows the steps while checking, then the summary of the sa
   // The first file doesn't move the page to Evaluations (that would close the dialog).
   expect(screen.getByRole("tab", { name: "Assessment" })).toHaveAttribute("aria-selected", "true");
   expect(within(ready).getByRole("link", { name: "Preview test" })).toHaveAttribute("href", "/app/projects/p1/preview");
+  // The primary action has the focus, not the first button of the dialog.
+  await waitFor(() => expect(within(ready).getByRole("link", { name: "Preview test" })).toHaveFocus());
   await userEvent.click(within(ready).getByRole("button", { name: "Later" }));
   expect(screen.queryByRole("dialog", { name: "Your assessment is ready" })).toBeNull();
 });
@@ -628,6 +630,7 @@ it("the upload dialog shows which step failed and offers another file", async ()
   expect(within(within(failed).getByRole("alert")).getByText("1 problem to fix")).toBeVisible();
   expect(within(failed).getByText('Unknown top-level key "extra".')).toBeVisible();
 
+  await waitFor(() => expect(within(failed).getByRole("button", { name: "Choose another file" })).toHaveFocus());
   const click = vi.spyOn(fileInput(), "click").mockImplementation(() => undefined);
   await userEvent.click(within(failed).getByRole("button", { name: "Choose another file" }));
   expect(click).toHaveBeenCalled();

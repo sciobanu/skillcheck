@@ -44,7 +44,7 @@ test("the Assessment tab guides the owner to an AI-made file: view and download 
 
   const guide = page.getByRole("button", { name: /Create your assessment with AI/ });
   await expect(guide).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByText("Download the prompt", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Download the prompt", { exact: true })).toBeHidden();
 
   await guide.click();
   await expect(guide).toHaveAttribute("aria-expanded", "true");
