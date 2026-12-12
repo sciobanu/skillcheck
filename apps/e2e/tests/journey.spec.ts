@@ -181,6 +181,11 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     const chart = page.getByRole("figure", { name: /^Points by section/ });
     expect(await chart.evaluate((e) => getComputedStyle(e).borderTopStyle)).toBe("solid");
     expect(await chart.evaluate((e) => getComputedStyle(e).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+    // On a 360 px phone the bars keep a usable length.
+    const desktop = page.viewportSize()!;
+    await page.setViewportSize({ width: 360, height: 740 });
+    expect(await chart.locator(".ch-fill").first().evaluate((e) => e.parentElement!.getBoundingClientRect().width)).toBeGreaterThanOrEqual(120);
+    await page.setViewportSize(desktop);
     // The radio itself is hidden under its segment; a person clicks the label.
     await page.getByRole("radiogroup", { name: "Decision" }).locator("label", { hasText: "Advance" }).click();
     await expect(page.getByRole("radio", { name: "Advance" })).toBeChecked();

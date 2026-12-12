@@ -48,6 +48,22 @@
   font-size: 14px;
 }
 
+/* In a narrow card the section name takes its own line, so the bar keeps its length. */
+.ch-fig {
+  container-type: inline-size;
+}
+
+@container (max-width: 420px) {
+  .ch-row {
+    grid-template-columns: 1fr auto;
+    row-gap: 6px;
+  }
+
+  .ch-row > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .ch-track {
   position: relative;
   height: 10px;
