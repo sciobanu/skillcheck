@@ -1,3 +1,4 @@
+import { Button, Group, List, Paper, Stack, Text } from "@mantine/core";
 import { publicIntro } from "@skillcheck/engine";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -48,23 +49,25 @@ function PreviewBody() {
   const back = `/app/projects/${encodeURIComponent(projectId)}`;
 
   const bar = (
-    <div className="pvbar" role="region" aria-label="Preview">
-      <Icon name="visibility" />
-      <span className="pvtext">Preview. You see what candidates see. Nothing is saved.</span>
+    <Group className="pv-bar" role="region" aria-label="Preview" gap={8} wrap="nowrap">
+      <Icon name="visibility" size={20} />
+      <span className="pv-bar-text">Preview. You see what candidates see. Nothing is saved.</span>
       {attempt && !attempt.outcome() && (
-        <button
-          type="button"
-          className="btn text"
+        <Button
+          variant="subtle"
+          className="pv-btn"
           onClick={() => {
             attempt.skip();
             setRound(round + 1);
           }}
         >
           {attempt.isLast() ? "Finish now" : "Skip to next section"}
-        </button>
+        </Button>
       )}
-      <Link className="btn text" to={back}>Exit preview</Link>
-    </div>
+      <Button component={Link} to={back} variant="subtle" className="pv-btn">
+        Exit preview
+      </Button>
+    </Group>
   );
 
   let body;
@@ -119,24 +122,30 @@ function PreviewBody() {
             <h1>Preview result</h1>
             <p>This is what the hiring team would see. The candidate sees only a thank-you page.</p>
           </Hero>
-          <main className="page narrow overlap">
-            <div className="card">
-              <p className="pv-score">{o ? `${o.grade.total} / ${o.grade.max}` : ""}</p>
-              <p>{`Time used: ${dur(o?.usedMs ?? 0)}`}</p>
-              <p>{`Result: ${RESULT_TEXT[o?.grade.result ?? "none"]}`}</p>
+          <Stack component="main" className="take-main" maw={760} mx="auto" px={16} pb={48}>
+            <Paper p={28}>
+              <Text fz={40} fw={700} lh={1.2} mb={8}>
+                {o ? `${o.grade.total} / ${o.grade.max}` : ""}
+              </Text>
+              <Text mb={4}>{`Time used: ${dur(o?.usedMs ?? 0)}`}</Text>
+              <Text>{`Result: ${RESULT_TEXT[o?.grade.result ?? "none"]}`}</Text>
               {o?.grade.checks.length ? (
-                <ul>
+                <List mt={12} spacing={4}>
                   {o.grade.checks.map((c, i) => (
-                    <li key={i}>{c.text}</li>
+                    <List.Item key={i}>{c.text}</List.Item>
                   ))}
-                </ul>
+                </List>
               ) : null}
-              <div className="row end">
-                <button type="button" className="btn outlined" onClick={() => setAttempt(null)}>Preview again</button>
-                <Link className="btn filled" to={back}>Back to project</Link>
-              </div>
-            </div>
-          </main>
+              <Group justify="flex-end" gap={10} mt={24}>
+                <Button variant="default" onClick={() => setAttempt(null)}>
+                  Preview again
+                </Button>
+                <Button component={Link} to={back}>
+                  Back to project
+                </Button>
+              </Group>
+            </Paper>
+          </Stack>
         </>
       );
     };
@@ -144,7 +153,7 @@ function PreviewBody() {
   }
 
   return (
-    <div className="pv">
+    <div className="pv-page">
       {bar}
       {body}
     </div>

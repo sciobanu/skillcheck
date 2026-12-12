@@ -106,10 +106,20 @@ test("a company signs up, invites a candidate who takes the test, and decides", 
     await expect(statusOf(page, "Bea Lane")).toHaveText("Invited");
     await bea.reload();
     await expect(bea.getByLabel("Candidate name")).toHaveValue("Bea Lane");
-    await bea.getByRole("checkbox", { name: /I have read the privacy notice/ }).check();
-    await bea.getByRole("button", { name: "Begin assessment" }).click();
-
     const progress = bea.getByText(/^Section 1 of \d+$/);
+    await test.step("on a 360 px phone the intro and the test page don't scroll sideways", async () => {
+      const desktop = bea.viewportSize()!;
+      const width = () => bea.evaluate(() => document.scrollingElement!.scrollWidth);
+      await bea.setViewportSize({ width: 360, height: 740 });
+      expect(await width()).toBeLessThanOrEqual(360);
+      await bea.getByRole("checkbox", { name: /I have read the privacy notice/ }).check();
+      await bea.getByRole("button", { name: "Begin assessment" }).click();
+      await expect(progress).toBeVisible();
+      expect(await width()).toBeLessThanOrEqual(360);
+      await bea.screenshot({ path: "test-results/test-360.png" });
+      await bea.setViewportSize(desktop);
+    });
+
     await expect(progress).toBeVisible();
     const count = Number(/of (\d+)/.exec((await progress.textContent()) ?? "")?.[1]);
     expect(count).toBeGreaterThan(1);

@@ -1,0 +1,98 @@
+/* Question figures. Chart palette: dataviz reference slots 1-8, light and dark steps (validated). */
+:root {
+  --viz-1: light-dark(#257de0, #338ced);
+  --viz-2: light-dark(#f47230, #e76624);
+  --viz-3: light-dark(#00b894, #00a888);
+  --viz-4: light-dark(#f2a600, #d28e05);
+  --viz-5: light-dark(#ee7fac, #e24d8b);
+  --viz-6: light-dark(#008a17, #0aac23);
+  --viz-7: light-dark(#6a4ce2, #9887ef);
+  --viz-8: light-dark(#ec4647, #eb6263);
+}
+
+.fig {
+  margin: 4px 4px 12px;
+  max-width: 640px;
+}
+
+/* A drawing from the file keeps its white background in dark mode: it was drawn for one. */
+.fig-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  background: var(--mantine-color-white);
+  border-radius: 10px;
+  border: 1px solid var(--mantine-color-default-border);
+}
+
+.fig-t {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 0 0 6px;
+}
+
+.fig-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  list-style: none;
+  margin: 0 0 4px;
+  padding: 0;
+  font-size: 13px;
+  color: var(--mantine-color-dimmed);
+}
+
+.fig-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fig-sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.fig-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  border-radius: 10px;
+}
+
+.fig-grid {
+  stroke: var(--mantine-color-default-border);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.fig-base {
+  stroke: light-dark(var(--mantine-color-gray-6), var(--mantine-color-dark-2));
+  stroke-width: 1;
+}
+
+.fig-ax {
+  fill: var(--mantine-color-dimmed);
+  font-size: 13px;
+}
+
+.fig-val {
+  fill: var(--mantine-color-text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.fig-lg {
+  fill: var(--mantine-color-text);
+  font-size: 14px;
+}
+
+.fig-dot,
+.fig-slice {
+  stroke: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  stroke-width: 2;
+}

@@ -160,8 +160,8 @@ it("choosing an option saves it", async () => {
   await u.click(screen.getByRole("checkbox", { name: /2/ }));
   await waitFor(() => expect(saves(s).at(-1)!.body.answers).toEqual({ q2: ["2", "4"] }));
   expect(screen.getByText("2 of 3 answered")).toBeVisible();
-  expect(screen.getByRole("button", { name: "Question 1, answered" })).toHaveClass("ans");
-  expect(screen.getByRole("button", { name: "Question 3" })).not.toHaveClass("ans");
+  expect(screen.getByRole("button", { name: "Question 1, answered" })).toHaveAttribute("data-answered", "true");
+  expect(screen.getByRole("button", { name: "Question 3" })).not.toHaveAttribute("data-answered");
 });
 
 it("keys 1–9 choose an option of the focused question", async () => {
@@ -174,6 +174,23 @@ it("keys 1–9 choose an option of the focused question", async () => {
   await waitFor(() => expect(saves(s).at(-1)!.body.answers).toEqual({ q3: ["No"] }));
   await u.keyboard("9");
   expect(screen.getByRole("radio", { name: /No/ })).toBeChecked();
+});
+
+it("number keys answer the focused question after the move to Radio cards", async () => {
+  open(attempt());
+  const u = user();
+  const card = await screen.findByRole("group", { name: /Which is a prime\?/ });
+  expect(card).toHaveAttribute("id", "q-0");
+  card.focus();
+  await u.keyboard("2");
+  expect(screen.getByRole("radio", { name: "6" })).toBeChecked();
+  expect(card).toContainElement(document.activeElement as HTMLElement);
+  // Tab order as before: a question's radios are one tab stop, so Tab goes on to the next question's flag and then to
+  // that question's first answer.
+  await u.tab();
+  expect(screen.getByRole("button", { name: "Flag question 2" })).toHaveFocus();
+  await u.tab();
+  expect(screen.getByRole("checkbox", { name: "1" })).toHaveFocus();
 });
 
 it("clicking a question card lets keys 1–9 choose", async () => {
@@ -192,7 +209,7 @@ it("flagging marks the navigator", async () => {
   const flag = await screen.findByRole("button", { name: "Flag question 2" });
   await u.click(flag);
   expect(flag).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByRole("button", { name: "Question 2, flagged" })).toHaveClass("flg");
+  expect(screen.getByRole("button", { name: "Question 2, flagged" })).toHaveAttribute("data-flagged", "true");
   expect(screen.getByText("0 of 3 answered · 1 flagged")).toBeVisible();
   await waitFor(() =>
     expect(s.calls.find((c) => c.url.endsWith("/flags"))?.body).toEqual({ questionId: "q2", flagged: true }),
@@ -244,7 +261,7 @@ it("while the answers are sent, a spinner covers the page and Submit can't be pr
   await u.click(within(await screen.findByRole("dialog", { name: "Submit your answers?" })).getByRole("button", { name: "Submit" }));
   expect(await screen.findByText("Submitting your answers…")).toBeVisible();
   expect(screen.getByText("Please wait and don't close this page.")).toBeVisible();
-  const under = document.querySelector<HTMLElement>(".busy-under")!;
+  const under = screen.getByTestId("test-body");
   expect(under).toHaveAttribute("inert");
   expect(within(under).getByRole("button", { name: /Submit assessment/, hidden: true })).toBeDisabled();
   s.view = { ...attempt(), status: "submitted", section: null, deadlines: null, submittedAt: NOW };
@@ -261,7 +278,7 @@ it("a failed submit removes the spinner and the page can be used again", async (
   await u.click(await screen.findByRole("button", { name: /Submit assessment/ }));
   await u.click(within(await screen.findByRole("dialog", { name: "Submit your answers?" })).getByRole("button", { name: "Submit" }));
   await waitFor(() => expect(screen.queryByText("Submitting your answers…")).not.toBeInTheDocument());
-  expect(document.querySelector(".busy-under")).not.toHaveAttribute("inert");
+  expect(screen.getByTestId("test-body")).not.toHaveAttribute("inert");
   expect(screen.getByRole("button", { name: /Submit assessment/ })).toBeEnabled();
 });
 

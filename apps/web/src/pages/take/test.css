@@ -1,0 +1,329 @@
+/* The candidate's test page: top bar with timers and the question navigator, section steps, question cards with their
+   answers, and the admin preview bar above it. Brand variables (--hero1 --hero2 --ter --terc --onterc) come from
+   BrandScope / useBrand. */
+.test-page {
+  min-height: 100vh;
+}
+
+.test-bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  border-bottom: 1px solid var(--mantine-color-default-border);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.05);
+}
+
+.test-bar-in {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px 16px 8px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.test-logo {
+  padding-right: 14px;
+  border-right: 1px solid var(--mantine-color-default-border);
+}
+
+.test-logo img {
+  display: block;
+  height: 28px;
+  max-width: 80px;
+  object-fit: contain;
+}
+
+.test-title {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  line-height: 1.3;
+}
+
+.test-title small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mantine-color-dimmed);
+}
+
+.test-title b {
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Time chips: the section's in grey, the total in the brand gradient; red under a minute. */
+.test-timers {
+  display: flex;
+  gap: 8px;
+}
+
+.test-timer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-end;
+  height: 52px;
+  padding: 0 16px;
+  border-radius: var(--mantine-radius-md);
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+  transition: background 0.3s, color 0.3s;
+}
+
+.test-timer small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+}
+
+.test-timer b {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.test-timer[data-main] {
+  background: linear-gradient(120deg, var(--hero1), var(--hero2));
+  color: var(--mantine-color-white);
+}
+
+.test-timer[data-main] small {
+  color: inherit;
+  opacity: 0.9;
+}
+
+.test-timer[data-low] {
+  background: light-dark(var(--mantine-color-red-0), var(--mantine-color-red-9));
+  color: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-0));
+  animation: test-pulse 1s ease-in-out infinite;
+}
+
+.test-timer[data-low] small {
+  color: inherit;
+  opacity: 1;
+}
+
+@keyframes test-pulse {
+  50% {
+    opacity: 0.72;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .test-timer[data-low] {
+    animation: none;
+  }
+}
+
+/* The question navigator: scrolls sideways inside the bar when the questions don't fit. */
+.test-nav {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 4px 16px 12px;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.test-nav > * {
+  flex: none;
+}
+
+/* Icon buttons look smaller than 44 px; their touch area is 44 px. */
+.test-hit {
+  overflow: visible;
+}
+
+.test-hit::after {
+  content: "";
+  position: absolute;
+  inset: calc((100% - 44px) / 2);
+}
+
+/* Section steps: done grey and struck through, current filled, next outlined. */
+.test-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.test-steps span {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mantine-color-dimmed);
+  border: 1px solid light-dark(var(--mantine-color-gray-4), var(--mantine-color-dark-4));
+}
+
+.test-steps span[data-state="done"] {
+  border-color: transparent;
+  background: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+  text-decoration: line-through;
+}
+
+.test-steps span[data-state="current"] {
+  border-color: transparent;
+  background: var(--mantine-primary-color-filled);
+  color: var(--mantine-primary-color-contrast);
+}
+
+/* A question card. The legend floats so it sits inside the card's padding. */
+.test-q {
+  margin: 0;
+  min-width: 0;
+  scroll-margin-top: 150px;
+  font-variant-numeric: tabular-nums;
+}
+
+.test-q legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.test-q legend > .pre {
+  flex: 1;
+  padding-top: 3px;
+}
+
+.test-q > :not(legend) {
+  clear: both;
+}
+
+.test-q pre {
+  margin: 0 0 12px;
+}
+
+.test-req {
+  margin-left: 4px;
+  color: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-4));
+}
+
+.test-flag {
+  margin: -4px -4px 0 0;
+}
+
+.test-flag[aria-pressed="true"] {
+  background: var(--terc);
+  color: var(--ter);
+}
+
+.test-flag[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+/* An answer: the whole card is the label of its radio or checkbox. */
+.test-opt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-6));
+  font-size: 15px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .test-opt:hover {
+    background: light-dark(var(--mantine-color-gray-0), var(--mantine-color-dark-5));
+  }
+}
+
+.test-opt:has(input:checked) {
+  border: 2px solid var(--mantine-primary-color-filled);
+  padding: 9px 13px;
+  background: var(--mantine-primary-color-light);
+}
+
+.test-opt > span {
+  flex: 1;
+}
+
+html.lg .test-q legend {
+  font-size: 20px;
+}
+
+html.lg .test-opt {
+  font-size: 18px;
+  min-height: 54px;
+}
+
+html.lg .test-q pre {
+  font-size: 16px;
+}
+
+@media (max-width: 700px) {
+  .test-logo {
+    display: none;
+  }
+
+  .test-bar-in {
+    gap: 8px;
+  }
+
+  .test-timer {
+    height: 46px;
+    padding: 0 10px;
+  }
+
+  .test-timer b {
+    font-size: 18px;
+  }
+
+  .test-title b {
+    font-size: 15px;
+  }
+}
+
+/* The admin preview bar, above the test's own bar. */
+.pv-bar {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  min-height: 48px;
+  padding: 0 max(2vw, 12px);
+  background: var(--terc);
+  color: var(--onterc);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.15);
+}
+
+.pv-bar-text {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pv-btn {
+  color: var(--onterc);
+}
+
+@media (hover: hover) {
+  .pv-btn:hover {
+    background: color-mix(in srgb, var(--onterc) 8%, transparent);
+  }
+}
+
+.pv-page .test-bar {
+  top: 48px;
+}

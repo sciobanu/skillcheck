@@ -1,6 +1,26 @@
 import { preformatted } from "@skillcheck/engine";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import {
+  ActionIcon,
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Code,
+  Group,
+  Indicator,
+  Kbd,
+  Loader,
+  LoadingOverlay,
+  Paper,
+  Progress,
+  Radio,
+  Stack,
+  Text,
+  ThemeIcon,
+  Title,
+} from "@mantine/core";
 import { useParams } from "react-router-dom";
 import { getTake, type AttemptView } from "../../api";
 import { BrandScope } from "../../theme/BrandScope";
@@ -14,8 +34,11 @@ import { Icon } from "../../ui/Icon";
 import { Figure } from "../../ui/Figure";
 import { PoweredBy } from "../../ui/PoweredBy";
 import { Toast } from "../../ui/Toast";
+import "./test.css";
 
 const LARGE_KEY = "vettora-large-text";
+// An answer's radio or checkbox without its own label: the whole answer card is its label.
+const BARE_CHOICE = { labelWrapper: { display: "none" } };
 
 /**
  * The candidate's test. Without props it runs the attempt of the link in the URL against the server;
@@ -104,9 +127,9 @@ function Test({
   useEffect(() => setConfirm(null), [a.view?.sectionIndex, a.view?.status]);
 
   const lateBar = a.late && (
-    <p className="banner" role="status">
+    <Alert color="yellow" role="status">
       {a.late}
-    </p>
+    </Alert>
   );
 
   if (a.error) {
@@ -127,7 +150,11 @@ function Test({
     return (
       <>
         {done(a.view)}
-        {lateBar && <main className="page narrow">{lateBar}</main>}
+        {lateBar && (
+          <Box component="main" maw={760} mx="auto" px={16}>
+            {lateBar}
+          </Box>
+        )}
         <Toast message={toast} />
       </>
     );
@@ -138,7 +165,7 @@ function Test({
   const isAnswered = (id: string) => (a.answers[id] ?? []).length > 0;
   const answered = s.questions.filter((q) => isAnswered(q.id)).length;
   const flagged = s.questions.filter((q) => a.flags.includes(q.id)).length;
-  const low = (ms: number) => (ms < 60_000 ? " low" : "");
+  const low = (ms: number) => ms < 60_000 || undefined;
 
   const ask = () => {
     const miss = s.questions.length - answered;
@@ -186,170 +213,236 @@ function Test({
   };
 
   return (
-    <div className="quiz" aria-busy={busy !== null}>
-      {busy && (
-        <div className="busy-ov" role="status" aria-live="assertive">
-          <div className="busy-card">
-            <span className="uc-spin m" aria-hidden="true" />
-            <b>{busy === "submit" ? "Submitting your answers…" : "Opening the next section…"}</b>
-            <span className="muted small">Please wait and don't close this page.</span>
-          </div>
-        </div>
-      )}
-      <div className="busy-under" inert={!!busy}>
-      <header className="qbar">
-        <div className="qbar-in">
-          {logoUrl && (
-            <span className="qlogo">
-              <img src={logoUrl} alt="" />
-            </span>
-          )}
-          <div className="qt">
-            <small>{`Section ${s.index + 1} of ${s.count}`}</small>
-            <b>{s.title}</b>
-          </div>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-pressed={large}
-            title="Larger text"
-            aria-label="Larger text"
-            onClick={() => setLarge(!large)}
-          >
-            <Icon name="format_size" />
-          </button>
-          {a.left && (
-            <div className="timers">
-              {s.timeLimitMinutes !== undefined && (
-                <div className={`tm${low(a.left.section)}`} role="timer" aria-label="Section time left">
-                  <small>Section</small>
-                  <b>{clock(a.left.section)}</b>
-                </div>
-              )}
-              <div className={`tm main${low(a.left.total)}`} role="timer" aria-label="Time left">
-                <small>Time left</small>
-                <b>{clock(a.left.total)}</b>
-              </div>
+    <div className="test-page" aria-busy={busy !== null}>
+      <LoadingOverlay
+        visible={busy !== null}
+        pos="fixed"
+        zIndex={50}
+        overlayProps={{ blur: 2, color: "var(--mantine-color-gray-9)", backgroundOpacity: 0.55 }}
+        loaderProps={{
+          children: (
+            <Paper
+              role="status"
+              aria-live="assertive"
+              radius="lg"
+              withBorder={false}
+              bg="light-dark(var(--mantine-color-white), var(--mantine-color-dark-6))"
+              px={32}
+              py={28}
+              maw="calc(100vw - 32px)"
+              style={{ boxShadow: "0 20px 50px rgb(0 0 0 / 0.25)" }}
+            >
+              <Stack align="center" gap={10} ta="center">
+                <Loader size="lg" />
+                <Text fz={18} fw={600} mt={6}>
+                  {busy === "submit" ? "Submitting your answers…" : "Opening the next section…"}
+                </Text>
+                <Text size="sm" c="dimmed">
+                  Please wait and don't close this page.
+                </Text>
+              </Stack>
+            </Paper>
+          ),
+        }}
+      />
+      {/* While the answers are sent the page under the overlay can't be used: inert takes it out of focus and clicks. */}
+      <div data-testid="test-body" inert={!!busy} style={{ display: "contents" }}>
+        <header className="test-bar">
+          <div className="test-bar-in">
+            {logoUrl && (
+              <span className="test-logo">
+                <img src={logoUrl} alt="" />
+              </span>
+            )}
+            <div className="test-title">
+              <small>{`Section ${s.index + 1} of ${s.count}`}</small>
+              <b>{s.title}</b>
             </div>
-          )}
-        </div>
-        <nav className="qnav" aria-label="Questions in this section">
-          {s.questions.map((q, i) => (
-            <button
-              key={q.id}
-              type="button"
-              className={`qchip${isAnswered(q.id) ? " ans" : ""}${a.flags.includes(q.id) ? " flg" : ""}`}
-              aria-label={`Question ${i + 1}${isAnswered(q.id) ? ", answered" : ""}${a.flags.includes(q.id) ? ", flagged" : ""}`}
-              onClick={() => goTo(i)}
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size={40}
+              className="test-hit"
+              aria-pressed={large}
+              title="Larger text"
+              aria-label="Larger text"
+              onClick={() => setLarge(!large)}
             >
-              {i + 1}
-            </button>
-          ))}
-        </nav>
-        <div className="prog" aria-hidden="true">
-          <i style={{ width: `${(answered / Math.max(1, s.questions.length)) * 100}%` }} />
-        </div>
-      </header>
-      <main className="page narrow">
-        {a.offline && (
-          <p className="banner" role="status">
-            You're offline. Your latest answers are not saved yet.
-          </p>
-        )}
-        {lateBar}
-        <div className="steps" aria-label="Sections">
-          {Array.from({ length: s.count }, (_, i) => (
-            <span
-              key={i}
-              className={i < s.index ? "done" : i === s.index ? "cur" : ""}
-              aria-current={i === s.index ? "step" : undefined}
-            >
-              {i + 1}
-            </span>
-          ))}
-        </div>
-        <h1>{s.title}</h1>
-        {s.description && <p className="pre muted">{s.description}</p>}
-        <p className="muted">{plural(s.questions.length, "question")}</p>
-        <form onSubmit={(e) => e.preventDefault()}>
-          {s.questions.map((q, i) => {
-            const given = a.answers[q.id] ?? [];
-            const checkbox = q.type === "CHECKBOX";
-            const choose = (o: string, checked: boolean) =>
-              a.answer(q.id, checkbox ? q.options.filter((x) => (x === o ? checked : given.includes(x))) : [o]);
-            return (
-              <fieldset
-                key={q.id}
-                className="card q"
-                id={`q-${i}`}
-                tabIndex={-1}
-                onClick={onCardClick}
-                onKeyDown={onKey}
-                onFocus={() => a.focus(q.id)}
-              >
-                <legend>
-                  <span className="qn">{i + 1}</span>
-                  <span className="pre">{q.title}</span>
-                  {q.required && (
-                    <span className="req" aria-label="required">
-                      *
-                    </span>
-                  )}
-                  <button
-                    type="button"
-                    className="flag"
-                    aria-pressed={a.flags.includes(q.id)}
-                    title="Flag to come back to"
-                    aria-label={`Flag question ${i + 1}`}
-                    onClick={() => a.toggleFlag(q.id)}
+              <Icon name="format_size" size={20} />
+            </ActionIcon>
+            {a.left && (
+              <div className="test-timers">
+                {s.timeLimitMinutes !== undefined && (
+                  <div className="test-timer" data-low={low(a.left.section)} role="timer" aria-label="Section time left">
+                    <small>Section</small>
+                    <b>{clock(a.left.section)}</b>
+                  </div>
+                )}
+                <div className="test-timer" data-main data-low={low(a.left.total)} role="timer" aria-label="Time left">
+                  <small>Time left</small>
+                  <b>{clock(a.left.total)}</b>
+                </div>
+              </div>
+            )}
+          </div>
+          <nav className="test-nav" aria-label="Questions in this section">
+            {s.questions.map((q, i) => {
+              const done = isAnswered(q.id);
+              const flag = a.flags.includes(q.id);
+              return (
+                <Indicator key={q.id} disabled={!flag} color="var(--ter)" size={11} offset={3} withBorder>
+                  <ActionIcon
+                    variant={done ? "filled" : "default"}
+                    radius="xl"
+                    size={38}
+                    fz={14}
+                    fw={600}
+                    className="test-hit"
+                    data-answered={done || undefined}
+                    data-flagged={flag || undefined}
+                    aria-label={`Question ${i + 1}${done ? ", answered" : ""}${flag ? ", flagged" : ""}`}
+                    onClick={() => goTo(i)}
                   >
-                    <Icon name="flag" />
-                  </button>
-                </legend>
-                {q.code && <pre className="code">{preformatted(q.code)}</pre>}
-                {q.figure && <Figure figure={q.figure} />}
-                {checkbox && <p className="ohint">Select all that apply.</p>}
-                {q.options.map((o, k) => (
-                  <label key={o} className="opt">
-                    <input
-                      type={checkbox ? "checkbox" : "radio"}
-                      name={q.id}
-                      value={o}
-                      checked={given.includes(o)}
-                      onChange={(e) => choose(o, e.target.checked)}
-                    />
-                    <span>{o}</span>
-                    {k < 9 && <kbd aria-hidden="true">{k + 1}</kbd>}
-                  </label>
-                ))}
-              </fieldset>
-            );
-          })}
-        </form>
-        <div className="qfoot">
-          <span className="muted">{`${answered} of ${s.questions.length} answered${flagged ? ` · ${flagged} flagged` : ""}`}</span>
-          <button type="button" className="btn filled" disabled={busy !== null} onClick={ask}>
-            {last ? "Submit assessment" : "Next section"}
-            <Icon name={last ? "send" : "arrow_forward"} className="trail" />
-          </button>
-        </div>
-      </main>
-      <PoweredBy />
+                    {i + 1}
+                  </ActionIcon>
+                </Indicator>
+              );
+            })}
+          </nav>
+          <Progress value={(answered / Math.max(1, s.questions.length)) * 100} size={4} radius={0} aria-hidden="true" />
+        </header>
+        <Stack component="main" maw={760} mx="auto" px={16} pt={16} gap={16}>
+          {a.offline && (
+            <Alert color="yellow" role="status">
+              You're offline. Your latest answers are not saved yet.
+            </Alert>
+          )}
+          {lateBar}
+          <div className="test-steps" aria-label="Sections">
+            {Array.from({ length: s.count }, (_, i) => (
+              <span
+                key={i}
+                data-state={i < s.index ? "done" : i === s.index ? "current" : undefined}
+                aria-current={i === s.index ? "step" : undefined}
+              >
+                {i + 1}
+              </span>
+            ))}
+          </div>
+          <Title order={1} fz={32} lh={1.2}>
+            {s.title}
+          </Title>
+          {s.description && (
+            <Text c="dimmed" fz={15} className="pre">
+              {s.description}
+            </Text>
+          )}
+          <Text c="dimmed" fz={14} fw={600}>
+            {plural(s.questions.length, "question")}
+          </Text>
+          <Stack component="form" gap={16} onSubmit={(e) => e.preventDefault()}>
+            {s.questions.map((q, i) => {
+              const given = a.answers[q.id] ?? [];
+              const checkbox = q.type === "CHECKBOX";
+              const choose = (o: string, checked: boolean) =>
+                a.answer(q.id, checkbox ? q.options.filter((x) => (x === o ? checked : given.includes(x))) : [o]);
+              const Choice = checkbox ? Checkbox : Radio;
+              return (
+                <Paper
+                  key={q.id}
+                  component="fieldset"
+                  p={{ base: 16, xs: 24 }}
+                  className="test-q"
+                  id={`q-${i}`}
+                  tabIndex={-1}
+                  onClick={onCardClick}
+                  onKeyDown={onKey}
+                  onFocus={() => a.focus(q.id)}
+                >
+                  <legend>
+                    <ThemeIcon variant="light" color="gray" radius="xl" size={32} fz={14} fw={600}>
+                      {i + 1}
+                    </ThemeIcon>
+                    <span className="pre">
+                      {q.title}
+                      {q.required && (
+                        <span className="test-req" aria-label="required">
+                          *
+                        </span>
+                      )}
+                    </span>
+                    <ActionIcon
+                      variant="subtle"
+                      color="gray"
+                      size={40}
+                      className="test-hit test-flag"
+                      aria-pressed={a.flags.includes(q.id)}
+                      title="Flag to come back to"
+                      aria-label={`Flag question ${i + 1}`}
+                      onClick={() => a.toggleFlag(q.id)}
+                    >
+                      <Icon name="flag" size={20} />
+                    </ActionIcon>
+                  </legend>
+                  {q.code && (
+                    <Code block fz={14}>
+                      {preformatted(q.code)}
+                    </Code>
+                  )}
+                  {q.figure && <Figure figure={q.figure} />}
+                  {checkbox && (
+                    <Text size="sm" c="dimmed" mb={8}>
+                      Select all that apply.
+                    </Text>
+                  )}
+                  <Stack gap={8}>
+                    {q.options.map((o, k) => (
+                      // The card is the label of a real radio or checkbox: one tab stop per radio group and keys 1–9
+                      // work as before.
+                      <label key={o} className="test-opt">
+                        <Choice
+                          name={q.id}
+                          value={o}
+                          checked={given.includes(o)}
+                          onChange={(e) => choose(o, e.currentTarget.checked)}
+                          styles={BARE_CHOICE}
+                        />
+                        <span>{o}</span>
+                        {k < 9 && (
+                          <Kbd size="sm" aria-hidden="true">
+                            {k + 1}
+                          </Kbd>
+                        )}
+                      </label>
+                    ))}
+                  </Stack>
+                </Paper>
+              );
+            })}
+          </Stack>
+          <Group justify="space-between" gap={12} pt={12}>
+            <Text c="dimmed" fz={15}>
+              {`${answered} of ${s.questions.length} answered${flagged ? ` · ${flagged} flagged` : ""}`}
+            </Text>
+            <Button size="lg" disabled={busy !== null} onClick={ask} rightSection={<Icon name={last ? "send" : "arrow_forward"} size={20} />}>
+              {last ? "Submit assessment" : "Next section"}
+            </Button>
+          </Group>
+        </Stack>
+        <PoweredBy />
       </div>
       <Dialog
         open={confirm !== null}
         title={confirm?.last ? "Submit your answers?" : "Go to the next section?"}
         onClose={() => setConfirm(null)}
       >
-        <p>{confirm?.text}</p>
-        <div className="dlg-act">
-          <button type="button" className="btn text" onClick={() => setConfirm(null)}>
+        <Text>{confirm?.text}</Text>
+        <Group justify="flex-end" gap={8} mt="lg">
+          <Button variant="default" onClick={() => setConfirm(null)}>
             Cancel
-          </button>
-          <button type="button" className="btn filled" onClick={() => void go()}>
-            {confirm?.last ? "Submit" : "Next section"}
-          </button>
-        </div>
+          </Button>
+          <Button onClick={() => void go()}>{confirm?.last ? "Submit" : "Next section"}</Button>
+        </Group>
       </Dialog>
       <Toast message={toast} />
     </div>

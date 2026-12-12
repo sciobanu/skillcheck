@@ -1,5 +1,6 @@
 import type { ChartFigure, Figure as FigureData, SvgFigure } from "@skillcheck/engine";
 import { svgDataUrl } from "./svgDataUrl";
+import "./figure.css";
 
 /** A question's figure: a drawing from the file, or a chart drawn from its numbers. */
 export function Figure({ figure }: { figure: FigureData }) {
