@@ -139,3 +139,29 @@ it("a long heading sub keeps its full text as a title", async () => {
   await user.click(button);
   expect(screen.getByText("a-very-long-address@example.test")).toHaveAttribute("title", "a-very-long-address@example.test");
 });
+
+it("ArrowDown on the closed button opens the menu on the first item", async () => {
+  const { user, button } = setup([{ label: "Edit", onSelect: () => {} }, { label: "Delete", onSelect: () => {} }]);
+  button.focus();
+  await user.keyboard("{ArrowDown}");
+  expect(screen.getByRole("menuitem", { name: "Edit" })).toHaveFocus();
+});
+
+it("a chip names its state and a hint is shown apart from the label", async () => {
+  const { user, button } = setup([
+    { label: "Two-step verification", chip: { label: "On", tone: "ok" }, onSelect: () => {} },
+    { label: "Resend", hint: "Sends a new link", onSelect: () => {} },
+  ]);
+  await user.click(button);
+  expect(screen.getByRole("menuitem", { name: "Two-step verification: On" })).toHaveTextContent("On");
+  expect(screen.getByRole("menuitem", { name: "Resend" })).toHaveAccessibleDescription("Sends a new link");
+});
+
+it("the profile button shows initials and a titled dot only when asked", () => {
+  const { unmount } = renderWithTheme(<MenuButton label="Ada Example" variant="profile" ariaLabel="Account: Ada Example" items={[]} dot="2FA is off" />);
+  expect(screen.getByText("AE")).toBeInTheDocument();
+  expect(screen.getByTitle("2FA is off")).toBeInTheDocument();
+  unmount();
+  renderWithTheme(<MenuButton label="Ada Example" variant="profile" ariaLabel="Account: Ada Example" items={[]} />);
+  expect(screen.queryByTitle("2FA is off")).toBeNull();
+});

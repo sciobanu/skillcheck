@@ -295,8 +295,8 @@ it("copy invitation link copies the link and says so", async () => {
 
   await userEvent.click(await screen.findByRole("button", { name: "Copy invitation link" }));
 
-  const toast = (await screen.findByText("Invitation link copied")).parentElement;
-  expect(toast).toHaveClass("toast", "on");
+  const toast = (await screen.findByText("Invitation link copied")).closest("[role=status]");
+  expect(toast).toHaveAttribute("data-shown", "true");
   expect(toast).toHaveAttribute("aria-live", "polite");
   expect(write).toHaveBeenCalledOnce();
   expect(await copied()).toBe("https://app.example.test/take/abc");

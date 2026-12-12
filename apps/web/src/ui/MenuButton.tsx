@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { ActionIcon, Avatar, Badge, Button, Indicator, Menu, Text } from "@mantine/core";
+import { useId, useRef, useState, type ComponentPropsWithRef, type KeyboardEvent } from "react";
 import { Icon, type IconName } from "./Icon";
 
 export type MenuItem =
@@ -19,6 +20,18 @@ export type MenuItem =
 
 export const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
+
+/** On open focus goes to the checked choice, else the first enabled item (Mantine would stop on a placeholder). */
+function focusInitial(dropdown: HTMLDivElement | null) {
+  if (!dropdown) return;
+  const items = [...dropdown.querySelectorAll<HTMLElement>("[data-menu-item]:not(:disabled)")];
+  (items.find((i) => i.getAttribute("aria-checked") === "true") ?? items[0])?.focus();
+}
+
+/** Mantine's Menu.Item fixes role="menuitem"; a filter's choices are radios, so render them through this. */
+function RadioButton(props: ComponentPropsWithRef<"button">) {
+  return <button {...props} role="menuitemradio" />;
+}
 
 /**
  * A button that opens a popover menu. Items with `checked` set are radio items (a filter's choices).
@@ -44,127 +57,114 @@ export function MenuButton({
 }) {
   const [open, setOpen] = useState(false);
   const menuId = useId();
-  const buttonId = useId();
-  const wrap = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
-
-  const enabled = () => [...(menu.current?.querySelectorAll<HTMLButtonElement>("[role^=menuitem]:not(:disabled)") ?? [])];
-
-  useEffect(() => {
-    if (!open) return;
-    const all = enabled();
-    (all.find((b) => b.getAttribute("aria-checked") === "true") ?? all[0])?.focus();
-    const outside = (e: MouseEvent) => {
-      if (!wrap.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", outside);
-    return () => document.removeEventListener("mousedown", outside);
-  }, [open]);
-
-  const close = () => {
-    setOpen(false);
-    button.current?.focus();
+  const target = useRef<HTMLButtonElement>(null);
+  const onTargetKey = (e: KeyboardEvent) => {
+    if (e.key === "ArrowDown" && !open) {
+      e.preventDefault();
+      setOpen(true);
+    } else if (e.key === "Escape" && open) {
+      e.preventDefault();
+      setOpen(false);
+    }
   };
-
-  const onMenuKey = (e: KeyboardEvent) => {
-    const all = enabled();
-    const at = all.indexOf(document.activeElement as HTMLButtonElement);
-    const go = (i: number) => all[(i + all.length) % all.length]?.focus();
-    if (e.key === "ArrowDown") go(at + 1);
-    else if (e.key === "ArrowUp") go(at < 0 ? -1 : at - 1);
-    else if (e.key === "Home") go(0);
-    else if (e.key === "End") go(-1);
-    else if (e.key === "Escape") close();
-    else if (e.key === "Tab") setOpen(false);
-    else return;
-    if (e.key !== "Tab") e.preventDefault();
+  // Mantine hands focus back to the button after a short delay; do it at once so Escape never drops it.
+  const onDropdownKey = (e: KeyboardEvent) => {
+    if (e.key === "Escape") target.current?.focus();
   };
+  const chevron = <Icon name="chevron_down" size={18} />;
 
   return (
-    <div className="mb" ref={wrap}>
-      <button
-        ref={button}
-        id={buttonId}
-        type="button"
-        className={variant === "icon" ? "icon-btn" : `mb-${variant}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        aria-label={ariaLabel ?? (variant === "icon" ? label : undefined)}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => {
-          if (e.key === "ArrowDown" && !open) {
-            e.preventDefault();
-            setOpen(true);
-          } else if (e.key === "Escape" && open) {
-            e.preventDefault();
-            setOpen(false);
-          }
-        }}
-      >
-        {variant === "profile" && (
-          <span className="av s" aria-hidden="true">
-            {initials(label)}
-            {dot && <span className="av-dot" title={dot} />}
-          </span>
-        )}
-        {icon && <Icon name={icon} />}
-        {variant !== "icon" && <span>{label}</span>}
-        {variant !== "icon" && <Icon name="chevron_down" className="mb-chev" />}
-      </button>
-      {open && (
-        <div id={menuId} ref={menu} role="menu" aria-labelledby={buttonId} className={`menu${align === "end" ? " end" : ""}`} onKeyDown={onMenuKey}>
-          {items.map((item, i) => {
-            if ("separator" in item) return <div key={i} role="separator" className="menu-sep" />;
-            if ("heading" in item)
-              return (
-                <div key={i} role="presentation" className="menu-hd">
-                  <b>{item.heading}</b>
-                  {item.sub && <span title={item.sub}>{item.sub}</span>}
-                </div>
-              );
-            const radio = item.checked !== undefined;
-            return (
-              <button
-                key={i}
-                type="button"
-                role={radio ? "menuitemradio" : "menuitem"}
-                aria-checked={radio ? item.checked : undefined}
-                aria-describedby={item.hint ? `${menuId}-h${i}` : undefined}
-                aria-label={
-                  item.count !== undefined
-                    ? `${item.label} (${item.count})`
-                    : item.chip
-                      ? `${item.label}: ${item.chip.label}`
-                      : item.hint
-                        ? item.label
-                        : undefined
-                }
-                tabIndex={-1}
-                disabled={item.disabled}
-                className={`mi${item.danger ? " danger" : ""}`}
-                onClick={() => {
-                  close();
-                  item.onSelect();
-                }}
+    <Menu opened={open} onChange={setOpen} position={align === "end" ? "bottom-end" : "bottom-start"} withinPortal={false} hideDetached={false} transitionProps={{ duration: 0 }} withInitialFocusPlaceholder={false} loop>
+      <Menu.Target>
+        {variant === "icon" ? (
+          <ActionIcon ref={target} onKeyDown={onTargetKey} variant="subtle" size="lg" radius="xl" aria-label={ariaLabel ?? label}>
+            {icon && <Icon name={icon} />}
+          </ActionIcon>
+        ) : variant === "profile" ? (
+          <Button
+            ref={target}
+            onKeyDown={onTargetKey}
+            variant="default"
+            radius="xl"
+            aria-label={ariaLabel}
+            pl={4}
+            leftSection={
+              <Indicator
+                color="orange"
+                size={10}
+                withBorder
+                disabled={!dot}
+                label={dot ? <span title={dot} style={{ display: "block", width: "100%", height: "100%" }} /> : undefined}
               >
-                {radio ? (item.checked ? <Icon name="check" className="chk" /> : <span className="mi-sp" />) : item.icon && <Icon name={item.icon} />}
-                {item.hint ? (
-                  <span className="mi-t">
-                    <span>{item.label}</span>
-                    <small id={`${menuId}-h${i}`}>{item.hint}</small>
-                  </span>
-                ) : (
-                  <span>{item.label}</span>
-                )}
-                {item.count !== undefined && <span className="ct">{item.count}</span>}
-                {item.chip && <span className={`chip s mi-chip ${item.chip.tone}`}>{item.chip.label}</span>}
-              </button>
+                <Avatar size={30} radius="xl" aria-hidden="true">{initials(label)}</Avatar>
+              </Indicator>
+            }
+            rightSection={chevron}
+          >
+            <Text span visibleFrom="sm" inherit>{label}</Text>
+          </Button>
+        ) : (
+          <Button ref={target} onKeyDown={onTargetKey} variant="default" aria-label={ariaLabel} leftSection={icon && <Icon name={icon} size={18} />} rightSection={chevron}>
+            {label}
+          </Button>
+        )}
+      </Menu.Target>
+      <Menu.Dropdown onKeyDown={onDropdownKey} ref={focusInitial} miw={240} maw="min(320px, calc(100vw - 32px))">
+        {items.map((item, i) => {
+          if ("separator" in item) return <Menu.Divider key={i} role="separator" />;
+          if ("heading" in item)
+            return (
+              <Menu.Label key={i} role="presentation" py="xs">
+                <Text fw={500} fz="sm" c="var(--mantine-color-text)">{item.heading}</Text>
+                {item.sub && <Text fz="xs" truncate title={item.sub}>{item.sub}</Text>}
+              </Menu.Label>
             );
-          })}
-        </div>
-      )}
-    </div>
+          const radio = item.checked !== undefined;
+          return (
+            <Menu.Item
+              key={i}
+              component={radio ? RadioButton : undefined}
+              aria-checked={radio ? item.checked : undefined}
+              aria-describedby={item.hint ? `${menuId}-h${i}` : undefined}
+              aria-label={
+                item.count !== undefined
+                  ? `${item.label} (${item.count})`
+                  : item.chip
+                    ? `${item.label}: ${item.chip.label}`
+                    : item.hint
+                      ? item.label
+                      : undefined
+              }
+              disabled={item.disabled}
+              color={item.danger ? "red" : undefined}
+              leftSection={
+                radio ? (
+                  item.checked ? <Icon name="check" size={18} /> : <span style={{ width: 18 }} />
+                ) : (
+                  item.icon && <Icon name={item.icon} size={18} />
+                )
+              }
+              rightSection={
+                item.count !== undefined ? (
+                  <Text span fz="xs" c="dimmed">{item.count}</Text>
+                ) : item.chip ? (
+                  <Badge size="sm" color={item.chip.tone === "ok" ? "green" : "yellow"}>{item.chip.label}</Badge>
+                ) : undefined
+              }
+              onClick={item.onSelect}
+            >
+              {item.hint ? (
+                <>
+                  <Text fz="sm" inherit>{item.label}</Text>
+                  <Text id={`${menuId}-h${i}`} fz="xs" c="dimmed">{item.hint}</Text>
+                </>
+              ) : (
+                item.label
+              )}
+            </Menu.Item>
+          );
+        })}
+      </Menu.Dropdown>
+    </Menu>
   );
 }

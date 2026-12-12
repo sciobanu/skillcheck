@@ -17,9 +17,9 @@ it("the same text again is announced again", () => {
 
 it("clearing the message hides the toast", () => {
   const { rerender } = renderWithTheme(<Toast message={{ text: "Email sent.", at: 1 }} />);
-  expect(screen.getByRole("status")).toHaveClass("toast", "on");
+  expect(screen.getByRole("status")).toHaveAttribute("data-shown", "true");
   rerender(<Toast message={null} />);
-  expect(screen.getByRole("status")).not.toHaveClass("on");
+  expect(screen.getByRole("status")).toHaveAttribute("data-shown", "false");
 });
 
 it("no message shows nothing", () => {
@@ -44,20 +44,20 @@ describe("timing, focus and action", () => {
     const button = screen.getByRole("button", { name: "Undo" });
     act(() => button.focus());
     act(() => void vi.advanceTimersByTime(20_000));
-    expect(region).toHaveClass("on");
+    expect(region).toHaveAttribute("data-shown", "true");
     act(() => button.blur());
     act(() => void vi.advanceTimersByTime(5_900));
-    expect(region).toHaveClass("on");
+    expect(region).toHaveAttribute("data-shown", "true");
     act(() => void vi.advanceTimersByTime(200));
-    expect(region).not.toHaveClass("on");
+    expect(region).toHaveAttribute("data-shown", "false");
   });
 
   it("hides itself 6 s after it appears", () => {
     renderWithTheme(<Toast message={{ text: "Saved", at: 1 }} />);
     act(() => void vi.advanceTimersByTime(5_900));
-    expect(screen.getByRole("status")).toHaveClass("on");
+    expect(screen.getByRole("status")).toHaveAttribute("data-shown", "true");
     act(() => void vi.advanceTimersByTime(200));
-    expect(screen.getByRole("status")).not.toHaveClass("on");
+    expect(screen.getByRole("status")).toHaveAttribute("data-shown", "false");
   });
 
   it("stays while hovered", () => {
@@ -65,9 +65,9 @@ describe("timing, focus and action", () => {
     const region = screen.getByRole("status");
     fireEvent.mouseEnter(region);
     act(() => void vi.advanceTimersByTime(20_000));
-    expect(region).toHaveClass("on");
+    expect(region).toHaveAttribute("data-shown", "true");
     fireEvent.mouseLeave(region);
     act(() => void vi.advanceTimersByTime(6_100));
-    expect(region).not.toHaveClass("on");
+    expect(region).toHaveAttribute("data-shown", "false");
   });
 });

@@ -1,5 +1,7 @@
-import { Fragment, useEffect, useState } from "react";
+import { Button, Notification } from "@mantine/core";
+import { useEffect, useState } from "react";
 import { Icon } from "./Icon";
+import "./Toast.css";
 
 export type ToastMessage = {
   text: string;
@@ -35,35 +37,39 @@ export function Toast({ message }: { message: ToastMessage | null }) {
 
   return (
     <div
-      className={`toast${on ? " on" : ""}`}
       role="status"
       aria-live="polite"
+      data-shown={on}
+      className="toast-region"
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       onFocus={() => setFocus(true)}
       onBlur={() => setFocus(false)}
     >
       {message && (
-        <Fragment key={message.at}>
-          {message.tone === "success" && (
-            <span className="toast-ok" aria-hidden="true">
-              <Icon name="check" />
-            </span>
-          )}
-          <span>{message.text}</span>
+        <Notification
+          key={message.at}
+          role="presentation"
+          withCloseButton={false}
+          withBorder
+          color={message.tone === "success" ? "green" : undefined}
+          icon={message.tone === "success" ? <Icon name="check" size={16} /> : undefined}
+        >
+          {message.text}
           {message.action && (
-            <button
-              type="button"
-              className="toast-act"
+            <Button
+              variant="subtle"
+              size="xs"
+              ml="sm"
               onClick={() => {
                 message.action?.onClick();
                 setOn(false);
               }}
             >
               {message.action.label}
-            </button>
+            </Button>
           )}
-        </Fragment>
+        </Notification>
       )}
     </div>
   );
