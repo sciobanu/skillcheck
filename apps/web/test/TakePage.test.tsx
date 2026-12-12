@@ -148,6 +148,15 @@ it("inputs and the consent box have labels", async () => {
   await waitFor(() => expect(screen.getByText("We keep your answers.")).toBeVisible());
 });
 
+it("the details, the privacy notice and the consent row are at least 44 px high", async () => {
+  open(json(available()));
+  expect(await screen.findByLabelText(/Full name/)).toHaveStyle({ minHeight: "44px" });
+  expect(screen.getByRole("button", { name: "Read the privacy notice" })).toHaveStyle({ minHeight: "44px" });
+  const consent = screen.getByText("I have read the privacy notice and I agree to take this assessment under these conditions.");
+  expect(consent.tagName).toBe("LABEL");
+  expect(consent).toHaveStyle({ minHeight: "44px" });
+});
+
 it("begin needs the consent box", async () => {
   const fetchMock = open(json(available()));
   await userEvent.click(await screen.findByRole("button", { name: "Begin assessment" }));

@@ -18,6 +18,11 @@ const PRACTICE = {
   correct: "Monday",
 };
 
+// Touch targets on candidate pages are at least 44 px (the theme's md inputs are 42 px).
+const TOUCH_INPUT = { input: { minHeight: 44 } };
+// The whole label row is clickable and at least 44 px high.
+const TOUCH_CHECKBOX = { body: { alignItems: "center" }, label: { fontSize: 15, minHeight: 44, display: "flex", alignItems: "center" } };
+
 /** `preview` runs the intro for an admin: Begin needs no consent and calls this instead of the server. */
 type Props = { token: string; take: TakeView & { intro: NonNullable<TakeView["intro"]> }; preview?: (fields: string[]) => void };
 
@@ -188,6 +193,7 @@ export function Intro({ token, take, preview }: Props) {
                       withAsterisk={f.required}
                       aria-required={f.required ? true : undefined}
                       maxLength={200}
+                      styles={TOUCH_INPUT}
                       value={values[i] ?? ""}
                       onChange={(e) => {
                         const v = e.currentTarget.value;
@@ -196,7 +202,7 @@ export function Intro({ token, take, preview }: Props) {
                     />
                   ),
                 )}
-                <Accordion variant="contained">
+                <Accordion variant="contained" styles={{ control: { minHeight: 44 } }}>
                   <Accordion.Item value="privacy">
                     <Accordion.Control>Read the privacy notice</Accordion.Control>
                     <Accordion.Panel>
@@ -210,7 +216,7 @@ export function Intro({ token, take, preview }: Props) {
                   checked={consent}
                   onChange={(e) => setConsent(e.currentTarget.checked)}
                   label="I have read the privacy notice and I agree to take this assessment under these conditions."
-                  styles={{ label: { fontSize: 15 } }}
+                  styles={TOUCH_CHECKBOX}
                 />
                 {(consentError || begin.error?.message) && (
                   <Alert color="red" role="alert">
