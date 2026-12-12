@@ -21,7 +21,7 @@ async function linkTo(request: APIRequestContext, to: string): Promise<string> {
 /** Runs the setup on the page (dialog or full page): scan (reads the key), confirm, backup codes. */
 async function setUp(page: Page, done: string, shot: string): Promise<{ secret: string; codes: string[] }> {
   await expect(page.getByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
-  const secret = (await page.locator(".key2fa").textContent())!.replace(/\s+/g, "");
+  const secret = (await page.getByTestId("secret-key").textContent())!.replace(/\s+/g, "");
   await page.screenshot({ path: `test-results/2fa-${shot}-scan.png` });
   await page.getByRole("button", { name: "Next" }).click();
   await page.getByLabel("Code").fill(totpAt(secret, Date.now()));
@@ -82,9 +82,10 @@ test("2FA: a user turns it on, the owner requires it, a member without it can on
 
   await test.step("the owner requires 2FA with a backup code", async () => {
     await page.goto("/app/settings");
-    await page.getByText("Two-step verification not required · 1 of 2 people have it on").click();
+    await page.getByRole("button", { name: "Security" }).click();
     await expect(page.getByText("1 of 2 people have 2FA on")).toBeVisible();
-    await page.getByRole("checkbox", { name: "Require two-step verification" }).click();
+    // Mantine draws the switch track over its visually hidden input, so click the label around it, as a person clicks the track.
+    await page.locator("label").filter({ has: page.getByRole("switch", { name: "Require two-step verification" }) }).click();
     const dialog = page.getByRole("dialog", { name: "Require 2FA in Northwind Hiring?" });
     await expect(dialog.getByText("Lisa Park")).toBeVisible();
     await page.screenshot({ path: "test-results/2fa-require-dialog.png" });

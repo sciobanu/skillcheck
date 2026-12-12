@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { renderWithTheme } from "./render";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -63,7 +63,8 @@ it("without 2FA the reminder shows; the profile menu sets it up: scan, confirm, 
   await userEvent.click(screen.getByRole("menuitem", { name: /Two-step verification/ }));
   const dialog = await screen.findByRole("dialog", { name: "Set up two-step verification" });
   expect(await within(dialog).findByRole("img", { name: "QR code for your authenticator app" })).toBeVisible();
-  expect(within(dialog).getByText("JBSW Y3DP EHPK 3PXP 4K7Q MZ2N")).toBeVisible();
+  expect(within(dialog).getByTestId("secret-key")).toHaveTextContent("JBSW Y3DP EHPK 3PXP 4K7Q MZ2N");
+  expect(within(dialog).getByLabelText("Steps")).toHaveTextContent(/Scan.*Confirm.*Backup codes/);
 
   await userEvent.click(within(dialog).getByRole("button", { name: "Next" }));
   await userEvent.type(within(dialog).getByLabelText("Code"), "482913");
@@ -141,12 +142,12 @@ it("Settings › Security: an owner with 2FA requires it with a code", async () 
     "PUT /api/settings/two-factor": () => json({ ...policy, required: true, since: "2026-12-11T12:00:00Z", byName: "Maya Lind" }),
   });
   // The card is closed; its summary says how things stand.
-  const summary = await screen.findByText("Two-step verification not required · 1 of 2 people have it on");
-  expect(summary).toBeVisible();
-  expect(screen.getByText("1 of 2 people have 2FA on")).not.toBeVisible();
-  await userEvent.click(summary);
-  expect(screen.getByText("1 of 2 people have 2FA on")).toBeVisible();
-  await userEvent.click(screen.getByRole("checkbox", { name: "Require two-step verification" }));
+  const security = await screen.findByRole("button", { name: "Security" });
+  expect(screen.getByText("Two-step verification not required · 1 of 2 people have it on")).toBeVisible();
+  expect(await screen.findByText("1 of 2 people have 2FA on")).not.toBeVisible();
+  await userEvent.click(security);
+  await waitFor(() => expect(screen.getByText("1 of 2 people have 2FA on")).toBeVisible());
+  await userEvent.click(screen.getByRole("switch", { name: "Require two-step verification" }));
   const dialog = await screen.findByRole("dialog", { name: "Require 2FA in Northwind Hiring?" });
   expect(within(dialog).getByText("Lisa Park")).toBeVisible();
   await userEvent.type(within(dialog).getByLabelText("Your code, to confirm"), "317604");
@@ -162,8 +163,8 @@ it("Settings › Security: an admin without 2FA is asked to turn on their own fi
       json({ name: "Northwind Hiring", brandColor: "#0b57d0", logoUrl: null, privacyNotice: "", defaultPrivacyNotice: "", retentionMonths: 6, isOwner: true, role: "owner", notifySubmissions: true }),
     "GET /api/settings/two-factor": () => json({ required: false, since: null, byName: null, people: [{ userId: "u1", name: "Maya Lind", role: "owner", on: false }] }),
   });
-  await userEvent.click(await screen.findByText(/^Two-step verification not required/));
-  await userEvent.click(screen.getByRole("checkbox", { name: "Require two-step verification" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Security" }));
+  await userEvent.click(await screen.findByRole("switch", { name: "Require two-step verification" }));
   expect(await screen.findByRole("dialog", { name: "Turn on your own 2FA first" })).toBeVisible();
 });
 
@@ -178,4 +179,29 @@ it("Members shows a 2FA column when the server sends it (owners and admins)", as
   expect(await screen.findByRole("columnheader", { name: "2FA" })).toBeVisible();
   const lisa = screen.getByText("Lisa Park").closest("tr")!;
   expect(within(lisa).getByText("Off")).toBeVisible();
+});
+
+it("the reminder is a status; Not now hides it for the session", async () => {
+  sessionStorage.clear();
+  setup("/app/projects", () => meWith(tf()));
+  const banner = (await screen.findByText("Please activate 2FA from your profile menu.")).closest<HTMLElement>("[role=status]")!;
+  expect(within(banner).getByText("Please activate 2FA from your profile menu.")).toBeVisible();
+  expect(within(banner).getByRole("button", { name: "Activate 2FA" })).toBeVisible();
+  await userEvent.click(within(banner).getByRole("button", { name: "Not now" }));
+  expect(screen.queryByText("Please activate 2FA from your profile menu.")).toBeNull();
+  expect(sessionStorage.getItem("vettora.2fa-banner-dismissed")).toBe("1");
+  sessionStorage.clear();
+});
+
+it("a refused change shows an alert on the setup page; the requirement itself is not an alert", async () => {
+  setup("/app/projects", () => meWith(tf({ state: "setup", requiredBy: ["Northwind Hiring"] }), "member"), {
+    "POST /api/me/2fa/setup": () => json({ secret: "JBSWY3DPEHPK3PXP4K7QMZ2N", uri: "otpauth://totp/Vettora:maya?secret=JBSWY3DPEHPK3PXP4K7QMZ2N" }),
+  });
+  await screen.findByRole("heading", { name: "Set up 2FA to continue" });
+  act(() => {
+    window.dispatchEvent(new CustomEvent(TWO_FACTOR_EVENT, { detail: { state: "setup", lost: true } }));
+  });
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Northwind Hiring now requires 2FA. Your last change wasn't saved.");
+  expect(screen.queryAllByRole("alert")).toHaveLength(1);
 });
