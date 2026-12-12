@@ -39,6 +39,8 @@ import "./test.css";
 const LARGE_KEY = "vettora-large-text";
 // An answer's radio or checkbox without its own label: the whole answer card is its label.
 const BARE_CHOICE = { labelWrapper: { display: "none" } };
+/** Buttons on candidate pages are at least 44 px high (the theme default is 42 px). */
+export const TOUCH_BUTTON = { minHeight: 44 };
 
 /**
  * The candidate's test. Without props it runs the attempt of the link in the URL against the server;
@@ -438,10 +440,10 @@ function Test({
       >
         <Text>{confirm?.text}</Text>
         <Group justify="flex-end" gap={8} mt="lg">
-          <Button variant="default" onClick={() => setConfirm(null)}>
+          <Button variant="default" style={TOUCH_BUTTON} onClick={() => setConfirm(null)}>
             Cancel
           </Button>
-          <Button onClick={() => void go()}>{confirm?.last ? "Submit" : "Next section"}</Button>
+          <Button style={TOUCH_BUTTON} onClick={() => void go()}>{confirm?.last ? "Submit" : "Next section"}</Button>
         </Group>
       </Dialog>
       <Toast message={toast} />

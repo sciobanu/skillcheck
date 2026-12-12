@@ -226,6 +226,8 @@ it("next asks with the unanswered and flagged counts", async () => {
   expect(dlg).toHaveTextContent(
     "2 questions in this section are not answered. 1 question is flagged to come back to. You can't come back to this section.",
   );
+  // Touch targets on candidate pages are at least 44 px (the theme's default button is 42 px).
+  for (const b of within(dlg).getAllByRole("button")) expect(b).toHaveStyle({ minHeight: "44px" });
   await u.click(within(dlg).getByRole("button", { name: "Cancel" }));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   expect(s.calls.some((c) => c.url.endsWith("/next"))).toBe(false);

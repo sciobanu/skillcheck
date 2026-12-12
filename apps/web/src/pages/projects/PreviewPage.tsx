@@ -11,7 +11,7 @@ import { Hero } from "../take/Hero";
 import { Intro } from "../take/Intro";
 import { dur } from "../take/format";
 import { localDriver, type LocalAttempt } from "../take/localDriver";
-import { TestPage } from "../take/TestPage";
+import { TestPage, TOUCH_BUTTON } from "../take/TestPage";
 import { Icon } from "../../ui/Icon";
 
 const RESULT_TEXT = {
@@ -55,6 +55,7 @@ function PreviewBody() {
       {attempt && !attempt.outcome() && (
         <Button
           variant="subtle"
+          style={TOUCH_BUTTON}
           className="pv-btn"
           onClick={() => {
             attempt.skip();
@@ -64,7 +65,7 @@ function PreviewBody() {
           {attempt.isLast() ? "Finish now" : "Skip to next section"}
         </Button>
       )}
-      <Button component={Link} to={back} variant="subtle" className="pv-btn">
+      <Button component={Link} to={back} variant="subtle" style={TOUCH_BUTTON} className="pv-btn">
         Exit preview
       </Button>
     </Group>
@@ -137,10 +138,10 @@ function PreviewBody() {
                 </List>
               ) : null}
               <Group justify="flex-end" gap={10} mt={24}>
-                <Button variant="default" onClick={() => setAttempt(null)}>
+                <Button variant="default" style={TOUCH_BUTTON} onClick={() => setAttempt(null)}>
                   Preview again
                 </Button>
-                <Button component={Link} to={back}>
+                <Button component={Link} to={back} style={TOUCH_BUTTON}>
                   Back to project
                 </Button>
               </Group>
