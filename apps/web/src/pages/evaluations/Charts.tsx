@@ -97,7 +97,7 @@ export type Timeline = {
   away: Period[];
   closed: Period[];
   /** Copy and paste moments. */
-  marks: { t: number; k: "copy" | "paste" }[];
+  marks: { t: number; k: "copy" | "paste" | "capture" }[];
   total: number;
   ticks: number[];
 };
@@ -122,7 +122,7 @@ export function timelineData(e: Pick<EvaluationDetail, "drawn" | "clock" | "even
 
   const log = activityLog(e.events, end);
   const rel = (p: Period): Period => ({ from: p.from - startedAt, to: p.to - startedAt });
-  const marks = log.lines.flatMap((l) => (l.k === "copy" || l.k === "paste" ? [{ t: l.t - startedAt, k: l.k }] : []));
+  const marks = log.lines.flatMap((l) => (l.k === "copy" || l.k === "paste" || l.k === "capture" ? [{ t: l.t - startedAt, k: l.k }] : []));
 
   const ticks: number[] = [];
   for (let t = 0; t <= total; t += 5 * MINUTE) ticks.push(t);
@@ -165,7 +165,7 @@ export function AttemptTimeline({ e }: { e: Graded }) {
     segs.map((s) => `section ${s.id} from ${dur(s.from)} to ${dur(s.to)}`).join(", ") +
     (away.length ? `; away from the page ${away.map((a) => `${dur(a.from)} to ${dur(a.to)}`).join(" and ")}` : "; no time away from the page") +
     (closed.length ? `; page closed ${closed.map((a) => `${dur(a.from)} to ${dur(a.to)}`).join(" and ")}` : "") +
-    (marks.length ? `; ${marks.map((m) => `${m.k === "copy" ? "copied" : "pasted"} text at ${dur(m.t)}`).join(", ")}` : "");
+    (marks.length ? `; ${marks.map((m) => `${MARK_TEXT[m.k].toLowerCase()} at ${dur(m.t)}`).join(", ")}` : "");
 
   const periods = [
     ...away.map((p) => ({ ...p, closed: false })),
@@ -219,7 +219,7 @@ export function AttemptTimeline({ e }: { e: Graded }) {
         })}
         {marks.map((m, i) => (
           <span key={`m${i}`}>
-            <span className="tl-clip" style={{ left: `${pct(m.t, total)}%` }} title={`${m.k === "copy" ? "Copied" : "Pasted"} text at ${dur(m.t)}`} />
+            <span className="tl-clip" style={{ left: `${pct(m.t, total)}%` }} title={`${MARK_TEXT[m.k]} at ${dur(m.t)}`} />
             <span className={`tl-clip-l${bottoms[i] ? " tl-row2" : ""}`} style={anchor(bottomBoxes[i]!.x, bottomBoxes[i]!.w)}>{m.k}</span>
           </span>
         ))}
@@ -233,7 +233,7 @@ export function AttemptTimeline({ e }: { e: Graded }) {
         <span><i className="tl-sw" />Section in progress</span>
         {away.length > 0 && <span><i className="tl-sw tl-sw-away" />Away from the page</span>}
         {closed.length > 0 && <span><i className="tl-sw tl-sw-away tl-closed" />Page closed</span>}
-        {marks.length > 0 && <span><i className="tl-sw tl-sw-clip" />Copied or pasted text</span>}
+        {marks.length > 0 && <span><i className="tl-sw tl-sw-clip" />{marksKey(marks)}</span>}
       </figcaption>
       <ul className="tl-names" aria-label="Sections">
         {e.drawn.sections.map((s) => (
@@ -243,3 +243,10 @@ export function AttemptTimeline({ e }: { e: Graded }) {
     </figure>
   );
 }
+
+/** What a mark on the timeline stands for. */
+export const MARK_TEXT = { copy: "Copied text", paste: "Pasted text", capture: "Screen capture key" } as const;
+
+/** The legend entry for the marks shown. */
+export const marksKey = (marks: { k: keyof typeof MARK_TEXT }[]): string =>
+  marks.some((m) => m.k === "capture") ? "Copy, paste or screen capture" : "Copied or pasted text";

@@ -27,8 +27,8 @@ export const dt = (t: number | null): string =>
     ? "—"
     : new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-/** Whether the candidate did anything worth reporting: left or closed the page, copied or pasted. */
-export const anyActivity = (s: ActivitySummary): boolean => Boolean(s.leaves || s.closes || s.copies || s.pastes);
+/** Whether the candidate did anything worth reporting: left or closed the page, copied, pasted or captured the screen. */
+export const anyActivity = (s: ActivitySummary): boolean => Boolean(s.leaves || s.closes || s.copies || s.pastes || s.captures);
 
 /** The prototype's `actText`, with closing the page. */
 export const activityText = (s: ActivitySummary): string =>
@@ -38,6 +38,7 @@ export const activityText = (s: ActivitySummary): string =>
         s.closes ? `closed the page ${plural(s.closes, "time")} (${dur(s.closedMs)} until it was opened again)` : "",
         s.copies ? `copied ${plural(s.copies, "time")}` : "",
         s.pastes ? `pasted ${plural(s.pastes, "time")}` : "",
+        s.captures ? `pressed a screen capture key ${plural(s.captures, "time")}` : "",
       ]
         .filter(Boolean)
         .join(", ")
@@ -63,6 +64,8 @@ export function eventLines(e: Pick<EvaluationDetail, "events" | "clock" | "drawn
         return { at, label: "Copied text", rest: where, incident: false };
       case "paste":
         return { at, label: "Pasted text", rest: where, incident: false };
+      case "capture":
+        return { at, label: "Screen capture key", rest: where, incident: false };
       case "close":
         return { at, label: "Closed or reloaded the page", rest: where, incident: true };
       case "reopen":

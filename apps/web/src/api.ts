@@ -382,7 +382,7 @@ export type AttemptView = {
   /** When the attempt started (server time): names this attempt among the invitation's attempts. */
   startedAt: number;
 };
-export type ActivityEvent = { t: number; k: "leave" | "return" | "copy" | "paste" | "close" | "reopen" };
+export type ActivityEvent = { t: number; k: "leave" | "return" | "copy" | "paste" | "capture" | "close" | "reopen" };
 export type SaveAnswersResult = { accepted: string[]; rejected: string[]; view: AttemptView };
 
 const takePath = (token: string, rest = "") => `/api/take/${encodeURIComponent(token)}${rest}`;

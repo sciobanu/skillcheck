@@ -287,3 +287,14 @@ it("puts a drawing in the report as a picture, with its description under it", (
   expect(without).not.toContain("/Subtype /Image");
   expect(without).toContain("(Figure: A map with three stops.)");
 });
+
+it("the pdf marks a screen capture key as capture, in the summary, on the timeline and in the list", () => {
+  const pdf = source(detail({ events: [{ t: start + 45_000, k: "capture", s: 0 }] }));
+  for (const s of [
+    "(The candidate pressed a screen capture key 1 time.)",
+    "(capture)",
+    "(Copy, paste or screen capture)",
+    "(Screen capture key)",
+  ])
+    expect(pdf).toContain(s);
+});

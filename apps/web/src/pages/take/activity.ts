@@ -71,6 +71,18 @@ export function useActivity(
     const onFocus = () => log("return");
     const onCopy = () => log("copy");
     const onPaste = () => log("paste");
+    // Print Screen (Windows and Linux deliver its keyup, some browsers its keydown too: one capture per second), and
+    // the snipping shortcuts the page may see: Win+Shift+S, Cmd+Shift+3/4/5. Captures made with the OS tools or
+    // another device while the page has no focus are never seen.
+    let capturedAt = -Infinity;
+    const onKey = (e: KeyboardEvent) => {
+      const snip = e.type === "keydown" && e.shiftKey && e.metaKey && /^(KeyS|Digit[345])$/.test(e.code);
+      if (e.key !== "PrintScreen" && !snip) return;
+      const now = Date.now();
+      if (now - capturedAt < 1000) return;
+      capturedAt = now;
+      log("capture");
+    };
     const onHide = (e: PageTransitionEvent) => {
       if (!e.persisted) log("close");
       void flush(true);
@@ -86,6 +98,8 @@ export function useActivity(
     window.addEventListener("focus", onFocus);
     document.addEventListener("copy", onCopy);
     document.addEventListener("paste", onPaste);
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("keyup", onKey);
     window.addEventListener("pagehide", onHide);
     const timer = setInterval(() => void flush(), SEND_EVERY_MS);
     return () => {
@@ -94,6 +108,8 @@ export function useActivity(
       window.removeEventListener("focus", onFocus);
       document.removeEventListener("copy", onCopy);
       document.removeEventListener("paste", onPaste);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keyup", onKey);
       window.removeEventListener("pagehide", onHide);
       clearInterval(timer);
       void flush();

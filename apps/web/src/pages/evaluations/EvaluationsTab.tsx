@@ -205,10 +205,12 @@ export function EvaluationsTab({ projectId, hasFile }: { projectId: string; hasF
                     </td>
                     <td data-l="Activity">
                       {act &&
-                        (act.leaves || act.closes || act.pastes ? (
+                        (act.leaves || act.closes || act.pastes || act.captures ? (
                           <span className="chip warn s" title={activityText(act)}>
                             <Icon name="visibility_off" />
-                            {[act.leaves || !act.closes ? `${act.leaves}× left` : "", act.closes ? `${act.closes}× closed` : ""].filter(Boolean).join(" · ")}
+                            {[act.leaves || !(act.closes || act.captures) ? `${act.leaves}× left` : "", act.closes ? `${act.closes}× closed` : "", act.captures ? `${act.captures}× capture` : ""]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </span>
                         ) : (
                           <span className="muted small">—</span>

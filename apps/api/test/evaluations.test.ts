@@ -98,6 +98,7 @@ describe("evaluations", () => {
         { t: base + 1_000, k: "leave" },
         { t: base + 4_000, k: "return" },
         { t: base + 5_000, k: "paste" },
+        { t: base + 6_000, k: "capture" },
       ],
     });
     const drawn = await finish(ada.token, adaAttempt);
@@ -127,7 +128,7 @@ describe("evaluations", () => {
       timeSpentMs: 10_000 + 2 * MIN,
       autoSubmitted: false,
       timeFactor: 1,
-      activity: { leaves: 1, awayMs: 3_000, copies: 0, pastes: 1, closes: 0, closedMs: 0 },
+      activity: { leaves: 1, awayMs: 3_000, copies: 0, pastes: 1, captures: 1, closes: 0, closedMs: 0 },
       fields: FIELDS,
     });
     const empty = {

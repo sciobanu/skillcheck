@@ -4,22 +4,23 @@ import { activityLog, activitySummary, type ActivityEvent } from '../src/activit
 const ev = (t: number, k: ActivityEvent['k']) => ({ t, k });
 
 describe('activitySummary', () => {
-  it('counts leaves, copies and pastes and sums the time away', () => {
+  it('counts leaves, copies, pastes and captures and sums the time away', () => {
     const events = [
       ev(1_000, 'leave'),
       ev(4_000, 'return'),
       ev(5_000, 'copy'),
       ev(6_000, 'paste'),
       ev(7_000, 'paste'),
+      ev(8_000, 'capture'),
       ev(10_000, 'leave'),
       ev(12_500, 'return'),
     ];
-    expect(activitySummary(events, 20_000)).toEqual({ leaves: 2, awayMs: 5_500, copies: 1, pastes: 2, closes: 0, closedMs: 0 });
+    expect(activitySummary(events, 20_000)).toEqual({ leaves: 2, awayMs: 5_500, copies: 1, pastes: 2, captures: 1, closes: 0, closedMs: 0 });
   });
 
   it('a leave without a return counts until the end', () => {
     const events = [ev(1_000, 'leave'), ev(2_000, 'return'), ev(8_000, 'leave')];
-    expect(activitySummary(events, 10_000)).toEqual({ leaves: 2, awayMs: 3_000, copies: 0, pastes: 0, closes: 0, closedMs: 0 });
+    expect(activitySummary(events, 10_000)).toEqual({ leaves: 2, awayMs: 3_000, copies: 0, pastes: 0, captures: 0, closes: 0, closedMs: 0 });
   });
 });
 

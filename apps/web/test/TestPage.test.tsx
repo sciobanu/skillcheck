@@ -387,3 +387,30 @@ it("page hide sends events while a timed send is still on its way", async () => 
   expect(events()[1]!.body.events.map((e: { k: string }) => e.k)).toEqual(["return", "close"]);
   release();
 });
+
+it("records a screen capture key: Print Screen once per press, and the snipping shortcuts the page sees", async () => {
+  const s = open(attempt());
+  await screen.findByText("Section 1 of 2");
+  act(() => {
+    // Some browsers send both keydown and keyup for Print Screen: one capture.
+    fireEvent.keyDown(window, { key: "PrintScreen", code: "PrintScreen" });
+    fireEvent.keyUp(window, { key: "PrintScreen", code: "PrintScreen" });
+  });
+  await act(() => vi.advanceTimersByTimeAsync(1500));
+  act(() => {
+    fireEvent.keyUp(window, { key: "PrintScreen", code: "PrintScreen" });
+  });
+  await act(() => vi.advanceTimersByTimeAsync(1500));
+  act(() => {
+    fireEvent.keyDown(window, { key: "S", code: "KeyS", shiftKey: true, metaKey: true });
+  });
+  await act(() => vi.advanceTimersByTimeAsync(1500));
+  act(() => {
+    // Ordinary keys are not captures.
+    fireEvent.keyDown(window, { key: "S", code: "KeyS", shiftKey: true });
+    fireEvent.keyDown(window, { key: "3", code: "Digit3", metaKey: true });
+  });
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  const sent = s.calls.filter((c) => c.url.endsWith("/events")).flatMap((c) => c.body.events);
+  expect(sent.map((e: { k: string }) => e.k)).toEqual(["reopen", "capture", "capture", "capture"]);
+});

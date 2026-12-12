@@ -8,7 +8,7 @@ import { DEFAULT_BRAND, palette } from "../../theme/palette";
 import { dur } from "../take/format";
 import { slug } from "../projects/download";
 import { svgDataUrl, viewBoxSize } from "../../ui/svgDataUrl";
-import { pct as share, timelineData } from "./Charts";
+import { marksKey, pct as share, timelineData } from "./Charts";
 import { DECISION_LABEL, RESULT_LABEL, activityText, anyActivity, dt, eventLines, extraTime, percent, type Result } from "./labels";
 
 /** A picture ready for the PDF: a PNG data URL and its size in pixels. */
@@ -475,7 +475,7 @@ export function buildEvaluationPdf(
       });
     }
     if (marks.length) {
-      key("Copied or pasted text", (x) => {
+      key(marksKey(marks), (x) => {
         doc.setFillColor(...TL.clip);
         doc.rect(x + 1, y + 0.2, 0.8, 2.6, "F");
       });

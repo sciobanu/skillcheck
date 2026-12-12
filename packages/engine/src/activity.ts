@@ -1,13 +1,15 @@
 /**
  * Page events from the candidate's browser. `close` is sent when the page is unloaded (tab closed, page reloaded,
- * browser quit), `reopen` when the test page loads again for an attempt that was started elsewhere.
+ * browser quit), `reopen` when the test page loads again for an attempt that was started elsewhere, `capture` when a
+ * screen capture key (Print Screen, or a snipping shortcut the browser sees) is pressed on the page.
  */
-export type ActivityEvent = { t: number; k: 'leave' | 'return' | 'copy' | 'paste' | 'close' | 'reopen' };
+export type ActivityEvent = { t: number; k: 'leave' | 'return' | 'copy' | 'paste' | 'capture' | 'close' | 'reopen' };
 export interface ActivitySummary {
   leaves: number;
   awayMs: number;
   copies: number;
   pastes: number;
+  captures: number;
   closes: number;
   closedMs: number;
 }
@@ -36,6 +38,7 @@ export function activityLog<E extends ActivityEvent>(events: E[], end: number): 
   const closed: ActivityPeriod[] = [];
   let copies = 0;
   let pastes = 0;
+  let captures = 0;
   let leave: { t: number; line: ActivityLine<E> } | null = null;
   let closedAt: number | null = null;
   for (const e of [...events].sort((a, b) => a.t - b.t)) {
@@ -70,7 +73,8 @@ export function activityLog<E extends ActivityEvent>(events: E[], end: number): 
       }
     } else {
       if (e.k === 'copy') copies++;
-      else pastes++;
+      else if (e.k === 'paste') pastes++;
+      else captures++;
       lines.push({ ...e });
     }
   }
@@ -81,7 +85,7 @@ export function activityLog<E extends ActivityEvent>(events: E[], end: number): 
     lines,
     away,
     closed,
-    summary: { leaves: away.length, awayMs: sum(away), copies, pastes, closes: closed.length, closedMs: sum(closed) },
+    summary: { leaves: away.length, awayMs: sum(away), copies, pastes, captures, closes: closed.length, closedMs: sum(closed) },
   };
 }
 
