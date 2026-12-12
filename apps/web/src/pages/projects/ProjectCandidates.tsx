@@ -418,6 +418,7 @@ export function ProjectCandidates({ projectId, projectName, canInvite }: { proje
                           label={`Actions for ${r.candidate.name}`}
                           ariaLabel={`Actions for ${r.candidate.name}`}
                           align="end"
+                          withinPortal
                           items={rowItems(r)}
                         />
                       </Group>

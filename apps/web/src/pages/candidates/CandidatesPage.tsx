@@ -362,7 +362,7 @@ export function CandidatesPage() {
                       <Table.Td>
                         <Group gap={4} wrap="nowrap" justify="flex-end">
                           {copyButton(c)}
-                          <MenuButton variant="icon" icon="more_vert" label={`Actions for ${c.name}`} ariaLabel={`Actions for ${c.name}`} align="end" items={rowItems(c)} />
+                          <MenuButton variant="icon" icon="more_vert" label={`Actions for ${c.name}`} ariaLabel={`Actions for ${c.name}`} align="end" withinPortal items={rowItems(c)} />
                         </Group>
                       </Table.Td>
                     </Table.Tr>

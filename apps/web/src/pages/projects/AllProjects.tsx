@@ -201,6 +201,7 @@ function Row({
                 variant="icon"
                 icon="more_vert"
                 align="end"
+                withinPortal
                 label={`More actions for ${p.name}`}
                 items={menu.map((action) => ({
                   label: ACTIONS[action].label,
