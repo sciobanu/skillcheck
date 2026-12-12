@@ -129,6 +129,17 @@ it("a submitted row opens the detail", async () => {
   expect(screen.getByTestId("location")).toHaveTextContent("/app/evaluations/a-i1");
   expect(bogdan).toHaveAttribute("tabindex", "0");
   expect(carla).not.toHaveAttribute("tabindex");
+  expect(bogdan).toHaveAttribute("data-clickable");
+  expect(ana).toHaveAttribute("data-clickable");
+  expect(carla).not.toHaveAttribute("data-clickable");
+});
+
+it("the table sits in a bordered card and has no hover highlight of its own", async () => {
+  setup();
+  const table = await screen.findByRole("table");
+  expect(table.closest("[data-with-border]")).not.toBeNull();
+  // Mantine's highlight would light up the rows that do nothing; clickable rows carry their own.
+  for (const r of bodyRows()) expect(r).not.toHaveAttribute("data-hover");
 });
 
 it("enter on a submitted row opens the detail", async () => {

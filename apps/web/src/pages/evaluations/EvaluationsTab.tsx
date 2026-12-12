@@ -16,6 +16,7 @@ import {
   percent,
   type Result,
 } from "./labels";
+import "./evaluations.css";
 import { EmptyState } from "../../ui/EmptyState";
 import { Icon } from "../../ui/Icon";
 import { StateError, StateLoading } from "../../ui/StateCard";
@@ -206,66 +207,69 @@ export function EvaluationsTab({ projectId, hasFile }: { projectId: string; hasF
           Change the search or the filters.
         </EmptyState>
       ) : (
-        <ScrollArea type="auto">
-          <Table highlightOnHover miw={960}>
-            <Table.Thead>
-              <Table.Tr>
-                {sortable("name", "Candidate")}
-                <Table.Th>Status</Table.Th>
-                {sortable("score", "Score", true)}
-                <Table.Th>Result</Table.Th>
-                <Table.Th>Decision</Table.Th>
-                {sortable("time", "Time spent", true)}
-                <Table.Th>Activity</Table.Th>
-                {sortable("submitted", "Submitted")}
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {rows.map((r) => {
-                const g = r.score;
-                const act = r.activity;
-                return (
-                  <Table.Tr
-                    key={r.invitationId}
-                    style={r.attemptId ? { cursor: "pointer" } : undefined}
-                    tabIndex={r.attemptId ? 0 : undefined}
-                    onClick={() => open(r)}
-                    onKeyDown={(e) => e.key === "Enter" && open(r)}
-                  >
-                    <Table.Td>
-                      <Text fw={500}>{r.candidate.name}</Text>
-                      <Text size="xs" c="dimmed">{r.candidate.email}</Text>
-                    </Table.Td>
-                    <Table.Td><StatusChip status={r.status} /></Table.Td>
-                    <Table.Td ta="right">
-                      {g && <><b>{g.total}</b> / {g.max} <Text component="small" c="dimmed">{percent(g.total, g.max)}%</Text></>}
-                    </Table.Td>
-                    <Table.Td>{g?.result && <ResultChip result={g.result} />}</Table.Td>
-                    <Table.Td>{g && r.review && <DecisionChip decision={r.review.decision} />}</Table.Td>
-                    <Table.Td ta="right">
-                      {r.timeSpentMs !== null && dur(r.timeSpentMs)}
-                      {g && r.autoSubmitted && <> <Badge size="sm" color="yellow" title="Submitted automatically when the time ran out">time out</Badge></>}
-                      {g && r.timeFactor > 1 && <> <Badge size="sm" color="cyan">{extraTime(r.timeFactor)} time</Badge></>}
-                    </Table.Td>
-                    <Table.Td>
-                      {act &&
-                        (act.leaves || act.closes || act.pastes || act.captures || act.selects ? (
-                          <Badge size="sm" color="yellow" title={activityText(act)} leftSection={<Icon name="visibility_off" size={14} />}>
-                            {[act.leaves || !(act.closes || act.captures || act.selects) ? `${act.leaves}× left` : "", act.closes ? `${act.closes}× closed` : "", act.captures ? `${act.captures}× capture` : "", act.selects ? `${act.selects}× select` : ""]
-                              .filter(Boolean)
-                              .join(" · ")}
-                          </Badge>
-                        ) : (
-                          <Text c="dimmed" size="sm">—</Text>
-                        ))}
-                    </Table.Td>
-                    <Table.Td>{r.submittedAt !== null && dt(r.submittedAt)}</Table.Td>
-                  </Table.Tr>
-                );
-              })}
-            </Table.Tbody>
-          </Table>
-        </ScrollArea>
+        <Paper withBorder>
+          <ScrollArea type="auto">
+            <Table highlightOnHover={false} miw={960}>
+              <Table.Thead>
+                <Table.Tr>
+                  {sortable("name", "Candidate")}
+                  <Table.Th>Status</Table.Th>
+                  {sortable("score", "Score", true)}
+                  <Table.Th>Result</Table.Th>
+                  <Table.Th>Decision</Table.Th>
+                  {sortable("time", "Time spent", true)}
+                  <Table.Th>Activity</Table.Th>
+                  {sortable("submitted", "Submitted")}
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {rows.map((r) => {
+                  const g = r.score;
+                  const act = r.activity;
+                  return (
+                    <Table.Tr
+                      key={r.invitationId}
+                      className={r.attemptId ? "ev-click" : undefined}
+                      data-clickable={r.attemptId ? "" : undefined}
+                      tabIndex={r.attemptId ? 0 : undefined}
+                      onClick={() => open(r)}
+                      onKeyDown={(e) => e.key === "Enter" && open(r)}
+                    >
+                      <Table.Td>
+                        <Text fw={500}>{r.candidate.name}</Text>
+                        <Text size="xs" c="dimmed">{r.candidate.email}</Text>
+                      </Table.Td>
+                      <Table.Td><StatusChip status={r.status} /></Table.Td>
+                      <Table.Td ta="right">
+                        {g && <><b>{g.total}</b> / {g.max} <Text component="small" c="dimmed">{percent(g.total, g.max)}%</Text></>}
+                      </Table.Td>
+                      <Table.Td>{g?.result && <ResultChip result={g.result} />}</Table.Td>
+                      <Table.Td>{g && r.review && <DecisionChip decision={r.review.decision} />}</Table.Td>
+                      <Table.Td ta="right">
+                        {r.timeSpentMs !== null && dur(r.timeSpentMs)}
+                        {g && r.autoSubmitted && <> <Badge size="sm" color="yellow" title="Submitted automatically when the time ran out">time out</Badge></>}
+                        {g && r.timeFactor > 1 && <> <Badge size="sm" color="teal">{extraTime(r.timeFactor)} time</Badge></>}
+                      </Table.Td>
+                      <Table.Td>
+                        {act &&
+                          (act.leaves || act.closes || act.pastes || act.captures || act.selects ? (
+                            <Badge size="sm" color="yellow" title={activityText(act)} leftSection={<Icon name="visibility_off" size={14} />}>
+                              {[act.leaves || !(act.closes || act.captures || act.selects) ? `${act.leaves}× left` : "", act.closes ? `${act.closes}× closed` : "", act.captures ? `${act.captures}× capture` : "", act.selects ? `${act.selects}× select` : ""]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </Badge>
+                          ) : (
+                            <Text c="dimmed" size="sm">—</Text>
+                          ))}
+                      </Table.Td>
+                      <Table.Td>{r.submittedAt !== null && dt(r.submittedAt)}</Table.Td>
+                    </Table.Tr>
+                  );
+                })}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
+        </Paper>
       )}
     </>
   );

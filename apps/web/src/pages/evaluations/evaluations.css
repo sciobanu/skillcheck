@@ -1,0 +1,9 @@
+.ev-click {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .ev-click:hover {
+    background-color: light-dark(var(--mantine-color-gray-1), var(--mantine-color-dark-5));
+  }
+}
