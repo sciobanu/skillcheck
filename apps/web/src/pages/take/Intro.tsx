@@ -8,7 +8,7 @@ import { Hero } from "./Hero";
 import { minutes, plural } from "./format";
 import { markStarted } from "./activity";
 import { forgetStored } from "./useAttempt";
-import { Icon, type IconName } from "../../ui/Icon";
+import { CandidateIcon as Icon, type CandidateIconName as IconName } from "../../ui/CandidateIcon";
 import { PoweredBy } from "../../ui/PoweredBy";
 import { Waiting } from "./Waiting";
 

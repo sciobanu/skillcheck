@@ -1,6 +1,6 @@
 import { Button, Notification } from "@mantine/core";
 import { useEffect, useState } from "react";
-import { Icon } from "./Icon";
+import { CandidateIcon as Icon } from "./CandidateIcon";
 import "./Toast.css";
 
 export type ToastMessage = {

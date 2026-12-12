@@ -1,6 +1,6 @@
 import { Alert, Center, Loader, Paper, Title, VisuallyHidden } from "@mantine/core";
 import type { ReactNode } from "react";
-import { Icon } from "./Icon";
+import { CandidateIcon as Icon } from "./CandidateIcon";
 
 /** A plain centred card for a page's loading, failed or empty state (no brand panel, no Vettora mark). */
 export function StateCard({ title, children }: { title: string; children: ReactNode }) {

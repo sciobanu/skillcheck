@@ -29,6 +29,7 @@ import { slug } from "./download";
 import { calendarEvents, type CalendarEventKind } from "./calendarEvents";
 import { CandidatesCalendar } from "./CandidatesCalendar";
 import { ChangeStartDialog } from "./ChangeStartDialog";
+import { openingText } from "./openingText";
 import { InviteToProjectDialog } from "./InviteToProjectDialog";
 
 /** Where a candidate is in this project. A cancelled invitation is deleted, so it has no status of its own. */
@@ -55,9 +56,6 @@ const PILL: Record<ProjectCandidateStatus, MantineColor> = {
 /** Not open yet: a set time ahead, or a manual start nobody has pressed. */
 export const unopened = (s: ProjectCandidateStatus) => s === "scheduled" || s === "waiting";
 const inFilter = (s: ProjectCandidateStatus, f: ProjectCandidateStatus) => (f === "waiting" ? unopened(s) : s === f);
-/** "15 Dec, 09:00" in the user's own time. */
-export const openingText = (t: number) =>
-  new Date(t).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
 export const projectStatus = (i: InvitationView): ProjectCandidateStatus =>

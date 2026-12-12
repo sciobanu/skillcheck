@@ -2,7 +2,7 @@ import type { InvitationView } from "../../api";
 import { Icon } from "../../ui/Icon";
 
 /** One invitation: the project name with its state. Its actions are in the row menu. */
-import { openingText } from "../projects/ProjectCandidates";
+import { openingText } from "../projects/openingText";
 
 export function InvitationChip({ invitation }: { invitation: InvitationView }) {
   const { state, score, attempts } = invitation;

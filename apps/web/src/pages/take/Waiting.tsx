@@ -1,7 +1,7 @@
 import { Button, Group, Paper, Progress, Stack, Text, Title } from "@mantine/core";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
-import { Icon } from "../../ui/Icon";
+import { CandidateIcon as Icon } from "../../ui/CandidateIcon";
 import "./take.css";
 
 /** After the countdown, the page asks this many times, a minute apart, whether it has opened. */

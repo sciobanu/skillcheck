@@ -30,7 +30,7 @@ import { reopenKeyFor, useActivity } from "./activity";
 import { clock, plural } from "./format";
 import { ThankYou } from "./ThankYou";
 import { serverDriver, useAttempt, type AttemptDriver } from "./useAttempt";
-import { Icon } from "../../ui/Icon";
+import { CandidateIcon as Icon } from "../../ui/CandidateIcon";
 import { Figure } from "../../ui/Figure";
 import { PoweredBy } from "../../ui/PoweredBy";
 import { Toast } from "../../ui/Toast";

@@ -631,7 +631,8 @@ describe("the month calendar", () => {
     setup(project(), {}, MONTH);
     await calendar();
     const t = await table();
-    const eighth = screen.getByRole("button", { name: "8 December, 3 events" });
+    // The month grid loads lazily.
+    const eighth = await screen.findByRole("button", { name: "8 December, 3 events" });
     expect(eighth).toHaveAttribute("aria-pressed", "false");
     expect(eighth).toHaveAccessibleDescription("Kofi Mensah invited, Lucia Fontaine invited, Daniel Okoro submitted");
     expect(screen.getByRole("button", { name: "12 December, 1 event, today" })).toBeVisible();
@@ -694,7 +695,7 @@ describe("the month calendar", () => {
     setup(project(), {}, [...group, MONTH[1]!]);
     await calendar();
     await user.click(screen.getByRole("button", { name: "Next month" }));
-    expect(screen.getByRole("button", { name: "15 January, 5 events" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "15 January, 5 events" })).toBeVisible();
     expect(screen.getByText("10:00 Amara N. opens")).toBeVisible();
     expect(screen.getByText("10:00 Jonas K. opens")).toBeVisible();
     expect(screen.queryByText("10:00 Priya S. opens")).toBeNull();
@@ -722,7 +723,7 @@ describe("the month calendar", () => {
     expect(screen.getByRole("heading", { name: "Calendar · February 2027" })).toBeVisible();
     expect(screen.getByText("Nothing in February 2027")).toBeVisible();
     expect(screen.getByText("Invitations sent, set-time starts, submissions and link expiries show up here.")).toBeVisible();
-    expect(screen.getByRole("button", { name: "14 February, no events" })).toBeVisible();
+    expect(await screen.findByRole("button", { name: "14 February, no events" })).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Back to today" }));
     expect(screen.getByRole("heading", { name: "Calendar · December 2026" })).toBeVisible();
   });
@@ -745,14 +746,15 @@ describe("the month calendar", () => {
     expect(screen.getByRole("button", { name: "Show calendar" })).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByText("Invited 10 · Opens 1 · Submitted 6 · Link expires 4")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Show calendar" }));
-    expect(screen.getByRole("button", { name: "8 December, 3 events" })).toBeVisible();
+    // Hidden at first, the month grid loads only now.
+    expect(await screen.findByRole("button", { name: "8 December, 3 events" })).toBeVisible();
   });
 
   it("a manual start waiting has no opening on the calendar", async () => {
     const user = userEvent.setup();
     setup(project(), {}, [person("w", "Ines Costa", { state: "waiting", sentAt: DEC(10, 9), opensAt: null, expiresAt: DEC(24, 23, 59) })]);
     await calendar();
-    expect(screen.getByRole("button", { name: "10 December, 1 event" })).toHaveAccessibleDescription("Ines Costa invited");
+    expect(await screen.findByRole("button", { name: "10 December, 1 event" })).toHaveAccessibleDescription("Ines Costa invited");
     expect(screen.getByRole("button", { name: "24 December, 1 event" })).toHaveAccessibleDescription("Ines Costa link expires");
     await user.click(screen.getByRole("button", { name: "Hide calendar" }));
     expect(screen.getByText("Invited 1 · Opens 0 · Submitted 0 · Link expires 1")).toBeVisible();

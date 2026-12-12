@@ -1,5 +1,6 @@
 import { render } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { CANDIDATE_ICONS, CandidateIcon, type CandidateIconName } from "../src/ui/CandidateIcon";
 import { ICONS, Icon, type IconName } from "../src/ui/Icon";
 
 it("every icon name used in the app renders an svg", () => {
@@ -18,4 +19,14 @@ it("icons are hidden from screen readers", () => {
   expect(svg).toHaveAttribute("aria-hidden", "true");
   expect(svg).toHaveAttribute("width", "18");
   expect(svg).toHaveClass("ic", "extra");
+});
+
+it("the candidate pages' icons draw the same markup as the app's", () => {
+  for (const name of Object.keys(CANDIDATE_ICONS) as CandidateIconName[]) {
+    const a = render(<CandidateIcon name={name} size={18} className="extra" />);
+    const b = render(<Icon name={name} size={18} className="extra" />);
+    expect(a.container.innerHTML, name).toBe(b.container.innerHTML);
+    a.unmount();
+    b.unmount();
+  }
 });
